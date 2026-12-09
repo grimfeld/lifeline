@@ -20,6 +20,16 @@
             "command": "node \"${CLAUDE_PROJECT_DIR:-.}/scripts/cloud-git-email.mjs\" 2>/dev/null || true"
           }
         ]
+      },
+      {
+        "matcher": "startup|resume",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"$CLAUDE_PROJECT_DIR/.claude/hooks/ship-cloud-setup.sh\"",
+            "timeout": 600
+          }
+        ]
       }
     ],
     "UserPromptSubmit": [

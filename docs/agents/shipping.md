@@ -79,6 +79,8 @@ Bookkeeping files (a conflict only in these is mechanical):
 
 Required on `master`: `check`, `e2e` (one result for every e2e shard), `dependency-review`, and `ship`.
 
+After changing that list here and merging it, re-run `/ship:setup-ship`: it syncs the ruleset to it.
+
 The e2e gate (ADR 0129) runs behaviour flows: the `desktop` project, and the `mobile` project for
 cases tagged `@phone` or `@also-phone`. A PR's `e2e-changed` runs the gate specs it changes; once the PR
 carries `ship`, it runs the whole gate instead (ADR 0132). Adding the label reruns `check.yml`, and so does
@@ -107,11 +109,65 @@ A merge to master deploys:
 
 Command that produces screenshots of the screens a change touches, for the review section: none yet. `screens.spec.ts` checks layouts but doesn't save images for the review.
 
+## Try it
+
+How a person tries a branch before approving it. `/ship:build-spec` fills in each build PR's "Try it" section from
+Previews and Run a branch. Previews come from the project's own CD: ship finds them and never deploys. **Serve** is the
+command that starts the app locally and the URL it serves (`` `<command>` at `<url>` ``, or "none"), for ship to open
+the app when there is no preview.
+
+- **Previews:** Vercel preview deployments (`lifeline-shell`) on every PR
+- **Run a branch:** `git fetch origin <branch> && git worktree add ../try-<branch> FETCH_HEAD && cd ../try-<branch> && pnpm dev:all`
+- **Serve:** `pnpm dev:all` at `http://localhost:1420`
+
+## Night builds
+
+`/ship:night-shift` creates its builder routines in this cloud environment. While none is chosen, it asks for one
+each night. Re-run `/ship:setup-ship` to change it.
+
+- **Cloud environment:** none chosen
+
+## Day builds
+
+`/ship:day-shift` proposes small `spec:ready` specs while you work and builds the ones you approve on the same
+builder routines, never while a night build runs. These lines set what counts as small and how many builders it uses
+at once; without them it uses the values below.
+
+- **Day shift:** ≤200 lines, 1 behaviour
+- **Day shift builders:** 2
+
+## Build environment
+
+What a build of this project needs, in a cloud session or on a Mac. **Setup** installs the project's toolchains,
+**Check** proves each one works, and **Mac only** names the local checks a cloud session can't run (over 30 GB of disk,
+a single command over 10 minutes, a GUI or hardware, macOS-only tools); each one is also on the local checks line
+above. **Image** is a container image Setup pulls; commands that run in it carry their own `docker run …` prefix.
+**Builds** is where builds run, `cloud` or `mac`, and **Mac builds at once** how many run on a Mac at the same time.
+Commands are in backticks, separated by commas; "none" leaves a line empty. Re-run `/ship:setup-ship` to change them.
+
+- **Builds:** `cloud`
+- **Mac builds at once:** 1
+- **Image:** none
+- **Setup:** `corepack enable && pnpm install --frozen-lockfile`, `pnpm --filter @lifeline/shell exec playwright install --with-deps chromium`, `command -v ffmpeg >/dev/null || (apt-get update && apt-get install -y ffmpeg)`
+- **Check:** `pnpm --version`, `pnpm --filter @lifeline/shell exec playwright --version`
+- **Mac only:** none
+
+## Shift
+
+`/ship:shift` runs on the owner's Mac and builds the `spec:ready` specs of the repositories added to it
+(`/ship:shift add <owner/repo>`). `paused` makes it skip this repository until the line reads `running` again.
+Three labels steer it: `priority:high` builds a spec first, `build:mac` builds it on the Mac and `build:cloud` in the cloud,
+whatever the Build environment says.
+
+- **Shift:** running
+
 ## Spec labels
 
 Specs are GitHub issues moving through `spec:draft` → `spec:ready` → `spec:building` → `spec:in-review`, or
-`spec:stuck`, and close when their PR ships. To send a PR back instead of approving it, label it
-**`changes-requested`** and move its spec back to `spec:ready` for the next night shift.
+`spec:stuck`, and close with their tickets when their PR ships. To send a PR back instead of approving it, write what to change in its
+comments or a review and label it **`changes-requested`**: the next night shift adjusts it on its own branch
+(`/ship:build-spec #<pr> adjust`, which you can also run yourself). To rebuild it from scratch instead, close the PR
+and relabel its spec `spec:ready`.
 
 ## Design labels
 

@@ -7,6 +7,9 @@ shell/src-tauri/target/
 shell/src-tauri/gen/
 .claude/*
 !.claude/settings.json
+!.claude/hooks/
+.claude/hooks/*
+!.claude/hooks/ship-cloud-setup.sh
 pocketbase/pocketbase
 pocketbase/pocketbase.exe
 package-lock.json
