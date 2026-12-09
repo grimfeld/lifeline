@@ -160,6 +160,11 @@ describe("Drifting by when I was last in touch (ADR 0131)", () => {
     const video = buildLinkIndex([...(folks as unknown as Document[]), talk("v1", "2026-05-01", ["Gran"], "video")], types);
     expect(driftLine(drifting(video, [gran], { today })[0]!, "inTouch")).toBe("video call · 191 days ago");
   });
+  it("reads a talk in person as \"in person\", and never seen", () => {
+    const t = buildLinkIndex([...(folks as unknown as Document[]), talk("p1", "2026-05-01", ["Gran"], "inPerson")], types);
+    expect(lastTouches(t, [gran], { source: "inTouch", today }).get("Gran")).toEqual({ day: "2026-05-01", how: "inPerson" });
+    expect(driftLine(drifting(t, [gran], { today })[0]!, "inTouch")).toBe("in person · 191 days ago");
+  });
   it("says mentioned, or never mentioned, when switched to Not mentioned", () => {
     const rows = drifting(idx, people, { today, source: "mentioned" });
     expect(rows.map((r) => driftLine(r, "mentioned"))).toEqual(["Never mentioned", "mentioned · 252 days ago", "mentioned · 252 days ago"]);

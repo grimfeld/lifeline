@@ -41,7 +41,7 @@ export function LogExchangeDialog({ open, onOpenChange, initial }: CommandDialog
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle>Log an exchange</DialogTitle>
-          <DialogDescription>A call, video call, message or letter that happened, and what was said.</DialogDescription>
+          <DialogDescription>A call, video call, message, letter or talk in person that happened, and what was said.</DialogDescription>
         </DialogHeader>
         <form
           className="grid min-w-0 gap-4"

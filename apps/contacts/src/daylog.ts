@@ -6,12 +6,13 @@ import { personHref } from "./constants";
 
 const APP_ID = "contacts";
 
-/** The line's words by kind (ADR 0131): "Called Grandma", "Video call with Grandma", "Messaged Grandma", "Letter · Grandma". */
+/** The line's words by kind (ADR 0131): "Called Grandma", "Video call with Grandma", "Messaged Grandma", "Letter · Grandma", "Talked with Grandma". */
 const WORDING: Record<ExchangeKind, { kind: string; lead: string }> = {
   call: { kind: "Called", lead: "" },
   video: { kind: "Video call with", lead: "" },
   message: { kind: "Messaged", lead: "" },
   letter: { kind: "Letter", lead: "· " },
+  inPerson: { kind: "Talked with", lead: "" },
 };
 
 /** The Exchanges of a day as Daylog lines, one each, their People joined; `nameOf` gives a Person's name (none once they are gone). */

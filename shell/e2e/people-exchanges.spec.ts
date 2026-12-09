@@ -4,7 +4,7 @@ import { inCore } from "./support/core";
 import { datePickerLabelled, dayFromToday, pickDate } from "./support/date-picker";
 
 /**
- * Exchanges (ADR 0131): a call, video call, message or letter with People,
+ * Exchanges (ADR 0131): a call, video call, message, letter or talk in person with People,
  * logged from a Person's page or the phone's capture sheet. Which days are
  * refused and how the title is derived are exchanges.test's.
  */
@@ -56,6 +56,30 @@ test("Log exchange on a Person's page logs a call with them, refusing a day to c
   await save.click();
   await expect(dialog).toBeHidden();
   await expect.poll(() => exchangesWith(page, id)).toEqual([expect.objectContaining({ title: `Call · ${name}`, kind: "call", date: dayFromToday(-2), body: "The hip surgery went well. Lucie starts university in Lyon." })]);
+});
+
+test("a talk in person is logged as In person: a Daylog line \"Talked with\", and Last talked moves", async ({ page }) => {
+  const name = `Grandma ${Date.now()}`;
+  await page.goto("/app/people");
+  await workLocally(page);
+  const id = await makePerson(page, name);
+  await page.goto(`/app/people/person/${id}`);
+  await workLocally(page);
+
+  await page.getByRole("button", { name: "Log exchange" }).click();
+  const dialog = page.getByRole("dialog", { name: "Log an exchange" });
+  await dialog.getByRole("combobox", { name: "Kind" }).click();
+  await page.getByRole("option", { name: "In person", exact: true }).click();
+  await dialog.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(dialog).toBeHidden();
+  await expect.poll(() => exchangesWith(page, id)).toEqual([expect.objectContaining({ title: `In person · ${name}`, kind: "inPerson", date: dayFromToday(0) })]);
+  const reports = page.getByRole("region", { name: "Reports" });
+  await expect(reports.getByText("Last talked").locator("xpath=following-sibling::*[1]")).toContainText("today");
+  await expect(reports.getByText("Last seen").locator("xpath=following-sibling::*[1]")).toHaveText("never");
+
+  await page.goto("/app/journal");
+  await workLocally(page);
+  await expect(page.getByRole("listitem").filter({ hasText: name })).toContainText("Talked with");
 });
 
 test("the phone's capture sheet offers Log an exchange, of any kind", { tag: "@phone" }, async ({ page }) => {

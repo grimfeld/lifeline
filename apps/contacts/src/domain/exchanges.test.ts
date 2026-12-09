@@ -7,6 +7,7 @@ describe("an Exchange's derived title (ADR 0131)", () => {
     expect(exchangeTitle("message", ["Marc", "Léa"])).toBe("Message · Marc, Léa");
     expect(exchangeTitle("video", ["Grandma"])).toBe("Video call · Grandma");
     expect(exchangeTitle("letter", ["Grandma"])).toBe("Letter · Grandma");
+    expect(exchangeTitle("inPerson", ["Grandma"])).toBe("In person · Grandma");
   });
 
   it("says nobody once its People are all gone", () => {
