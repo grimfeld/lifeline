@@ -125,7 +125,7 @@ the app when there is no preview.
 `/ship:night-shift` creates its builder routines in this cloud environment. While none is chosen, it asks for one
 each night. Re-run `/ship:setup-ship` to change it.
 
-- **Cloud environment:** none chosen
+- **Cloud environment:** `env_01Muin97QuFfZsc1eidb2f4F` (Default)
 
 ## Day builds
 
