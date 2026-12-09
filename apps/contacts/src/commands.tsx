@@ -54,13 +54,13 @@ export const contactsCommands: CommandDef[] = [
     // A record, not a thing: it never collides. A day to come is refused here, so the dialog and an agent are refused alike (ADR 0131).
     id: "people.exchange-add",
     title: "Log an exchange…",
-    keywords: ["exchange", "call", "called", "phoned", "video", "message", "texted", "letter", "talked", "spoke", "person", "people"],
+    keywords: ["exchange", "call", "called", "phoned", "video", "message", "texted", "letter", "talked", "spoke", "met", "ran into", "chatted", "saw", "in person", "face to face", "person", "people"],
     icon: PhoneCall,
     dialog: LogExchangeDialog,
     capture: true,
     args: [
       { ...peopleArg("with", "With", "Who it was with, at least one"), required: true },
-      { key: "kind", label: "Kind", kind: "select", options: EXCHANGE_KINDS.map((k) => ({ value: k.value, label: k.label })), hint: "call (the default), video, message or letter." },
+      { key: "kind", label: "Kind", kind: "select", options: EXCHANGE_KINDS.map((k) => ({ value: k.value, label: k.label })), hint: "call (the default), video, message, letter or inPerson." },
       { key: "date", label: "Day", kind: "date", hint: "The day it happened; defaults to today. Never a day to come: plan a call as a Task or an Event." },
       { key: "body", label: "What was said", kind: "longtext", hint: "Optional: what they told you, to have it next time. [[Links]] to others make Backlinks only." },
     ],

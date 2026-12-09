@@ -327,7 +327,8 @@ Exchange moved on its own keeps only the People of its new Workspace.
   only.
 - **Log an exchange…** — a call, video call, message, letter or talk in person with People, on a day (today unless
   you say), with what was said; see **Exchanges**, above. Where: the Capture sheet, the palette (Ctrl+K), a
-  Person's page (**Log exchange**), and Claude (`people_exchange_add`).
+  Person's page (**Log exchange**), and Claude (`people_exchange_add`, whose kinds are `call`, `video`, `message`,
+  `letter` and `inPerson`). The palette finds it by "called", "texted", "met", "ran into", "saw", "in person" and the like.
 - **Go to People** — the People home. Where: the palette.
 
 ## Capture

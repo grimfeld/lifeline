@@ -167,8 +167,13 @@ describe("people_exchange_add (ADR 0131)", () => {
     expect(core.createDocument).not.toHaveBeenCalled();
   });
 
-  it("refuses a kind that is none of the four", async () => {
-    await expect(runTool("people_exchange_add", { with: ["Anna"], kind: "telegram" })).rejects.toThrow("Kind: expected one of call, video, message, letter");
+  it("logs a talk in person, titled for it (ADR 0138)", async () => {
+    await runTool("people_exchange_add", { with: ["Anna"], kind: "inPerson", date: "2026-11-01" });
+    expect(core.createDocument).toHaveBeenCalledWith(expect.objectContaining({ title: "In person · Anna", fields: { kind: "inPerson", date: "2026-11-01", with: ["p2"] } }));
+  });
+
+  it("refuses a kind that is none of the five", async () => {
+    await expect(runTool("people_exchange_add", { with: ["Anna"], kind: "telegram" })).rejects.toThrow("Kind: expected one of call, video, message, letter, inPerson");
     expect(core.createDocument).not.toHaveBeenCalled();
   });
 });
