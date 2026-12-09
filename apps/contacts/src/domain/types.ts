@@ -175,7 +175,7 @@ export const EXCHANGE = EXCHANGE_TYPE;
 export const EXCHANGES_FOLDER = "People/Exchanges";
 
 /**
- * An **Exchange** (CONTEXT.md, ADR 0131): a call, video call, message or letter
+ * An **Exchange** (CONTEXT.md, ADR 0131): a call, video call, message, letter or talk in person
  * with `with` (Person ids; none once all of them were deleted), on `date`
  * (today or before), with an optional body for what was said. Its title is
  * derived from its kind and its People's names, and stored.

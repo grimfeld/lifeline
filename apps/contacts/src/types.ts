@@ -132,7 +132,7 @@ export const householdTypeDef: DocumentTypeDef = {
 };
 
 /**
- * The Exchange (ADR 0131): a call, video call, message or letter with People,
+ * The Exchange (ADR 0131): a call, video call, message, letter or talk in person with People,
  * on a day, with an optional body for what was said. Not Linkable: its title
  * is derived ("Call · Grandma") and stored, kept true by the App after any save
  * of an Exchange or a Person (`afterSaveOf`); `titleOf` only stands in when a
