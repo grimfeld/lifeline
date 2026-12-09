@@ -1,0 +1,18 @@
+[
+  {
+    "url": "https://github.com/grimfeld/lifeline/raw/ship-media/pr-748/01.png",
+    "caption": "Open a Person's page (say Grandma) and press **Log exchange**, then open **Kind**. It offers Call, Video call, Message, Letter and **In person**, in that order, with Call chosen."
+  },
+  {
+    "url": "https://github.com/grimfeld/lifeline/raw/ship-media/pr-748/02.png",
+    "caption": "Pick **In person**, write something under **What was said**, and **Save**. Grandma's Reports read Last talked \"today\" and Last seen unchanged, and **Last time** is labelled \"In person\"."
+  },
+  {
+    "url": "https://github.com/grimfeld/lifeline/raw/ship-media/pr-748/03.png",
+    "caption": "Open today's Daylog (Journal). It shows the line \"Talked with Grandma\"; the Calendar, Schedule and Today don't show the Exchange."
+  },
+  {
+    "url": "https://github.com/grimfeld/lifeline/raw/ship-media/pr-748/04.png",
+    "caption": "Open the Command palette (Ctrl+K) and type \"ran into\" (or \"met\", \"saw\", \"in person\"). **Log an exchange…** is offered."
+  }
+]
