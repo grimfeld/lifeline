@@ -12,7 +12,7 @@ export const DAY_TYPE = "daily";
 export const EVENT_TYPE = "event";
 
 /**
- * The Exchange's type id (ADR 0131): a call, video call, message or letter with
+ * The Exchange's type id (ADR 0131): a call, video call, message, letter or talk in person with
  * People, on a day, owned by the Contacts App. Named beside the Event's for the
  * Talked family, which counts Exchanges as Seen counts Events; Core may not
  * import Contacts. An Exchange's day is its `date`, never a span.

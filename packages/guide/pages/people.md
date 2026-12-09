@@ -327,8 +327,7 @@ Exchange moved on its own keeps only the People of its new Workspace.
   only.
 - **Log an exchange…** — a call, video call, message, letter or talk in person with People, on a day (today unless
   you say), with what was said; see **Exchanges**, above. Where: the Capture sheet, the palette (Ctrl+K), a
-  Person's page (**Log exchange**), and Claude (`people_exchange_add`, whose kinds are `call`, `video`, `message`,
-  `letter` and `inPerson`). The palette finds it by "called", "texted", "met", "ran into", "saw", "in person" and the like.
+  Person's page (**Log exchange**), and Claude (`people_exchange_add`). The palette finds it by "called", "texted", "met", "ran into", "saw", "in person" and the like.
 - **Go to People** — the People home. Where: the palette.
 
 ## Capture
@@ -354,8 +353,8 @@ you just hung up from.
 - "Who is Léa to Anne?" — `get_document` on a Person also lists their Ties, read from their side
   ("daughter: Léa"), leaving out anyone in the Private folder.
 - "I called Grandma, she said the hip surgery went well" — `people_exchange_add`, with the People
-  (by name, alias, Given name or id, at least one), the kind (`call`, `video`, `message` or
-  `letter`; a call unless said), the day (today unless said, never a day to come) and what was said.
+  (by name, alias, Given name or id, at least one), the kind (`call`, `video`, `message`,
+  `letter` or `inPerson`; a call unless said), the day (today unless said, never a day to come) and what was said.
   An unknown or ambiguous name is refused with the candidates, as for an Occasion.
 - "What did Grandma tell me last time?" — `search_documents` finds Exchanges by what was said, with
   their kind and day; `get_document` reads one whole, body included.

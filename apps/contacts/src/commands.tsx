@@ -7,6 +7,13 @@ import { PEOPLE_HREF } from "./constants";
 import { addExchange } from "./data/exchanges";
 import { EXCHANGE_KINDS } from "./domain/exchanges";
 
+/** The Kind hint, from the kinds themselves: "call (the default), video, message, letter or inPerson." */
+const KIND_HINT = (() => {
+  const [first, ...rest] = EXCHANGE_KINDS.map((k) => k.value);
+  const last = rest.pop();
+  return `${[`${first} (the default)`, ...rest].join(", ")} or ${last}.`;
+})();
+
 /**
  * The Contacts App's Commands. "people.add" is also the agents' `people_add`
  * (#404): its id makes the tool's name, so it keeps it.
@@ -60,7 +67,7 @@ export const contactsCommands: CommandDef[] = [
     capture: true,
     args: [
       { ...peopleArg("with", "With", "Who it was with, at least one"), required: true },
-      { key: "kind", label: "Kind", kind: "select", options: EXCHANGE_KINDS.map((k) => ({ value: k.value, label: k.label })), hint: "call (the default), video, message, letter or inPerson." },
+      { key: "kind", label: "Kind", kind: "select", options: EXCHANGE_KINDS.map((k) => ({ value: k.value, label: k.label })), hint: KIND_HINT },
       { key: "date", label: "Day", kind: "date", hint: "The day it happened; defaults to today. Never a day to come: plan a call as a Task or an Event." },
       { key: "body", label: "What was said", kind: "longtext", hint: "Optional: what they told you, to have it next time. [[Links]] to others make Backlinks only." },
     ],
