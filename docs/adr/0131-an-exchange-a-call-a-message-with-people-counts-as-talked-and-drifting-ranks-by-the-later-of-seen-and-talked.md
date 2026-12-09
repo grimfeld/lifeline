@@ -1,6 +1,7 @@
 ---
 status: accepted
 amends: ADR 0112 (in part — Exchanges count as a third family, Talked, and Drifting ranks by the later of Seen and Talked)
+amended-by: ADR 0138 (in part — an Exchange may be in person, and still counts as Talked, never Seen)
 ---
 
 # An Exchange (a call, a message) with People counts as Talked, and Drifting ranks by the later of Seen and Talked
