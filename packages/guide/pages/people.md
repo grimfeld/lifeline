@@ -39,7 +39,7 @@ who have a **Relationship** and whom you have **not been in touch with in 90 day
 setting). In touch means seen (an Event with them) or talked (an **Exchange** with them, see below),
 whichever was later: someone you call every week but rarely see is not drifting. First comes anyone
 you have never been in touch with ("Never in touch"), then the longest out of touch, each saying how
-you last were and when: "call · 120 days ago", "seen · 140 days ago". Seen wins a day you both saw
+you last were and when: "call · 120 days ago", "in person · 120 days ago", "seen · 140 days ago". Seen wins a day you both saw
 and called them. The switch reads **Not in touch** (the default) or **Not mentioned**, which counts
 the Days that link to them instead ("mentioned · 150 days ago", "Never mentioned"). Anyone without a
 Relationship is not listed, and logging an Exchange doesn't add them. It is only a list: Lifeline
@@ -87,7 +87,7 @@ Below, two columns (one after the other on a phone):
   nothing to come, and only through its **With**: a `[[link]]` in what was said doesn't count.
 - **Last time** — the newest thing they told you, above the Timeline: the most recent Exchange or Event
   with them (through its **With**, a Household of theirs included) that has something written: an
-  Exchange's **What was said**, an Event's **Notes**. It shows what it was ("Call", "Video call",
+  Exchange's **What was said**, an Event's **Notes**. It shows what it was ("Call", "Video call", "In person",
   "Event · Lunch"), its day and how long ago ("3 days ago"), then the text, cut to four lines with **More**
   (and **Less**) when it is longer. The newest day wins; on one day, the last one changed. A day still to
   come never counts, and nothing written means no block at all. It is read from your Exchanges and Events,
@@ -259,20 +259,20 @@ mother in another town is his Tie, not a member, and Mary keeps her own name and
 
 ### Exchanges
 
-An **Exchange** is a call, video call, message or letter with one or more People, on a day: "I
+An **Exchange** is a call, video call, message, letter or talk in person with one or more People, on a day: "I
 called Grandma". Log it with **Log an exchange…** (the Capture sheet, the palette, or **Log
 exchange** on a Person's page, which starts with them in With):
 
 - **With** — the People it was with, found by name or alias; typing a Household's name offers it,
   and picking it adds its members of today, each removable, as in an Event's With. At least one:
   **Save** waits for someone.
-- **Kind** — **Call** (the default), **Video call**, **Message** or **Letter**.
+- **Kind** — **Call** (the default), **Video call**, **Message**, **Letter** or **In person** (a talk face to face; it counts as talked, not seen).
 - **Day** — today unless you pick another. Never a day to come: "An exchange is something that
   happened. Plan a call as a Task or an Event." No time of day, no length, no who-called-whom.
 - **What was said** — optional, as long as you like: what they told you ("the hip surgery went
   well, Lucie starts university in Lyon"), so you have it next time.
 
-Its title is made for you from the kind and the People: "Call · Grandma", "Message · Marc, Léa".
+Its title is made for you from the kind and the People: "Call · Grandma", "Message · Marc, Léa", "In person · Grandma".
 People in the Private folder are never named in a title, even while it is open: one shows as
 "someone", several as "N people", after the names ("Call · Marc, someone").
 It is not a page you can `[[link]]` to. Renaming a Person renames their Exchanges; deleting one
@@ -282,7 +282,7 @@ Exchange moved on its own keeps only the People of its new Workspace.
 
 - **Where it shows** — on the **Timeline** of each of its People ("via With"), and as one line in
   its day's **Daylog**: "Called Grandma", "Video call with Grandma", "Messaged Grandma", "Letter ·
-  Grandma", several People joined ("Called Grandma, Grandpa"). It never stands on the Calendar,
+  Grandma", "Talked with Grandma" (In person), several People joined ("Called Grandma, Grandpa"). It never stands on the Calendar,
   the Schedule, the Agenda or Today: it is not an Event.
 - **What it counts toward** — each of its People's **Last talked** (see Reports, above), so it keeps
   them off **Drifting**: a call 10 days ago means they are not drifting, however long since you saw them.
@@ -325,9 +325,9 @@ Exchange moved on its own keeps only the People of its new Workspace.
 - **Add occasion…** — a birthday, anniversary or other Occasion for a Person found by name,
   alias or id; it has no screen, and is how Claude adds Occasions (`people_occasion_add`). Where: Claude
   only.
-- **Log an exchange…** — a call, video call, message or letter with People, on a day (today unless
+- **Log an exchange…** — a call, video call, message, letter or talk in person with People, on a day (today unless
   you say), with what was said; see **Exchanges**, above. Where: the Capture sheet, the palette (Ctrl+K), a
-  Person's page (**Log exchange**), and Claude (`people_exchange_add`).
+  Person's page (**Log exchange**), and Claude (`people_exchange_add`). The palette finds it by "called", "texted", "met", "ran into", "saw", "in person" and the like.
 - **Go to People** — the People home. Where: the palette.
 
 ## Capture
@@ -353,8 +353,8 @@ you just hung up from.
 - "Who is Léa to Anne?" — `get_document` on a Person also lists their Ties, read from their side
   ("daughter: Léa"), leaving out anyone in the Private folder.
 - "I called Grandma, she said the hip surgery went well" — `people_exchange_add`, with the People
-  (by name, alias, Given name or id, at least one), the kind (`call`, `video`, `message` or
-  `letter`; a call unless said), the day (today unless said, never a day to come) and what was said.
+  (by name, alias, Given name or id, at least one), the kind (`call`, `video`, `message`,
+  `letter` or `inPerson`; a call unless said), the day (today unless said, never a day to come) and what was said.
   An unknown or ambiguous name is refused with the candidates, as for an Occasion.
 - "What did Grandma tell me last time?" — `search_documents` finds Exchanges by what was said, with
   their kind and day; `get_document` reads one whole, body included.

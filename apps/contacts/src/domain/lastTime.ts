@@ -9,7 +9,7 @@ import { labelOf } from "./exchanges";
  */
 export interface LastTime {
   id: string;
-  /** "Call", "Video call", "Message", "Letter" or "Event". */
+  /** "Call", "Video call", "Message", "Letter", "In person" or "Event". */
   label: string;
   /** The Event's title; empty for an Exchange (its kind says it all). */
   title: string;

@@ -41,6 +41,7 @@ describe("an Exchange in the Daylog", () => {
     expect(line(x("video", ["g"]))).toEqual(["Video call with Grandma"]);
     expect(line(x("message", ["g"]))).toEqual(["Messaged Grandma"]);
     expect(line(x("letter", ["g"]))).toEqual(["Letter · Grandma"]);
+    expect(line(x("inPerson", ["g"]))).toEqual(["Talked with Grandma"]);
   });
 
   it("joins its People, and says nobody once they are gone", () => {

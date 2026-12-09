@@ -20,6 +20,10 @@ describe("Last time: the newest thing they told me", () => {
     expect(pick([a, b, c])).toMatchObject({ id: "b", label: "Event", day: "2026-11-12", text: "Lucie starts in Lyon." });
   });
 
+  it("labels a talk in person \"In person\"", () => {
+    expect(pick([doc({ id: "a", kind: "inPerson", date: "2026-11-10", body: "Hi" })])).toMatchObject({ label: "In person", daysAgo: 8 });
+  });
+
   it("names an Exchange by its kind", () => {
     expect(pick([doc({ id: "a", kind: "video", date: "2026-11-10", body: "Hi" })])).toMatchObject({ label: "Video call", daysAgo: 8 });
   });
