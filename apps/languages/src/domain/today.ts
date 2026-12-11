@@ -36,6 +36,17 @@ export interface TodayBoard {
   nextDay: DateStr | null;
 }
 
+function groupBy<T>(xs: T[], key: (x: T) => string): Map<string, T[]> {
+  const out = new Map<string, T[]>();
+  for (const x of xs) {
+    const k = key(x);
+    const list = out.get(k);
+    if (list) list.push(x);
+    else out.set(k, [x]);
+  }
+  return out;
+}
+
 /**
  * Today's board: per active Topic, in the order given, what is due and new
  * (each Topic held to its own daily new cap, as the practice of everything
@@ -44,11 +55,14 @@ export interface TodayBoard {
  */
 export function todayBoard(topics: Topic[], material: Material[], recalls: Recall[], now: Date): TodayBoard {
   const introduced = introducedByTopic(recalls, todayStr(now));
+  // Each Topic's live material and Recalls, grouped in one pass each, not rescanned per Topic.
+  const liveOf = groupBy(material.filter((m) => m.live), (m) => m.topicId);
+  const recallsOf = groupBy(recalls, (r) => r.languageId);
   const tiles = topics
     .filter((t) => !t.archived)
     .map((topic): TopicTile => {
-      const live = material.filter((m) => m.topicId === topic.id && m.live);
-      const own = recalls.filter((r) => r.languageId === topic.id);
+      const live = liveOf.get(topic.id) ?? [];
+      const own = recallsOf.get(topic.id) ?? [];
       const held = heldPrompts(live, own);
       const q = queueOfHeld(held, introduced, { now, newCap: topic.newCap });
       return {
