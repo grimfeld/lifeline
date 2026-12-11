@@ -74,6 +74,27 @@ test("an empty Topic is deleted from its Settings section and lands on Topics", 
   await expect(page).toHaveURL(/\/module\/languages\/topics$/);
   await expect(page.getByRole("link", { name })).toHaveCount(0);
   await expect.poll(async () => topicDoc(page, id)).toBeUndefined();
+
+  // Undo brings it back, and its Settings with it.
+  await page.getByRole("button", { name: "Undo" }).click();
+  await expect(page).toHaveURL(new RegExp(`/topics/${id}/settings$`));
+  await expect(page.getByRole("heading", { name })).toBeVisible();
+  await expect.poll(async () => (await topicDoc(page, id))?.name).toBe(name);
+});
+
+test("an old link to the Words tab lands on the last opened Topic's Kept section", async ({ page }) => {
+  const name = `Old link ${Date.now()}`;
+  await page.goto("/module/languages");
+  await workLocally(page);
+  const id = await topicNamed(page, name, true);
+  await page.goto(`/module/languages/topics/${id}`);
+  await workLocally(page);
+  await expect(page.getByRole("heading", { name })).toBeVisible();
+
+  await page.goto("/app/languages?tab=words");
+  await expect(page).toHaveURL(new RegExp(`/module/languages/topics/${id}/kept$`));
+  await workLocally(page);
+  await expect(page.getByRole("tab", { name: /^Kept/, selected: true })).toBeVisible();
 });
 
 test("an empty Topic's Practice offers Add word, Add sentence and Keep a fact", async ({ page }) => {
