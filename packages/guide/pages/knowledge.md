@@ -84,13 +84,15 @@ Phone dock on a phone.
   what you changed:
   - **Name**;
   - **New per day** — at most this many new prompts enter practice each day, always after what
-    is due (10 unless you change it);
+    is due (10 unless you change it); a whole number, 0 or more;
   - **ñ is its own letter** — in Puzzles, off lets n stand for ñ (niño is nino); on keeps them
     apart and adds ñ to the keyboard;
   - **Tallies** — count a day you practised, or a daily Puzzle you finished, towards something you
     track elsewhere (each Tally picks which one it counts);
   - **Archive** — out of the Topics and out of practice, everything kept. Archived Topics are
-    listed at the foot of Topics; tap one to bring it back, or **Unarchive** it here. A Topic that
+    listed at the foot of Topics; tap one to bring it back, or **Unarchive** it here. An archived
+    Topic's page says so with **Bring back**; until then its Practice and Puzzles offer nothing to
+    practise, and Kept nothing to add, while what it holds stays there to read. A Topic that
     holds nothing has **Delete topic** instead, with **Undo** in the message that follows.
 
 ### Practice
