@@ -90,6 +90,11 @@ test("an empty Topic's Practice offers Add word, Add sentence and Keep a fact", 
   const dialog = page.getByRole("dialog");
   await dialog.getByLabel("Word", { exact: true }).fill("perro");
   await dialog.getByLabel("Meaning").fill("dog");
+  // The first Word kept leaves the dialog open for the next.
+  await dialog.getByRole("button", { name: "Save & add another" }).click();
+  await expect(dialog.getByLabel("Word", { exact: true })).toHaveValue("");
+  await dialog.getByLabel("Word", { exact: true }).fill("gato");
+  await dialog.getByLabel("Meaning").fill("cat");
   await dialog.getByRole("button", { name: "Add", exact: true }).click();
   await expect(dialog).toBeHidden();
   // Kept in this Topic: Practice now offers to practise it.

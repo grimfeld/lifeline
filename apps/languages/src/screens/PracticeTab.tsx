@@ -55,6 +55,11 @@ export function PracticeTab({ topic, items, decks, recalls }: { topic: Topic; it
   // Mixing: Decks ticked to practise together.
   const [mixing, setMixing] = useState(false);
   const [picked, setPicked] = useState<string[]>([]);
+  // An empty Topic's add dialogs, kept here so "Save & add another" outlives the first save emptying it.
+  const [adding, setAdding] = useState<Adding | null>(null);
+  // One object per Topic: the dialogs refill their form whenever `initial` changes.
+  const initial = useMemo(() => ({ topic: topic.id }), [topic.id]);
+  const closeAdding = (open: boolean) => !open && setAdding(null);
 
   // Everything: every live Topic's material, each Topic held to its own cap.
   const allRecalls = useRecalls();
@@ -162,7 +167,7 @@ export function PracticeTab({ topic, items, decks, recalls }: { topic: Topic; it
               </Button>
             </PhoneDock>
           ) : (
-            <AddFirst topicId={topic.id} />
+            <AddFirst onAdd={setAdding} />
           )}
         </CardContent>
       </Card>
@@ -260,15 +265,18 @@ export function PracticeTab({ topic, items, decks, recalls }: { topic: Topic; it
           </Card>
         </section>
       </div>
+
+      <WordDialog open={adding === "word"} onOpenChange={closeAdding} initial={initial} />
+      <SentenceDialog open={adding === "sentence"} onOpenChange={closeAdding} initial={initial} />
+      <FactDialog open={adding === "fact"} onOpenChange={closeAdding} initial={initial} />
     </div>
   );
 }
 
-/** An empty Topic's way in: a Word, a Sentence or a Fact, kept in it. */
-function AddFirst({ topicId }: { topicId: string }) {
-  const [adding, setAdding] = useState<"word" | "sentence" | "fact" | null>(null);
-  const initial = { topic: topicId };
-  const close = (open: boolean) => !open && setAdding(null);
+type Adding = "word" | "sentence" | "fact";
+
+/** An empty Topic's way in: a Word, a Sentence or a Fact, kept in it (the dialogs are the Practice section's). */
+function AddFirst({ onAdd: setAdding }: { onAdd: (adding: Adding) => void }) {
   return (
     <>
       <span className="text-muted-foreground text-xs">Add a word, a sentence or a fact to begin.</span>
@@ -283,9 +291,6 @@ function AddFirst({ topicId }: { topicId: string }) {
           <MessageCircleQuestion /> Keep a fact
         </Button>
       </div>
-      <WordDialog open={adding === "word"} onOpenChange={close} initial={initial} />
-      <SentenceDialog open={adding === "sentence"} onOpenChange={close} initial={initial} />
-      <FactDialog open={adding === "fact"} onOpenChange={close} initial={initial} />
     </>
   );
 }
