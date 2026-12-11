@@ -6,6 +6,7 @@ import { dayOf } from "../domain/practice";
 import { materialOf, type MaterialDoc } from "../domain/material";
 import { nameKey, sameName } from "../domain/names";
 import type { ReportReads } from "../domain/report";
+import { activeOf, sortedTopics } from "../domain/topics";
 import { sourceChain, type SourceReading } from "../domain/sources";
 
 export type { MaterialDoc };
@@ -42,13 +43,13 @@ function normalizeRecall(r: Recall): Recall {
 
 export function useTopics(): Topic[] {
   const rows = useDocuments<Topic>(TOPIC);
-  return useMemo(() => rows.map(normalizeTopic).sort((a, b) => a.name.localeCompare(b.name)), [rows]);
+  return useMemo(() => sortedTopics(rows.map(normalizeTopic)), [rows]);
 }
 
 /** The Topics, as `useTopics` reads them, but undefined until they are first read: for a page that shows a skeleton rather than an empty state while it loads. */
 export function useTopicsOnceRead(): Topic[] | undefined {
   const wsId = useCurrentWorkspaceId();
-  return useLiveQuery(async () => (await documentsOf<Topic>(TOPIC)).map(normalizeTopic).sort((a, b) => a.name.localeCompare(b.name)), [wsId], undefined);
+  return useLiveQuery(async () => sortedTopics((await documentsOf<Topic>(TOPIC)).map(normalizeTopic)), [wsId], undefined);
 }
 
 export function useWords(): Word[] {
@@ -176,8 +177,7 @@ export function useActiveTopic(): Topic | undefined {
     readActive,
     () => "",
   );
-  const live = useTopics().filter((l) => !l.archived);
-  return live.find((l) => l.id === id) ?? live[0];
+  return activeOf(useTopics(), id);
 }
 
 /** One Topic by id, archived or not: undefined while it loads, null once known gone (or no Topic). */
@@ -195,9 +195,7 @@ export function useTopic(id: string): Topic | null | undefined {
 
 /** The active Topic's id, as `useActiveTopic` reads it, once the Topics are loaded: for a redirect that must not guess early. */
 export async function activeTopicId(): Promise<string | undefined> {
-  const id = readActive();
-  const live = (await documentsOf<Topic>(TOPIC)).map(normalizeTopic).filter((l) => !l.archived).sort((a, b) => a.name.localeCompare(b.name));
-  return (live.find((l) => l.id === id) ?? live[0])?.id;
+  return activeOf(sortedTopics((await documentsOf<Topic>(TOPIC)).map(normalizeTopic)), readActive())?.id;
 }
 
 // ---- Topics ----
