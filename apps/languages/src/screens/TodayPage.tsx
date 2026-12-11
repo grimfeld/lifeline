@@ -11,11 +11,7 @@ import { EverythingPractice, useEverything } from "../components/EverythingPract
 import { PracticeRun } from "../components/PracticeRun";
 import { usePuzzleOpener } from "../components/PuzzleShell";
 import { FORMAT_LABEL, playLabel, useTodaysPuzzles } from "../data/puzzles";
-import { PRACTICE_PARAM } from "./PracticeTab";
-import { PRACTISE_EVERYTHING, topicHref } from "../places";
-
-/** A tile's Practise runs that Topic's Practice here on Today, by link, as Practise everything runs everything. */
-const TOPIC_RUN = "topic:";
+import { PRACTICE_PARAM, practiceOf, practiceQuery, topicHref, type PracticeLink } from "../places";
 
 /** How many Topics the strip names before "and N more". */
 const NAMED = 3;
@@ -29,16 +25,17 @@ const NAMED = 3;
  */
 export function TodayPage() {
   const [params, setParams] = useSearchParams();
-  const run = params.get(PRACTICE_PARAM);
+  // A tile's Practise runs its Topic's Practice here, by link, as Practise everything runs everything.
+  const run = practiceOf(params.get(PRACTICE_PARAM));
 
-  if (run === PRACTISE_EVERYTHING) {
+  if (run?.kind === "all") {
     return (
       <Page>
         <EverythingPractice onDone={() => setParams({})} />
       </Page>
     );
   }
-  if (run?.startsWith(TOPIC_RUN)) return <TopicPractice id={run.slice(TOPIC_RUN.length)} onDone={() => setParams({})} />;
+  if (run?.kind === "topic") return <TopicPractice id={run.id} onDone={() => setParams({})} />;
   return <Board />;
 }
 
@@ -71,7 +68,7 @@ function Board() {
   const [newOpen, setNewOpen] = useState(false);
   const board = useMemo(() => (topics ? todayBoard(topics, everything, recalls, now) : null), [topics, everything, recalls, now]);
 
-  const practise = (run: string) => setParams({ [PRACTICE_PARAM]: run });
+  const practise = (run: PracticeLink) => setParams(practiceQuery(run));
   const newTopic = () => setNewOpen(true);
 
   return (
@@ -91,14 +88,14 @@ function Board() {
         </EmptyState>
       ) : (
         <>
-          <Strip board={board} now={now} onPractise={() => practise(PRACTISE_EVERYTHING)} />
+          <Strip board={board} now={now} onPractise={() => practise({ kind: "all" })} />
           {/* The tiles, and a 16rem column of today's Puzzles beside them on a wide page (prototype B's 260px). */}
           <div className="grid items-start gap-4 cq-md:grid-cols-[minmax(0,1fr)_16rem]">
             {/* As many 12rem tiles as fit; one column on a phone. */}
             <ul className="grid gap-3 grid-cols-[repeat(auto-fill,minmax(min(100%,12rem),1fr))]">
               {board.tiles.map((tile, i) => (
                 <li key={tile.topic.id} className="grid">
-                  <TopicCard tile={tile} slot={COLOR_SLOTS[i % COLOR_SLOTS.length]!} now={now} onPractise={() => practise(`${TOPIC_RUN}${tile.topic.id}`)} />
+                  <TopicCard tile={tile} slot={COLOR_SLOTS[i % COLOR_SLOTS.length]!} now={now} onPractise={() => practise({ kind: "topic", id: tile.topic.id })} />
                 </li>
               ))}
               <li className="grid">

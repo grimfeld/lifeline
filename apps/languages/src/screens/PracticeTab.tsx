@@ -13,6 +13,7 @@ import { EverythingPractice, useEverything } from "../components/EverythingPract
 import { WordDialog } from "../components/WordDialog";
 import { SentenceDialog } from "../components/SentenceDialog";
 import { FactDialog } from "../components/FactDialog";
+import { PRACTICE_PARAM, practiceOf, practiceQuery } from "../places";
 
 /** What a Deck holds that still exists — a deleted Word simply leaves every Deck. */
 export function deckItems<T extends { id: string }>(deck: Deck, items: T[]): T[] {
@@ -20,24 +21,15 @@ export function deckItems<T extends { id: string }>(deck: Deck, items: T[]): T[]
   return items.filter((i) => ids.has(i.id));
 }
 
-/** A Practice opened by link — everything, one Source's, or one Puzzle's ("Practise now"). */
-export const PRACTICE_PARAM = "practice";
-
-/** The link into a Practice of what a Puzzle drew, on its Topic's page. */
-export function practisePuzzle(puzzleId: string): Record<string, string> {
-  return { [PRACTICE_PARAM]: `puzzle:${puzzleId}` };
-}
-
 /** How many Sources are listed before "show all". */
 const SOURCES_SHOWN = 6;
 
 type Run = { kind: "topic" } | { kind: "deck"; deck: Deck } | { kind: "decks"; decks: Deck[] } | { kind: "all" } | { kind: "source"; id: string } | { kind: "puzzle"; id: string };
 
+/** The Practice a link opened here: everything, one Source's, or one Puzzle's ("Practise now"); a Topic's is Today's. */
 function runOf(param: string | null): Run | null {
-  if (param === "all") return { kind: "all" };
-  if (param?.startsWith("source:")) return { kind: "source", id: param.slice("source:".length) };
-  if (param?.startsWith("puzzle:")) return { kind: "puzzle", id: param.slice("puzzle:".length) };
-  return null;
+  const link = practiceOf(param);
+  return link && link.kind !== "topic" ? link : null;
 }
 
 /**
@@ -108,8 +100,7 @@ export function PracticeTab({ topic, items, decks, recalls }: { topic: Topic; it
     // eslint-disable-next-line react-hooks/exhaustive-deps -- pickedDecks is derived from picked and decks
   }, [picked, decks, live, held, introduced, now, topic.newCap]);
   function start(run: Run) {
-    if (run.kind === "all") setParams({ [PRACTICE_PARAM]: "all" });
-    else if (run.kind === "source") setParams({ [PRACTICE_PARAM]: `source:${run.id}` });
+    if (run.kind === "all" || run.kind === "source") setParams(practiceQuery(run));
     else setLocal(run);
   }
 

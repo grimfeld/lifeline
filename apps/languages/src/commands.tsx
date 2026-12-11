@@ -6,7 +6,7 @@ import { blankSlots } from "./domain/cloze";
 import { addFact, addSentence, addWord, allFacts, allTopics, allSentences, allWords, deckNamed, reportReads, saveDraftChange, setMembership, updateItem } from "./data/repo";
 import { sameName } from "./domain/names";
 import { topicReport } from "./domain/report";
-import { PRACTISE_EVERYTHING, todayHref } from "./places";
+import { practiceQuery, todayHref } from "./places";
 
 /** A headless add goes into a Topic still in use (not archived): named, never the device’s active one. */
 async function openTopic(id: string) {
@@ -182,6 +182,6 @@ export const knowledgeCommands: CommandDef[] = [
       return { message: `Practice report for ${scope}: ${report.dueToday} due, ${report.newWaiting} new waiting, ${report.leeches.length} Leeches`, data: report };
     },
   },
-  { id: "knowledge.practise", title: "Practise everything", keywords: ["knowledge", "practice", "practise", "review", "recall", "due", "flashcards"], icon: Play, run: ({ navigate }) => navigate(todayHref({ practice: PRACTISE_EVERYTHING })) },
+  { id: "knowledge.practise", title: "Practise everything", keywords: ["knowledge", "practice", "practise", "review", "recall", "due", "flashcards"], icon: Play, run: ({ navigate }) => navigate(todayHref(practiceQuery({ kind: "all" }))) },
   { id: "knowledge.open", title: "Go to Knowledge", keywords: ["knowledge", "topics", "words", "decks"], icon: Brain, run: ({ navigate }) => navigate(todayHref()) },
 ];

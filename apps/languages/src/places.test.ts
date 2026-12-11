@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { legacyHref, sectionOf, topicHref, topicsHref } from "./places";
+import { legacyHref, practiceOf, practiceQuery, sectionOf, todayHref, topicHref, topicsHref, type PracticeLink } from "./places";
 
 describe("legacyHref: where an old /app/languages link lands", () => {
   it("lands on Today without a tab", () => {
@@ -52,5 +52,25 @@ describe("the places", () => {
   it("include a Topic's Settings section", () => {
     expect(sectionOf("settings")).toBe("settings");
     expect(topicHref("t1", "settings")).toBe("/module/languages/topics/t1/settings");
+  });
+});
+
+describe("a Practice opened by link (?practice=)", () => {
+  it("is written into a place's query", () => {
+    expect(todayHref(practiceQuery({ kind: "all" }))).toBe("/module/languages?practice=all");
+    expect(todayHref(practiceQuery({ kind: "topic", id: "t1" }))).toBe("/module/languages?practice=topic%3At1");
+    expect(topicHref("t1", "practice", practiceQuery({ kind: "puzzle", id: "p9" }))).toBe("/module/languages/topics/t1?practice=puzzle%3Ap9");
+    expect(topicHref("t1", "practice", practiceQuery({ kind: "source", id: "s1" }))).toBe("/module/languages/topics/t1?practice=source%3As1");
+  });
+
+  it("reads back what it wrote", () => {
+    const links: PracticeLink[] = [{ kind: "all" }, { kind: "topic", id: "t1" }, { kind: "source", id: "s1" }, { kind: "puzzle", id: "p9" }];
+    for (const link of links) expect(practiceOf(practiceQuery(link).practice ?? null)).toEqual(link);
+  });
+
+  it("reads as none for no param, one it does not know, or one naming nothing", () => {
+    expect(practiceOf(null)).toBeNull();
+    expect(practiceOf("deck:d1")).toBeNull();
+    expect(practiceOf("topic:")).toBeNull();
   });
 });

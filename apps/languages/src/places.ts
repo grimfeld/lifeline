@@ -38,8 +38,33 @@ export function topicHref(id: string, section: Section = "practice", query?: Pla
   return withQuery(section === "practice" ? page : `${page}/${section}`, query);
 }
 
-/** A practice of everything at once: on Today, as it is not one Topic's. */
-export const PRACTISE_EVERYTHING = "all";
+/** The search parameter that opens a Practice by link. */
+export const PRACTICE_PARAM = "practice";
+
+/**
+ * A Practice opened by link (`?practice=`): of everything (on Today, as it is
+ * not one Topic's), of one Topic (a Today tile's Practise), or of what one
+ * Source or one Puzzle gave (on its Topic page).
+ */
+export type PracticeLink = { kind: "all" } | { kind: "topic"; id: string } | { kind: "source"; id: string } | { kind: "puzzle"; id: string };
+
+const PRACTISE_EVERYTHING = "all";
+const KEYED = ["topic", "source", "puzzle"] as const;
+
+/** The query that opens this Practice: `all`, or `<kind>:<id>`. */
+export function practiceQuery(link: PracticeLink): PlaceQuery {
+  return { [PRACTICE_PARAM]: link.kind === "all" ? PRACTISE_EVERYTHING : `${link.kind}:${link.id}` };
+}
+
+/** The Practice a `?practice=` value opens; null for none, or one it does not know. */
+export function practiceOf(param: string | null): PracticeLink | null {
+  if (param === PRACTISE_EVERYTHING) return { kind: "all" };
+  const colon = param?.indexOf(":") ?? -1;
+  if (!param || colon < 0) return null;
+  const kind = KEYED.find((k) => k === param.slice(0, colon));
+  const id = param.slice(colon + 1);
+  return kind && id ? { kind, id } : null;
+}
 
 /** The old screen's tabs, by the section each became ("words" was Kept). */
 const OLD_TABS: Record<string, Section> = { practice: "practice", words: "kept", decks: "decks", puzzles: "puzzles" };
@@ -53,9 +78,9 @@ const OLD_TABS: Record<string, Section> = { practice: "practice", words: "kept",
  */
 export function legacyHref(search: string, activeTopicId: string | undefined): string {
   const params = new URLSearchParams(search);
-  const practice = params.get("practice");
+  const practice = params.get(PRACTICE_PARAM);
   const puzzle = params.get("puzzle");
-  if (practice === PRACTISE_EVERYTHING) return todayHref({ practice });
+  if (practice === PRACTISE_EVERYTHING) return todayHref(practiceQuery({ kind: "all" }));
   const tab = OLD_TABS[params.get("tab") ?? ""] ?? (practice ? "practice" : undefined);
   if (!tab || !activeTopicId) return todayHref();
   if (tab === "practice" && practice) return topicHref(activeTopicId, tab, { practice });
