@@ -54,7 +54,7 @@ async function openView(page: Page, name: RegExp | string) {
 
 async function openAdd(page: Page, kind: "Word" | "Sentence") {
   await openView(page, /^Kept/);
-  await page.getByRole("button", { name: "Add" }).click();
+  await page.getByRole("button", { name: "Add", exact: true }).click();
   await page.getByRole("menuitem", { name: kind }).click();
 }
 

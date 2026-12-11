@@ -48,4 +48,9 @@ describe("the places", () => {
     expect(sectionOf(undefined)).toBe("practice");
     expect(sectionOf("words")).toBe("practice");
   });
+
+  it("include a Topic's Settings section", () => {
+    expect(sectionOf("settings")).toBe("settings");
+    expect(topicHref("t1", "settings")).toBe("/module/languages/topics/t1/settings");
+  });
 });
