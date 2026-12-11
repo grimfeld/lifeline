@@ -4,7 +4,6 @@ import type { DraftChange } from "./draft";
 
 /** Stored ids keep the retired Languages name (ADR 0073): App, Module, URL, the `language` type and every `languageId`. */
 export const APP_ID = "languages";
-export const KNOWLEDGE_HREF = "/app/languages";
 
 /** Document type ids (ADR 0058) — stored, so a Topic is still the `language` type (ADR 0073). */
 export const TOPIC = "language";

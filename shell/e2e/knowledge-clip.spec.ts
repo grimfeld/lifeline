@@ -35,10 +35,10 @@ function wav(): Buffer {
 }
 
 async function newTopic(page: Page, name: string) {
-  await page.goto("/app/languages");
+  await page.goto("/module/languages");
   await workLocally(page);
-  await inCore(page, async (core, name: string) => void (await core.putDocument({ type: "language", title: name, name, newCap: 10, archived: false, tallies: [], tags: [] })), name);
-  await page.reload();
+  const id = await inCore(page, async (core, name: string) => (await core.putDocument({ type: "language", title: name, name, newCap: 10, archived: false, tallies: [], tags: [] })).id, name);
+  await page.goto(`/module/languages/topics/${id}`);
   await workLocally(page);
 }
 

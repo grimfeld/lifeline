@@ -13,12 +13,19 @@ import { knowledgeDaylog } from "./daylog";
 import { plainSentence } from "./domain/cloze";
 import { agentEditRefusal } from "./domain/draft";
 import { refuseDeletingUsedTopic, removeItemRecalls } from "./data/repo";
-import { APP_ID, DECK, FACT, OCCURRENCE_PRACTISED, PUZZLE, TOPIC, TOPIC_OCCURRENCES, KNOWLEDGE_HREF, RECALL, SENTENCE, WORD, type Deck, type Fact, type Puzzle, type Topic, type Recall, type Sentence, type Word } from "./domain/types";
+import { topicHref } from "./places";
+import { APP_ID, DECK, FACT, OCCURRENCE_PRACTISED, PUZZLE, TOPIC, TOPIC_OCCURRENCES, RECALL, SENTENCE, WORD, type Deck, type Fact, type Item, type Puzzle, type Topic, type Recall, type Sentence, type Word } from "./domain/types";
 
-// Screens load on first visit (ADR 0099); the rest of the manifest stays eager.
-const KnowledgeScreen = lazyChunk(() => import("./screens/KnowledgeScreen").then((m) => ({ default: m.KnowledgeScreen })));
+// Screens and pages load on first visit (ADR 0099); the rest of the manifest stays eager.
+const LegacyRedirect = lazyChunk(() => import("./screens/LegacyRedirect").then((m) => ({ default: m.LegacyRedirect })));
 
-const WORDS_HREF = `${KNOWLEDGE_HREF}?tab=words`;
+/** The Knowledge Module's pages (ADR 0057), mounted by the shell's Knowledge Module. */
+export const TodayPage = lazyChunk(() => import("./screens/TodayPage").then((m) => ({ default: m.TodayPage })));
+export const TopicsPage = lazyChunk(() => import("./screens/TopicsPage").then((m) => ({ default: m.TopicsPage })));
+export const TopicPage = lazyChunk(() => import("./screens/TopicPage").then((m) => ({ default: m.TopicPage })));
+
+/** A Word's, a Sentence's or a Fact's place: its Topic's Kept. */
+const keptHref = (d: Document) => topicHref((d as Item).languageId, "kept");
 
 /**
  * The `language` type, a Topic (CONTEXT.md "Topic", ADR 0073): the partition inside the
@@ -40,7 +47,7 @@ const topicType: DocumentTypeDef = {
     { key: "enyeOwn", label: "ñ is its own letter", kind: "boolean" },
     { key: "tallies", label: "Tallies", kind: "json", guarded: true },
   ],
-  href: () => KNOWLEDGE_HREF,
+  href: (d) => topicHref(d.id),
   onDelete: refuseDeletingUsedTopic,
   order: 93,
   builtIn: true,
@@ -68,7 +75,7 @@ const wordType: DocumentTypeDef = {
     { key: "addedAt", label: "Added", kind: "datetime", guarded: true, hidden: true },
   ],
   indexes: ["languageId"],
-  href: () => WORDS_HREF,
+  href: keptHref,
   peekEdit: ItemPeek,
   agentEditRefusal,
   order: 94,
@@ -97,7 +104,7 @@ const sentenceType: DocumentTypeDef = {
     { key: "addedAt", label: "Added", kind: "datetime", guarded: true, hidden: true },
   ],
   indexes: ["languageId"],
-  href: () => WORDS_HREF,
+  href: keptHref,
   peekEdit: ItemPeek,
   agentEditRefusal,
   order: 95,
@@ -125,7 +132,7 @@ const factType: DocumentTypeDef = {
     { key: "addedAt", label: "Added", kind: "datetime", guarded: true, hidden: true },
   ],
   indexes: ["languageId"],
-  href: () => WORDS_HREF,
+  href: keptHref,
   peekEdit: ItemPeek,
   agentEditRefusal,
   order: 96,
@@ -146,7 +153,7 @@ const deckType: DocumentTypeDef = {
     { key: "members", label: "Holds", kind: "links", linkType: [WORD, SENTENCE, FACT], guarded: true },
   ],
   indexes: ["languageId"],
-  href: () => `${KNOWLEDGE_HREF}?tab=decks`,
+  href: (d) => topicHref((d as Deck).languageId, "decks"),
   order: 97,
   builtIn: true,
 };
@@ -171,7 +178,7 @@ const recallType: DocumentTypeDef = {
     { key: "at", label: "When", kind: "datetime", guarded: true, column: true },
   ],
   indexes: ["languageId", "itemId"],
-  href: () => KNOWLEDGE_HREF,
+  href: (d) => topicHref((d as Recall).languageId),
   order: 98,
   builtIn: true,
 };
@@ -205,7 +212,7 @@ const puzzleType: DocumentTypeDef = {
     { key: "enyeOwn", label: "ñ is its own letter", kind: "boolean", guarded: true },
   ],
   indexes: ["languageId"],
-  href: () => `${KNOWLEDGE_HREF}?tab=puzzles`,
+  href: (d) => topicHref((d as Puzzle).languageId, "puzzles"),
   order: 99,
   builtIn: true,
 };
@@ -222,7 +229,8 @@ export const knowledgeApp: AppManifest = {
   icon: Brain,
   color: "var(--chart-teal)",
   types: [topicType, wordType, sentenceType, factType, deckType, recallType, puzzleType],
-  screens: [{ id: "languages.home", title: "Knowledge", path: "languages", icon: Brain, component: KnowledgeScreen }],
+  // The old screen, kept only so its links land (#751): the Module's own pages replace it.
+  screens: [{ id: "languages.home", title: "Knowledge", path: "languages", icon: Brain, component: LegacyRedirect, hidden: true }],
   cards: [
     {
       id: "languages.due",

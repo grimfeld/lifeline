@@ -3,12 +3,13 @@ import { useSearchParams } from "react-router";
 import { Button, Card, CardContent, cn } from "@lifeline/ui";
 import { formatHuman, todayStr, useLiveQuery } from "@lifeline/core";
 import { BookOpen, Check, Layers, Play, Shapes } from "lucide-react";
-import { dueAheadOfHeld, heldPrompts, inDecks, introducedByTopic, queueOfHeld, recallsOfLive, retention, type NewCap, type PracticeQueue } from "../domain/practice";
+import { dueAheadOfHeld, heldPrompts, inDecks, introducedByTopic, queueOfHeld, recallsOfLive, retention, type PracticeQueue } from "../domain/practice";
 import type { Deck, Topic, Recall } from "../domain/types";
-import { useAllMaterial, useRecalls, useSourceChains, useTopics, type MaterialDoc } from "../data/repo";
+import { useRecalls, useSourceChains, type MaterialDoc } from "../data/repo";
 import { FORMAT_LABEL, getPuzzle } from "../data/puzzles";
 import { LeechList } from "../components/LeechList";
 import { PracticeRun } from "../components/PracticeRun";
+import { EverythingPractice, useEverything } from "../components/EverythingPractice";
 
 /** What a Deck holds that still exists — a deleted Word simply leaves every Deck. */
 export function deckItems<T extends { id: string }>(deck: Deck, items: T[]): T[] {
@@ -16,10 +17,10 @@ export function deckItems<T extends { id: string }>(deck: Deck, items: T[]): T[]
   return items.filter((i) => ids.has(i.id));
 }
 
-/** A Practice opened by link — the Due Card's "everything", one Source's, or one Puzzle's ("Practise now"). */
-const PRACTICE_PARAM = "practice";
+/** A Practice opened by link — everything, one Source's, or one Puzzle's ("Practise now"). */
+export const PRACTICE_PARAM = "practice";
 
-/** The link into a Practice of what a Puzzle drew, for its Topic made active first. */
+/** The link into a Practice of what a Puzzle drew, on its Topic's page. */
 export function practisePuzzle(puzzleId: string): Record<string, string> {
   return { [PRACTICE_PARAM]: `puzzle:${puzzleId}` };
 }
@@ -37,8 +38,8 @@ function runOf(param: string | null): Run | null {
 }
 
 /**
- * The Knowledge home (CONTEXT.md "Practice", "Retention"): what is due and
- * new, one tap into a Practice of the active Topic or of one of its Decks —
+ * A Topic page's Practice section (CONTEXT.md "Practice", "Retention"): what is due and
+ * new, one tap into a Practice of the Topic or of one of its Decks —
  * or of everything at once, each Topic's cap still holding, or of what was
  * kept from one Source — then the two readings, Retention and the week ahead.
  * No streak, no score.
@@ -53,18 +54,8 @@ export function PracticeTab({ topic, items, decks, recalls }: { topic: Topic; it
   const [picked, setPicked] = useState<string[]>([]);
 
   // Everything: every live Topic's material, each Topic held to its own cap.
-  const topics = useTopics();
   const allRecalls = useRecalls();
-  const allMaterial = useAllMaterial();
-  const liveTopics = useMemo(() => topics.filter((t) => !t.archived), [topics]);
-  const capOf: NewCap = useMemo(() => {
-    const caps = new Map(liveTopics.map((t) => [t.id, t.newCap]));
-    return (t: string) => caps.get(t) ?? 0;
-  }, [liveTopics]);
-  const everything = useMemo(() => {
-    const ids = new Set(liveTopics.map((t) => t.id));
-    return allMaterial.filter((m) => ids.has(m.topicId));
-  }, [allMaterial, liveTopics]);
+  const { liveTopics, capOf, everything } = useEverything();
   const { chains, titleOf } = useSourceChains(everything);
 
   // eslint-disable-next-line react-hooks/exhaustive-deps -- re-read the clock whenever practice changes something
@@ -120,7 +111,7 @@ export function PracticeTab({ topic, items, decks, recalls }: { topic: Topic; it
   }
 
   if (running) {
-    if (running.kind === "all") return <PracticeRun label="Everything" items={everything} recalls={allRecalls} newCap={capOf} onDone={stop} />;
+    if (running.kind === "all") return <EverythingPractice onDone={stop} />;
     if (running.kind === "source") {
       const from = everything.filter((m) => chains.get(m.id)?.includes(running.id));
       return <PracticeRun label={`From ${titleOf(running.id)}`} items={from} recalls={allRecalls} newCap={capOf} onDone={stop} />;
