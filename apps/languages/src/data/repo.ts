@@ -236,6 +236,11 @@ export async function deleteTopic(id: string): Promise<void> {
   await removeDocument(id);
 }
 
+/** A deleted Topic back, as it was (its delete's Undo). */
+export async function restoreTopic(topic: Topic): Promise<void> {
+  await putDocument<Topic>({ ...topic, deleted: 0 } as Topic);
+}
+
 /**
  * The `onDelete` guard: a Topic that still holds anything is archived, never
  * deleted — its Decks, and anything Recallable kept in it, whichever App owns

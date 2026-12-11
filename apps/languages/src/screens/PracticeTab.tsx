@@ -1,8 +1,8 @@
 import { useMemo, useState } from "react";
 import { useSearchParams } from "react-router";
-import { Button, Card, CardContent, cn } from "@lifeline/ui";
+import { Button, Card, CardContent, PhoneDock, cn } from "@lifeline/ui";
 import { formatHuman, todayStr, useLiveQuery } from "@lifeline/core";
-import { BookOpen, Check, Layers, Play, Shapes } from "lucide-react";
+import { BookOpen, Check, Layers, MessageCircleQuestion, Play, Shapes, TextCursorInput, WholeWord } from "lucide-react";
 import { dueAheadOfHeld, heldPrompts, inDecks, introducedByTopic, queueOfHeld, recallsOfLive, retention, type PracticeQueue } from "../domain/practice";
 import type { Deck, Topic, Recall } from "../domain/types";
 import { useRecalls, useSourceChains, type MaterialDoc } from "../data/repo";
@@ -10,6 +10,9 @@ import { FORMAT_LABEL, getPuzzle } from "../data/puzzles";
 import { LeechList } from "../components/LeechList";
 import { PracticeRun } from "../components/PracticeRun";
 import { EverythingPractice, useEverything } from "../components/EverythingPractice";
+import { WordDialog } from "../components/WordDialog";
+import { SentenceDialog } from "../components/SentenceDialog";
+import { FactDialog } from "../components/FactDialog";
 
 /** What a Deck holds that still exists — a deleted Word simply leaves every Deck. */
 export function deckItems<T extends { id: string }>(deck: Deck, items: T[]): T[] {
@@ -42,7 +45,7 @@ function runOf(param: string | null): Run | null {
  * new, one tap into a Practice of the Topic or of one of its Decks —
  * or of everything at once, each Topic's cap still holding, or of what was
  * kept from one Source — then the two readings, Retention and the week ahead.
- * No streak, no score.
+ * No streak, no score. A Topic with nothing kept offers the three ways to add.
  */
 export function PracticeTab({ topic, items, decks, recalls }: { topic: Topic; items: MaterialDoc[]; decks: Deck[]; recalls: Recall[] }) {
   const [params, setParams] = useSearchParams();
@@ -152,10 +155,15 @@ export function PracticeTab({ topic, items, decks, recalls }: { topic: Topic; it
           <span className="text-muted-foreground text-sm">
             {q.due} due · {q.newToday} new today{q.newWaiting > q.newToday ? ` · ${q.newWaiting - q.newToday} more new waiting` : ""}
           </span>
-          <Button size="lg" className="mt-1 h-12 max-w-full px-8 text-base" onClick={() => start({ kind: "topic" })} disabled={items.length === 0}>
-            <Play /> <span className="truncate">Practise {topic.name}</span>
-          </Button>
-          {items.length === 0 && <span className="text-muted-foreground text-xs">Add a word, a sentence or a fact to begin.</span>}
+          {items.length > 0 ? (
+            <PhoneDock>
+              <Button size="lg" className="mt-1 max-w-full px-8 text-base" onClick={() => start({ kind: "topic" })}>
+                <Play /> <span className="truncate">Practise {topic.name}</span>
+              </Button>
+            </PhoneDock>
+          ) : (
+            <AddFirst topicId={topic.id} />
+          )}
         </CardContent>
       </Card>
 
@@ -253,6 +261,32 @@ export function PracticeTab({ topic, items, decks, recalls }: { topic: Topic; it
         </section>
       </div>
     </div>
+  );
+}
+
+/** An empty Topic's way in: a Word, a Sentence or a Fact, kept in it. */
+function AddFirst({ topicId }: { topicId: string }) {
+  const [adding, setAdding] = useState<"word" | "sentence" | "fact" | null>(null);
+  const initial = { topic: topicId };
+  const close = (open: boolean) => !open && setAdding(null);
+  return (
+    <>
+      <span className="text-muted-foreground text-xs">Add a word, a sentence or a fact to begin.</span>
+      <div className="flex flex-wrap justify-center gap-2">
+        <Button variant="outline" onClick={() => setAdding("word")}>
+          <WholeWord /> Add word
+        </Button>
+        <Button variant="outline" onClick={() => setAdding("sentence")}>
+          <TextCursorInput /> Add sentence
+        </Button>
+        <Button variant="outline" onClick={() => setAdding("fact")}>
+          <MessageCircleQuestion /> Keep a fact
+        </Button>
+      </div>
+      <WordDialog open={adding === "word"} onOpenChange={close} initial={initial} />
+      <SentenceDialog open={adding === "sentence"} onOpenChange={close} initial={initial} />
+      <FactDialog open={adding === "fact"} onOpenChange={close} initial={initial} />
+    </>
   );
 }
 

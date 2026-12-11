@@ -1,23 +1,25 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo } from "react";
 import { Link, useNavigate, useParams } from "react-router";
-import { Button, EmptyState, Page, PageHeader, PhoneDock, ScreenLoading, Tabs, TabsContent, TabsList, TabsTrigger, Tip, toast } from "@lifeline/ui";
-import { ArrowLeft, Settings2 } from "lucide-react";
+import { Button, EmptyState, Page, PageHeader, PhoneDock, ScreenLoading, Tabs, TabsContent, TabsList, TabsTrigger, toast } from "@lifeline/ui";
+import { ArrowLeft } from "lucide-react";
 import { setActiveTopic, setTopicArchived, sweepClipOrphans, useDecks, useItems, useMaterial, useTopic, useTopicRecalls } from "../data/repo";
 import { FACT, SENTENCE, WORD, type Topic } from "../domain/types";
-import { TopicDialog } from "../components/TopicDialog";
 import { sectionOf, topicHref, topicsHref, type Section } from "../places";
 import { PracticeTab } from "./PracticeTab";
 import { WordsTab } from "./WordsTab";
 import { DecksTab } from "./DecksTab";
 import { PuzzlesTab } from "./PuzzlesTab";
+import { SettingsSection } from "./SettingsSection";
 
 /** Knowledge's own Recallable types; everything else kept in a Topic belongs to another App. */
 const OWN_TYPES = new Set<string>([WORD, SENTENCE, FACT]);
 
 /**
  * A Topic page (CONTEXT.md "Topic"): the Topic's name, and its sections —
- * Practice, Kept, Decks and Puzzles — one at a time, each at its own path
- * (`places.ts`). Opening it makes it the active Topic, the add forms' default.
+ * Practice, Kept, Decks, Puzzles and Settings — one at a time, each at its own
+ * path (`places.ts`). Opening it makes it the active Topic, the add forms'
+ * default. On a phone the section select sits in the Phone dock's line, with
+ * the section's main action beside it (ADR 0064).
  */
 export function TopicPage() {
   const { id = "", section: segment } = useParams<{ id: string; section?: string }>();
@@ -47,7 +49,6 @@ function TopicSections({ topic, section }: { topic: Topic; section: Section }) {
   const recalls = useTopicRecalls(topic.id);
   const allDecks = useDecks();
   const decks = useMemo(() => allDecks.filter((d) => d.languageId === topic.id), [allDecks, topic.id]);
-  const [editOpen, setEditOpen] = useState(false);
 
   async function bringBack() {
     await setTopicArchived(topic.id, false);
@@ -59,13 +60,7 @@ function TopicSections({ topic, section }: { topic: Topic; section: Section }) {
       <Link to={topicsHref()} className="text-muted-foreground hover:text-foreground flex items-center gap-1 justify-self-start text-sm">
         <ArrowLeft className="size-4" /> Topics
       </Link>
-      <PageHeader title={topic.name}>
-        <Tip label={`${topic.name} settings`}>
-          <Button size="icon" variant="ghost" onClick={() => setEditOpen(true)}>
-            <Settings2 />
-          </Button>
-        </Tip>
-      </PageHeader>
+      <PageHeader title={topic.name} />
       {topic.archived && (
         <div className="text-muted-foreground flex flex-wrap items-center gap-2 rounded-lg border px-3 py-2 text-sm">
           <span className="min-w-0 flex-1">Archived: out of practice, everything kept.</span>
@@ -82,6 +77,7 @@ function TopicSections({ topic, section }: { topic: Topic; section: Section }) {
             <TabsTrigger value="kept">Kept ({items.length + others.length})</TabsTrigger>
             <TabsTrigger value="decks">Decks ({decks.length})</TabsTrigger>
             <TabsTrigger value="puzzles">Puzzles</TabsTrigger>
+            <TabsTrigger value="settings">Settings</TabsTrigger>
           </TabsList>
         </PhoneDock>
         {/* The section in view, its tab's panel; the others are other paths. */}
@@ -90,10 +86,9 @@ function TopicSections({ topic, section }: { topic: Topic; section: Section }) {
           {section === "kept" && <WordsTab items={items} others={others} decks={decks} recalls={recalls} />}
           {section === "decks" && <DecksTab topic={topic} decks={decks} items={items} />}
           {section === "puzzles" && <PuzzlesTab topicId={topic.id} />}
+          {section === "settings" && <SettingsSection key={topic.id} topic={topic} holds={material.length + decks.length} />}
         </TabsContent>
       </Tabs>
-
-      <TopicDialog open={editOpen} onOpenChange={setEditOpen} topic={topic} holds={material.length + decks.length} />
     </Page>
   );
 }

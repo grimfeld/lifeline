@@ -107,7 +107,7 @@ async function openNeedsAmount(page: Page) {
 }
 
 /** A Knowledge Topic page at one of its sections (#751): where a Topic made by a helper is checked. */
-async function openTopic(page: Page, id: string, section: "practice" | "kept" | "decks" | "puzzles") {
+async function openTopic(page: Page, id: string, section: "practice" | "kept" | "decks" | "puzzles" | "settings") {
   await page.goto(section === "practice" ? `/module/languages/topics/${id}` : `/module/languages/topics/${id}/${section}`);
   await workLocally(page);
 }
@@ -190,6 +190,31 @@ async function withLeeches(page: Page) {
   );
   await openTopic(page, id, "practice");
   await expect(page.getByRole("heading", { name: "Leeches" })).toBeVisible();
+}
+
+/**
+ * Knowledge → a Topic's Settings with the longest Tallies list (#755): Tallies to
+ * Habits and Stats of the longest names, half counting the daily Puzzle.
+ */
+async function withLongTallies(page: Page) {
+  await workLocally(page);
+  const id = await page.evaluate(
+    async ([coreUrl, long, word]) => {
+      const core = await import(/* @vite-ignore */ coreUrl);
+      const tallies: { target: string; value: string; occurrence?: string }[] = [];
+      for (let i = 0; i < 6; i++) {
+        const h = await core.putDocument({ type: "habit", title: `${long} ${word} ${i}`, difficulty: "normal", tags: [] });
+        tallies.push({ target: `lifelevel/${h.id}`, value: "one", ...(i % 2 ? { occurrence: "daily Puzzle finished" } : {}) });
+        const s = await core.putDocument({ type: "stat", title: `${long} ${word} ${i}`, kind: "additive", unit: word, defaultIncrement: 1, universeSize: 0, items: [], tags: [] });
+        tallies.push({ target: `stats/${s.id}`, value: "one", ...(i % 2 ? {} : { occurrence: "daily Puzzle finished" }) });
+      }
+      const topic = await core.putDocument({ type: "language", title: long, name: long, newCap: 10, archived: false, enyeOwn: true, tallies, tags: [] });
+      return topic.id as string;
+    },
+    [CORE_URL, longText("Tally topic"), LONG_WORD] as const,
+  );
+  await openTopic(page, id, "settings");
+  await expect(page.getByRole("button", { name: "Remove tally" })).toHaveCount(12);
 }
 
 /** Knowledge → Practice on a due Sentence whose blank has the longest answer, revealed after typing the longest attempt (ADR 0116). */
@@ -1569,6 +1594,7 @@ const SCREENS: ScreenCase[] = [
   { name: "Knowledge · Topic · Kept", path: "/module/languages/topics/:id/:section", type: "language", params: { section: "kept" } },
   { name: "Knowledge · Topic · Decks", path: "/module/languages/topics/:id/:section", type: "language", params: { section: "decks" } },
   { name: "Knowledge · Topic · Puzzles", path: "/module/languages/topics/:id/:section", type: "language", params: { section: "puzzles" } },
+  { name: "Knowledge · Topic · Settings", path: "/module/languages/topics/:id/:section", type: "language", params: { section: "settings" }, afterOpen: withLongTallies },
   { name: "Knowledge · Decks with drafts", path: "/module/languages/topics/:id/:section", type: "language", params: { section: "decks" }, afterOpen: withDraftReview },
   { name: "Knowledge · Deck review", path: "/module/languages/topics/:id/:section", type: "language", params: { section: "decks" }, afterOpen: reviewingDrafts },
   { name: "Knowledge · Mixing decks", path: "/module/languages/topics/:id", type: "language", afterOpen: mixingDecks },
