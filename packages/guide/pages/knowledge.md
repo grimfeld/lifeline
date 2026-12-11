@@ -45,8 +45,8 @@ Topic to a set you choose.
 Knowledge has two places, **Today** and **Topics**, in its sidebar at the desk and in the
 Phone dock on a phone.
 
-- **Today** — Knowledge's home: your Topics, each opening its page, and **New topic**.
-  **Practise everything** and the **Due today** Card start their practice here.
+- **Today** — Knowledge's home: what there is to practise, your Topics as tiles, and today's
+  Puzzles (below).
 - **Topics** — every active Topic, each opening its Topic page, and **New topic**. Archived Topics
   are listed at the foot; tap one to bring it back.
 - **A Topic page** — the Topic's name, and its sections **Practice**, **Kept**, **Decks**,
@@ -56,6 +56,26 @@ Phone dock on a phone.
   them holds a select for the section and that section's main action: **Practise** in Practice,
   **Deck** in Decks, **Save** in Settings. While Kept is open its search, **Add** and **Filters**
   take that line.
+
+### Today
+
+- **The strip** at the top says how many prompts are ready today (due and new) and in which Topics,
+  with **Practise everything**: one practice of everything ready, each Topic still held to its own
+  new per day, the same as the **Practise everything** Command and the **Due today** Card. With
+  nothing ready, it reads **All done for today** and says when the next prompts are due and how
+  many new ones are waiting.
+- **A tile per Topic**: its name, what is due and new, a small chart of the week ahead (today
+  first), its Retention ("88% kept") and **Practise**, a practice of that Topic alone. A Topic with
+  nothing ready says **All done for today**, its next due day, and **Open**. Tap a tile to open its
+  Topic page. Each tile's top edge has a colour by its place in the list, to tell Topics apart at a
+  glance; it is not stored and moves with the list.
+- **New topic**, the dashed tile at the end, makes a Topic and opens its page. With no Topics yet,
+  Today offers only **New topic**.
+- **Today's Puzzles**, beside the tiles: each Topic's daily Puzzles by format, with **Play**,
+  **Resume** while one is under way, or **Solved** (or Unsolved) and **See** once it is over. Each
+  opens the Puzzle on its Topic page.
+- On a phone the tiles stack in one column, **Practise everything** spans the width, and the
+  Puzzles follow the tiles.
 
 ### Topics
 

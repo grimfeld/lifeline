@@ -45,6 +45,12 @@ export function useTopics(): Topic[] {
   return useMemo(() => rows.map(normalizeTopic).sort((a, b) => a.name.localeCompare(b.name)), [rows]);
 }
 
+/** The Topics, as `useTopics` reads them, but undefined until they are first read: for a page that shows a skeleton rather than an empty state while it loads. */
+export function useTopicsOnceRead(): Topic[] | undefined {
+  const wsId = useCurrentWorkspaceId();
+  return useLiveQuery(async () => (await documentsOf<Topic>(TOPIC)).map(normalizeTopic).sort((a, b) => a.name.localeCompare(b.name)), [wsId], undefined);
+}
+
 export function useWords(): Word[] {
   const rows = useDocuments<Word>(WORD);
   return useMemo(() => rows.map(normalizeWord), [rows]);

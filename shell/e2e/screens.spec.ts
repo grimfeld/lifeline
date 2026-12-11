@@ -1097,6 +1097,71 @@ async function openLinkAlias(page: Page) {
   await expect(menu.getByRole("checkbox")).toBeVisible();
 }
 
+/** Knowledge → Today with every Topic archived: the "Keep what you learn" empty state (#756). */
+async function todayWithoutTopics(page: Page) {
+  await workLocally(page);
+  await page.evaluate(async (coreUrl) => {
+    const core = await import(/* @vite-ignore */ coreUrl);
+    for (const t of await core.documentsOf("language")) await core.patchDocument(t.id, { archived: true });
+  }, CORE_URL);
+  await expect(page.getByText("Keep what you learn, a Topic at a time.")).toBeVisible();
+}
+
+/**
+ * Knowledge → Today with nothing due anywhere (#756): the seed's Topics
+ * archived, and one of the longest name holding a Word practised just now
+ * and a new one its cap of 0 keeps waiting — "All done for today" on the
+ * strip and the tile.
+ */
+async function todayAllDone(page: Page) {
+  await workLocally(page);
+  await page.evaluate(
+    async ([coreUrl, long, word]) => {
+      const core = await import(/* @vite-ignore */ coreUrl);
+      for (const t of await core.documentsOf("language")) await core.patchDocument(t.id, { archived: true });
+      const topic = await core.putDocument({ type: "language", title: long, name: long, newCap: 0, archived: false, tallies: [], tags: [] });
+      const at = new Date(Date.now() - 60_000).toISOString();
+      const w = await core.putDocument({ type: "language_word", languageId: topic.id, term: word, meaning: long, notes: "", origin: "", originId: "", paused: false, addedAt: at, tags: [] });
+      await core.putDocument({ type: "language_word", languageId: topic.id, term: "nuevo", meaning: long, notes: "", origin: "", originId: "", paused: false, addedAt: at, tags: [] });
+      for (const slot of ["forward", "reverse"]) await core.putDocument({ type: "language_recall", title: "", languageId: topic.id, itemId: w.id, slot, grade: "pass", at, tags: [] });
+    },
+    [CORE_URL, longText("Done topic"), LONG_WORD] as const,
+  );
+  await expect(page.getByText("All done for today")).toHaveCount(2);
+}
+
+/**
+ * Knowledge → Today at its longest (#756): eight Topics of the longest names,
+ * one an unbroken word, each with a Word a Wordle-like can draw (so the
+ * Puzzles column lists them all), and one holding over a thousand new and a
+ * hundred and fifty due Prompts.
+ */
+async function todayAtItsLongest(page: Page) {
+  await workLocally(page);
+  await page.evaluate(
+    async ([coreUrl, long, word]) => {
+      const core = await import(/* @vite-ignore */ coreUrl);
+      const back = (days: number) => new Date(Date.now() - days * 86_400_000).toISOString();
+      const ids: string[] = [];
+      for (let i = 0; i < 8; i++) {
+        const name = i === 7 ? word : `${long} ${i}`;
+        const topic = await core.putDocument({ type: "language", title: name, name, newCap: 5000, archived: false, tallies: [], tags: [] });
+        const w = await core.putDocument({ type: "language_word", languageId: topic.id, term: "palabra", meaning: long, notes: "", origin: "", originId: "", paused: false, addedAt: back(3), tags: [] });
+        await core.putDocument({ type: "language_recall", title: "", languageId: topic.id, itemId: w.id, slot: "reverse", grade: "pass", at: back(3), tags: [] });
+        ids.push(topic.id);
+      }
+      // In two writes, so the page re-reads them twice rather than a thousand times.
+      const big = ids[0];
+      const wordOf = (term: string) => ({ type: "language_word", languageId: big, term, meaning: long, notes: "", origin: "", originId: "", paused: false, addedAt: back(40), tags: [] });
+      const words = await core.putDocuments([...Array.from({ length: 600 }, (_, n) => wordOf(`${word}${n}`)), ...Array.from({ length: 75 }, (_, n) => wordOf(`due${n}`))]);
+      const due = words.slice(600) as { id: string }[];
+      await core.putDocuments(due.flatMap((w) => ["forward", "reverse"].map((slot) => ({ type: "language_recall", title: "", languageId: big, itemId: w.id, slot, grade: "pass", at: back(30), tags: [] }))));
+    },
+    [CORE_URL, longText("Board topic"), LONG_WORD] as const,
+  );
+  await expect(page.getByText(/^\d{3} due · \d{4} new$/)).toBeVisible({ timeout: 60_000 });
+}
+
 const SCREENS: ScreenCase[] = [
   // Core destinations.
   { name: "Calendar · Upcoming", path: "/calendar?view=upcoming" },
@@ -1146,6 +1211,9 @@ const SCREENS: ScreenCase[] = [
   { name: "Money", path: "/module/money", afterOpen: workLocally },
   { name: "Progress", path: "/module/progress", afterOpen: workLocally },
   { name: "Knowledge · Today", path: "/module/languages", afterOpen: workLocally },
+  { name: "Knowledge · Today · no Topics", path: "/module/languages", afterOpen: todayWithoutTopics },
+  { name: "Knowledge · Today · all done", path: "/module/languages", afterOpen: todayAllDone },
+  { name: "Knowledge · Today · at its longest", path: "/module/languages", afterOpen: todayAtItsLongest },
   { name: "Journal module", path: "/module/journal" },
   // World has no map (ADR 0135): its home lands on the People screen.
   { name: "World module", path: "/module/people" },
