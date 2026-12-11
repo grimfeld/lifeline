@@ -48,6 +48,7 @@ export function TopicsPage() {
           Archived:
           {archived.map((t) => (
             <button type="button" key={t.id} className="hover:text-foreground focus-visible:ring-ring rounded-sm underline underline-offset-2 focus-visible:ring-2 focus-visible:outline-none" onClick={() => void setTopicArchived(t.id, false)}>
+              <span className="sr-only">Bring back </span>
               {t.name}
             </button>
           ))}

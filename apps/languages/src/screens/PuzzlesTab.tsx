@@ -3,13 +3,12 @@ import { useNavigate, useSearchParams } from "react-router";
 import { Button, EmptyState, Tip } from "@lifeline/ui";
 import { Grid3x3, Play, RotateCw } from "lucide-react";
 import type { PuzzleFormat } from "../domain/types";
-import { FORMAT_LABEL, playLabel, puzzleLine, useTodaysPuzzles } from "../data/puzzles";
+import { FORMAT_LABEL, PLAY_VARIANT, playLabel, puzzleLine, useTodaysPuzzles } from "../data/puzzles";
 import { WordlePlayer } from "../components/WordlePlayer";
 import { ConnectionsPlayer } from "../components/ConnectionsPlayer";
 import { CrosswordPlayer } from "../components/CrosswordPlayer";
 import { usePuzzleOpener, type PlayerProps } from "../components/PuzzleShell";
-import { practisePuzzle } from "./PracticeTab";
-import { topicHref } from "../places";
+import { practiceQuery, topicHref } from "../places";
 
 /** The Puzzle being played, by id: a link back to it survives a reload. */
 const PUZZLE_PARAM = "puzzle";
@@ -41,7 +40,7 @@ export function PuzzlesTab({ topicId }: { topicId?: string }) {
         puzzle={playing}
         topicName={topic?.name ?? "A topic"}
         onBack={() => setParams({})}
-        onPractise={() => navigate(topicHref(playing.languageId, "practice", practisePuzzle(playing.id)))}
+        onPractise={() => navigate(topicHref(playing.languageId, "practice", practiceQuery({ kind: "puzzle", id: playing.id })))}
       />
     );
   }
@@ -62,7 +61,7 @@ export function PuzzlesTab({ topicId }: { topicId?: string }) {
               <span className="truncate font-medium">{row.topic.name}</span>
               <span className="text-muted-foreground truncate text-xs">{row.puzzle ? puzzleLine(row.puzzle) : `${FORMAT_LABEL[row.format]} · not started`}</span>
             </span>
-            <Button size="sm" variant={label === "See" ? "outline" : "default"} className="shrink-0" onClick={() => void open(row)} disabled={busy(row)}>
+            <Button size="sm" variant={PLAY_VARIANT[label]} className="shrink-0" onClick={() => void open(row)} disabled={busy(row)}>
               {label === "Play" && <Play />}
               {label}
             </Button>

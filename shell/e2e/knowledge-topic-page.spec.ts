@@ -52,6 +52,13 @@ test("a Topic's Settings section renames it, sets its new per day and ñ, and ar
   await page.getByRole("button", { name: "Archive" }).click();
   await expect(page.getByText("Archived: out of practice, everything kept.")).toBeVisible();
   await expect.poll(async () => (await topicDoc(page, id))?.archived).toBe(true);
+
+  // Out of practice: its Practice offers nothing to practise or add until it is brought back.
+  await page.getByRole("tab", { name: "Practice" }).click();
+  await expect(page.getByText("Archived: out of practice, everything kept.")).toBeVisible();
+  await expect(page.getByRole("button", { name: `Practise Renamed ${stamp}` })).toHaveCount(0);
+  await page.getByRole("button", { name: "Bring back" }).click();
+  await expect(page.getByRole("button", { name: `Practise Renamed ${stamp}` })).toBeVisible();
 });
 
 test("an empty Topic is deleted from its Settings section and lands on Topics", async ({ page }) => {
@@ -67,6 +74,27 @@ test("an empty Topic is deleted from its Settings section and lands on Topics", 
   await expect(page).toHaveURL(/\/module\/languages\/topics$/);
   await expect(page.getByRole("link", { name })).toHaveCount(0);
   await expect.poll(async () => topicDoc(page, id)).toBeUndefined();
+
+  // Undo brings it back, and its Settings with it.
+  await page.getByRole("button", { name: "Undo" }).click();
+  await expect(page).toHaveURL(new RegExp(`/topics/${id}/settings$`));
+  await expect(page.getByRole("heading", { name })).toBeVisible();
+  await expect.poll(async () => (await topicDoc(page, id))?.name).toBe(name);
+});
+
+test("an old link to the Words tab lands on the last opened Topic's Kept section", async ({ page }) => {
+  const name = `Old link ${Date.now()}`;
+  await page.goto("/module/languages");
+  await workLocally(page);
+  const id = await topicNamed(page, name, true);
+  await page.goto(`/module/languages/topics/${id}`);
+  await workLocally(page);
+  await expect(page.getByRole("heading", { name })).toBeVisible();
+
+  await page.goto("/app/languages?tab=words");
+  await expect(page).toHaveURL(new RegExp(`/module/languages/topics/${id}/kept$`));
+  await workLocally(page);
+  await expect(page.getByRole("tab", { name: /^Kept/, selected: true })).toBeVisible();
 });
 
 test("an empty Topic's Practice offers Add word, Add sentence and Keep a fact", async ({ page }) => {
@@ -83,6 +111,11 @@ test("an empty Topic's Practice offers Add word, Add sentence and Keep a fact", 
   const dialog = page.getByRole("dialog");
   await dialog.getByLabel("Word", { exact: true }).fill("perro");
   await dialog.getByLabel("Meaning").fill("dog");
+  // The first Word kept leaves the dialog open for the next.
+  await dialog.getByRole("button", { name: "Save & add another" }).click();
+  await expect(dialog.getByLabel("Word", { exact: true })).toHaveValue("");
+  await dialog.getByLabel("Word", { exact: true }).fill("gato");
+  await dialog.getByLabel("Meaning").fill("cat");
   await dialog.getByRole("button", { name: "Add", exact: true }).click();
   await expect(dialog).toBeHidden();
   // Kept in this Topic: Practice now offers to practise it.
