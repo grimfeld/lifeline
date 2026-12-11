@@ -106,6 +106,12 @@ async function openNeedsAmount(page: Page) {
   await expect(page.getByRole("dialog", { name: "Lines that need an amount" })).toBeVisible();
 }
 
+/** A Knowledge Topic page at one of its sections (#751): where a Topic made by a helper is checked. */
+async function openTopic(page: Page, id: string, section: "practice" | "kept" | "decks" | "puzzles") {
+  await page.goto(section === "practice" ? `/module/languages/topics/${id}` : `/module/languages/topics/${id}/${section}`);
+  await workLocally(page);
+}
+
 /**
  * Knowledge → Puzzles over a Topic with one Word a Wordle-like can draw (ADR
  * 0106): a short term met reversed, with the longest meaning, notes, origin
@@ -113,7 +119,7 @@ async function openNeedsAmount(page: Page) {
  */
 async function withPuzzleWord(page: Page) {
   await workLocally(page);
-  await page.evaluate(
+  const id = await page.evaluate(
     async ([coreUrl, long, word]) => {
       const core = await import(/* @vite-ignore */ coreUrl);
       const topic = await core.putDocument({ type: "language", title: long, name: long, newCap: 10, archived: false, tallies: [], tags: [] });
@@ -121,9 +127,11 @@ async function withPuzzleWord(page: Page) {
       const w = await core.putDocument({ type: "language_word", languageId: topic.id, term: "palabra", meaning: `${long} ${word}`, notes: `${long} ${word}`, origin: `${long} ${word}`, originId: "", paused: false, addedAt: at, tags: [] });
       await core.putDocument({ type: "language_sentence", languageId: topic.id, text: "Una {{palabra}} más", translation: `${long} ${word}`, origin: "", originId: "", paused: false, addedAt: at, tags: [] });
       await core.putDocument({ type: "language_recall", title: "", languageId: topic.id, itemId: w.id, slot: "reverse", grade: "pass", at, tags: [] });
+      return topic.id as string;
     },
     [CORE_URL, longText("Puzzle topic"), LONG_WORD] as const,
   );
+  await openTopic(page, id, "puzzles");
   await expect(page.getByRole("button", { name: "Play" }).first()).toBeVisible();
 }
 
@@ -147,16 +155,18 @@ async function givenUpPuzzle(page: Page) {
 /** Knowledge → Practice with many Decks of the longest names, "Mix decks" on and all of them ticked (#430). */
 async function mixingDecks(page: Page) {
   await workLocally(page);
-  await page.evaluate(
+  const id = await page.evaluate(
     async ([coreUrl, long, word]) => {
       const core = await import(/* @vite-ignore */ coreUrl);
       const topic = await core.putDocument({ type: "language", title: long, name: long, newCap: 10, archived: false, tallies: [], tags: [] });
       const at = new Date(Date.now() - 3 * 86_400_000).toISOString();
       const w = await core.putDocument({ type: "language_word", languageId: topic.id, term: word, meaning: long, notes: "", origin: "", originId: "", paused: false, addedAt: at, tags: [] });
       for (let d = 0; d < 8; d++) await core.putDocument({ type: "language_deck", title: `${long} ${d}`, name: `${long} ${d}`, languageId: topic.id, members: [w.id], tags: [] });
+      return topic.id as string;
     },
     [CORE_URL, longText("Mix topic"), LONG_WORD] as const,
   );
+  await openTopic(page, id, "practice");
   await page.getByRole("button", { name: "Mix decks" }).click();
   for (let d = 0; d < 8; d++) await page.getByRole("button", { pressed: false }).filter({ hasText: longText("Mix topic") }).filter({ hasText: " due" }).first().click();
   await expect(page.getByRole("button", { name: /decks together/ })).toBeVisible();
@@ -165,7 +175,7 @@ async function mixingDecks(page: Page) {
 /** Knowledge → Practice with Leeches of the longest questions, fail counts and all (#433). */
 async function withLeeches(page: Page) {
   await workLocally(page);
-  await page.evaluate(
+  const id = await page.evaluate(
     async ([coreUrl, long, word]) => {
       const core = await import(/* @vite-ignore */ coreUrl);
       const topic = await core.putDocument({ type: "language", title: long, name: long, newCap: 10, archived: false, tallies: [], tags: [] });
@@ -174,27 +184,28 @@ async function withLeeches(page: Page) {
         const w = await core.putDocument({ type: "language_word", title: `${word}${i}`, languageId: topic.id, term: `${word}${i}`, meaning: `${long} ${i}`, notes: "", origin: "", originId: "", paused: false, addedAt: at, tags: [] });
         for (let k = 0; k < 5; k++) await core.putDocument({ type: "language_recall", title: "fail", languageId: topic.id, itemId: w.id, slot: "reverse", grade: "fail", at: new Date(Date.now() - (k + 1) * 3_600_000).toISOString(), tags: [] });
       }
+      return topic.id as string;
     },
     [CORE_URL, longText("Leech topic"), LONG_WORD] as const,
   );
+  await openTopic(page, id, "practice");
   await expect(page.getByRole("heading", { name: "Leeches" })).toBeVisible();
 }
 
 /** Knowledge → Practice on a due Sentence whose blank has the longest answer, revealed after typing the longest attempt (ADR 0116). */
 async function typedAttemptRevealed(page: Page) {
   await workLocally(page);
-  await page.evaluate(
+  const id = await page.evaluate(
     async ([coreUrl, long, word]) => {
       const core = await import(/* @vite-ignore */ coreUrl);
       const topic = await core.putDocument({ type: "language", title: long, name: long, newCap: 10, archived: false, tallies: [], tags: [] });
       const at = new Date(Date.now() - 3 * 86_400_000).toISOString();
       await core.putDocument({ type: "language_sentence", title: long, languageId: topic.id, text: `${long} {{${word}}}`, translation: long, notes: "", origin: "", originId: "", paused: false, addedAt: at, tags: [] });
-      localStorage.setItem("lifeline.languages.active", topic.id);
+      return topic.id as string;
     },
     [CORE_URL, longText("Typed topic"), LONG_WORD] as const,
   );
-  await page.reload();
-  await workLocally(page);
+  await openTopic(page, id, "practice");
   await page.getByRole("button", { name: /^Practise / }).filter({ hasText: longText("Typed topic") }).click();
   const field = page.getByLabel("Your answer");
   await field.fill(`${LONG_WORD}${LONG_WORD}`);
@@ -205,19 +216,18 @@ async function typedAttemptRevealed(page: Page) {
 /** Knowledge → Words: a Word with a long draft change and Recalls holding long typed attempts, its peek opened (ADR 0115, 0116). */
 async function wordWithDraftChange(page: Page) {
   await workLocally(page);
-  await page.evaluate(
+  const id = await page.evaluate(
     async ([coreUrl, long, word]) => {
       const core = await import(/* @vite-ignore */ coreUrl);
       const topic = await core.putDocument({ type: "language", title: long, name: long, newCap: 10, archived: false, tallies: [], tags: [] });
       const at = new Date(Date.now() - 3 * 86_400_000).toISOString();
       const w = await core.putDocument({ type: "language_word", title: "draftword", languageId: topic.id, term: "draftword", meaning: `${long} ${word}`, notes: `${long} ${word}`, origin: "", originId: "", paused: false, addedAt: at, tags: [], draftChange: { meaning: `${long} ${word} ${word}`, notes: `${word}${word}` } });
       for (let k = 0; k < 3; k++) await core.putDocument({ type: "language_recall", title: "fail", languageId: topic.id, itemId: w.id, slot: "reverse", grade: "fail", typed: `${long} ${word}`, at: new Date(Date.now() - (k + 1) * 3_600_000).toISOString(), tags: [] });
-      localStorage.setItem("lifeline.languages.active", topic.id);
+      return topic.id as string;
     },
     [CORE_URL, longText("Draft word topic"), LONG_WORD] as const,
   );
-  await page.goto("/app/languages?tab=words");
-  await workLocally(page);
+  await openTopic(page, id, "kept");
   await page.getByRole("button", { name: /^draftword/ }).click();
   await expect(page.getByRole("dialog").getByRole("region", { name: "Draft change" })).toBeVisible();
 }
@@ -233,7 +243,7 @@ async function wordWithDraftChange(page: Page) {
  */
 async function withDraftReview(page: Page) {
   await workLocally(page);
-  await page.evaluate(
+  const id = await page.evaluate(
     async ([coreUrl, long, word]) => {
       const core = await import(/* @vite-ignore */ coreUrl);
       const topic = await core.putDocument({ type: "language", title: long, name: long, newCap: 10, archived: false, tallies: [], tags: [] });
@@ -245,10 +255,11 @@ async function withDraftReview(page: Page) {
         (await core.putDocument({ type: "knowledge_fact", title: `${long} ${word}`, question: `${long} ${word}`, answer: `${word} ${long}`, ...common })).id,
       ];
       await core.putDocument({ type: "language_deck", title: long, name: long, languageId: topic.id, members, tags: [] });
-      localStorage.setItem("lifeline.languages.active", topic.id);
+      return topic.id as string;
     },
     [CORE_URL, longText("Draft deck"), LONG_WORD] as const,
   );
+  await openTopic(page, id, "decks");
 }
 
 /** …and the Deck's drafts reviewed. */
@@ -260,7 +271,7 @@ async function reviewingDrafts(page: Page) {
 
 async function withConnections(page: Page) {
   await workLocally(page);
-  await page.evaluate(
+  const id = await page.evaluate(
     async ([coreUrl, long, word]) => {
       const core = await import(/* @vite-ignore */ coreUrl);
       const topic = await core.putDocument({ type: "language", title: long, name: long, newCap: 10, archived: false, tallies: [], tags: [] });
@@ -277,9 +288,11 @@ async function withConnections(page: Page) {
         }
         await core.putDocument({ type: "language_deck", title: `${long} ${d}`, name: `${long} ${d}`, languageId: topic.id, members, tags: [] });
       }
+      return topic.id as string;
     },
     [CORE_URL, longText("Connections topic"), LONG_WORD] as const,
   );
+  await openTopic(page, id, "puzzles");
   await expect(page.getByRole("button", { name: "Play" }).first()).toBeVisible();
 }
 
@@ -307,7 +320,7 @@ async function givenUpConnections(page: Page) {
  */
 async function withCrossword(page: Page) {
   await workLocally(page);
-  await page.evaluate(
+  const id = await page.evaluate(
     async ([coreUrl, long, word]) => {
       const core = await import(/* @vite-ignore */ coreUrl);
       const topic = await core.putDocument({ type: "language", title: long, name: long, newCap: 10, archived: false, tallies: [], tags: [] });
@@ -321,9 +334,11 @@ async function withCrossword(page: Page) {
       await met(f.id, "forward");
       const s = await core.putDocument({ type: "language_sentence", languageId: topic.id, text: `${long} {{nata}} ${word}`, translation: `${long} ${word}`, origin: "", originId: "", paused: false, addedAt: at, tags: [] });
       await met(s.id, "blank:nata");
+      return topic.id as string;
     },
     [CORE_URL, longText("Crossword topic"), LONG_WORD] as const,
   );
+  await openTopic(page, id, "puzzles");
   await expect(page.getByText(/Crossword · not started/).first()).toBeVisible();
 }
 
@@ -1105,7 +1120,7 @@ const SCREENS: ScreenCase[] = [
   { name: "Culture", path: "/module/culture", afterOpen: workLocally },
   { name: "Money", path: "/module/money", afterOpen: workLocally },
   { name: "Progress", path: "/module/progress", afterOpen: workLocally },
-  { name: "Knowledge module", path: "/module/languages" },
+  { name: "Knowledge · Today", path: "/module/languages", afterOpen: workLocally },
   { name: "Journal module", path: "/module/journal" },
   // World has no map (ADR 0135): its home lands on the People screen.
   { name: "World module", path: "/module/people" },
@@ -1480,21 +1495,26 @@ const SCREENS: ScreenCase[] = [
   { name: "Price product · two measures edit", path: "/app/prices/p/:id", type: "price_product", afterOpen: openTwoMeasuresEdit },
   { name: "Mood", path: "/app/mood" },
   { name: "Swear Jar", path: "/app/swearjar" },
-  { name: "Knowledge", path: "/app/languages" },
-  { name: "Knowledge · Decks with drafts", path: "/app/languages?tab=decks", afterOpen: withDraftReview },
-  { name: "Knowledge · Deck review", path: "/app/languages?tab=decks", afterOpen: reviewingDrafts },
-  { name: "Knowledge · Mixing decks", path: "/app/languages", afterOpen: mixingDecks },
-  { name: "Knowledge · Leeches", path: "/app/languages", afterOpen: withLeeches },
-  { name: "Knowledge · Typed attempt revealed", path: "/app/languages", afterOpen: typedAttemptRevealed },
-  { name: "Knowledge · Draft change and typed Recalls", path: "/app/languages?tab=words", afterOpen: wordWithDraftChange },
-  { name: "Knowledge · Puzzles", path: "/app/languages?tab=puzzles", afterOpen: withPuzzleWord },
-  { name: "Knowledge · Puzzle player", path: "/app/languages?tab=puzzles", afterOpen: playPuzzle },
-  { name: "Knowledge · Puzzle played", path: "/app/languages?tab=puzzles", afterOpen: givenUpPuzzle },
-  { name: "Knowledge · Connections", path: "/app/languages?tab=puzzles", afterOpen: withConnections },
-  { name: "Knowledge · Connections player", path: "/app/languages?tab=puzzles", afterOpen: playConnections },
-  { name: "Knowledge · Crossword", path: "/app/languages?tab=puzzles", afterOpen: playCrossword },
-  { name: "Knowledge · Crossword played", path: "/app/languages?tab=puzzles", afterOpen: givenUpCrossword },
-  { name: "Knowledge · Connections played", path: "/app/languages?tab=puzzles", afterOpen: givenUpConnections },
+  { name: "Knowledge · old link", path: "/app/languages" },
+  { name: "Knowledge · Topics", path: "/module/languages/topics", afterOpen: workLocally },
+  { name: "Knowledge · Topic · Practice", path: "/module/languages/topics/:id", type: "language" },
+  { name: "Knowledge · Topic · Kept", path: "/module/languages/topics/:id/:section", type: "language", params: { section: "kept" } },
+  { name: "Knowledge · Topic · Decks", path: "/module/languages/topics/:id/:section", type: "language", params: { section: "decks" } },
+  { name: "Knowledge · Topic · Puzzles", path: "/module/languages/topics/:id/:section", type: "language", params: { section: "puzzles" } },
+  { name: "Knowledge · Decks with drafts", path: "/module/languages/topics/:id/:section", type: "language", params: { section: "decks" }, afterOpen: withDraftReview },
+  { name: "Knowledge · Deck review", path: "/module/languages/topics/:id/:section", type: "language", params: { section: "decks" }, afterOpen: reviewingDrafts },
+  { name: "Knowledge · Mixing decks", path: "/module/languages/topics/:id", type: "language", afterOpen: mixingDecks },
+  { name: "Knowledge · Leeches", path: "/module/languages/topics/:id", type: "language", afterOpen: withLeeches },
+  { name: "Knowledge · Typed attempt revealed", path: "/module/languages/topics/:id", type: "language", afterOpen: typedAttemptRevealed },
+  { name: "Knowledge · Draft change and typed Recalls", path: "/module/languages/topics/:id/:section", type: "language", params: { section: "kept" }, afterOpen: wordWithDraftChange },
+  { name: "Knowledge · Puzzles", path: "/module/languages/topics/:id/:section", type: "language", params: { section: "puzzles" }, afterOpen: withPuzzleWord },
+  { name: "Knowledge · Puzzle player", path: "/module/languages/topics/:id/:section", type: "language", params: { section: "puzzles" }, afterOpen: playPuzzle },
+  { name: "Knowledge · Puzzle played", path: "/module/languages/topics/:id/:section", type: "language", params: { section: "puzzles" }, afterOpen: givenUpPuzzle },
+  { name: "Knowledge · Connections", path: "/module/languages/topics/:id/:section", type: "language", params: { section: "puzzles" }, afterOpen: withConnections },
+  { name: "Knowledge · Connections player", path: "/module/languages/topics/:id/:section", type: "language", params: { section: "puzzles" }, afterOpen: playConnections },
+  { name: "Knowledge · Crossword", path: "/module/languages/topics/:id/:section", type: "language", params: { section: "puzzles" }, afterOpen: playCrossword },
+  { name: "Knowledge · Crossword played", path: "/module/languages/topics/:id/:section", type: "language", params: { section: "puzzles" }, afterOpen: givenUpCrossword },
+  { name: "Knowledge · Connections played", path: "/module/languages/topics/:id/:section", type: "language", params: { section: "puzzles" }, afterOpen: givenUpConnections },
 ];
 
 async function firstOfType(page: Page, type: string): Promise<string> {

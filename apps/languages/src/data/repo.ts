@@ -1,5 +1,5 @@
 import { useMemo, useSyncExternalStore } from "react";
-import { allAttachments, deleteAttachment, documentTypeSync, documentsOf, documentsOfUngated, documentsWhere, fieldsOfDocument, fireTallies, getDocument, hasRole, hasPulledOnce, inPrivateFolder, isAudioMime, normalizeTags, patchDocument, putDocument, recallableDefs, removeDocument, removeDocumentsWhere, talliesOf, useAllDocuments, useDocuments, type Document, type Tally } from "@lifeline/core";
+import { allAttachments, deleteAttachment, documentTypeSync, documentsOf, documentsOfUngated, documentsWhere, fieldsOfDocument, fireTallies, getDocument, hasRole, hasPulledOnce, inPrivateFolder, isAudioMime, normalizeTags, patchDocument, putDocument, recallableDefs, removeDocument, removeDocumentsWhere, talliesOf, useAllDocuments, useCurrentWorkspaceId, useDocuments, useLiveQuery, type Document, type Tally } from "@lifeline/core";
 import { plainSentence } from "../domain/cloze";
 import { accepted, clipOfItem, draftChangeLines, REWRITABLE, type DraftChange } from "../domain/draft";
 import { dayOf } from "../domain/practice";
@@ -172,6 +172,26 @@ export function useActiveTopic(): Topic | undefined {
   );
   const live = useTopics().filter((l) => !l.archived);
   return live.find((l) => l.id === id) ?? live[0];
+}
+
+/** One Topic by id, archived or not: undefined while it loads, null once known gone (or no Topic). */
+export function useTopic(id: string): Topic | null | undefined {
+  const wsId = useCurrentWorkspaceId();
+  return useLiveQuery(
+    async () => {
+      const d = await getDocument<Topic>(id);
+      return d?.type === TOPIC ? normalizeTopic(d) : null;
+    },
+    [id, wsId],
+    undefined,
+  );
+}
+
+/** The active Topic's id, as `useActiveTopic` reads it, once the Topics are loaded: for a redirect that must not guess early. */
+export async function activeTopicId(): Promise<string | undefined> {
+  const id = readActive();
+  const live = (await documentsOf<Topic>(TOPIC)).map(normalizeTopic).filter((l) => !l.archived).sort((a, b) => a.name.localeCompare(b.name));
+  return (live.find((l) => l.id === id) ?? live[0])?.id;
 }
 
 // ---- Topics ----

@@ -17,7 +17,7 @@ test("a Topic tallies each finished daily Puzzle to a Habit", async ({ page }) =
   const stamp = Date.now();
   const habit = `Play ${stamp}`;
   const topic = `Tally topic ${stamp}`;
-  await page.goto("/app/languages");
+  await page.goto("/module/languages");
   await workLocally(page);
   await inCore(page, async (core, title: string) => core.putDocument({ type: "habit", title, difficulty: "normal" }), habit);
 
@@ -34,13 +34,14 @@ test("a Topic tallies each finished daily Puzzle to a Habit", async ({ page }) =
   await expect(dialog).toBeHidden();
 
   // A practised Word, so the Topic has a Puzzle to draw.
-  await inCore(
+  const id = await inCore(
     page,
     async (core, name: string) => {
       const t = (await core.documentsOf("language")).find((d) => (d as { name?: string }).name === name) as { id: string };
       const at = new Date(Date.now() - 3 * 86_400_000).toISOString();
       const w = await core.putDocument({ type: "language_word", languageId: t.id, term: "palabra", meaning: "a unit of speech", notes: "", origin: "", originId: "", paused: false, addedAt: at, tags: [] });
       await core.putDocument({ type: "language_recall", title: "", languageId: t.id, itemId: w.id, slot: "reverse", grade: "pass", at, tags: [] });
+      return t.id;
     },
     topic,
   );
@@ -54,7 +55,7 @@ test("a Topic tallies each finished daily Puzzle to a Habit", async ({ page }) =
       habit,
     );
 
-  await page.goto("/app/languages?tab=puzzles");
+  await page.goto(`/module/languages/topics/${id}/puzzles`);
   await workLocally(page);
   const row = page.getByText(topic, { exact: true }).locator("xpath=ancestor::div[contains(@class,'rounded-lg')]");
   await row.getByRole("button", { name: "Play", exact: true }).click();

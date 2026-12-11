@@ -9,7 +9,7 @@ import { addTopic, deleteTopic, setActiveTopic, setTopicArchived, updateTopic } 
  * the Tallies a day practised fires (ADR 0059). One that holds anything is
  * archived, never deleted.
  */
-export function TopicDialog({ open, onOpenChange, topic, holds = 0 }: { open: boolean; onOpenChange: (open: boolean) => void; topic?: Topic; holds?: number }) {
+export function TopicDialog({ open, onOpenChange, topic, holds = 0, onCreated }: { open: boolean; onOpenChange: (open: boolean) => void; topic?: Topic; holds?: number; onCreated?: (id: string) => void }) {
   const targets = useLoggableTargets();
   const [name, setName] = useState("");
   const [cap, setCap] = useState(String(DEFAULT_NEW_CAP));
@@ -29,19 +29,21 @@ export function TopicDialog({ open, onOpenChange, topic, holds = 0 }: { open: bo
   async function save() {
     const newCap = Number(cap);
     if (!Number.isFinite(newCap) || newCap < 0) return void toast.error("The daily new cap must be 0 or more");
+    let created: string | undefined;
     try {
       if (topic) {
         await updateTopic(topic, { name, newCap, tallies, enyeOwn });
         toast.success("Topic updated");
       } else {
-        const id = await addTopic({ name, newCap, tallies, enyeOwn });
-        setActiveTopic(id);
+        created = await addTopic({ name, newCap, tallies, enyeOwn });
+        setActiveTopic(created);
         toast.success(`${name.trim()} added`);
       }
     } catch (err) {
       return void toast.error((err as Error).message);
     }
     onOpenChange(false);
+    if (created) onCreated?.(created);
   }
 
   async function archive() {
