@@ -1,17 +1,17 @@
 import { useEffect, useMemo, useState } from "react";
-import { Link, useNavigate, useSearchParams } from "react-router";
-import { Badge, Button, Card, CardContent, COLOR_SLOTS, cn, colorVar, EmptyState, Page, PageHeader } from "@lifeline/ui";
+import { Link, Navigate, useNavigate, useSearchParams } from "react-router";
+import { Badge, Button, Card, CardContent, COLOR_SLOTS, cn, colorVar, EmptyState, Page, PageHeader, ScreenLoading } from "@lifeline/ui";
 import { addDays, formatHuman, todayStr, type DateStr } from "@lifeline/core";
 import { Play, Plus } from "lucide-react";
-import { useMaterial, useRecalls, useTopicRecalls, useTopicsOnceRead } from "../data/repo";
+import { useMaterial, useTodayReads, useTopic, useTopicRecalls } from "../data/repo";
 import { todayBoard, type TodayBoard, type TopicTile } from "../domain/today";
 import type { Topic } from "../domain/types";
 import { TopicDialog } from "../components/TopicDialog";
-import { EverythingPractice, useEverything } from "../components/EverythingPractice";
+import { EverythingPractice } from "../components/EverythingPractice";
 import { PracticeRun } from "../components/PracticeRun";
 import { usePuzzleOpener } from "../components/PuzzleShell";
-import { FORMAT_LABEL, playLabel, useTodaysPuzzles } from "../data/puzzles";
-import { PRACTICE_PARAM, practiceOf, practiceQuery, topicHref, type PracticeLink } from "../places";
+import { FORMAT_LABEL, PLAY_VARIANT, playLabel, useTodaysPuzzles } from "../data/puzzles";
+import { PRACTICE_PARAM, practiceOf, practiceQuery, todayHref, topicHref, type PracticeLink } from "../places";
 
 /** How many Topics the strip names before "and N more". */
 const NAMED = 3;
@@ -39,13 +39,21 @@ export function TodayPage() {
   return <Board />;
 }
 
-/** One tile's Practise: its Topic's Practice, as the Topic page's Practise runs it. */
+/**
+ * One tile's Practise: its Topic's Practice, as the Topic page's Practise runs
+ * it. A link to a Topic since archived or deleted goes back to Today.
+ */
 function TopicPractice({ id, onDone }: { id: string; onDone: () => void }) {
-  const { liveTopics } = useEverything();
-  const topic = liveTopics.find((t) => t.id === id);
+  const topic = useTopic(id);
   const items = useMaterial(id);
   const recalls = useTopicRecalls(id);
-  return <Page>{topic ? <PracticeRun label={topic.name} items={items} recalls={recalls} newCap={topic.newCap} onDone={onDone} /> : null}</Page>;
+  if (topic === undefined) return <ScreenLoading />;
+  if (topic === null || topic.archived) return <Navigate to={todayHref()} replace />;
+  return (
+    <Page>
+      <PracticeRun label={topic.name} items={items} recalls={recalls} newCap={topic.newCap} onDone={onDone} />
+    </Page>
+  );
 }
 
 /** The clock, re-read every minute: Prompts fall due as time passes, not only when something is written. */
@@ -59,14 +67,12 @@ function useMinute(): Date {
 }
 
 function Board() {
-  const topics = useTopicsOnceRead();
-  const { everything } = useEverything();
-  const recalls = useRecalls();
+  const reads = useTodayReads();
   const now = useMinute();
   const navigate = useNavigate();
   const [, setParams] = useSearchParams();
   const [newOpen, setNewOpen] = useState(false);
-  const board = useMemo(() => (topics ? todayBoard(topics, everything, recalls, now) : null), [topics, everything, recalls, now]);
+  const board = useMemo(() => (reads ? todayBoard(reads.topics, reads.material, reads.recalls, now) : null), [reads, now]);
 
   const practise = (run: PracticeLink) => setParams(practiceQuery(run));
   const newTopic = () => setNewOpen(true);
@@ -194,7 +200,7 @@ function TopicCard({ tile, slot, now, onPractise }: { tile: TopicTile; slot: str
 /** The Topic's name, a link whose hit area covers the whole tile (the tile's buttons sit above it). */
 function TopicLink({ topic }: { topic: Topic }) {
   return (
-    <Link to={topicHref(topic.id)} className="focus-visible:after:ring-ring font-semibold after:absolute after:inset-0 after:rounded-lg focus-visible:outline-none focus-visible:after:ring-2">
+    <Link to={topicHref(topic.id)} className="focus-visible:after:ring-ring min-w-0 font-semibold break-words after:absolute after:inset-0 after:rounded-lg focus-visible:outline-none focus-visible:after:ring-2">
       {topic.name}
     </Link>
   );
@@ -227,8 +233,12 @@ function PuzzleColumn() {
                   </Badge>
                 )}
                 {outcome === "unsolved" && <span className="text-muted-foreground shrink-0 text-xs">Unsolved</span>}
-                <Button size="sm" variant={label === "Play" ? "default" : label === "Resume" ? "outline" : "ghost"} className="shrink-0" onClick={() => void open(row)} disabled={busy(row)}>
+                <Button size="sm" variant={PLAY_VARIANT[label]} className="shrink-0" onClick={() => void open(row)} disabled={busy(row)}>
                   {label}
+                  <span className="sr-only">
+                    {" "}
+                    {row.topic.name} · {FORMAT_LABEL[row.format]}
+                  </span>
                 </Button>
               </div>
             );
@@ -239,7 +249,7 @@ function PuzzleColumn() {
   );
 }
 
-/** While the Topics load: the strip's and three tiles' shapes, at their sizes, so nothing moves when they come. */
+/** While Today's reads load: the strip's and three tiles' shapes, at their sizes, so nothing moves when they come. */
 function BoardSkeleton() {
   return (
     <div role="status" aria-label="Loading" className="grid gap-4">

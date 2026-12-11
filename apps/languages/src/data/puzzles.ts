@@ -154,6 +154,9 @@ export function playLabel(row: TodaysPuzzle): "Play" | "Resume" | "See" {
   return !row.puzzle ? "Play" : row.puzzle.outcome === "playing" ? "Resume" : "See";
 }
 
+/** How a row's button looks by what it says: Play stands out, Resume less, See least. */
+export const PLAY_VARIANT: Record<ReturnType<typeof playLabel>, "default" | "outline" | "ghost"> = { Play: "default", Resume: "outline", See: "ghost" };
+
 /** A format as the user reads it. */
 export const FORMAT_LABEL: Record<PuzzleFormat, string> = { wordle: "Wordle-like", crossword: "Crossword", connections: "Connections" };
 

@@ -46,10 +46,33 @@ export function useTopics(): Topic[] {
   return useMemo(() => sortedTopics(rows.map(normalizeTopic)), [rows]);
 }
 
-/** The Topics, as `useTopics` reads them, but undefined until they are first read: for a page that shows a skeleton rather than an empty state while it loads. */
-export function useTopicsOnceRead(): Topic[] | undefined {
+/** What Today reads: every Topic, every piece of material and every Recall. */
+export interface TodayReads {
+  topics: Topic[];
+  material: MaterialDoc[];
+  recalls: Recall[];
+}
+
+/**
+ * Today's reads, as `useTopics`, `useAllMaterial` and `useRecalls` read them,
+ * but in one live query, undefined until all three are first read: Today shows
+ * its skeleton, never "All done" or "Nothing kept yet", while they load.
+ */
+export function useTodayReads(): TodayReads | undefined {
   const wsId = useCurrentWorkspaceId();
-  return useLiveQuery(async () => sortedTopics((await documentsOf<Topic>(TOPIC)).map(normalizeTopic)), [wsId], undefined);
+  return useLiveQuery(
+    async () => {
+      const defs = recallableDefs();
+      const [topics, rows, recalls] = await Promise.all([documentsOf<Topic>(TOPIC), Promise.all(defs.map((d) => documentsOf(d.typeId))), documentsOf<Recall>(RECALL)]);
+      return {
+        topics: sortedTopics(topics.map(normalizeTopic)),
+        material: defs.flatMap((d, i) => (rows[i] ?? []).map((doc) => materialOf(d, doc))).filter((m) => m.topicId),
+        recalls: recalls.map(normalizeRecall),
+      };
+    },
+    [wsId],
+    undefined,
+  );
 }
 
 export function useWords(): Word[] {
