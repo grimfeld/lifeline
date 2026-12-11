@@ -82,10 +82,12 @@ function TopicSections({ topic, section }: { topic: Topic; section: Section }) {
         </PhoneDock>
         {/* The section in view, its tab's panel; the others are other paths. */}
         <TabsContent value={section} className="min-w-0 pt-3">
-          {section === "practice" && <PracticeTab topic={topic} items={material} decks={decks} recalls={recalls} />}
-          {section === "kept" && <WordsTab items={items} others={others} decks={decks} recalls={recalls} />}
+          {/* Archived, it is out of practice: nothing to practise, play or add until it is brought back. */}
+          {topic.archived && (section === "practice" || section === "puzzles") && <p className="text-muted-foreground text-sm">Bring {topic.name} back to practise it.</p>}
+          {section === "practice" && !topic.archived && <PracticeTab topic={topic} items={material} decks={decks} recalls={recalls} />}
+          {section === "kept" && <WordsTab items={items} others={others} decks={decks} recalls={recalls} canAdd={!topic.archived} />}
           {section === "decks" && <DecksTab topic={topic} decks={decks} items={items} />}
-          {section === "puzzles" && <PuzzlesTab topicId={topic.id} />}
+          {section === "puzzles" && !topic.archived && <PuzzlesTab topicId={topic.id} />}
           {section === "settings" && <SettingsSection key={topic.id} topic={topic} holds={material.length + decks.length} />}
         </TabsContent>
       </Tabs>

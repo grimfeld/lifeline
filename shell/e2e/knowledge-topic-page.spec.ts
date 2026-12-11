@@ -52,6 +52,13 @@ test("a Topic's Settings section renames it, sets its new per day and ñ, and ar
   await page.getByRole("button", { name: "Archive" }).click();
   await expect(page.getByText("Archived: out of practice, everything kept.")).toBeVisible();
   await expect.poll(async () => (await topicDoc(page, id))?.archived).toBe(true);
+
+  // Out of practice: its Practice offers nothing to practise or add until it is brought back.
+  await page.getByRole("tab", { name: "Practice" }).click();
+  await expect(page.getByText("Archived: out of practice, everything kept.")).toBeVisible();
+  await expect(page.getByRole("button", { name: `Practise Renamed ${stamp}` })).toHaveCount(0);
+  await page.getByRole("button", { name: "Bring back" }).click();
+  await expect(page.getByRole("button", { name: `Practise Renamed ${stamp}` })).toBeVisible();
 });
 
 test("an empty Topic is deleted from its Settings section and lands on Topics", async ({ page }) => {

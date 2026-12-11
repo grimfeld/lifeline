@@ -23,8 +23,8 @@ function nextHint(dues: (Date | null)[], now: Date): string {
   return days < 1 ? "today" : days === 1 ? "tomorrow" : `in ${days} d`;
 }
 
-/** Everything kept in the active Topic — Words, Sentences, Facts: search, a Deck, paused — and the way in to add more. */
-export function WordsTab({ items, others = [], decks, recalls }: { items: Item[]; others?: MaterialDoc[]; decks: Deck[]; recalls: Recall[] }) {
+/** Everything kept in the active Topic — Words, Sentences, Facts: search, a Deck, paused — and, unless `canAdd` is false (an archived Topic), the way in to add more. */
+export function WordsTab({ items, others = [], decks, recalls, canAdd = true }: { items: Item[]; others?: MaterialDoc[]; decks: Deck[]; recalls: Recall[]; canAdd?: boolean }) {
   const phone = usePhone();
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<Filter>("all");
@@ -74,24 +74,26 @@ export function WordsTab({ items, others = [], decks, recalls }: { items: Item[]
             <Search className="text-muted-foreground absolute top-2.5 left-2.5 size-4" />
             <Input aria-label="Search words" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search" className="pl-8" />
           </div>
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button size={phone ? "icon" : "default"} aria-label="Add" title="Add a word, sentence or fact">
-                <Plus /> {!phone && "Add"}
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-              <DropdownMenuItem onSelect={() => setAddingWord(true)}>
-                <WholeWord /> Word
-              </DropdownMenuItem>
-              <DropdownMenuItem onSelect={() => setAddingSentence(true)}>
-                <TextCursorInput /> Sentence
-              </DropdownMenuItem>
-              <DropdownMenuItem onSelect={() => setAddingFact(true)}>
-                <MessageCircleQuestion /> Fact
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
+          {canAdd && (
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button size={phone ? "icon" : "default"} aria-label="Add" title="Add a word, sentence or fact">
+                  <Plus /> {!phone && "Add"}
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                <DropdownMenuItem onSelect={() => setAddingWord(true)}>
+                  <WholeWord /> Word
+                </DropdownMenuItem>
+                <DropdownMenuItem onSelect={() => setAddingSentence(true)}>
+                  <TextCursorInput /> Sentence
+                </DropdownMenuItem>
+                <DropdownMenuItem onSelect={() => setAddingFact(true)}>
+                  <MessageCircleQuestion /> Fact
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          )}
         </div>
         <PhoneFilters active={(filter === "all" ? 0 : 1) + (deckId ? 1 : 0)}>
           <div className="flex flex-wrap items-center gap-1.5">
