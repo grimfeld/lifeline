@@ -46,6 +46,7 @@ test("New topic on Today opens the new Topic's page, its tile leads back to it, 
     ["Kept", "/kept"],
     ["Decks", "/decks"],
     ["Puzzles", "/puzzles"],
+    ["Settings", "/settings"],
     ["Practice", ""],
   ] as const) {
     await page.getByRole("tab", { name: new RegExp(`^${tab}`) }).click();
