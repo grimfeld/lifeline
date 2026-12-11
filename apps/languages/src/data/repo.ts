@@ -221,8 +221,9 @@ export async function addTopic(input: TopicInput): Promise<string> {
   return row.id;
 }
 
-export async function updateTopic(l: Topic, input: TopicInput): Promise<void> {
-  await putDocument<Topic>({ ...l, ...topicRowOf(input) });
+/** The Topic as saved, read as the screens read it. */
+export async function updateTopic(l: Topic, input: TopicInput): Promise<Topic> {
+  return normalizeTopic(await putDocument<Topic>({ ...l, ...topicRowOf(input) }));
 }
 
 /** Archived: out of the switcher, no Practice, its Tallies silent — everything kept (CONTEXT.md "Topic"). */

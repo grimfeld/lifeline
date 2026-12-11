@@ -16,7 +16,8 @@ export function TopicDialog({ open, onOpenChange, onCreated }: { open: boolean; 
 
   async function save() {
     const input = topicInputOf(draft);
-    if ("error" in input) return void toast.error(input.error);
+    // A bad cap shows under its field.
+    if ("error" in input) return;
     let created: string;
     try {
       created = await addTopic(input);
