@@ -1,0 +1,52 @@
+[
+  {
+    "url": "https://github.com/grimfeld/lifeline/raw/ship-media/pr-760/01.png",
+    "caption": "Open Knowledge from the Hub (or `/module/languages`) with a couple of Topics holding due Words. Today shows the strip with the number to practise and **Practise everything**, a tile per Topic with its due and new counts, a week-ahead chart, Retention and **Practise**, a dashed **New topic** tile, and today's Puzzles in a side column."
+  },
+  {
+    "url": "https://github.com/grimfeld/lifeline/raw/ship-media/pr-760/02.png",
+    "caption": "Press **Practise everything** on the strip. The practice runner opens with every due prompt across the Topics."
+  },
+  {
+    "url": "https://github.com/grimfeld/lifeline/raw/ship-media/pr-760/03.png",
+    "caption": "Open **Topics** in the Module's navigation. Every active Topic is listed with **New topic**, and archived Topics sit at the foot."
+  },
+  {
+    "url": "https://github.com/grimfeld/lifeline/raw/ship-media/pr-760/04.png",
+    "caption": "Open a Topic. Its page shows the sections **Practice · Kept · Decks · Puzzles · Settings**, opening on Practice."
+  },
+  {
+    "url": "https://github.com/grimfeld/lifeline/raw/ship-media/pr-760/05.png",
+    "caption": "Switch to **Kept**. Search, the kind/Deck/paused/draft filters and **+** are there; tapping an item opens its peek."
+  },
+  {
+    "url": "https://github.com/grimfeld/lifeline/raw/ship-media/pr-760/06.png",
+    "caption": "Switch to **Decks**, then **Puzzles**. Each offers what its old tab did (make/edit/delete Decks, Review drafts; Play/Resume/See/Replay)."
+  },
+  {
+    "url": "https://github.com/grimfeld/lifeline/raw/ship-media/pr-760/07.png",
+    "caption": "Switch to **Settings**. Name, New per day, Tallies, ñ is its own letter, Archive (and Delete when the Topic is empty) are there; change the name and press **Save**."
+  },
+  {
+    "url": "https://github.com/grimfeld/lifeline/raw/ship-media/pr-760/08.png",
+    "caption": "Make a new Topic with **New topic**. Its page opens, and its Practice section offers **Add word**, **Add sentence** and **Keep a fact**."
+  },
+  {
+    "url": "https://github.com/grimfeld/lifeline/raw/ship-media/pr-760/09.png",
+    "caption": "Open `/app/languages?tab=words`. It lands on the Kept section of the last opened Topic; `/app/languages` alone lands on Today."
+  },
+  {
+    "url": "https://github.com/grimfeld/lifeline/raw/ship-media/pr-760/10.png",
+    "caption": "At phone width, the Phone dock shows **Today · Topics**; on a Topic page the line above holds the section select and that section's main action (Kept's search and **Filters** while Kept is open)."
+  },
+  {
+    "url": "https://github.com/grimfeld/lifeline/raw/ship-media/pr-760/demo.gif",
+    "caption": "Try it steps 1–9 in one run",
+    "kind": "gif"
+  },
+  {
+    "url": "https://github.com/grimfeld/lifeline/raw/ship-media/pr-760/demo.mp4",
+    "caption": "Try it steps 1–9 in one run",
+    "kind": "video"
+  }
+]
