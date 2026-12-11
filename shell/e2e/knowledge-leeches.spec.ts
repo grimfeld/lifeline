@@ -30,7 +30,7 @@ test("a Prompt failed repeatedly is listed as a Leech, can be edited, and is gon
   await page.goto(`/module/languages/topics/${id}`);
   await workLocally(page);
 
-  const section = page.locator("section", { has: page.getByRole("heading", { name: "Leeches" }) });
+  const section = page.locator("section", { has: page.getByRole("heading", { name: "Leeches", exact: true }) });
   await expect(section.getByText("station")).toBeVisible();
   await expect(section.getByText("4 fails")).toBeVisible();
   await expect(section.getByText("train")).toHaveCount(0); // 3 fails: not yet
@@ -40,5 +40,5 @@ test("a Prompt failed repeatedly is listed as a Leech, can be edited, and is gon
   await page.keyboard.press("Escape");
 
   await section.getByRole("button", { name: "Pause station" }).click();
-  await expect(page.getByRole("heading", { name: "Leeches" })).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "Leeches", exact: true })).toHaveCount(0);
 });

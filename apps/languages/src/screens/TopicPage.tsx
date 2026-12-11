@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
-import { Button, EmptyState, Page, PageHeader, PhoneDock, ScreenLoading, Tabs, TabsList, TabsTrigger, Tip, toast } from "@lifeline/ui";
+import { Button, EmptyState, Page, PageHeader, PhoneDock, ScreenLoading, Tabs, TabsContent, TabsList, TabsTrigger, Tip, toast } from "@lifeline/ui";
 import { ArrowLeft, Settings2 } from "lucide-react";
 import { setActiveTopic, setTopicArchived, sweepClipOrphans, useDecks, useItems, useMaterial, useTopic, useTopicRecalls } from "../data/repo";
 import { FACT, SENTENCE, WORD, type Topic } from "../domain/types";
@@ -84,13 +84,14 @@ function TopicSections({ topic, section }: { topic: Topic; section: Section }) {
             <TabsTrigger value="puzzles">Puzzles</TabsTrigger>
           </TabsList>
         </PhoneDock>
+        {/* The section in view, its tab's panel; the others are other paths. */}
+        <TabsContent value={section} className="min-w-0 pt-3">
+          {section === "practice" && <PracticeTab topic={topic} items={material} decks={decks} recalls={recalls} />}
+          {section === "kept" && <WordsTab items={items} others={others} decks={decks} recalls={recalls} />}
+          {section === "decks" && <DecksTab topic={topic} decks={decks} items={items} />}
+          {section === "puzzles" && <PuzzlesTab topicId={topic.id} />}
+        </TabsContent>
       </Tabs>
-      <div className="min-w-0 text-sm">
-        {section === "practice" && <PracticeTab topic={topic} items={material} decks={decks} recalls={recalls} />}
-        {section === "kept" && <WordsTab items={items} others={others} decks={decks} recalls={recalls} />}
-        {section === "decks" && <DecksTab topic={topic} decks={decks} items={items} />}
-        {section === "puzzles" && <PuzzlesTab topicId={topic.id} />}
-      </div>
 
       <TopicDialog open={editOpen} onOpenChange={setEditOpen} topic={topic} holds={material.length + decks.length} />
     </Page>
