@@ -40,23 +40,67 @@ Topic to a set you choose.
   Practice, and its history is kept for when a clip is back. Puzzles never use it.
 - Deleting the item deletes its clip. Claude cannot add clips.
 
+### Where things are
+
+Knowledge has two places, **Today** and **Topics**, in its sidebar at the desk and in the
+Phone dock on a phone.
+
+- **Today** — Knowledge's home: what there is to practise, your Topics as tiles, and today's
+  Puzzles (below).
+- **Topics** — every active Topic, each opening its Topic page, and **New topic**. Archived Topics
+  are listed at the foot; tap one to bring it back.
+- **A Topic page** — the Topic's name, and its sections **Practice**, **Kept**, **Decks**,
+  **Puzzles** and **Settings**. The Topic you opened last is the one the Word, Sentence and Fact
+  forms start on. **Topics** at the top goes back to the list.
+- **On a phone** the Phone dock holds **Today** and **Topics**. On a Topic page, the line above
+  them holds a select for the section and that section's main action: **Practise** in Practice,
+  **Deck** in Decks, **Save** in Settings. While Kept is open its search, **Add** and **Filters**
+  take that line.
+
+### Today
+
+- **The strip** at the top says how many prompts are ready today (due and new) and in which Topics,
+  with **Practise everything**: one practice of everything ready, each Topic still held to its own
+  new per day, the same as the **Practise everything** Command and the **Due today** Card. With
+  nothing ready, it reads **All done for today** and says when the next prompts are due and how
+  many new ones are waiting.
+- **A tile per Topic**: its name, what is due and new, a small chart of the week ahead (today
+  first), its Retention ("88% kept") and **Practise**, a practice of that Topic alone. A Topic with
+  nothing ready says **All done for today**, its next due day, and **Open**. Tap a tile to open its
+  Topic page. Each tile's top edge has a colour by its place in the list, to tell Topics apart at a
+  glance; it is not stored and moves with the list.
+- **New topic**, the dashed tile at the end, makes a Topic and opens its page. With no Topics yet,
+  Today offers only **New topic**.
+- **Today's Puzzles**, beside the tiles: each Topic's daily Puzzles by format, with **Play**,
+  **Resume** while one is under way, or **Solved** (or Unsolved) and **See** once it is over. Each
+  opens the Puzzle on its Topic page.
+- On a phone the tiles stack in one column, **Practise everything** spans the width, and the
+  Puzzles follow the tiles.
+
 ### Topics
 
-- One Topic is open at a time: switch it in the header. **New topic** (the **+**) makes one.
-- The settings button beside it opens the Topic's settings:
+- **New topic** (on Today and on Topics) makes one and opens its page.
+- **Settings**, the last section of a Topic page, holds the Topic's settings; **Save** keeps
+  what you changed:
   - **Name**;
   - **New per day** — at most this many new prompts enter practice each day, always after what
-    is due (10 unless you change it);
+    is due (10 unless you change it); a whole number, 0 or more;
+  - **ñ is its own letter** — in Puzzles, off lets n stand for ñ (niño is nino); on keeps them
+    apart and adds ñ to the keyboard;
   - **Tallies** — count a day you practised, or a daily Puzzle you finished, towards something you
     track elsewhere (each Tally picks which one it counts);
-  - **Archive** — out of the switcher and out of practice, everything kept. Archived Topics are
-    listed at the foot; tap one to bring it back. A Topic that holds nothing can be deleted
-    instead.
+  - **Archive** — out of the Topics and out of practice, everything kept. Archived Topics are
+    listed at the foot of Topics; tap one to bring it back, or **Unarchive** it here. An archived
+    Topic's page says so with **Bring back**; until then its Practice and Puzzles offer nothing to
+    practise, and Kept nothing to add, while what it holds stays there to read. A Topic that
+    holds nothing has **Delete topic** instead, with **Undo** in the message that follows.
 
 ### Practice
 
 - How much is ready: due today, new today, and how many more new are waiting.
-- **Practise** the open Topic, one of its **Decks**, **Everything** across all Topics, or what
+- A Topic with nothing kept yet offers **Add word**, **Add sentence** and **Keep a fact** instead,
+  each kept in this Topic.
+- **Practise** the Topic, one of its **Decks**, **Everything** across all Topics, or what
   you kept **From a source** — a book, a podcast, with its episodes.
 - **Mix decks** (once a Topic has two Decks) — tick several Decks, then **Practise N decks
   together**: lessons mix in one practice. An item in two of them comes up once, and the Topic's
@@ -82,7 +126,7 @@ Topic to a set you choose.
 
 ### Kept
 
-- Everything in the open Topic: search it, show only Words, Sentences, Facts or the paused ones,
+- Everything in the Topic: search it, show only Words, Sentences, Facts or the paused ones,
   or one Deck. On a phone the choices sit behind **Filters**.
 - Each shows when it is next due. **Pause** takes it out of practice and keeps its history;
   **Resume** puts it back.
@@ -120,7 +164,7 @@ Topic to a set you choose.
 
 ### Puzzles
 
-- **Puzzles** tab — a daily word puzzle per Topic and format, only from what you kept and practised;
+- **Puzzles** section — the Topic's daily word puzzle per format, only from what you kept and practised;
   **Play**, **Resume** or **See** each. Lifeline brings in no words of its own, not even a dictionary.
 - **Wordle-like** — guess a Word from its meaning (and a Sentence's translation) in six tries;
   letters turn green (right place), amber (wrong place) or grey. Type, or tap the on-screen letters.
@@ -151,9 +195,9 @@ Topic to a set you choose.
   (Ctrl+K).
 - **Add sentence…** — a sentence with its blanks. Where: the Capture sheet, the palette.
 - **Keep a fact…** — a question and its answer. Where: the Capture sheet, the palette.
-- **Practise everything** — starts a practice of all that is due in every Topic. Where: the
+- **Practise everything** — starts a practice of all that is due in every Topic, on Today. Where: the
   palette.
-- **Go to Knowledge** — Where: the palette.
+- **Go to Knowledge** — opens Today. Where: the palette.
 
 ### From another page
 
@@ -163,8 +207,9 @@ it came from; for a Fact, the selection stays beside you while you write the que
 
 ### Cards
 
-- **Due today** — everything due, by Topic; one tap into practising everything.
-- **Today's Puzzles** — each Topic's daily puzzles and how they stand; **Play** opens one.
+- **Due today** — everything due, by Topic; one tap into practising everything, on Today.
+- **Today's Puzzles** — each Topic's daily puzzles and how they stand; **Play** opens one, in its
+  Topic's Puzzles.
 
 ## Capture
 

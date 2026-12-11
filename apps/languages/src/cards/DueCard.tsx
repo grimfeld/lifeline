@@ -4,7 +4,7 @@ import { Button, CardUnavailable } from "@lifeline/ui";
 import type { CardProps } from "@lifeline/core";
 import { Play } from "lucide-react";
 import { practiceQueue } from "../domain/practice";
-import { KNOWLEDGE_HREF } from "../domain/types";
+import { practiceQuery, todayHref } from "../places";
 import { useAllMaterial, useRecalls, useTopics } from "../data/repo";
 
 /**
@@ -54,7 +54,7 @@ export function DueCard(_: CardProps) {
         </ul>
       </div>
       <Button size="sm" asChild>
-        <Link to={`${KNOWLEDGE_HREF}?practice=all`}>
+        <Link to={todayHref(practiceQuery({ kind: "all" }))}>
           <Play /> Practise
         </Link>
       </Button>

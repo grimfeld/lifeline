@@ -1,14 +1,19 @@
 import { useMemo, useState } from "react";
 import { useSearchParams } from "react-router";
-import { Button, Card, CardContent, cn } from "@lifeline/ui";
+import { Button, Card, CardContent, PhoneDock, cn } from "@lifeline/ui";
 import { formatHuman, todayStr, useLiveQuery } from "@lifeline/core";
-import { BookOpen, Check, Layers, Play, Shapes } from "lucide-react";
-import { dueAheadOfHeld, heldPrompts, inDecks, introducedByTopic, queueOfHeld, recallsOfLive, retention, type NewCap, type PracticeQueue } from "../domain/practice";
+import { BookOpen, Check, Layers, MessageCircleQuestion, Play, Shapes, TextCursorInput, WholeWord } from "lucide-react";
+import { dueAheadOfHeld, heldPrompts, inDecks, introducedByTopic, queueOfHeld, recallsOfLive, retention, type PracticeQueue } from "../domain/practice";
 import type { Deck, Topic, Recall } from "../domain/types";
-import { useAllMaterial, useRecalls, useSourceChains, useTopics, type MaterialDoc } from "../data/repo";
+import { useRecalls, useSourceChains, type MaterialDoc } from "../data/repo";
 import { FORMAT_LABEL, getPuzzle } from "../data/puzzles";
 import { LeechList } from "../components/LeechList";
 import { PracticeRun } from "../components/PracticeRun";
+import { EverythingPractice, useEverything } from "../components/EverythingPractice";
+import { WordDialog } from "../components/WordDialog";
+import { SentenceDialog } from "../components/SentenceDialog";
+import { FactDialog } from "../components/FactDialog";
+import { PRACTICE_PARAM, practiceOf, practiceQuery } from "../places";
 
 /** What a Deck holds that still exists — a deleted Word simply leaves every Deck. */
 export function deckItems<T extends { id: string }>(deck: Deck, items: T[]): T[] {
@@ -16,32 +21,23 @@ export function deckItems<T extends { id: string }>(deck: Deck, items: T[]): T[]
   return items.filter((i) => ids.has(i.id));
 }
 
-/** A Practice opened by link — the Due Card's "everything", one Source's, or one Puzzle's ("Practise now"). */
-const PRACTICE_PARAM = "practice";
-
-/** The link into a Practice of what a Puzzle drew, for its Topic made active first. */
-export function practisePuzzle(puzzleId: string): Record<string, string> {
-  return { [PRACTICE_PARAM]: `puzzle:${puzzleId}` };
-}
-
 /** How many Sources are listed before "show all". */
 const SOURCES_SHOWN = 6;
 
 type Run = { kind: "topic" } | { kind: "deck"; deck: Deck } | { kind: "decks"; decks: Deck[] } | { kind: "all" } | { kind: "source"; id: string } | { kind: "puzzle"; id: string };
 
+/** The Practice a link opened here: everything, one Source's, or one Puzzle's ("Practise now"); a Topic's is Today's. */
 function runOf(param: string | null): Run | null {
-  if (param === "all") return { kind: "all" };
-  if (param?.startsWith("source:")) return { kind: "source", id: param.slice("source:".length) };
-  if (param?.startsWith("puzzle:")) return { kind: "puzzle", id: param.slice("puzzle:".length) };
-  return null;
+  const link = practiceOf(param);
+  return link && link.kind !== "topic" ? link : null;
 }
 
 /**
- * The Knowledge home (CONTEXT.md "Practice", "Retention"): what is due and
- * new, one tap into a Practice of the active Topic or of one of its Decks —
+ * A Topic page's Practice section (CONTEXT.md "Practice", "Retention"): what is due and
+ * new, one tap into a Practice of the Topic or of one of its Decks —
  * or of everything at once, each Topic's cap still holding, or of what was
  * kept from one Source — then the two readings, Retention and the week ahead.
- * No streak, no score.
+ * No streak, no score. A Topic with nothing kept offers the three ways to add.
  */
 export function PracticeTab({ topic, items, decks, recalls }: { topic: Topic; items: MaterialDoc[]; decks: Deck[]; recalls: Recall[] }) {
   const [params, setParams] = useSearchParams();
@@ -51,20 +47,15 @@ export function PracticeTab({ topic, items, decks, recalls }: { topic: Topic; it
   // Mixing: Decks ticked to practise together.
   const [mixing, setMixing] = useState(false);
   const [picked, setPicked] = useState<string[]>([]);
+  // An empty Topic's add dialogs, kept here so "Save & add another" outlives the first save emptying it.
+  const [adding, setAdding] = useState<Adding | null>(null);
+  // One object per Topic: the dialogs refill their form whenever `initial` changes.
+  const initial = useMemo(() => ({ topic: topic.id }), [topic.id]);
+  const closeAdding = (open: boolean) => !open && setAdding(null);
 
   // Everything: every live Topic's material, each Topic held to its own cap.
-  const topics = useTopics();
   const allRecalls = useRecalls();
-  const allMaterial = useAllMaterial();
-  const liveTopics = useMemo(() => topics.filter((t) => !t.archived), [topics]);
-  const capOf: NewCap = useMemo(() => {
-    const caps = new Map(liveTopics.map((t) => [t.id, t.newCap]));
-    return (t: string) => caps.get(t) ?? 0;
-  }, [liveTopics]);
-  const everything = useMemo(() => {
-    const ids = new Set(liveTopics.map((t) => t.id));
-    return allMaterial.filter((m) => ids.has(m.topicId));
-  }, [allMaterial, liveTopics]);
+  const { liveTopics, capOf, everything } = useEverything();
   const { chains, titleOf } = useSourceChains(everything);
 
   // eslint-disable-next-line react-hooks/exhaustive-deps -- re-read the clock whenever practice changes something
@@ -109,8 +100,7 @@ export function PracticeTab({ topic, items, decks, recalls }: { topic: Topic; it
     // eslint-disable-next-line react-hooks/exhaustive-deps -- pickedDecks is derived from picked and decks
   }, [picked, decks, live, held, introduced, now, topic.newCap]);
   function start(run: Run) {
-    if (run.kind === "all") setParams({ [PRACTICE_PARAM]: "all" });
-    else if (run.kind === "source") setParams({ [PRACTICE_PARAM]: `source:${run.id}` });
+    if (run.kind === "all" || run.kind === "source") setParams(practiceQuery(run));
     else setLocal(run);
   }
 
@@ -120,7 +110,7 @@ export function PracticeTab({ topic, items, decks, recalls }: { topic: Topic; it
   }
 
   if (running) {
-    if (running.kind === "all") return <PracticeRun label="Everything" items={everything} recalls={allRecalls} newCap={capOf} onDone={stop} />;
+    if (running.kind === "all") return <EverythingPractice onDone={stop} />;
     if (running.kind === "source") {
       const from = everything.filter((m) => chains.get(m.id)?.includes(running.id));
       return <PracticeRun label={`From ${titleOf(running.id)}`} items={from} recalls={allRecalls} newCap={capOf} onDone={stop} />;
@@ -161,10 +151,15 @@ export function PracticeTab({ topic, items, decks, recalls }: { topic: Topic; it
           <span className="text-muted-foreground text-sm">
             {q.due} due · {q.newToday} new today{q.newWaiting > q.newToday ? ` · ${q.newWaiting - q.newToday} more new waiting` : ""}
           </span>
-          <Button size="lg" className="mt-1 h-12 max-w-full px-8 text-base" onClick={() => start({ kind: "topic" })} disabled={items.length === 0}>
-            <Play /> <span className="truncate">Practise {topic.name}</span>
-          </Button>
-          {items.length === 0 && <span className="text-muted-foreground text-xs">Add a word, a sentence or a fact to begin.</span>}
+          {items.length > 0 ? (
+            <PhoneDock>
+              <Button size="lg" className="mt-1 max-w-full px-8 text-base" onClick={() => start({ kind: "topic" })}>
+                <Play /> <span className="truncate">Practise {topic.name}</span>
+              </Button>
+            </PhoneDock>
+          ) : (
+            <AddFirst onAdd={setAdding} />
+          )}
         </CardContent>
       </Card>
 
@@ -261,7 +256,33 @@ export function PracticeTab({ topic, items, decks, recalls }: { topic: Topic; it
           </Card>
         </section>
       </div>
+
+      <WordDialog open={adding === "word"} onOpenChange={closeAdding} initial={initial} />
+      <SentenceDialog open={adding === "sentence"} onOpenChange={closeAdding} initial={initial} />
+      <FactDialog open={adding === "fact"} onOpenChange={closeAdding} initial={initial} />
     </div>
+  );
+}
+
+type Adding = "word" | "sentence" | "fact";
+
+/** An empty Topic's way in: a Word, a Sentence or a Fact, kept in it (the dialogs are the Practice section's). */
+function AddFirst({ onAdd: setAdding }: { onAdd: (adding: Adding) => void }) {
+  return (
+    <>
+      <span className="text-muted-foreground text-xs">Add a word, a sentence or a fact to begin.</span>
+      <div className="flex flex-wrap justify-center gap-2">
+        <Button variant="outline" onClick={() => setAdding("word")}>
+          <WholeWord /> Add word
+        </Button>
+        <Button variant="outline" onClick={() => setAdding("sentence")}>
+          <TextCursorInput /> Add sentence
+        </Button>
+        <Button variant="outline" onClick={() => setAdding("fact")}>
+          <MessageCircleQuestion /> Keep a fact
+        </Button>
+      </div>
+    </>
   );
 }
 

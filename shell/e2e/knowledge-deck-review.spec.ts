@@ -16,9 +16,9 @@ async function workLocally(page: Page) {
 
 test("review a Deck, delete one draft, accept the rest with accept all, then practise it mixed with another Deck", async ({ page }) => {
   const topic = `Review ${Date.now()}`;
-  await page.goto("/app/languages");
+  await page.goto("/module/languages");
   await workLocally(page);
-  await inCore(
+  const id = await inCore(
     page,
     async (core, name: string) => {
       const t = await core.putDocument({ type: "language", title: name, name, newCap: 10, archived: false, tallies: [], folder: "", tags: [] });
@@ -29,11 +29,11 @@ test("review a Deck, delete one draft, accept the rest with accept all, then pra
         members.push(w.id);
       }
       await core.putDocument({ type: "language_deck", title: "Lesson 1", name: "Lesson 1", languageId: t.id, members, tags: [] });
-      localStorage.setItem("lifeline.languages.active", t.id);
+      return t.id;
     },
     topic,
   );
-  await page.goto("/app/languages?tab=decks");
+  await page.goto(`/module/languages/topics/${id}/decks`);
   await workLocally(page);
 
   await page.getByRole("button", { name: "Review 4 drafts" }).click();
@@ -86,7 +86,7 @@ test("review a Deck, delete one draft, accept the rest with accept all, then pra
     },
     topic,
   );
-  await page.goto("/app/languages");
+  await page.goto(`/module/languages/topics/${id}`);
   await workLocally(page);
   await page.getByRole("button", { name: "Mix decks" }).click();
   const together = page.getByRole("button", { name: /decks together/ });

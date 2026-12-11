@@ -13,10 +13,10 @@ async function workLocally(page: Page) {
 }
 
 /** A Topic with "palabra" met reversed (a Wordle-like draws it) and "mar", never met. */
-async function topicWithPuzzle(page: Page, name: string) {
-  await page.goto("/app/languages");
+async function topicWithPuzzle(page: Page, name: string): Promise<string> {
+  await page.goto("/module/languages");
   await workLocally(page);
-  await inCore(
+  return inCore(
     page,
     async (core, name: string) => {
       const t = await core.putDocument({ type: "language", title: name, name, newCap: 10, archived: false, tallies: [], tags: [] });
@@ -25,6 +25,7 @@ async function topicWithPuzzle(page: Page, name: string) {
       const w = await word("palabra", "a unit of speech");
       await word("mar", "sea");
       await core.putDocument({ type: "language_recall", title: "", languageId: t.id, itemId: w.id, slot: "reverse", grade: "pass", at, tags: [] });
+      return t.id;
     },
     name,
   );
@@ -48,8 +49,8 @@ test("the Today's Puzzles Card's Play opens today's Puzzle", async ({ page }) =>
 
 test("Practise now practises what the Puzzle drew", async ({ page }) => {
   const name = `Practise topic ${Date.now()}`;
-  await topicWithPuzzle(page, name);
-  await page.goto("/app/languages?tab=puzzles");
+  const id = await topicWithPuzzle(page, name);
+  await page.goto(`/module/languages/topics/${id}/puzzles`);
   await workLocally(page);
   const row = page.getByText(name, { exact: true }).locator("xpath=ancestor::div[contains(@class,'rounded-lg')]");
   await row.getByRole("button", { name: "Play", exact: true }).click();
