@@ -49,26 +49,35 @@ Phone dock on a phone.
   **Practise everything** and the **Due today** Card start their practice here.
 - **Topics** — every active Topic, each opening its Topic page, and **New topic**. Archived Topics
   are listed at the foot; tap one to bring it back.
-- **A Topic page** — the Topic's name, and its sections **Practice**, **Kept**, **Decks** and
-  **Puzzles** (on a phone, a select in the Phone dock). The Topic you opened last is the one the
-  Word, Sentence and Fact forms start on. **Topics** at the top goes back to the list.
+- **A Topic page** — the Topic's name, and its sections **Practice**, **Kept**, **Decks**,
+  **Puzzles** and **Settings**. The Topic you opened last is the one the Word, Sentence and Fact
+  forms start on. **Topics** at the top goes back to the list.
+- **On a phone** the Phone dock holds **Today** and **Topics**. On a Topic page, the line above
+  them holds a select for the section and that section's main action: **Practise** in Practice,
+  **Deck** in Decks, **Save** in Settings. While Kept is open its search, **Add** and **Filters**
+  take that line.
 
 ### Topics
 
 - **New topic** (on Today and on Topics) makes one and opens its page.
-- The settings button beside a Topic's name opens the Topic's settings:
+- **Settings**, the last section of a Topic page, holds the Topic's settings; **Save** keeps
+  what you changed:
   - **Name**;
   - **New per day** — at most this many new prompts enter practice each day, always after what
     is due (10 unless you change it);
+  - **ñ is its own letter** — in Puzzles, off lets n stand for ñ (niño is nino); on keeps them
+    apart and adds ñ to the keyboard;
   - **Tallies** — count a day you practised, or a daily Puzzle you finished, towards something you
     track elsewhere (each Tally picks which one it counts);
   - **Archive** — out of the Topics and out of practice, everything kept. Archived Topics are
-    listed at the foot of Topics; tap one to bring it back. A Topic that holds nothing can be deleted
-    instead.
+    listed at the foot of Topics; tap one to bring it back, or **Unarchive** it here. A Topic that
+    holds nothing has **Delete topic** instead, with **Undo** in the message that follows.
 
 ### Practice
 
 - How much is ready: due today, new today, and how many more new are waiting.
+- A Topic with nothing kept yet offers **Add word**, **Add sentence** and **Keep a fact** instead,
+  each kept in this Topic.
 - **Practise** the Topic, one of its **Decks**, **Everything** across all Topics, or what
   you kept **From a source** — a book, a podcast, with its episodes.
 - **Mix decks** (once a Topic has two Decks) — tick several Decks, then **Practise N decks

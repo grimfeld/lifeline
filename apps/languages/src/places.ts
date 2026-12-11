@@ -6,7 +6,7 @@
 const HOME = "/module/languages";
 
 /** A Topic page's sections, in the order the switcher shows them; Practice is the page's own path. */
-export const SECTIONS = ["practice", "kept", "decks", "puzzles"] as const;
+export const SECTIONS = ["practice", "kept", "decks", "puzzles", "settings"] as const;
 export type Section = (typeof SECTIONS)[number];
 
 /** The section a route segment names; Practice for none or one it does not know. */
