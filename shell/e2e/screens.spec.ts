@@ -238,6 +238,32 @@ async function typedAttemptRevealed(page: Page) {
   await expect(page.getByTestId("attempt-vs-answer")).toBeVisible();
 }
 
+/**
+ * Knowledge → a Topic's Practice in focus mode (#757) at its longest: the
+ * strip naming a Topic of the longest name, a Sentence of the longest text,
+ * translation and notes, revealed after typing the longest attempt.
+ */
+async function practiceInFocus(page: Page) {
+  await workLocally(page);
+  const id = await page.evaluate(
+    async ([coreUrl, long, word]) => {
+      const core = await import(/* @vite-ignore */ coreUrl);
+      const topic = await core.putDocument({ type: "language", title: long, name: long, newCap: 10, archived: false, tallies: [], tags: [] });
+      const at = new Date(Date.now() - 3 * 86_400_000).toISOString();
+      await core.putDocument({ type: "language_sentence", title: long, languageId: topic.id, text: `${long} {{${word}}} ${long}`, translation: `${long} ${word}`, notes: `${long} ${word} ${long}`, origin: "", originId: "", paused: false, addedAt: at, tags: [] });
+      return topic.id as string;
+    },
+    [CORE_URL, longText("Focus topic"), LONG_WORD] as const,
+  );
+  await page.goto(`/module/languages?practice=topic%3A${id}`);
+  await workLocally(page);
+  await expect(page.getByRole("region", { name: "This practice" })).toBeVisible();
+  const field = page.getByLabel("Your answer");
+  await field.fill(`${LONG_WORD}${LONG_WORD} ${longText("Typed")}`);
+  await field.press("Enter");
+  await expect(page.getByTestId("attempt-vs-answer")).toBeVisible();
+}
+
 /** Knowledge → Words: a Word with a long draft change and Recalls holding long typed attempts, its peek opened (ADR 0115, 0116). */
 async function wordWithDraftChange(page: Page) {
   await workLocally(page);
@@ -1214,6 +1240,7 @@ const SCREENS: ScreenCase[] = [
   { name: "Knowledge · Today · no Topics", path: "/module/languages", afterOpen: todayWithoutTopics },
   { name: "Knowledge · Today · all done", path: "/module/languages", afterOpen: todayAllDone },
   { name: "Knowledge · Today · at its longest", path: "/module/languages", afterOpen: todayAtItsLongest },
+  { name: "Knowledge · Practice in focus mode", path: "/module/languages", afterOpen: practiceInFocus },
   { name: "Journal module", path: "/module/journal" },
   // World has no map (ADR 0135): its home lands on the People screen.
   { name: "World module", path: "/module/people" },

@@ -28,13 +28,8 @@ export function TodayPage() {
   // A tile's Practise runs its Topic's Practice here, by link, as Practise everything runs everything.
   const run = practiceOf(params.get(PRACTICE_PARAM));
 
-  if (run?.kind === "all") {
-    return (
-      <Page>
-        <EverythingPractice onDone={() => setParams({})} />
-      </Page>
-    );
-  }
+  // A Practice plays in focus mode, the page around it out of sight.
+  if (run?.kind === "all") return <EverythingPractice onDone={() => setParams({})} />;
   if (run?.kind === "topic") return <TopicPractice id={run.id} onDone={() => setParams({})} />;
   return <Board />;
 }
@@ -49,11 +44,7 @@ function TopicPractice({ id, onDone }: { id: string; onDone: () => void }) {
   const recalls = useTopicRecalls(id);
   if (topic === undefined) return <ScreenLoading />;
   if (topic === null || topic.archived) return <Navigate to={todayHref()} replace />;
-  return (
-    <Page>
-      <PracticeRun label={topic.name} items={items} recalls={recalls} newCap={topic.newCap} onDone={onDone} />
-    </Page>
-  );
+  return <PracticeRun label={topic.name} items={items} recalls={recalls} newCap={topic.newCap} onDone={onDone} />;
 }
 
 /** The clock, re-read every minute: Prompts fall due as time passes, not only when something is written. */
