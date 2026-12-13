@@ -264,6 +264,37 @@ async function practiceInFocus(page: Page) {
   await expect(page.getByTestId("attempt-vs-answer")).toBeVisible();
 }
 
+/**
+ * Knowledge → a practice at its end (#758): the summary with Topics of the
+ * longest name, and Leeches of the longest text. Three old fails and the one given
+ * in the practice make the Leech.
+ */
+async function practiceEnded(page: Page) {
+  await workLocally(page);
+  const id = await page.evaluate(
+    async ([coreUrl, long, word]) => {
+      const core = await import(/* @vite-ignore */ coreUrl);
+      const topic = await core.putDocument({ type: "language", title: long, name: long, newCap: 10, archived: false, tallies: [], tags: [] });
+      const at = new Date(Date.now() - 3 * 86_400_000).toISOString();
+      const w = await core.putDocument({ type: "language_word", title: long, languageId: topic.id, term: `${long} ${word}`, meaning: `${long} ${word}`, notes: "", origin: "", originId: "", paused: false, addedAt: at, tags: [] });
+      for (let k = 0; k < 3; k++) await core.putDocument({ type: "language_recall", title: "fail", languageId: topic.id, itemId: w.id, slot: "reverse", grade: "fail", typed: "", at: new Date(Date.now() - (k + 2) * 86_400_000).toISOString(), tags: [] });
+      await core.putDocument({ type: "language_recall", title: "pass", languageId: topic.id, itemId: w.id, slot: "forward", grade: "pass", typed: "", at: new Date(Date.now() - 2 * 3_600_000).toISOString(), tags: [] });
+      return topic.id as string;
+    },
+    [CORE_URL, longText("Ended topic"), LONG_WORD] as const,
+  );
+  await page.goto(`/module/languages?practice=topic%3A${id}`);
+  await workLocally(page);
+  await expect(page.getByRole("region", { name: "This practice" })).toBeVisible();
+  await page.getByRole("button", { name: "Show answer" }).click();
+  await page.getByRole("button", { name: "Fail" }).click();
+  // The failed Prompt comes back inside the sitting; passing it runs the queue out.
+  await page.getByRole("button", { name: "Show answer" }).click();
+  await page.getByRole("button", { name: "Pass" }).click();
+  await expect(page.getByRole("heading", { name: /^Practice done/ })).toBeVisible();
+  await expect(page.getByText(/^Leeches met/)).toBeVisible();
+}
+
 /** Knowledge → Words: a Word with a long draft change and Recalls holding long typed attempts, its peek opened (ADR 0115, 0116). */
 async function wordWithDraftChange(page: Page) {
   await workLocally(page);
@@ -1241,6 +1272,7 @@ const SCREENS: ScreenCase[] = [
   { name: "Knowledge · Today · all done", path: "/module/languages", afterOpen: todayAllDone },
   { name: "Knowledge · Today · at its longest", path: "/module/languages", afterOpen: todayAtItsLongest },
   { name: "Knowledge · Practice in focus mode", path: "/module/languages", afterOpen: practiceInFocus },
+  { name: "Knowledge · Practice end summary", path: "/module/languages", afterOpen: practiceEnded },
   { name: "Journal module", path: "/module/journal" },
   // World has no map (ADR 0135): its home lands on the People screen.
   { name: "World module", path: "/module/people" },

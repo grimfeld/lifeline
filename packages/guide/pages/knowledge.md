@@ -105,9 +105,18 @@ Phone dock on a phone.
 - **Mix decks** (once a Topic has two Decks) — tick several Decks, then **Practise N decks
   together**: lessons mix in one practice. An item in two of them comes up once, and the Topic's
   daily new cap and the spacing of sibling prompts hold as for one Deck.
+- A practice plays in **focus mode**: the Module's navigation steps aside and a strip shows how far
+  you are, as done of the total with a bar, per Topic, and how many you have passed and failed so
+  far in this practice. On a phone the strip folds to one line on top (**Stop**, the bar, the
+  count) and the answer field and **Pass** / **Fail** sit at the foot, under your thumb.
 - In a practice: try to recall the answer, **Show answer**, then grade yourself **Pass** or
-  **Fail**. Keys: Space reveals, 1 or F fails, 2 or J passes. **Undo** a mis-tap. **Stop** any
-  time — nothing is lost.
+  **Fail**. Keys: Space reveals, 1 or F fails, 2 or J passes. **Undo** a mis-tap. **Stop** ends it
+  straight away, back where you started — nothing is lost, and no summary is shown.
+- **The end summary** — a practice that runs out ends on a summary of itself: how many you passed
+  and failed, in all and per Topic, the **Leeches** you met in it, and when the next prompts are due
+  (with how many). **Practise more** starts another practice in the same scope, and shows only while
+  something is still due or new today; **Done** goes back where the practice started. It is worked
+  out from this practice alone and kept nowhere, with no score, streak or time.
 - **Typing an answer** — on a Word's reverse prompt, a Sentence's blank and a listening prompt, a field, already focused, offers to take
   what you think the answer is before you reveal (press Enter, or **Show answer**; leaving it empty
   works as always). The reveal puts **You typed** beside **Answer**; Lifeline never checks it, so a
