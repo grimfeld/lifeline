@@ -83,3 +83,28 @@ test("on a phone the strip folds to one line on top, and Pass/Fail sit at the fo
   await pass.click();
   await expect(strip.getByText("1 / 4")).toBeVisible();
 });
+
+test("a practice that runs out ends on a summary of it, and Done goes back to Today", async ({ page }) => {
+  const topic = `Focus summary ${Date.now()}`;
+  await page.goto("/module/languages");
+  await workLocally(page);
+  await topicWithWords(page, topic);
+
+  await page.getByRole("button", { name: `Practise ${topic}`, exact: true }).click();
+  const strip = page.getByRole("region", { name: "This practice" });
+  for (let i = 1; i <= 4; i++) {
+    await page.getByRole("button", { name: "Show answer" }).click();
+    await page.getByRole("button", { name: "Pass" }).click();
+    await expect(strip.getByText(`${i} / 4`)).toBeVisible();
+  }
+
+  await expect(page.getByRole("heading", { name: "Practice done · 4 passed, 0 failed" })).toBeVisible();
+  await expect(page.getByRole("list", { name: "By topic" }).last()).toContainText(`${topic}4 ✓ 0 ✕`);
+  await expect(page.getByText(/^Next due .+ \(4\)$/)).toBeVisible();
+  // Nothing is left to practise today.
+  await expect(page.getByRole("button", { name: "Practise more" })).toHaveCount(0);
+
+  await page.getByRole("button", { name: "Done" }).click();
+  await expect(page.getByRole("region", { name: "To practise today" })).toBeVisible();
+  await expect(shownModuleNav(page)).toBeVisible();
+});

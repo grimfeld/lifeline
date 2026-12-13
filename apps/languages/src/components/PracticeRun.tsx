@@ -8,16 +8,8 @@ import type { Grade, Recall } from "../domain/types";
 import { meetPrompts, practiceProgress, type PracticeResult } from "../domain/practiceProgress";
 import { recordRecall, strikeRecall, useTopics, type MaterialDoc } from "../data/repo";
 import { PracticeStrip } from "./PracticeStrip";
-
-function whenLabel(d: Date, now: Date): string {
-  const mins = Math.round((d.getTime() - now.getTime()) / 60_000);
-  if (mins < 60) return `in ${Math.max(1, mins)} min`;
-  const sameDay = d.toDateString() === now.toDateString();
-  const time = d.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" });
-  if (sameDay) return `at ${time}`;
-  const days = Math.round((new Date(d.toDateString()).getTime() - new Date(now.toDateString()).getTime()) / 86_400_000);
-  return days === 1 ? "tomorrow" : `in ${days} days`;
-}
+import { PracticeEnd } from "./PracticeEnd";
+import { practiceSummary } from "../domain/practiceSummary";
 
 /**
  * A Practice (CONTEXT.md "Practice"): one Prompt at a time — recall it, reveal,
@@ -135,7 +127,19 @@ export function PracticeRun({ label, items, recalls, newCap, onDone }: {
     if (revealed) firstGrade.current?.focus();
   }, [revealed]);
 
-  const done = results.length;
+  // The summary stays once the queue has run out, even if a Prompt falls due while it is read: Practise more takes it up.
+  const [ended, setEnded] = useState(false);
+  if (!current && !pending && results.length > 0 && !ended) setEnded(true);
+  const summary = useMemo(() => practiceSummary({ results, items: live, recalls, now }), [results, live, recalls, now]);
+  const byId = useMemo(() => new Map(items.map((i) => [i.id, i])), [items]);
+  function practiseMore() {
+    setResults([]);
+    setMet(new Map());
+    setLastItem("");
+    setRevealed(false);
+    setTyped("");
+    setEnded(false);
+  }
 
   return (
     <FocusMode>
@@ -147,7 +151,7 @@ export function PracticeRun({ label, items, recalls, newCap, onDone }: {
             <p className="text-muted-foreground truncate text-sm">
               {label} · {q.due} due · {q.newToday} new
             </p>
-            {current && item && Face ? (
+            {!ended && current && item && Face ? (
               <>
                 <Card className="min-h-48 py-0 cq-md:min-h-72">
                   <CardContent className="grid min-h-48 place-items-center px-6 py-10 cq-md:min-h-72">
@@ -210,22 +214,19 @@ export function PracticeRun({ label, items, recalls, newCap, onDone }: {
                 </div>
               </>
             ) : (
-              // Ticket #758 replaces this with the end summary, drawn from `results`.
-              <Card className="py-0">
-                <CardContent className="grid justify-items-center gap-2 px-6 py-10 text-center">
-                  <span className="text-lg font-semibold">{done ? "That's everything for now." : "Nothing to practise right now."}</span>
-                  {done > 0 && (
-                    <span className="text-muted-foreground text-sm">
-                      {done} recalled · {progress.passed} passed
-                    </span>
-                  )}
-                  {q.nextAt && <span className="text-muted-foreground text-sm">Next one due {whenLabel(q.nextAt, now)}.</span>}
-                  {q.newWaiting > 0 && q.newToday === 0 && <span className="text-muted-foreground text-sm">{q.newWaiting} new waiting — today's new cap is used.</span>}
-                  <Button className="mt-2" onClick={onDone}>
-                    Back
-                  </Button>
-                </CardContent>
-              </Card>
+              <PracticeEnd
+                summary={summary}
+                topicName={(id) => names.get(id) ?? "A topic"}
+                leechText={(id, slot) => {
+                  const m = byId.get(id);
+                  return m ? promptText(m, slot).question : "A prompt";
+                }}
+                now={now}
+                newWaiting={q.newWaiting}
+                canPractiseMore={q.due + q.newToday > 0}
+                onMore={practiseMore}
+                onDone={onDone}
+              />
             )}
           </div>
         </div>
