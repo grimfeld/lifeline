@@ -1,8 +1,8 @@
-import { useNavigate } from "react-router";
+import { useLocation, useNavigate } from "react-router";
 import { Button, CardUnavailable } from "@lifeline/ui";
 import type { CardProps } from "@lifeline/core";
 import { Grid3x3 } from "lucide-react";
-import { topicHref } from "../places";
+import { puzzleHref } from "../places";
 import { FORMAT_LABEL, playLabel, useTodaysPuzzles, type TodaysPuzzle } from "../data/puzzles";
 import { usePuzzleOpener } from "../components/PuzzleShell";
 
@@ -20,8 +20,9 @@ function standing(row: TodaysPuzzle): string {
  */
 export function PuzzlesCard(_: CardProps) {
   const navigate = useNavigate();
+  const location = useLocation();
   const { rows, topics } = useTodaysPuzzles();
-  const { open, busy } = usePuzzleOpener((p) => navigate(topicHref(p.languageId, "puzzles", { puzzle: p.id })));
+  const { open, busy } = usePuzzleOpener((p) => navigate(puzzleHref(p.languageId, p.id, `${location.pathname}${location.search}`)));
 
   if (!topics.some((t) => !t.archived)) return <CardUnavailable message="No topic yet" />;
   if (!rows.length) return <CardUnavailable message="No puzzle today" />;

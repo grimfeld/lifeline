@@ -11,7 +11,7 @@ import { EverythingPractice } from "../components/EverythingPractice";
 import { PracticeRun } from "../components/PracticeRun";
 import { usePuzzleOpener } from "../components/PuzzleShell";
 import { FORMAT_LABEL, PLAY_VARIANT, playLabel, useTodaysPuzzles } from "../data/puzzles";
-import { PRACTICE_PARAM, practiceOf, practiceQuery, todayHref, topicHref, type PracticeLink } from "../places";
+import { PRACTICE_PARAM, practiceOf, practiceQuery, puzzleHref, todayHref, topicHref, type PracticeLink } from "../places";
 
 /** How many Topics the strip names before "and N more". */
 const NAMED = 3;
@@ -201,7 +201,7 @@ function TopicLink({ topic }: { topic: Topic }) {
 function PuzzleColumn() {
   const navigate = useNavigate();
   const { rows } = useTodaysPuzzles();
-  const { open, busy } = usePuzzleOpener((p) => navigate(topicHref(p.languageId, "puzzles", { puzzle: p.id })));
+  const { open, busy } = usePuzzleOpener((p) => navigate(puzzleHref(p.languageId, p.id, todayHref())));
   return (
     <section aria-labelledby="todays-puzzles" className="grid gap-1.5">
       <h2 id="todays-puzzles" className="text-muted-foreground text-sm font-medium">

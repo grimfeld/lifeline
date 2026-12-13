@@ -49,7 +49,29 @@ export function WordlePlayer({ puzzle, topicName, onBack, onPractise }: PlayerPr
   const blankRows = Math.max(0, MAX_GUESSES - rows.length - (over ? 0 : 1));
 
   return (
-    <PuzzleShell puzzle={puzzle} topicName={topicName} onBack={onBack}>
+    <PuzzleShell
+      puzzle={puzzle}
+      topicName={topicName}
+      onBack={onBack}
+      foot={
+        over ? undefined : (
+          <form className="grid gap-3" onSubmit={(e) => void guess(e)}>
+            <Field label={`Guess ${rows.length + 1} of ${MAX_GUESSES}`} error={error}>
+              <Input value={draft} onChange={(e) => setDraft(e.target.value)} autoComplete="off" autoCorrect="off" autoCapitalize="none" spellCheck={false} enterKeyHint="go" inputMode="none" autoFocus />
+            </Field>
+            <LetterKeyboard letters={keys} marks={marks} onLetter={press} onDelete={erase} onEnter={() => void guess()} />
+            <div className="flex flex-wrap gap-2">
+              <Button type="submit" className="flex-1" disabled={!draft.trim()}>
+                <Play /> Guess
+              </Button>
+              <Button type="button" variant="ghost" onClick={() => void giveUp(puzzle)}>
+                <Flag /> Give up
+              </Button>
+            </div>
+          </form>
+        )
+      }
+    >
       <Card className="py-0">
         <CardContent className="grid gap-1 px-4 py-4">
           <span className="text-muted-foreground text-xs">Meaning</span>
@@ -89,25 +111,10 @@ export function WordlePlayer({ puzzle, topicName, onBack, onPractise }: PlayerPr
         ))}
       </div>
 
-      {over ? (
+      {over && (
         <PuzzleEnd puzzle={puzzle} status={puzzle.outcome === "solved" ? `Solved in ${puzzle.guesses.length}` : "Unsolved"} onPractise={onPractise} onBack={onBack}>
           <ul className="grid gap-2">{draw && <PuzzleMaterial draw={draw} />}</ul>
         </PuzzleEnd>
-      ) : (
-        <form className="grid gap-3" onSubmit={(e) => void guess(e)}>
-          <Field label={`Guess ${rows.length + 1} of ${MAX_GUESSES}`} error={error}>
-            <Input value={draft} onChange={(e) => setDraft(e.target.value)} autoComplete="off" autoCorrect="off" autoCapitalize="none" spellCheck={false} enterKeyHint="go" inputMode="none" autoFocus />
-          </Field>
-          <LetterKeyboard letters={keys} marks={marks} onLetter={press} onDelete={erase} onEnter={() => void guess()} />
-          <div className="flex flex-wrap gap-2">
-            <Button type="submit" className="flex-1" disabled={!draft.trim()}>
-              <Play /> Guess
-            </Button>
-            <Button type="button" variant="ghost" onClick={() => void giveUp(puzzle)}>
-              <Flag /> Give up
-            </Button>
-          </div>
-        </form>
       )}
     </PuzzleShell>
   );

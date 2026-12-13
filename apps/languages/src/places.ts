@@ -38,6 +38,19 @@ export function topicHref(id: string, section: Section = "practice", query?: Pla
   return withQuery(section === "practice" ? page : `${page}/${section}`, query);
 }
 
+/**
+ * A Puzzle opened by link: its Topic's Puzzles with `?puzzle=`, and `from`, the place it was opened
+ * from (Today, a screen's Card), which Close goes back to.
+ */
+export function puzzleHref(topicId: string, puzzleId: string, from?: string): string {
+  return topicHref(topicId, "puzzles", { puzzle: puzzleId, ...(from ? { from } : {}) });
+}
+
+/** Where Close goes back to: the `?from=` place, if it is a path of this app (never another site); else null. */
+export function puzzleReturn(from: string | null): string | null {
+  return from && from.startsWith("/") && !from.startsWith("//") ? from : null;
+}
+
 /** The search parameter that opens a Practice by link. */
 export const PRACTICE_PARAM = "practice";
 
