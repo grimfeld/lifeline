@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Button, Card, CardContent, cn, FocusMode, toast } from "@lifeline/ui";
 import { Play, X } from "lucide-react";
 import type { Puzzle, PuzzleKind } from "../domain/types";
@@ -40,8 +40,8 @@ export async function giveUp(puzzle: Puzzle): Promise<void> {
 export function PuzzleShell({ puzzle, topicName, onBack, foot, children }: Pick<PlayerProps, "puzzle" | "topicName" | "onBack"> & { foot?: ReactNode; children: ReactNode }) {
   return (
     <FocusMode>
-      <div className="flex h-full min-h-0 flex-col">
-        <div className="text-muted-foreground bg-sidebar text-sidebar-foreground flex shrink-0 items-center justify-between gap-2 border-b px-2 py-1.5 text-sm">
+      <div role="region" aria-label={`${topicName} · ${FORMAT_LABEL[puzzle.format]} puzzle`} className="flex h-full min-h-0 flex-col">
+        <div className="bg-sidebar text-sidebar-foreground flex shrink-0 items-center justify-between gap-2 border-b px-2 py-1.5 text-sm">
           <span className="min-w-0 flex-1 truncate pl-2">
             {topicName} · {FORMAT_LABEL[puzzle.format]}
           </span>
@@ -64,9 +64,12 @@ export function PuzzleShell({ puzzle, topicName, onBack, foot, children }: Pick<
 
 /** The end: how it went, the material in full, and a way to practise it. */
 export function PuzzleEnd({ puzzle, status, onPractise, onBack, children }: Pick<PlayerProps, "puzzle" | "onPractise" | "onBack"> & { status: string; children: ReactNode }) {
+  // The foot (and the control focused in it) is gone once a Puzzle ends: focus moves to the end screen.
+  const end = useRef<HTMLDivElement>(null);
+  useEffect(() => end.current?.focus({ preventScroll: true }), []);
   return (
     <Card className="py-0">
-      <CardContent className="grid gap-3 px-4 py-4">
+      <CardContent ref={end} tabIndex={-1} className="grid gap-3 px-4 py-4 outline-none">
         <span className={cn("text-sm font-medium", puzzle.outcome === "solved" ? "text-success" : "text-muted-foreground")}>{status}</span>
         {children}
         <p className="text-muted-foreground text-xs">Playing never changes when anything comes back: only a practice does.</p>

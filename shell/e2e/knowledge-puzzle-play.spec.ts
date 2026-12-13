@@ -91,6 +91,23 @@ test("a Puzzle opened from Today plays in focus mode, and Close returns to Today
   await expect(shownModuleNav(page)).toBeVisible();
 });
 
+test("a Puzzle opened from the Topic's Puzzles plays in focus mode, and Close returns to the list", async ({ page }) => {
+  const name = `List puzzle ${Date.now()}`;
+  const id = await topicWithPuzzle(page, name);
+  await page.goto(`/module/languages/topics/${id}/puzzles`);
+  await workLocally(page);
+  const row = page.getByText(name, { exact: true }).locator("xpath=ancestor::div[contains(@class,'rounded-lg')]");
+  await row.getByRole("button", { name: "Play", exact: true }).click();
+  await expect(page.getByLabel("Guess 1 of 6")).toBeVisible();
+  await expect(page).toHaveURL(/puzzle=/);
+  await expect(shownModuleNav(page)).toHaveCount(0);
+
+  await page.getByRole("button", { name: "Close puzzle" }).click();
+  await expect(page).not.toHaveURL(/puzzle=/);
+  await expect(row).toBeVisible();
+  await expect(shownModuleNav(page)).toBeVisible();
+});
+
 test("on a phone the Puzzle's keyboard sits within thumb reach above the Phone bar", { tag: "@phone" }, async ({ page }) => {
   const name = `Thumb puzzle ${Date.now()}`;
   await topicWithPuzzle(page, name);

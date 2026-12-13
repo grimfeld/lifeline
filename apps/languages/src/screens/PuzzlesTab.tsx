@@ -8,7 +8,7 @@ import { WordlePlayer } from "../components/WordlePlayer";
 import { ConnectionsPlayer } from "../components/ConnectionsPlayer";
 import { CrosswordPlayer } from "../components/CrosswordPlayer";
 import { usePuzzleOpener, type PlayerProps } from "../components/PuzzleShell";
-import { practiceQuery, puzzleReturn, topicHref } from "../places";
+import { practiceQuery, puzzleFrom, puzzleReturn, topicHref } from "../places";
 
 /** The Puzzle being played, by id: a link back to it survives a reload. */
 const PUZZLE_PARAM = "puzzle";
@@ -41,7 +41,7 @@ export function PuzzlesTab({ topicId }: { topicId?: string }) {
         topicName={topic?.name ?? "A topic"}
         // Back to where it was opened (Today, a Card's screen); from this list, or by a link with no place, to the list.
         onBack={() => {
-          const from = puzzleReturn(params.get("from"));
+          const from = puzzleReturn(puzzleFrom(params));
           if (from) navigate(from);
           else setParams({});
         }}
