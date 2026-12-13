@@ -1,0 +1,22 @@
+[
+  {
+    "url": "https://github.com/grimfeld/lifeline/raw/ship-media/pr-761/01.png",
+    "caption": "Open Knowledge and press **Practise** on a Topic that has new Words. The practice opens in focus mode: the Module's sidebar is gone, and a strip on the left shows **Stop**, `0 / 4`, a progress bar, the Topic's progress (\"0 of 4\") and \"This practice: 0 passed · 0 failed\"."
+  },
+  {
+    "url": "https://github.com/grimfeld/lifeline/raw/ship-media/pr-761/02.png",
+    "caption": "Press **Show answer**, then **Pass**. The strip moves to `1 / 4`, the Topic to \"1 of 4\", and \"This practice: 1 passed · 0 failed\"."
+  },
+  {
+    "url": "https://github.com/grimfeld/lifeline/raw/ship-media/pr-761/03.png",
+    "caption": "Fail one Prompt and pass the rest until the practice runs out. The end summary shows the passed and failed counts in total and per Topic, and when the next prompts are due, with **Done**."
+  },
+  {
+    "url": "https://github.com/grimfeld/lifeline/raw/ship-media/pr-761/04.png",
+    "caption": "Press **Done**. You are back on Today, with the Module's sidebar."
+  },
+  {
+    "url": "https://github.com/grimfeld/lifeline/raw/ship-media/pr-761/05.png",
+    "caption": "At phone width, start a practice again. The strip folds to one line on top (Stop, the progress bar, the count), and Show answer, then Fail/Pass, sit at the foot above the Phone bar."
+  }
+]
