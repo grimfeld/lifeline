@@ -104,7 +104,21 @@ export function CrosswordPlayer({ puzzle, topicName, onBack, onPractise }: Playe
   }, [over, enye]);
 
   return (
-    <PuzzleShell puzzle={puzzle} topicName={topicName} onBack={onBack}>
+    <PuzzleShell
+      puzzle={puzzle}
+      topicName={topicName}
+      onBack={onBack}
+      foot={
+        over ? undefined : (
+          <>
+            <LetterKeyboard letters={keys} marks={NO_MARKS} onLetter={press} onDelete={erase} onEnter={() => goClue(1)} />
+            <Button type="button" variant="ghost" className="justify-self-start" onClick={() => void giveUp(puzzle)}>
+              <Flag /> Give up
+            </Button>
+          </>
+        )
+      }
+    >
       {!over && clue && (
         <Card className="py-0">
           <CardContent className="flex items-start gap-2 px-3 py-3">
@@ -161,14 +175,10 @@ export function CrosswordPlayer({ puzzle, topicName, onBack, onPractise }: Playe
         </PuzzleEnd>
       ) : (
         <>
-          <LetterKeyboard letters={keys} marks={NO_MARKS} onLetter={press} onDelete={erase} onEnter={() => goClue(1)} />
           <ClueList clues={clues} current={clueAt} onPick={(i) => {
               setClueAt(i);
               setCellAt(0);
             }} />
-          <Button type="button" variant="ghost" className="justify-self-start" onClick={() => void giveUp(puzzle)}>
-            <Flag /> Give up
-          </Button>
         </>
       )}
     </PuzzleShell>

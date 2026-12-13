@@ -439,6 +439,35 @@ async function givenUpCrossword(page: Page) {
   await expect(page.getByRole("button", { name: "Practise now" })).toBeVisible();
 }
 
+/**
+ * Knowledge → a Puzzle opened from Today, in focus mode (#759), at its longest:
+ * the Topic's setup (`setup`, one of the Puzzle helpers above) of the longest
+ * names, clues and items, then Today's Puzzles' Play of that format. The Module's
+ * chrome is out of the way, the board scrolls and the keys and buttons hold the foot.
+ */
+function puzzleInFocus(setup: (page: Page) => Promise<void>, topic: string, format: string, ready: (page: Page) => Promise<void>) {
+  return async (page: Page) => {
+    await setup(page);
+    await page.goto("/module/languages");
+    await workLocally(page);
+    await page.getByRole("region", { name: "Today's Puzzles" }).getByRole("button", { name: new RegExp(`${topic}.* · ${format}`) }).click();
+    await expect(page.getByRole("button", { name: "Close puzzle" })).toBeVisible();
+    await ready(page);
+  };
+}
+
+const wordleInFocus = puzzleInFocus(withPuzzleWord, "Puzzle topic", "Wordle-like", async (page) => {
+  await expect(page.getByLabel("Guess 1 of 6")).toBeVisible();
+  await page.getByLabel("Guess 1 of 6").fill("palomas");
+});
+const connectionsInFocus = puzzleInFocus(withConnections, "Connections topic", "Connections", async (page) => {
+  const tiles = page.getByRole("group", { name: "Items left" }).getByRole("button");
+  for (let i = 0; i < 4; i++) await tiles.nth(i).click();
+});
+const crosswordInFocus = puzzleInFocus(withCrossword, "Crossword topic", "Crossword", async (page) => {
+  await page.getByRole("group", { name: "Letters" }).getByRole("button", { name: "a", exact: true }).click();
+});
+
 /** Journal → Types → the Type editor over the seeded People type. */
 async function openPeopleTypeEditor(page: Page) {
   await workLocally(page);
@@ -1667,6 +1696,9 @@ const SCREENS: ScreenCase[] = [
   { name: "Knowledge · Connections player", path: "/module/languages/topics/:id/:section", type: "language", params: { section: "puzzles" }, afterOpen: playConnections },
   { name: "Knowledge · Crossword", path: "/module/languages/topics/:id/:section", type: "language", params: { section: "puzzles" }, afterOpen: playCrossword },
   { name: "Knowledge · Crossword played", path: "/module/languages/topics/:id/:section", type: "language", params: { section: "puzzles" }, afterOpen: givenUpCrossword },
+  { name: "Knowledge · Puzzle focus mode · Wordle-like", path: "/module/languages", afterOpen: wordleInFocus },
+  { name: "Knowledge · Puzzle focus mode · Connections", path: "/module/languages", afterOpen: connectionsInFocus },
+  { name: "Knowledge · Puzzle focus mode · Crossword", path: "/module/languages", afterOpen: crosswordInFocus },
   { name: "Knowledge · Connections played", path: "/module/languages/topics/:id/:section", type: "language", params: { section: "puzzles" }, afterOpen: givenUpConnections },
 ];
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { legacyHref, practiceOf, practiceQuery, sectionOf, todayHref, topicHref, topicsHref, type PracticeLink } from "./places";
+import { legacyHref, practiceOf, puzzleHref, puzzleReturn, practiceQuery, sectionOf, todayHref, topicHref, topicsHref, type PracticeLink } from "./places";
 
 describe("legacyHref: where an old /app/languages link lands", () => {
   it("lands on Today without a tab", () => {
@@ -72,5 +72,25 @@ describe("a Practice opened by link (?practice=)", () => {
     expect(practiceOf(null)).toBeNull();
     expect(practiceOf("deck:d1")).toBeNull();
     expect(practiceOf("topic:")).toBeNull();
+  });
+});
+
+describe("a Puzzle opened from somewhere (?puzzle=, ?from=)", () => {
+  it("carries the place it was opened from, so Close goes back there", () => {
+    const href = puzzleHref("t1", "p1", "/module/languages");
+    expect(href).toBe("/module/languages/topics/t1/puzzles?puzzle=p1&from=%2Fmodule%2Flanguages");
+    expect(puzzleReturn(new URLSearchParams(href.split("?")[1]).get("from"))).toBe("/module/languages");
+  });
+
+  it("opens with no place to go back to when opened from nowhere", () => {
+    expect(puzzleHref("t1", "p1")).toBe("/module/languages/topics/t1/puzzles?puzzle=p1");
+    expect(puzzleReturn(null)).toBeNull();
+  });
+
+  it("only goes back to a place of this app, never off it", () => {
+    expect(puzzleReturn("/screen/abc?x=1")).toBe("/screen/abc?x=1");
+    expect(puzzleReturn("https://example.com")).toBeNull();
+    expect(puzzleReturn("//example.com")).toBeNull();
+    expect(puzzleReturn("javascript:alert(1)")).toBeNull();
   });
 });

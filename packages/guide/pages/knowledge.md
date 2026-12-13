@@ -73,7 +73,7 @@ Phone dock on a phone.
   Today offers only **New topic**.
 - **Today's Puzzles**, beside the tiles: each Topic's daily Puzzles by format, with **Play**,
   **Resume** while one is under way, or **Solved** (or Unsolved) and **See** once it is over. Each
-  opens the Puzzle on its Topic page.
+  opens the Puzzle in focus mode, and **Close** comes back to Today.
 - On a phone the tiles stack in one column, **Practise everything** spans the width, and the
   Puzzles follow the tiles.
 
@@ -176,6 +176,11 @@ Phone dock on a phone.
 
 - **Puzzles** section — the Topic's daily word puzzle per format, only from what you kept and practised;
   **Play**, **Resume** or **See** each. Lifeline brings in no words of its own, not even a dictionary.
+- A Puzzle plays in **focus mode**, like a practice: opened from Today, the Topic's Puzzles or the
+  **Today's Puzzles** Card, it takes the whole room without the Module's navigation, with its name
+  and **Close** on top. The board scrolls; the letter keys and the buttons (**Guess**, **Submit**,
+  **Give up**…) stay at the foot, above the Phone bar on a phone, under your thumb. **Close** goes
+  back to where you opened it (Today, or the screen with the Card); a guess made is kept.
 - **Wordle-like** — guess a Word from its meaning (and a Sentence's translation) in six tries;
   letters turn green (right place), amber (wrong place) or grey. Type, or tap the on-screen letters.
 - Any word of the right length is a guess; case and accents don't count, and ñ is n unless you
@@ -218,8 +223,8 @@ it came from; for a Fact, the selection stays beside you while you write the que
 ### Cards
 
 - **Due today** — everything due, by Topic; one tap into practising everything, on Today.
-- **Today's Puzzles** — each Topic's daily puzzles and how they stand; **Play** opens one, in its
-  Topic's Puzzles.
+- **Today's Puzzles** — each Topic's daily puzzles and how they stand; **Play** opens one in focus
+  mode (see Puzzles), and **Close** comes back to the Card's screen.
 
 ## Capture
 

@@ -53,7 +53,32 @@ export function ConnectionsPlayer({ puzzle, topicName, onBack, onPractise }: Pla
   const mistakesLeft = Math.max(0, MAX_MISTAKES - state.mistakes);
 
   return (
-    <PuzzleShell puzzle={puzzle} topicName={topicName} onBack={onBack}>
+    <PuzzleShell
+      puzzle={puzzle}
+      topicName={topicName}
+      onBack={onBack}
+      foot={
+        over ? undefined : (
+          <>
+            {error && <p className="text-destructive text-sm">{error}</p>}
+            <div className="flex flex-wrap gap-2">
+              <Button className="flex-1" disabled={picked.length !== GROUP_SIZE} onClick={() => void submit()}>
+                <Play /> Submit
+              </Button>
+              <Button variant="outline" disabled={!picked.length} onClick={() => setPicked([])}>
+                <X /> Deselect
+              </Button>
+              <Button variant="outline" onClick={shuffle}>
+                <Shuffle /> Shuffle
+              </Button>
+              <Button variant="ghost" onClick={() => void giveUp(puzzle)}>
+                <Flag /> Give up
+              </Button>
+            </div>
+          </>
+        )
+      }
+    >
       {over ? (
         <PuzzleEnd puzzle={puzzle} status={puzzle.outcome === "solved" ? `Solved, ${state.mistakes} mistake${state.mistakes === 1 ? "" : "s"}` : `Unsolved · ${state.found.length} of ${state.groups.length} groups found`} onPractise={onPractise} onBack={onBack}>
           {state.groups.map((g, i) => (
@@ -107,22 +132,6 @@ export function ConnectionsPlayer({ puzzle, topicName, onBack, onPractise }: Pla
               {mistakesLeft} of {MAX_MISTAKES} mistakes left
             </span>
             {state.oneAway && <span className="text-warning font-medium">One away…</span>}
-          </div>
-          {error && <p className="text-destructive text-sm">{error}</p>}
-
-          <div className="flex flex-wrap gap-2">
-            <Button className="flex-1" disabled={picked.length !== GROUP_SIZE} onClick={() => void submit()}>
-              <Play /> Submit
-            </Button>
-            <Button variant="outline" disabled={!picked.length} onClick={() => setPicked([])}>
-              <X /> Deselect
-            </Button>
-            <Button variant="outline" onClick={shuffle}>
-              <Shuffle /> Shuffle
-            </Button>
-            <Button variant="ghost" onClick={() => void giveUp(puzzle)}>
-              <Flag /> Give up
-            </Button>
           </div>
         </>
       )}

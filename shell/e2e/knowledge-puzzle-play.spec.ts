@@ -45,6 +45,10 @@ test("the Today's Puzzles Card's Play opens today's Puzzle", async ({ page }) =>
   await page.getByRole("listitem").filter({ hasText: name }).getByRole("button", { name: "Play" }).click();
   await expect(page.getByLabel("Guess 1 of 6")).toBeVisible();
   await expect(page).toHaveURL(/puzzle=/);
+  // Close goes back to the screen the Card is on.
+  await page.getByRole("button", { name: "Close puzzle" }).click();
+  await expect(page).toHaveURL(new RegExp(`/screen/${screenId}`));
+  await expect(page.getByRole("listitem").filter({ hasText: name }).getByRole("button", { name: "Resume" })).toBeVisible();
 });
 
 test("Practise now practises what the Puzzle drew", async ({ page }) => {
@@ -58,4 +62,49 @@ test("Practise now practises what the Puzzle drew", async ({ page }) => {
   await page.getByRole("button", { name: "Practise now" }).click();
   // palabra's forward Prompt is new; mar's two would make three.
   await expect(page.getByText(new RegExp(`${name} · Wordle-like · \\d+ due · 1 new`))).toBeVisible();
+});
+
+/** The Module's own link to its Topics: in its sidebar on the desk, its tabs in the Phone dock on a phone. */
+const moduleNav = (page: Page) => page.locator('a[href="/module/languages/topics"]');
+const shownModuleNav = (page: Page) => moduleNav(page).filter({ visible: true });
+
+test("a Puzzle opened from Today plays in focus mode, and Close returns to Today", async ({ page }) => {
+  const name = `Focus puzzle ${Date.now()}`;
+  await topicWithPuzzle(page, name);
+  await expect(shownModuleNav(page)).toBeVisible();
+
+  await page.getByRole("region", { name: "Today's Puzzles" }).getByRole("button", { name: new RegExp(`${name} · Wordle-like`) }).click();
+  await expect(page.getByLabel("Guess 1 of 6")).toBeVisible();
+  // No Module chrome: its navigation steps aside.
+  await expect(shownModuleNav(page)).toHaveCount(0);
+
+  // A guess plays as before, and Give up ends it on the end screen.
+  await page.getByLabel("Guess 1 of 6").fill("palomas");
+  await page.getByLabel("Guess 1 of 6").press("Enter");
+  await expect(page.getByLabel("Guess 2 of 6")).toBeVisible();
+  await page.getByRole("button", { name: "Give up" }).click();
+  await expect(page.getByRole("button", { name: "Practise now" })).toBeVisible();
+
+  await page.getByRole("button", { name: "Close puzzle" }).click();
+  await expect(page.getByRole("region", { name: "Today's Puzzles" })).toBeVisible();
+  await expect(page).not.toHaveURL(/puzzle=/);
+  await expect(shownModuleNav(page)).toBeVisible();
+});
+
+test("on a phone the Puzzle's keyboard sits within thumb reach above the Phone bar", { tag: "@phone" }, async ({ page }) => {
+  const name = `Thumb puzzle ${Date.now()}`;
+  await topicWithPuzzle(page, name);
+
+  await page.getByRole("region", { name: "Today's Puzzles" }).getByRole("button", { name: new RegExp(`${name} · Wordle-like`) }).click();
+  await expect(page.getByLabel("Guess 1 of 6")).toBeVisible();
+  await expect(shownModuleNav(page)).toHaveCount(0);
+
+  const bar = (await page.getByRole("button", { name: "Capture" }).boundingBox())!;
+  const keys = (await page.getByRole("group", { name: "Letters" }).boundingBox())!;
+  const give = (await page.getByRole("button", { name: "Give up" }).boundingBox())!;
+  // The keyboard and the buttons end right above the Phone bar, the keyboard low on the screen.
+  expect(give.y + give.height).toBeLessThanOrEqual(bar.y);
+  expect(bar.y - (give.y + give.height)).toBeLessThan(80);
+  expect(keys.y + keys.height).toBeLessThanOrEqual(give.y);
+  expect(bar.y - (keys.y + keys.height)).toBeLessThan(160);
 });
