@@ -116,7 +116,8 @@ Phone dock on a phone.
   and failed, in all and per Topic, the **Leeches** you met in it, and when the next prompts are due
   (with how many). **Practise more** starts another practice in the same scope, and shows only while
   something is still due or new today; **Done** goes back where the practice started. It is worked
-  out from this practice alone and kept nowhere, with no score, streak or time.
+  out from this practice alone and kept nowhere, with no score, streak or time. **Undo** of the last
+  grade, from its message, brings that prompt back into the practice.
 - **Typing an answer** — on a Word's reverse prompt, a Sentence's blank and a listening prompt, a field, already focused, offers to take
   what you think the answer is before you reveal (press Enter, or **Show answer**; leaving it empty
   works as always). The reveal puts **You typed** beside **Answer**; Lifeline never checks it, so a

@@ -82,6 +82,22 @@ describe("FocusMode", () => {
     expect(seen(host)).toBe("Module navigationThe boardPage tabs");
   });
 
+  it("in a scope whose chrome has no host, draws in place and hides nothing", () => {
+    act(() =>
+      root.render(
+        <FocusModeScope>
+          <main>
+            <Page />
+          </main>
+          <PhoneDockHost />
+        </FocusModeScope>,
+      ),
+    );
+    act(() => setRunning(true));
+    // No room to take over: what focus mode holds stays in the page, and the page's dock with it.
+    expect(seen(host)).toBe("The cardPage tabsIts own dock");
+  });
+
   it("outside any scope only shows what it holds", () => {
     act(() =>
       root.render(

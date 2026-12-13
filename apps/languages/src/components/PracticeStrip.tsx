@@ -6,7 +6,14 @@ import type { PracticeProgress } from "../domain/practiceProgress";
 function Bar({ done, total, className }: { done: number; total: number; className?: string }) {
   const pct = total ? Math.round((done / total) * 100) : 0;
   return (
-    <div role="progressbar" aria-label="Done" aria-valuemin={0} aria-valuemax={total} aria-valuenow={done} className={cn("bg-muted h-1.5 overflow-hidden rounded-full", className)}>
+    <div
+      role="progressbar"
+      aria-label="Practice progress"
+      aria-valuemin={0}
+      aria-valuemax={total}
+      aria-valuenow={done}
+      aria-valuetext={`${done} of ${total}`}       className={cn("bg-muted h-1.5 overflow-hidden rounded-full", className)}
+    >
       <div className="bg-primary h-full rounded-full transition-[width]" style={{ width: `${pct}%` }} />
     </div>
   );
@@ -44,7 +51,7 @@ export function PracticeStrip({ progress, topicName, narrow, onStop }: { progres
       </p>
       <Bar done={done} total={total} />
       {topics.length > 0 && (
-        <ul aria-label="By topic" className="text-muted-foreground grid gap-1 text-sm">
+        <ul aria-label="Progress by topic" className="text-muted-foreground grid gap-1 text-sm">
           {topics.map((t) => (
             <li key={t.topicId} className="flex min-w-0 items-baseline gap-2">
               <span className="min-w-0 flex-1 truncate">{topicName(t.topicId)}</span>

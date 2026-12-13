@@ -1,5 +1,9 @@
+import { useEffect, useMemo, useRef } from "react";
 import { Button, Card, CardContent } from "@lifeline/ui";
-import type { PracticeSummary } from "../domain/practiceSummary";
+import { Check, X } from "lucide-react";
+import { practiceSummary } from "../domain/practiceSummary";
+import type { PracticeResult } from "../domain/practiceProgress";
+import type { Material, Recall } from "../domain/types";
 
 function whenLabel(d: Date, now: Date): string {
   const mins = Math.round((d.getTime() - now.getTime()) / 60_000);
@@ -17,9 +21,14 @@ function whenLabel(d: Date, now: Date): string {
  * in total and per Topic, the Leeches met, when the next Prompts are due. No
  * score, streak or time (ADR 0106). **Practise more** only while something is
  * still due or new today; **Done** goes back where the Practice started.
+ * The summary is worked out here, once it shows, not on every grade. Focus
+ * moves to its heading as it replaces the grade buttons.
  */
-export function PracticeEnd({ summary, topicName, leechText, now, newWaiting, canPractiseMore, onMore, onDone }: {
-  summary: PracticeSummary;
+export function PracticeEnd({ results, items, recalls, topicName, leechText, now, newWaiting, canPractiseMore, onMore, onDone }: {
+  /** This Practice's own grades. */
+  results: readonly PracticeResult[];
+  items: Material[];
+  recalls: Recall[];
   topicName: (id: string) => string;
   /** A Leech's question, as the Topic's Leeches list shows it. */
   leechText: (itemId: string, slot: string) => string;
@@ -30,12 +39,15 @@ export function PracticeEnd({ summary, topicName, leechText, now, newWaiting, ca
   onMore: () => void;
   onDone: () => void;
 }) {
+  const summary = useMemo(() => practiceSummary({ results, items, recalls, now }), [results, items, recalls, now]);
   const { passed, failed, topics, leeches, nextDue } = summary;
   const practised = passed + failed > 0;
+  const heading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => heading.current?.focus(), []);
   return (
     <Card className="py-0">
       <CardContent className="grid gap-4 px-6 py-6">
-        <h2 className="text-lg font-semibold break-words">
+        <h2 ref={heading} tabIndex={-1} className="text-lg font-semibold break-words outline-none">
           {practised ? (
             <>
               Practice done · <span className="tabular-nums">{passed}</span> passed, <span className="tabular-nums">{failed}</span> failed
@@ -45,12 +57,16 @@ export function PracticeEnd({ summary, topicName, leechText, now, newWaiting, ca
           )}
         </h2>
         {practised && (
-          <ul aria-label="By topic" className="grid gap-1.5 text-sm">
+          <ul aria-label="Results by topic" className="grid gap-1.5 text-sm">
             {topics.map((t) => (
               <li key={t.topicId} className="flex min-w-0 items-baseline gap-3">
                 <span className="min-w-0 flex-1 truncate font-medium">{topicName(t.topicId)}</span>
-                <span className="shrink-0 tabular-nums">
-                  {t.passed} ✓ {t.failed} ✕
+                <span className="flex shrink-0 items-center gap-1 tabular-nums">
+                  {t.passed}
+                  <Check aria-hidden className="size-4" />
+                  <span className="sr-only"> passed,</span> {t.failed}
+                  <X aria-hidden className="size-4" />
+                  <span className="sr-only"> failed</span>
                 </span>
               </li>
             ))}

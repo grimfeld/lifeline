@@ -1,5 +1,7 @@
-import { heldPrompts } from "./practice";
-import { leeches, type Leech } from "./leech";
+import { recallsByPrompt } from "./practice";
+import { leechesBy, type Leech } from "./leech";
+import { promptsOf } from "./prompts";
+import { replay } from "./schedule";
 import type { PracticeResult } from "./practiceProgress";
 import { todayStr } from "@lifeline/core";
 import type { Material, Recall } from "./types";
@@ -31,10 +33,17 @@ export function practiceSummary({ results, items, recalls, now }: { results: rea
     topics.set(r.topicId, t);
   }
   const met = new Set(results.map((r) => r.key));
+  const graded = new Set(results.map((r) => r.itemId));
   const live = items.filter((m) => m.live);
-  const found = leeches(live, recalls).filter((l) => met.has(`${l.itemId}|${l.slot}`));
-  const ahead = heldPrompts(live, recalls)
-    .map((p) => p.held.due)
+  // The Recalls grouped by Prompt once, for both reads; only the Prompts graded here are checked for Leeches.
+  const by = recallsByPrompt(recalls.filter((r) => !r.deleted));
+  const found = leechesBy(
+    live.filter((m) => graded.has(m.id)),
+    by,
+  ).filter((l) => met.has(`${l.itemId}|${l.slot}`));
+  const ahead = live
+    .flatMap(promptsOf)
+    .map((p) => replay(by.get(p.key) ?? []).due)
     .filter((d): d is Date => !!d && d.getTime() > now.getTime())
     .sort((a, b) => a.getTime() - b.getTime());
   const first = ahead[0];

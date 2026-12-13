@@ -98,8 +98,9 @@ test("a practice that runs out ends on a summary of it, and Done goes back to To
     await expect(strip.getByText(`${i} / 4`)).toBeVisible();
   }
 
-  await expect(page.getByRole("heading", { name: "Practice done · 4 passed, 0 failed" })).toBeVisible();
-  await expect(page.getByRole("list", { name: "By topic" }).last()).toContainText(`${topic}4 ✓ 0 ✕`);
+  // The summary takes the focus from the grade buttons it replaces.
+  await expect(page.getByRole("heading", { name: "Practice done · 4 passed, 0 failed" })).toBeFocused();
+  await expect(page.getByRole("list", { name: "Results by topic", exact: true })).toContainText(`${topic}4 passed, 0 failed`);
   await expect(page.getByText(/^Next due .+ \(4\)$/)).toBeVisible();
   // Nothing is left to practise today.
   await expect(page.getByRole("button", { name: "Practise more" })).toHaveCount(0);
@@ -107,4 +108,27 @@ test("a practice that runs out ends on a summary of it, and Done goes back to To
   await page.getByRole("button", { name: "Done" }).click();
   await expect(page.getByRole("region", { name: "To practise today" })).toBeVisible();
   await expect(shownModuleNav(page)).toBeVisible();
+});
+
+test("Undo of the last grade brings its Prompt back from the summary, the strip counting it again", async ({ page }) => {
+  const topic = `Focus undo ${Date.now()}`;
+  await page.goto("/module/languages");
+  await workLocally(page);
+  await topicWithWords(page, topic);
+
+  await page.getByRole("button", { name: `Practise ${topic}`, exact: true }).click();
+  const strip = page.getByRole("region", { name: "This practice" });
+  for (let i = 1; i <= 4; i++) {
+    await page.getByRole("button", { name: "Show answer" }).click();
+    await page.getByRole("button", { name: "Pass" }).click();
+    await expect(strip.getByText(`${i} / 4`)).toBeVisible();
+  }
+  await expect(page.getByRole("heading", { name: "Practice done · 4 passed, 0 failed" })).toBeVisible();
+
+  // The front toast is the last grade's: earlier grades' toasts may still be stacked behind it.
+  await page.locator('[data-sonner-toast][data-front="true"]').getByRole("button", { name: "Undo" }).click();
+  await expect(page.getByRole("button", { name: "Show answer" })).toBeVisible();
+  await expect(strip.getByText("3 / 4")).toBeVisible();
+  await expect(strip.getByRole("list", { name: "Progress by topic", exact: true }).getByRole("listitem").filter({ hasText: topic })).toContainText("3 of 4");
+  await expect(page.getByRole("heading", { name: /^Practice done/ })).toHaveCount(0);
 });
