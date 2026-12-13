@@ -1,11 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Button, Card, CardContent, Input, toast } from "@lifeline/ui";
+import { Button, Card, CardContent, cn, FocusMode, Input, toast, useNarrow } from "@lifeline/ui";
 import { recallableDef } from "@lifeline/core";
 import { Check, Eye, X } from "lucide-react";
 import { practiceQueue, type HeldPrompt, type NewCap } from "../domain/practice";
 import { isTypeable, promptText } from "../domain/prompts";
 import type { Grade, Recall } from "../domain/types";
-import { recordRecall, strikeRecall, type MaterialDoc } from "../data/repo";
+import { meetPrompts, practiceProgress, type PracticeResult } from "../domain/practiceProgress";
+import { recordRecall, strikeRecall, useTopics, type MaterialDoc } from "../data/repo";
+import { PracticeStrip } from "./PracticeStrip";
 
 function whenLabel(d: Date, now: Date): string {
   const mins = Math.round((d.getTime() - now.getTime()) / 60_000);
@@ -22,6 +24,12 @@ function whenLabel(d: Date, now: Date): string {
  * grade yourself pass or fail. The queue is re-read from the Recalls after
  * every grade, so a failed Prompt comes back within the sitting and stopping
  * halfway loses nothing. The last grade can be undone: the Recall is struck.
+ *
+ * It plays in **focus mode** (#752): the Module's chrome steps aside, a strip
+ * shows how far it has got overall and per Topic, and on a narrow screen the
+ * strip folds to one line on top while the typing field and Pass/Fail sit at the
+ * foot, under the thumb. Its grades are kept in memory (`results`), with their
+ * Topics: what the strip counts, and nothing is stored beyond the Recalls.
  */
 export function PracticeRun({ label, items, recalls, newCap, onDone }: {
   /** What this Practice covers, as its header says it: "Spanish · Kitchen", "Everything". */
@@ -38,7 +46,8 @@ export function PracticeRun({ label, items, recalls, newCap, onDone }: {
   const [typed, setTyped] = useState("");
   const [pending, setPending] = useState<{ key: string; id: string } | null>(null);
   const [lastItem, setLastItem] = useState("");
-  const [count, setCount] = useState({ passed: 0, failed: 0 });
+  // This practice's own grades, in order, each with its Recall and Topic; Undo takes one back out.
+  const [results, setResults] = useState<PracticeResult[]>([]);
   // Set before the Recall is written and cleared by the next reveal: a double tap grades once.
   const graded = useRef(false);
   useEffect(() => {
@@ -66,6 +75,15 @@ export function PracticeRun({ label, items, recalls, newCap, onDone }: {
   const attempt = typed.trim();
   const answer = revealed && item && current && typeable && attempt ? promptText(item, current.slot).answer : null;
 
+  // Every Prompt this practice has met, its total: what the queue held at the start and whatever joined it.
+  const [met, setMet] = useState<ReadonlyMap<string, string>>(() => new Map());
+  const nextMet = meetPrompts(met, q.queue);
+  if (nextMet !== met) setMet(nextMet);
+  const progress = useMemo(() => practiceProgress(met, results), [met, results]);
+  const topics = useTopics();
+  const names = useMemo(() => new Map(topics.map((t) => [t.id, t.name])), [topics]);
+  const narrow = useNarrow();
+
   async function grade(g: Grade) {
     if (!current || !item || !revealed || graded.current) return;
     graded.current = true;
@@ -83,7 +101,7 @@ export function PracticeRun({ label, items, recalls, newCap, onDone }: {
     setRevealed(false);
     setTyped("");
     setNow(new Date());
-    setCount((c) => (g === "pass" ? { ...c, passed: c.passed + 1 } : { ...c, failed: c.failed + 1 }));
+    setResults((rs) => [...rs, { key, itemId: item.id, topicId: current.topicId, grade: g, recallId: r.id }]);
     if (r.tallyError) toast.error(r.tallyError);
     toast(g === "pass" ? "Passed" : "Failed", {
       duration: 4000,
@@ -91,7 +109,7 @@ export function PracticeRun({ label, items, recalls, newCap, onDone }: {
         label: "Undo",
         onClick: () => {
           void strikeRecall(r.id);
-          setCount((c) => (g === "pass" ? { ...c, passed: c.passed - 1 } : { ...c, failed: c.failed - 1 }));
+          setResults((rs) => rs.filter((x) => x.recallId !== r.id));
           setLastItem("");
         },
       },
@@ -117,93 +135,101 @@ export function PracticeRun({ label, items, recalls, newCap, onDone }: {
     if (revealed) firstGrade.current?.focus();
   }, [revealed]);
 
-  const done = count.passed + count.failed;
+  const done = results.length;
 
   return (
-    <div className="mx-auto grid w-full max-w-xl gap-4">
-      <div className="text-muted-foreground flex items-center justify-between gap-2 text-sm">
-        <span className="min-w-0 flex-1 truncate">
-          {label} · {q.due} due · {q.newToday} new
-        </span>
-        <Button size="sm" variant="ghost" className="shrink-0" onClick={onDone}>
-          Stop
-        </Button>
-      </div>
-
-      {current && item && Face ? (
-        <>
-          <Card className="min-h-72 py-0">
-            <CardContent className="grid min-h-72 place-items-center px-6 py-10">
-              <Face key={current.key} doc={item.doc} slot={current.slot} revealed={revealed} />
-            </CardContent>
-          </Card>
-          {answer !== null && (
-            <div className="grid grid-cols-2 gap-3 text-center" data-testid="attempt-vs-answer">
-              <div className="grid min-w-0 content-start gap-1 rounded-lg border p-3">
-                <span className="text-muted-foreground text-xs">You typed</span>
-                <span className="text-lg break-words whitespace-pre-wrap">{attempt}</span>
-              </div>
-              <div className="grid min-w-0 content-start gap-1 rounded-lg border p-3">
-                <span className="text-muted-foreground text-xs">Answer</span>
-                <span className="text-primary text-lg break-words whitespace-pre-wrap">{answer}</span>
-              </div>
-            </div>
-          )}
-          {typeable && !revealed && (
-            <Input
-              // Focused on every Prompt, so typing then Enter needs no click; keyed so a new Prompt refocuses it.
-              key={current.key}
-              autoFocus
-              value={typed}
-              onChange={(e) => setTyped(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter") {
-                  e.preventDefault();
-                  setRevealed(true);
-                }
-              }}
-              placeholder="Type your answer (optional)"
-              aria-label="Your answer"
-              autoCapitalize="off"
-              autoCorrect="off"
-              spellCheck={false}
-              enterKeyHint="go"
-            />
-          )}
-          {revealed ? (
-            <div className="grid grid-cols-2 gap-3">
-              {/* ui-allow: control-size — the grade buttons are the big thumb targets, as before */}
-              <Button ref={firstGrade} size="lg" variant="outline" className="h-14 text-base" onClick={() => void grade("fail")}>
-                <X /> Fail
-              </Button>
-              <Button size="lg" className="h-14 text-base" onClick={() => void grade("pass")}>
-                <Check /> Pass
-              </Button>
-            </div>
-          ) : (
-            <Button size="lg" variant="secondary" className="h-14 text-base" onClick={() => setRevealed(true)}>
-              <Eye /> Show answer
-            </Button>
-          )}
-          <p className="text-muted-foreground hidden text-center text-xs cq-md:block">Space to reveal · 1 or F to fail · 2 or J to pass</p>
-        </>
-      ) : (
-        <Card className="py-0">
-          <CardContent className="grid justify-items-center gap-2 px-6 py-10 text-center">
-            <span className="text-lg font-semibold">{done ? "That's everything for now." : "Nothing to practise right now."}</span>
-            {done > 0 && (
-              <span className="text-muted-foreground text-sm">
-                {done} recalled · {count.passed} passed
-              </span>
+    <FocusMode>
+      {/* The strip stays put; only the card's column scrolls. */}
+      <div className={cn("flex h-full min-h-0", narrow ? "flex-col" : "flex-row")}>
+        <PracticeStrip progress={progress} topicName={(id) => names.get(id) ?? "A topic"} narrow={narrow} onStop={onDone} />
+        <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto p-4 cq-md:p-6">
+          <div className="mx-auto flex w-full max-w-2xl flex-1 flex-col gap-4">
+            <p className="text-muted-foreground truncate text-sm">
+              {label} · {q.due} due · {q.newToday} new
+            </p>
+            {current && item && Face ? (
+              <>
+                <Card className="min-h-48 py-0 cq-md:min-h-72">
+                  <CardContent className="grid min-h-48 place-items-center px-6 py-10 cq-md:min-h-72">
+                    <Face key={current.key} doc={item.doc} slot={current.slot} revealed={revealed} />
+                  </CardContent>
+                </Card>
+                {answer !== null && (
+                  <div className="grid grid-cols-2 gap-3 text-center" data-testid="attempt-vs-answer">
+                    <div className="grid min-w-0 content-start gap-1 rounded-lg border p-3">
+                      <span className="text-muted-foreground text-xs">You typed</span>
+                      <span className="px-1 text-lg break-words whitespace-pre-wrap">{attempt}</span>
+                    </div>
+                    <div className="grid min-w-0 content-start gap-1 rounded-lg border p-3">
+                      <span className="text-muted-foreground text-xs">Answer</span>
+                      <span className="text-primary px-1 text-lg break-words whitespace-pre-wrap">{answer}</span>
+                    </div>
+                  </div>
+                )}
+                {/* Narrow, the answer field and the buttons sit at the foot, above the Phone bar and the keyboard: under the thumb. */}
+                <div data-testid="practice-controls" className={cn("grid gap-3", narrow && "mt-auto")}>
+                  {typeable && !revealed && (
+                    <Input
+                      // Focused on every Prompt, so typing then Enter needs no click; keyed so a new Prompt refocuses it.
+                      key={current.key}
+                      autoFocus
+                      value={typed}
+                      onChange={(e) => setTyped(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter") {
+                          e.preventDefault();
+                          setRevealed(true);
+                        }
+                      }}
+                      placeholder="Type your answer (optional)"
+                      aria-label="Your answer"
+                      autoCapitalize="off"
+                      autoCorrect="off"
+                      spellCheck={false}
+                      enterKeyHint="go"
+                    />
+                  )}
+                  {revealed ? (
+                    <div className="grid grid-cols-2 gap-3">
+                      {/* ui-allow: control-size — the grade buttons are the big thumb targets, as before */}
+                      <Button ref={firstGrade} size="lg" variant="outline" className="h-14 text-base" onClick={() => void grade("fail")}>
+                        <X /> Fail
+                      </Button>
+                      {/* ui-allow: control-size — the grade buttons are the big thumb targets, as before */}
+                      <Button size="lg" className="h-14 text-base" onClick={() => void grade("pass")}>
+                        <Check /> Pass
+                      </Button>
+                    </div>
+                  ) : (
+                    // ui-allow: control-size — as big a thumb target as the grade buttons it turns into
+                    <Button size="lg" variant="secondary" className="h-14 text-base" onClick={() => setRevealed(true)}>
+                      <Eye /> Show answer
+                    </Button>
+                  )}
+                  <p className="text-muted-foreground hidden text-center text-xs cq-md:block">Space to reveal · 1 or F to fail · 2 or J to pass</p>
+                </div>
+              </>
+            ) : (
+              // Ticket #758 replaces this with the end summary, drawn from `results`.
+              <Card className="py-0">
+                <CardContent className="grid justify-items-center gap-2 px-6 py-10 text-center">
+                  <span className="text-lg font-semibold">{done ? "That's everything for now." : "Nothing to practise right now."}</span>
+                  {done > 0 && (
+                    <span className="text-muted-foreground text-sm">
+                      {done} recalled · {progress.passed} passed
+                    </span>
+                  )}
+                  {q.nextAt && <span className="text-muted-foreground text-sm">Next one due {whenLabel(q.nextAt, now)}.</span>}
+                  {q.newWaiting > 0 && q.newToday === 0 && <span className="text-muted-foreground text-sm">{q.newWaiting} new waiting — today's new cap is used.</span>}
+                  <Button className="mt-2" onClick={onDone}>
+                    Back
+                  </Button>
+                </CardContent>
+              </Card>
             )}
-            {q.nextAt && <span className="text-muted-foreground text-sm">Next one due {whenLabel(q.nextAt, now)}.</span>}
-            {q.newWaiting > 0 && q.newToday === 0 && <span className="text-muted-foreground text-sm">{q.newWaiting} new waiting — today's new cap is used.</span>}
-            <Button className="mt-2" onClick={onDone}>
-              Back
-            </Button>
-          </CardContent>
-        </Card>
-      )}
-    </div>
+          </div>
+        </div>
+      </div>
+    </FocusMode>
   );
 }

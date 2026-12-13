@@ -4,6 +4,7 @@ import { SlidersHorizontal } from "lucide-react";
 import { cn } from "../../lib/utils";
 import { Button } from "./button";
 import { Sheet, SheetContent, SheetTitle } from "./sheet";
+import { useHiddenByFocusMode } from "./focus-mode";
 
 /**
  * The **phone dock**: the strip right above the Phone bar where a page's
@@ -98,6 +99,9 @@ export function PhoneDockHost({ className }: { className?: string }) {
 export function PhoneDock({ slot = "page", order = 0, children }: { slot?: PhoneDockSlot; order?: number; children: ReactNode }) {
   const phone = usePhone();
   const target = useTarget(slot);
+  // The page around focus mode is out of sight; its controls leave the dock with it.
+  const hidden = useHiddenByFocusMode();
+  if (hidden) return null;
   if (!phone) return <>{children}</>;
   if (!target) return null;
   return createPortal(
