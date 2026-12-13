@@ -1,0 +1,26 @@
+[
+  {
+    "url": "https://github.com/grimfeld/lifeline/raw/ship-media/pr-762/01.png",
+    "caption": "In Knowledge's Today, play a Puzzle from **Today's Puzzles**. It opens full screen, without the Module's sidebar or tabs, with a **Close puzzle** button at the top and the Guess field, keyboard and buttons at the bottom."
+  },
+  {
+    "url": "https://github.com/grimfeld/lifeline/raw/ship-media/pr-762/02.png",
+    "caption": "Type a guess and press **Guess**. The guess is scored as before."
+  },
+  {
+    "url": "https://github.com/grimfeld/lifeline/raw/ship-media/pr-762/03.png",
+    "caption": "Press **Give up**. The end screen shows the answer, with **Practise now**."
+  },
+  {
+    "url": "https://github.com/grimfeld/lifeline/raw/ship-media/pr-762/04.png",
+    "caption": "Press **Close puzzle**. You are back on Today."
+  },
+  {
+    "url": "https://github.com/grimfeld/lifeline/raw/ship-media/pr-762/05.png",
+    "caption": "On a phone, mid-Puzzle. Its keyboard sits at the bottom, within thumb reach above the Phone bar."
+  },
+  {
+    "url": "https://github.com/grimfeld/lifeline/raw/ship-media/pr-762/06.png",
+    "caption": "Put the **Today's Puzzles** Card on a Screen and press **Play**, then **Close puzzle**. You are back on that Screen."
+  }
+]
