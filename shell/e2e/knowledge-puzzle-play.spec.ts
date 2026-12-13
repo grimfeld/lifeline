@@ -105,7 +105,7 @@ test("a Puzzle opened from the Topic's Puzzles plays in focus mode, and Close re
   await page.getByRole("button", { name: "Close puzzle" }).click();
   await expect(page).not.toHaveURL(/puzzle=/);
   await expect(row).toBeVisible();
-  await expect(shownModuleNav(page)).toBeVisible();
+  await expect(shownModuleNav(page).first()).toBeVisible();
 });
 
 test("on a phone the Puzzle's keyboard sits within thumb reach above the Phone bar", { tag: "@phone" }, async ({ page }) => {
