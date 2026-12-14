@@ -18,6 +18,8 @@ export interface ModulePlace {
   screen?: string;
   /** Or: a route of its own — an App screen with its parameter filled in ("this week"). */
   href?: string;
+  /** Also the place for the paths below its own (the Topics, on a Topic's page); else only its exact path. */
+  nested?: boolean;
 }
 
 /**
@@ -45,7 +47,7 @@ export function handModule(opts: {
         <div className="px-2 pt-1 text-base font-semibold tracking-tight">{opts.title}</div>
         <div className="flex flex-col gap-0.5">
           {resolved().map((p) => (
-            <NavLink key={p.key} to={p.href} end className={navRowClass}>
+            <NavLink key={p.key} to={p.href} end={!p.nested} className={navRowClass}>
               <p.icon className="size-4" /> {p.title}
             </NavLink>
           ))}
@@ -63,7 +65,7 @@ export function handModule(opts: {
             <NavLink
               key={p.key}
               to={p.href}
-              end
+              end={!p.nested}
               className={({ isActive }) =>
                 cn(
                   "flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1 text-xs whitespace-nowrap",

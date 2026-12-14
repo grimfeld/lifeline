@@ -1,15 +1,14 @@
 import type { ComponentType } from "react";
-import { useSearchParams } from "react-router";
+import { useNavigate, useSearchParams } from "react-router";
 import { Button, EmptyState, Tip } from "@lifeline/ui";
 import { Grid3x3, Play, RotateCw } from "lucide-react";
 import type { PuzzleFormat } from "../domain/types";
-import { setActiveTopic } from "../data/repo";
-import { FORMAT_LABEL, playLabel, puzzleLine, useTodaysPuzzles } from "../data/puzzles";
+import { FORMAT_LABEL, PLAY_VARIANT, playLabel, puzzleLine, useTodaysPuzzles } from "../data/puzzles";
 import { WordlePlayer } from "../components/WordlePlayer";
 import { ConnectionsPlayer } from "../components/ConnectionsPlayer";
 import { CrosswordPlayer } from "../components/CrosswordPlayer";
 import { usePuzzleOpener, type PlayerProps } from "../components/PuzzleShell";
-import { practisePuzzle } from "./PracticeTab";
+import { practiceQuery, topicHref } from "../places";
 
 /** The Puzzle being played, by id: a link back to it survives a reload. */
 const PUZZLE_PARAM = "puzzle";
@@ -19,12 +18,16 @@ const PLAYERS: Record<PuzzleFormat, ComponentType<PlayerProps>> = { wordle: Word
 /**
  * Today's Puzzles (CONTEXT.md "Puzzle", ADR 0106): one row per active Topic
  * and format that can build one, with how it stands today — and the player.
+ * On a Topic page, `topicId` keeps the rows to that Topic's.
  * No score, no streak; playing never touches the schedule.
  */
-export function PuzzlesTab() {
+export function PuzzlesTab({ topicId }: { topicId?: string }) {
   const [params, setParams] = useSearchParams();
-  const { rows, puzzles, topics } = useTodaysPuzzles();
-  const { open, busy } = usePuzzleOpener((p) => setParams({ tab: "puzzles", [PUZZLE_PARAM]: p.id }));
+  const navigate = useNavigate();
+  const today = useTodaysPuzzles();
+  const { puzzles, topics } = today;
+  const rows = topicId ? today.rows.filter((r) => r.topic.id === topicId) : today.rows;
+  const { open, busy } = usePuzzleOpener((p) => setParams({ [PUZZLE_PARAM]: p.id }));
 
   const playingId = params.get(PUZZLE_PARAM);
   const playing = playingId ? puzzles.find((p) => p.id === playingId) : undefined;
@@ -36,11 +39,8 @@ export function PuzzlesTab() {
       <Player
         puzzle={playing}
         topicName={topic?.name ?? "A topic"}
-        onBack={() => setParams({ tab: "puzzles" })}
-        onPractise={() => {
-          setActiveTopic(playing.languageId);
-          setParams(practisePuzzle(playing.id));
-        }}
+        onBack={() => setParams({})}
+        onPractise={() => navigate(topicHref(playing.languageId, "practice", practiceQuery({ kind: "puzzle", id: playing.id })))}
       />
     );
   }
@@ -61,7 +61,7 @@ export function PuzzlesTab() {
               <span className="truncate font-medium">{row.topic.name}</span>
               <span className="text-muted-foreground truncate text-xs">{row.puzzle ? puzzleLine(row.puzzle) : `${FORMAT_LABEL[row.format]} · not started`}</span>
             </span>
-            <Button size="sm" variant={label === "See" ? "outline" : "default"} className="shrink-0" onClick={() => void open(row)} disabled={busy(row)}>
+            <Button size="sm" variant={PLAY_VARIANT[label]} className="shrink-0" onClick={() => void open(row)} disabled={busy(row)}>
               {label === "Play" && <Play />}
               {label}
             </Button>

@@ -14,7 +14,7 @@ async function workLocally(page: Page) {
 
 test("a Sentence's hint shows in the gap before the reveal and its notes after", async ({ page }) => {
   const topic = `Hint topic ${Date.now()}`;
-  await page.goto("/app/languages");
+  await page.goto("/module/languages");
   await workLocally(page);
   await page.getByRole("button", { name: "New topic" }).click();
   const dialog = page.getByRole("dialog");
@@ -22,7 +22,7 @@ test("a Sentence's hint shows in the gap before the reveal and its notes after",
   await dialog.getByRole("button", { name: "Create" }).click();
   await expect(dialog).toBeHidden();
 
-  await inCore(
+  const id = await inCore(
     page,
     async (core, name: string) => {
       const t = (await core.documentsOf("language")).find((d) => (d as { name?: string }).name === name) as { id: string };
@@ -39,11 +39,12 @@ test("a Sentence's hint shows in the gap before the reveal and its notes after",
         addedAt: new Date(Date.now() - 3 * 86_400_000).toISOString(),
         tags: [],
       });
+      return t.id;
     },
     topic,
   );
 
-  await page.goto("/app/languages");
+  await page.goto(`/module/languages/topics/${id}`);
   await workLocally(page);
   await page.getByRole("button", { name: `Practise ${topic}` }).click();
   await expect(page.getByText("Fill the blank")).toBeVisible();

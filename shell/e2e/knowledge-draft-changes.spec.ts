@@ -15,9 +15,9 @@ async function workLocally(page: Page) {
 }
 
 async function seed(page: Page, topic: string) {
-  await page.goto("/app/languages");
+  await page.goto("/module/languages");
   await workLocally(page);
-  await inCore(
+  const id = await inCore(
     page,
     async (core, name: string) => {
       const t = await core.putDocument({ type: "language", title: name, name, newCap: 10, archived: false, tallies: [], folder: "", tags: [] });
@@ -27,11 +27,11 @@ async function seed(page: Page, topic: string) {
       await core.putDocument({ type: "language_word", title: "gare", term: "gare", meaning: "station", ...base, draftChange: { meaning: "train station" } });
       await core.putDocument({ type: "language_sentence", title: "", text: "La {{stazione}} è lontana", translation: "The station is far", ...base });
       await core.putDocument({ type: "language_sentence", title: "", text: "Le stazioni sono chiuse", translation: "The stations are closed", ...base });
-      localStorage.setItem("lifeline.languages.active", t.id);
+      return t.id;
     },
     topic,
   );
-  await page.goto("/app/languages?tab=words");
+  await page.goto(`/module/languages/topics/${id}/kept`);
   await workLocally(page);
 }
 

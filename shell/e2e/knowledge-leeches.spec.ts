@@ -11,9 +11,9 @@ async function workLocally(page: Page) {
 
 test("a Prompt failed repeatedly is listed as a Leech, can be edited, and is gone once paused", async ({ page }) => {
   const topic = `Leeches ${Date.now()}`;
-  await page.goto("/app/languages");
+  await page.goto("/module/languages");
   await workLocally(page);
-  await inCore(
+  const id = await inCore(
     page,
     async (core, name: string) => {
       const t = await core.putDocument({ type: "language", title: name, name, newCap: 10, archived: false, tallies: [], folder: "", tags: [] });
@@ -23,14 +23,14 @@ test("a Prompt failed repeatedly is listed as a Leech, can be edited, and is gon
       const fine = await mk("treno", "train");
       for (let k = 0; k < 4; k++) await core.putDocument({ type: "language_recall", title: "fail", languageId: t.id, itemId: stuck.id, slot: "reverse", grade: "fail", at: day(10 - k), tags: [] });
       for (let k = 0; k < 3; k++) await core.putDocument({ type: "language_recall", title: "fail", languageId: t.id, itemId: fine.id, slot: "reverse", grade: "fail", at: day(10 - k), tags: [] });
-      localStorage.setItem("lifeline.languages.active", t.id);
+      return t.id;
     },
     topic,
   );
-  await page.goto("/app/languages");
+  await page.goto(`/module/languages/topics/${id}`);
   await workLocally(page);
 
-  const section = page.locator("section", { has: page.getByRole("heading", { name: "Leeches" }) });
+  const section = page.locator("section", { has: page.getByRole("heading", { name: "Leeches", exact: true }) });
   await expect(section.getByText("station")).toBeVisible();
   await expect(section.getByText("4 fails")).toBeVisible();
   await expect(section.getByText("train")).toHaveCount(0); // 3 fails: not yet
@@ -40,5 +40,5 @@ test("a Prompt failed repeatedly is listed as a Leech, can be edited, and is gon
   await page.keyboard.press("Escape");
 
   await section.getByRole("button", { name: "Pause station" }).click();
-  await expect(page.getByRole("heading", { name: "Leeches" })).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "Leeches", exact: true })).toHaveCount(0);
 });

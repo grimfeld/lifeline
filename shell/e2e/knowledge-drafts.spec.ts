@@ -15,9 +15,9 @@ async function workLocally(page: Page) {
 test("a draft waits in Kept; accepting it, editing then accepting it, or deleting it is the user's", async ({ page }) => {
   const stamp = Date.now();
   const topic = `Drafts ${stamp}`;
-  await page.goto("/app/languages");
+  await page.goto("/module/languages");
   await workLocally(page);
-  await inCore(
+  const id = await inCore(
     page,
     async (core, name: string) => {
       const t = await core.putDocument({ type: "language", title: name, name, newCap: 10, archived: false, tallies: [], folder: "", tags: [] });
@@ -25,16 +25,16 @@ test("a draft waits in Kept; accepting it, editing then accepting it, or deletin
       for (const [term, meaning] of [["alfa", "first"], ["beta", "second"], ["gamma", "third"]]) {
         await core.putDocument({ type: "language_word", title: term, languageId: t.id, term, meaning, notes: "", origin: "Agent draft · Lesson 1", originId: "", paused: false, draft: true, addedAt: at, tags: [] });
       }
-      localStorage.setItem("lifeline.languages.active", t.id);
+      return t.id;
     },
     topic,
   );
-  await page.goto("/app/languages");
+  await page.goto(`/module/languages/topics/${id}`);
   await workLocally(page);
 
   // Out of practice: the Topic has nothing new to practise, though three Words are kept.
   await expect(page.getByText("0 new today")).toBeVisible();
-  await page.goto("/app/languages?tab=words");
+  await page.goto(`/module/languages/topics/${id}/kept`);
   await workLocally(page);
   await expect(page.getByText("draft", { exact: true })).toHaveCount(3);
 

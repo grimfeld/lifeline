@@ -1,11 +1,12 @@
 import { useMemo, useSyncExternalStore } from "react";
-import { allAttachments, deleteAttachment, documentTypeSync, documentsOf, documentsOfUngated, documentsWhere, fieldsOfDocument, fireTallies, getDocument, hasRole, hasPulledOnce, inPrivateFolder, isAudioMime, normalizeTags, patchDocument, putDocument, recallableDefs, removeDocument, removeDocumentsWhere, talliesOf, useAllDocuments, useDocuments, type Document, type Tally } from "@lifeline/core";
+import { allAttachments, deleteAttachment, documentTypeSync, documentsOf, documentsOfUngated, documentsWhere, fieldsOfDocument, fireTallies, getDocument, hasRole, hasPulledOnce, inPrivateFolder, isAudioMime, normalizeTags, patchDocument, putDocument, recallableDefs, removeDocument, removeDocumentsWhere, talliesOf, useAllDocuments, useCurrentWorkspaceId, useDocuments, useLiveQuery, type Document, type Tally } from "@lifeline/core";
 import { plainSentence } from "../domain/cloze";
 import { accepted, clipOfItem, draftChangeLines, REWRITABLE, type DraftChange } from "../domain/draft";
 import { dayOf } from "../domain/practice";
 import { materialOf, type MaterialDoc } from "../domain/material";
 import { nameKey, sameName } from "../domain/names";
 import type { ReportReads } from "../domain/report";
+import { activeOf, sortedTopics } from "../domain/topics";
 import { sourceChain, type SourceReading } from "../domain/sources";
 
 export type { MaterialDoc };
@@ -42,7 +43,36 @@ function normalizeRecall(r: Recall): Recall {
 
 export function useTopics(): Topic[] {
   const rows = useDocuments<Topic>(TOPIC);
-  return useMemo(() => rows.map(normalizeTopic).sort((a, b) => a.name.localeCompare(b.name)), [rows]);
+  return useMemo(() => sortedTopics(rows.map(normalizeTopic)), [rows]);
+}
+
+/** What Today reads: every Topic, every piece of material and every Recall. */
+export interface TodayReads {
+  topics: Topic[];
+  material: MaterialDoc[];
+  recalls: Recall[];
+}
+
+/**
+ * Today's reads, as `useTopics`, `useAllMaterial` and `useRecalls` read them,
+ * but in one live query, undefined until all three are first read: Today shows
+ * its skeleton, never "All done" or "Nothing kept yet", while they load.
+ */
+export function useTodayReads(): TodayReads | undefined {
+  const wsId = useCurrentWorkspaceId();
+  return useLiveQuery(
+    async () => {
+      const defs = recallableDefs();
+      const [topics, rows, recalls] = await Promise.all([documentsOf<Topic>(TOPIC), Promise.all(defs.map((d) => documentsOf(d.typeId))), documentsOf<Recall>(RECALL)]);
+      return {
+        topics: sortedTopics(topics.map(normalizeTopic)),
+        material: defs.flatMap((d, i) => (rows[i] ?? []).map((doc) => materialOf(d, doc))).filter((m) => m.topicId),
+        recalls: recalls.map(normalizeRecall),
+      };
+    },
+    [wsId],
+    undefined,
+  );
 }
 
 export function useWords(): Word[] {
@@ -170,8 +200,25 @@ export function useActiveTopic(): Topic | undefined {
     readActive,
     () => "",
   );
-  const live = useTopics().filter((l) => !l.archived);
-  return live.find((l) => l.id === id) ?? live[0];
+  return activeOf(useTopics(), id);
+}
+
+/** One Topic by id, archived or not: undefined while it loads, null once known gone (or no Topic). */
+export function useTopic(id: string): Topic | null | undefined {
+  const wsId = useCurrentWorkspaceId();
+  return useLiveQuery(
+    async () => {
+      const d = await getDocument<Topic>(id);
+      return d?.type === TOPIC ? normalizeTopic(d) : null;
+    },
+    [id, wsId],
+    undefined,
+  );
+}
+
+/** The active Topic's id, as `useActiveTopic` reads it, once the Topics are loaded: for a redirect that must not guess early. */
+export async function activeTopicId(): Promise<string | undefined> {
+  return activeOf(sortedTopics((await documentsOf<Topic>(TOPIC)).map(normalizeTopic)), readActive())?.id;
 }
 
 // ---- Topics ----
@@ -197,8 +244,9 @@ export async function addTopic(input: TopicInput): Promise<string> {
   return row.id;
 }
 
-export async function updateTopic(l: Topic, input: TopicInput): Promise<void> {
-  await putDocument<Topic>({ ...l, ...topicRowOf(input) });
+/** The Topic as saved, read as the screens read it. */
+export async function updateTopic(l: Topic, input: TopicInput): Promise<Topic> {
+  return normalizeTopic(await putDocument<Topic>({ ...l, ...topicRowOf(input) }));
 }
 
 /** Archived: out of the switcher, no Practice, its Tallies silent — everything kept (CONTEXT.md "Topic"). */
@@ -208,6 +256,11 @@ export async function setTopicArchived(id: string, archived: boolean): Promise<v
 
 export async function deleteTopic(id: string): Promise<void> {
   await removeDocument(id);
+}
+
+/** A deleted Topic back, as it was (its delete's Undo). */
+export async function restoreTopic(topic: Topic): Promise<void> {
+  await putDocument<Topic>({ ...topic, deleted: 0 } as Topic);
 }
 
 /**

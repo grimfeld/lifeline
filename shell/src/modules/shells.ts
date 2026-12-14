@@ -6,6 +6,7 @@ import { cultureShell } from "./culture/CultureModule";
 import { projectsShell } from "./projects/ProjectsModule";
 import { journalShell } from "./journal/JournalModule";
 import { worldShell } from "./world/WorldModule";
+import { knowledgeShell } from "./knowledge/KnowledgeModule";
 
 /**
  * A hand-written Module (ADR 0057): its own chrome, and pages of its own. The
@@ -37,4 +38,5 @@ export const MODULE_SHELLS: Record<string, ModuleShell> = {
   tasks: projectsShell,
   journal: journalShell,
   people: worldShell,
+  languages: knowledgeShell,
 };
