@@ -14,7 +14,7 @@ export function sectionOf(segment: string | undefined): Section {
   return (SECTIONS as readonly string[]).includes(segment ?? "") ? (segment as Section) : "practice";
 }
 
-/** Search parameters a place is opened with: the Practice running (`practice`), the Puzzle being played (`puzzle`). */
+/** Search parameters a place is opened with: the Practice running (`practice`), the Puzzle being played (`puzzle`) and the place it was opened from (`from`). */
 export type PlaceQuery = Record<string, string>;
 
 function withQuery(path: string, query: PlaceQuery | undefined): string {
@@ -36,6 +36,33 @@ export function topicsHref(): string {
 export function topicHref(id: string, section: Section = "practice", query?: PlaceQuery): string {
   const page = `${topicsHref()}/${encodeURIComponent(id)}`;
   return withQuery(section === "practice" ? page : `${page}/${section}`, query);
+}
+
+/**
+ * A Puzzle opened by link: its Topic's Puzzles with `?puzzle=`, and `from`, the place it was opened
+ * from (Today, a screen's Card), which Close goes back to.
+ */
+export function puzzleHref(topicId: string, puzzleId: string, from?: string): string {
+  return topicHref(topicId, "puzzles", { puzzle: puzzleId, ...(from ? { [PUZZLE_FROM_PARAM]: from } : {}) });
+}
+
+/** The search parameter naming the place a Puzzle was opened from. */
+export const PUZZLE_FROM_PARAM = "from";
+
+/** The place a Puzzle was opened from, as the link carries it (unchecked: see `puzzleReturn`). */
+export function puzzleFrom(params: URLSearchParams): string | null {
+  return params.get(PUZZLE_FROM_PARAM);
+}
+
+/**
+ * Where Close goes back to: the `?from=` place, if it resolves to a path of this app (never another site,
+ * whatever the browser makes of backslashes and stray tabs); else null. `origin` is the app's own.
+ */
+export function puzzleReturn(from: string | null, origin: string = globalThis.location?.origin ?? "http://localhost"): string | null {
+  if (!from || !from.startsWith("/") || /[\\\u0000-\u001f\u007f]/.test(from)) return null;
+  if (!URL.canParse(from, origin)) return null;
+  const url = new URL(from, origin);
+  return url.origin === new URL(origin).origin ? url.pathname + url.search + url.hash : null;
 }
 
 /** The search parameter that opens a Practice by link. */
