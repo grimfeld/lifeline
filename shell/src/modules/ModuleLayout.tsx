@@ -1,6 +1,6 @@
 import { useEffect, useState, type ComponentType, type ReactNode } from "react";
 import { NavLink, useLocation } from "react-router";
-import { cn, PhoneDock, Sheet, SheetContent, SheetTitle } from "@lifeline/ui";
+import { cn, FocusModeScope, PhoneDock, Sheet, SheetContent, SheetTitle } from "@lifeline/ui";
 import {
   appsOfModule,
   frames,
@@ -26,13 +26,17 @@ import { navRowClass, RawDataLinks } from "./RawDataLinks";
  * embeds shows that Module's items only.
  *
  * `bare` marks content that manages its own scrolling (a frame's routes).
+ * Content in `FocusMode` (a Practice) asks the chrome to step aside: a
+ * hand-written Module's layout leaves out its sidebar and tabs meanwhile.
  */
 export function ModuleLayout({ moduleId, bare = false, children }: { moduleId: string; bare?: boolean; children: ReactNode }) {
   return (
     <ModuleSurfaceScope moduleId={moduleId}>
-      <ModuleChrome moduleId={moduleId} bare={bare}>
-        {children}
-      </ModuleChrome>
+      <FocusModeScope>
+        <ModuleChrome moduleId={moduleId} bare={bare}>
+          {children}
+        </ModuleChrome>
+      </FocusModeScope>
     </ModuleSurfaceScope>
   );
 }

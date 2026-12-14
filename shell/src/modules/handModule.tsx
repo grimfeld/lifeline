@@ -1,6 +1,6 @@
 import type { ComponentType, ReactNode } from "react";
 import { NavLink } from "react-router";
-import { cn, PageHeader, PhoneDock } from "@lifeline/ui";
+import { cn, FocusModeHost, PageHeader, PhoneDock, useFocusMode } from "@lifeline/ui";
 import { screenRoute, screensOf } from "@lifeline/core";
 import { navRowClass, RawDataLinks } from "./RawDataLinks";
 import type { ModuleShell } from "./shells";
@@ -82,14 +82,22 @@ export function handModule(opts: {
   }
 
   function Layout({ children, bare = false }: { children: ReactNode; bare?: boolean }) {
+    // Focus mode (a Practice): no sidebar, no tabs; the page is hidden, not unmounted (it holds
+    // the Practice), and what is in focus mode is drawn in the host, in the Module's whole room.
+    const focused = useFocusMode();
     return (
       <>
-        <aside className="bg-sidebar text-sidebar-foreground flex w-56 shrink-0 flex-col border-r cq-max-md:hidden">
-          <Nav />
-        </aside>
+        {!focused && (
+          <aside className="bg-sidebar text-sidebar-foreground flex w-56 shrink-0 flex-col border-r cq-max-md:hidden">
+            <Nav />
+          </aside>
+        )}
         <div className="flex min-w-0 flex-1 flex-col">
-          <Tabs />
-          <main className={cn("min-w-0 flex-1", bare ? "overflow-hidden" : "overflow-y-auto")}>{children}</main>
+          {!focused && <Tabs />}
+          <main className={cn("min-w-0 flex-1", bare ? "overflow-hidden" : "overflow-y-auto")} hidden={focused}>
+            {children}
+          </main>
+          <FocusModeHost />
         </div>
       </>
     );

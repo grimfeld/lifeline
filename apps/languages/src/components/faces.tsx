@@ -83,7 +83,8 @@ export function SentenceFace({ doc, slot, revealed }: RecallFaceProps) {
       )}
       {listen && revealed && <p className="text-primary max-w-full text-2xl leading-relaxed break-words">{answer}</p>}
       {(!listen || revealed) && sentence.translation && <span className="text-muted-foreground max-w-full text-sm break-words italic">{sentence.translation}</span>}
-      {revealed && sentence.notes && <span className="text-muted-foreground max-w-full text-sm break-words whitespace-pre-wrap">{sentence.notes}</span>}
+      {/* Notes keep their line breaks and spaces as typed; break-spaces (not pre-wrap) wraps a space at a line's end rather than hanging it past the card. */}
+      {revealed && sentence.notes && <span className="text-muted-foreground max-w-full text-sm whitespace-break-spaces [overflow-wrap:anywhere]">{sentence.notes}</span>}
       {revealed && !listen && <ClipPlayer clipId={sentence.clip} />}
       {revealed && <OriginLine originId={sentence.originId} className="max-w-full" />}
     </div>
