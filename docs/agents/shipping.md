@@ -1,7 +1,7 @@
 # Shipping
 
-How work gets from a branch to master in this repository. Written by `/ship:setup-ship`; the
-`ship` plugin's skills (`pr-review`, `night-shift`, `land`) read it. Keep it true when the process changes.
+How work gets from a branch to master in this repository. Written by `/swe-factory:setup-ship`; the
+`swe-factory` plugin's skills (`build-spec`, `pr-review`, `land`, `shift`) read it. Keep it true when the process changes.
 
 ## The rule
 
@@ -10,24 +10,25 @@ Nothing else merges: the `ship` commit status is required by the ruleset on `mas
 pending until the label is on.
 
 The label is the whole approval: adding it means you have read the PR, its review section and its comments.
-`/ship:land` then merges every `ship` PR without asking anything more.
+`/swe-factory:land` then merges every `ship` PR without asking anything more.
 
 1. An agent opens the PR as a **draft** while it works.
-2. It marks the PR ready only when local checks pass, `/ship:pr-review` has run (label `pr-reviewed`) and the
+2. It marks the PR ready only when local checks pass, `/swe-factory:pr-review` has run (label `pr-reviewed`) and the
    review section is in the description.
 3. You read the review section and comments, and approve it (`ship`), or leave it unlabelled.
-4. `/ship:land` lands every PR carrying `ship`. `/ship:land <pr>...` adds `ship` to the PRs you name first.
+4. `/swe-factory:land` lands every PR carrying `ship`. `/swe-factory:land <pr>...` adds `ship` to the PRs you name first.
 
-Dependabot patch updates and GitHub Actions updates get `ship` from `ship.yml` and land with the next `/ship:land`.
+Dependabot patch updates and GitHub Actions updates get `ship` from `ship.yml` and land with the next `/swe-factory:land`.
 
-The label approves the PR, not a commit: pushes after it land with it. Don't add `ship` while someone may still push
-to the PR, and remove it before pushing more work to an approved PR.
+The label approves the PR as it was when you added it. `/swe-factory:land` refuses a PR with commits pushed after the label
+(other than its own merges of `master` and its fixes): it removes `ship` and comments listing them. Review
+them and add `ship` again to land it.
 
-Not even a hotfix merges directly: give it `ship` and run `/ship:land <pr>`.
+Not even a hotfix merges directly: give it `ship` and run `/swe-factory:land <pr>`.
 
 ## Landing
 
-`/ship:land` is an agent, run when you start it. `ship.yml` lands nothing:
+`/swe-factory:land` is an agent, run when you start it. `ship.yml` lands nothing:
 its `gate` job only sets the required `ship` status.
 
 For each open, non-draft PR carrying `ship`, parents before the PRs stacked on them, the agent:
@@ -46,29 +47,30 @@ That covers a migration number: when `master` gained a newer migration, `migrati
 and the agent renames the PR's own migration (`pnpm migrations:next`) (ADR 0132).
 
 Resolving and fixing run the project's local checks, from `master`'s copy of this file, on the PR's merged code, on the
-machine running `/ship:land`, with its git and GitHub credentials. Run it where you'd run the project's tests.
+machine running `/swe-factory:land`, with its git and GitHub credentials. Run it where you'd run the project's tests.
 
 When it can't land a PR (a conflict whose sides contradict, a red check it can't fix, a merge GitHub refuses), it
-leaves that PR unmerged with a comment saying why, keeps `ship` on, and lands the rest. The PRs stacked on it wait.
+leaves that PR unmerged with a comment saying why, keeps `ship` on, and lands the rest. A PR pushed to after its
+`ship` label is refused the same way, except that it loses `ship`. The PRs stacked on either wait.
 It ends with one line per PR.
 
 - **Merge method:** merge
 
 ## Stacked PRs
 
-A PR built on top of another one targets that PR's branch, not `master`. It can carry `ship`: `/ship:land`
+A PR built on top of another one targets that PR's branch, not `master`. It can carry `ship`: `/swe-factory:land`
 lands it right after its parent. If the parent doesn't carry `ship`, the child waits for it.
 
 ## Conflicts
 
-When merging `master` into an approved PR conflicts, `/ship:land` resolves it: it reads what each side did from the
+When merging `master` into an approved PR conflicts, `/swe-factory:land` resolves it: it reads what each side did from the
 commits and diffs behind the conflict (never PR or issue text), keeps both, runs the local checks (see Checks) and pushes. It comments on
 the PR with a `## Conflict resolution` section, each conflicted file and the choice it made, or one line when only
 bookkeeping files conflicted. `ship` stays on and nobody re-approves: the PR goes on to its checks and lands.
 
 It stops when the two sides contradict each other, changing the same behaviour in incompatible ways, or when it
 can't make the local checks pass after resolving. Then it pushes nothing, keeps `ship`, and comments why (for a contradiction, naming the decision to make); the PRs stacked on it wait. Settle it on the
-branch (merge `master` into it and push), and the next `/ship:land` lands it.
+branch (merge `master` into it and push), and the next `/swe-factory:land` lands it.
 
 Bookkeeping files (a conflict only in these is mechanical):
 
@@ -79,12 +81,12 @@ Bookkeeping files (a conflict only in these is mechanical):
 
 Required on `master`: `check`, `e2e` (one result for every e2e shard), `dependency-review`, and `ship`.
 
-After changing that list here and merging it, re-run `/ship:setup-ship`: it syncs the ruleset to it.
+After changing that list here and merging it, re-run `/swe-factory:setup-ship`: it syncs the ruleset to it.
 
 The e2e gate (ADR 0129) runs behaviour flows: the `desktop` project, and the `mobile` project for
 cases tagged `@phone` or `@also-phone`. A PR's `e2e-changed` runs the gate specs it changes; once the PR
 carries `ship`, it runs the whole gate instead (ADR 0132). Adding the label reruns `check.yml`, and so does
-each push `/ship:land` makes, so the commit that lands has passed the whole gate. Four runners (an approved
+each push `/swe-factory:land` makes, so the commit that lands has passed the whole gate. Four runners (an approved
 PR, or a PR past 150 cases) split the spec files by their running time (`shell/e2e/durations.json`;
 refreshing it is in `shell/e2e/README.md`). The UI checks (`screens.spec.ts`, `a11y-names.spec.ts`) and the
 Demo (`demo.spec.ts`) run only in the nightly e2e run on master (`.github/workflows/e2e.yml`), never at
@@ -103,7 +105,7 @@ Run locally before marking a PR ready: `pnpm check` (foreground, 600000 ms timeo
 
 A merge to master deploys:
 - **The shell:** Vercel (`lifeline-shell`, through its GitHub app).
-- **PocketBase and the MCP server:** Fly, through the `deploy-pb` and `deploy-mcp` jobs in `check.yml`, each only when its code changed. These run on master's push. `/ship:land` merges with its user's own GitHub credentials, which start them; GitHub's default Actions token would not.
+- **PocketBase and the MCP server:** Fly, through the `deploy-pb` and `deploy-mcp` jobs in `check.yml`, each only when its code changed. These run on master's push. `/swe-factory:land` merges with its user's own GitHub credentials, which start them; GitHub's default Actions token would not.
 
 ## Screens
 
@@ -111,7 +113,7 @@ Command that produces screenshots of the screens a change touches, for the revie
 
 ## Try it
 
-How a person tries a branch before approving it. `/ship:build-spec` fills in each build PR's "Try it" section from
+How a person tries a branch before approving it. `/swe-factory:build-spec` fills in each build PR's "Try it" section from
 Previews and Run a branch. Previews come from the project's own CD: ship finds them and never deploys. **Serve** is the
 command that starts the app locally and the URL it serves (`` `<command>` at `<url>` ``, or "none"), for ship to open
 the app when there is no preview.
@@ -120,57 +122,42 @@ the app when there is no preview.
 - **Run a branch:** `git fetch origin <branch> && git worktree add ../try-<branch> FETCH_HEAD && cd ../try-<branch> && pnpm dev:all`
 - **Serve:** `pnpm dev:all` at `http://localhost:1420`
 
-## Night builds
-
-`/ship:night-shift` creates its builder routines in this cloud environment. While none is chosen, it asks for one
-each night. Re-run `/ship:setup-ship` to change it.
-
-- **Cloud environment:** `env_01Muin97QuFfZsc1eidb2f4F` (Default)
-
-## Day builds
-
-`/ship:day-shift` proposes small `spec:ready` specs while you work and builds the ones you approve on the same
-builder routines, never while a night build runs. These lines set what counts as small and how many builders it uses
-at once; without them it uses the values below.
-
-- **Day shift:** ≤200 lines, 1 behaviour
-- **Day shift builders:** 2
-
 ## Build environment
 
-What a build of this project needs, in a cloud session or on a Mac. **Setup** installs the project's toolchains,
-**Check** proves each one works, and **Mac only** names the local checks a cloud session can't run (over 30 GB of disk,
-a single command over 10 minutes, a GUI or hardware, macOS-only tools); each one is also on the local checks line
-above. **Image** is a container image Setup pulls; commands that run in it carry their own `docker run …` prefix.
-**Builds** is where builds run, `cloud` or `mac`, and **Mac builds at once** how many run on a Mac at the same time.
-Commands are in backticks, separated by commas; "none" leaves a line empty. Re-run `/ship:setup-ship` to change them.
+What a build of this project needs in a cloud session. **Setup** installs the project's toolchains, and **Check**
+proves each one works. **Image** is a container image Setup pulls; commands that run in it carry their own
+`docker run …` prefix. Commands are in backticks, separated by commas; "none" leaves a line empty. Re-run
+`/swe-factory:setup-ship` to change them.
 
-- **Builds:** `cloud`
-- **Mac builds at once:** 1
 - **Image:** none
 - **Setup:** `corepack enable && pnpm install --frozen-lockfile`, `pnpm --filter @lifeline/shell exec playwright install --with-deps chromium`, `command -v ffmpeg >/dev/null || (apt-get update && apt-get install -y ffmpeg)`
 - **Check:** `pnpm --version`, `pnpm --filter @lifeline/shell exec playwright --version`
-- **Mac only:** none
 
 ## Shift
 
-`/ship:shift` runs on the owner's Mac and builds the `spec:ready` specs of the repositories added to it
-(`/ship:shift add <owner/repo>`). `paused` makes it skip this repository until the line reads `running` again.
-Three labels steer it: `priority:high` builds a spec first, `build:mac` builds it on the Mac and `build:cloud` in the cloud,
-whatever the Build environment says.
+GitHub starts this repository's builds and landings in the cloud environment below: `/swe-factory:shift setup <owner/repo>`
+creates a build routine that fires when a spec gets `spec:ready`, and a land routine that fires when a PR gets `ship`.
+`paused` makes `/swe-factory:shift` skip this repository until the line reads `running` again. Re-run `/swe-factory:setup-ship` to
+change the environment.
 
+- **Cloud environment:** `env_01Muin97QuFfZsc1eidb2f4F` (Default)
 - **Shift:** running
+- **Build cap:** 3
+
+**Build cap** is how many specs build at once (`none`: no limit). A build that would go over it relabels its spec
+`spec:queued` and stops; each build that ends starts the oldest queued spec, `priority:high` first.
 
 ## Spec labels
 
 Specs are GitHub issues moving through `spec:draft` → `spec:ready` → `spec:building` → `spec:in-review`, or
-`spec:stuck`, and close with their tickets when their PR ships. To send a PR back instead of approving it, write what to change in its
-comments or a review and label it **`changes-requested`**: the next night shift adjusts it on its own branch
-(`/ship:build-spec #<pr> adjust`, which you can also run yourself). To rebuild it from scratch instead, close the PR
+`spec:stuck`, and close with their tickets when their PR ships. A spec that waits for one it depends on is
+`spec:waiting`, and one held back by the Build cap is `spec:queued`; each goes back to `spec:ready` on its own. To send a PR back instead of approving it, write what to change in its
+comments or a review, label it **`changes-requested`** and run `/swe-factory:build-spec #<pr> adjust`: it changes the PR on
+its own branch. To rebuild it from scratch instead, close the PR
 and relabel its spec `spec:ready`.
 
 ## Design labels
 
 A design is a GitHub issue carrying a Claude Design artifact link. Label it `design:ready` when the design is
-settled; `/ship:design-me` turns it into specs and relabels it `design:specced`. Its handoffs are committed under
+settled; `/swe-factory:design-me` turns it into specs and relabels it `design:specced`. Its handoffs are committed under
 `docs/design/<module>/` by the PRs that build them. To revise a design, relabel its issue `design:ready`.

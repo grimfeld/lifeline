@@ -15,7 +15,7 @@ the other ADR).
 
 A new PocketBase migration likewise takes its number from `pnpm migrations:next`;
 `pnpm migrations:check` (in CI) fails on a number taken twice or one below master's newest.
-`/ship:land` renumbers the PR's migration when master moved past it (below).
+`/swe-factory:land` renumbers the PR's migration when master moved past it (below).
 
 Unsure what to do next? `docs/agents/workflow.md` maps each step, from issue to master.
 
@@ -72,11 +72,11 @@ alike; `--base <ref>` branches off another ref, say a PR's branch to stack on), 
 ready for e2e. Rerun it on a worktree that stopped partway to finish it. The main checkout belongs to whoever opened it.
 `pnpm worktrees:prune` clears the worktrees whose work is on master.
 
-**PRs land through `/ship:land` (ADR 0132); how is in `docs/agents/shipping.md`.** A PR runs its CI
+**PRs land through `/swe-factory:land` (ADR 0132); how is in `docs/agents/shipping.md`.** A PR runs its CI
 once. Once green, don't merge master into it to refresh CI, and never merge it yourself: the user
-reviews it and adds the `ship` label, which reruns CI with the whole e2e gate, and runs `/ship:land`, which
+reviews it and adds the `ship` label, which reruns CI with the whole e2e gate, and runs `/swe-factory:land`, which
 merges master into each approved PR, waits for its checks and merges it. Open a PR as a draft and mark it
-ready only once it's finished and `/ship:pr-review` has run.
+ready only once it's finished and `/swe-factory:pr-review` has run.
 
 Run `pnpm check` in the foreground with a 600000 ms timeout: it takes a few minutes, and a wait keyed on a process
 name can match another agent's run. Read its exit code (`pnpm check; echo EXIT=$?`), not only the tail of its output.
