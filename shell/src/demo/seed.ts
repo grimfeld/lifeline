@@ -1,4 +1,4 @@
-import { db, ensureDefaultWorkspace, eraseDevice, todayStr, type DateStr } from "@lifeline/core";
+import { db, ensureDefaultWorkspace, eraseDevice, todayStr } from "@lifeline/core";
 import { lifeClock, type LifeClock } from "./persona";
 import { setDemoFilling } from "./filling";
 import { seedAgenda, seedWith } from "./life/agenda";
@@ -40,13 +40,6 @@ async function seedRest(clock: LifeClock): Promise<void> {
   await seedOverviews(clock);
   await seedWith();
   await seedAt();
-}
-
-/** Write the whole Demo life, dated around `visitDay`. */
-export async function seedDemo(visitDay: DateStr): Promise<void> {
-  const clock = lifeClock(visitDay);
-  await seedFirstScreen(clock);
-  await seedRest(clock);
 }
 
 /**

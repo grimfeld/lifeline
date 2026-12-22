@@ -138,17 +138,19 @@ describe("TimeField typing, arrows and list", () => {
 
   it("picking from the list leaves the Dialog it sits in open", async () => {
     const input = render(<Time initial="17:00" inDialog />);
-    // The Dialog starts listening for presses outside it a tick after it opens.
+    // The Dialog starts listening for presses outside it a tick after it opens, and closes a tick after one.
     const tick = () => act(() => new Promise((r) => setTimeout(r, 0)));
     await tick();
     act(() => input.click());
     await tick();
     tap(document.querySelector('[role="listbox"] [data-time="18:45"]')!);
+    await tick();
     expect(stored()).toBe("18:45");
     expect(document.querySelector('[role="dialog"]')).not.toBeNull();
 
     // A press outside both does close it: the check above can fail.
     tap(document.body.appendChild(document.createElement("div")));
+    await tick();
     expect(document.querySelector('[role="dialog"]')).toBeNull();
   });
 });
