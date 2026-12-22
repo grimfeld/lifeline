@@ -148,15 +148,16 @@ export async function press(name: string, key: string): Promise<void> {
   await settle();
 }
 
-/** Click `el`, as a mouse does: pointer down and up, then click. */
+/**
+ * Click `el`, as a mouse does: pointer down and up, then click. React draws between
+ * them, as in a browser: a Select opens on the press and ignores that press's release,
+ * so a list drawn only after it would ignore the release that picks an option instead.
+ */
 export async function click(el: HTMLElement): Promise<void> {
-  act(() => {
-    const init = { bubbles: true, cancelable: true, button: 0, pointerType: "mouse" };
-    const Pointer = globalThis.PointerEvent ?? MouseEvent;
-    el.dispatchEvent(new Pointer("pointerdown", init));
-    el.dispatchEvent(new Pointer("pointerup", init));
-    el.click();
-  });
+  const init = { bubbles: true, cancelable: true, button: 0, pointerType: "mouse" };
+  act(() => void el.dispatchEvent(new PointerEvent("pointerdown", init)));
+  act(() => void el.dispatchEvent(new PointerEvent("pointerup", init)));
+  act(() => el.click());
   await settle();
 }
 

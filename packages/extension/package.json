@@ -14,7 +14,7 @@
   },
   "devDependencies": {
     "@types/chrome": "^0.3.5",
-    "@types/jsdom": "^21",
+    "@types/jsdom": "catalog:",
     "@types/turndown": "^5.0.5",
     "jsdom": "catalog:",
     "typescript": "catalog:",
