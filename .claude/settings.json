@@ -3,13 +3,13 @@
     "grimfeld": {
       "source": {
         "source": "github",
-        "repo": "grimfeld/skills"
+        "repo": "grimfeld/swe-factory"
       }
     }
   },
   "enabledPlugins": {
     "mattpocock-skills@claude-plugins-official": true,
-    "ship@grimfeld": true
+    "swe-factory@grimfeld": true
   },
   "hooks": {
     "SessionStart": [
