@@ -91,7 +91,7 @@ const press = (el: HTMLElement, key: string) =>
     el.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true }));
   });
 
-/** A press on an element, the way a pointer makes one: pointerdown (jsdom has no PointerEvent), mousedown, then click. */
+/** A press on an element, the way a pointer makes one: pointerdown, mousedown, then click. */
 const tap = (el: Element) =>
   act(() => {
     el.dispatchEvent(new MouseEvent("pointerdown", { bubbles: true, cancelable: true }));
