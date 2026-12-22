@@ -33,7 +33,6 @@
   },
   "pnpm": {
     "overrides": {
-      "@ts-morph/common>minimatch@<11.0.8": "^11.0.8",
       "brace-expansion@>=4 <5.0.12": "^5.0.12",
       "fast-uri@>=3 <3.1.9": "^3.1.9",
       "hono@<4.13.16": "^4.13.16",

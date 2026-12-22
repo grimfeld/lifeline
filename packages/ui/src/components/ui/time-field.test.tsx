@@ -94,7 +94,7 @@ const press = (el: HTMLElement, key: string) =>
 /** A press on an element, the way a pointer makes one: pointerdown, mousedown, then click. */
 const tap = (el: Element) =>
   act(() => {
-    el.dispatchEvent(new MouseEvent("pointerdown", { bubbles: true, cancelable: true }));
+    el.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, cancelable: true, button: 0, pointerType: "mouse" }));
     el.dispatchEvent(new MouseEvent("mousedown", { bubbles: true, cancelable: true }));
     el.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
   });
