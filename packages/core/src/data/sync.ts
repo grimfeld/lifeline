@@ -225,7 +225,12 @@ async function pushOnce(): Promise<void> {
   if (failures.length) throw new Error(failures[0] + (failures.length > 1 ? ` (+${failures.length - 1} more)` : ""));
 }
 
-const PULL_PAGE = 200;
+/**
+ * Rows asked for per pulled page: PocketBase's own cap. Each page is one local
+ * write, and each write re-runs every live query, so a new device filling from
+ * empty in pages of 200 slowed down more than its data grew.
+ */
+const PULL_PAGE = 1000;
 /** Held-back ids re-fetched per request: each is one `id = …` clause of the filter. */
 const HELD_CHUNK = 50;
 
@@ -234,7 +239,7 @@ const HELD_CHUNK = 50;
  * intent and is left for push to resolve (the LWW check happens there); its id
  * is added to `held` so the server copy is fetched again once push is done.
  * The page's local rows are read in one `bulkGet` and the changed ones written
- * in one `bulkPut`: a read per row was 200 IndexedDB round trips a page.
+ * in one `bulkPut`: a read per row was an IndexedDB round trip for each.
  * Returns how many rows it wrote.
  */
 async function applyPulled(name: string, items: PbRecord[], held: Set<string>): Promise<number> {
@@ -307,7 +312,9 @@ async function pullCollection(name: string): Promise<void> {
     after = last;
     moved += await applyPulled(name, items, held);
     if (after.updated > maxUpdated) maxUpdated = after.updated;
-    if (items.length < PULL_PAGE) break;
+    // Short of a page as the server counts it: it lowers `perPage` to its cap, and
+    // a full page of its own must not read as the last one.
+    if (items.length < Math.min(PULL_PAGE, res.perPage)) break;
   }
   if (maxUpdated !== cursor) {
     await db()._meta.put({ key: cursorKey, value: maxUpdated });

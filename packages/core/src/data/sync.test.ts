@@ -21,6 +21,10 @@ const fake = vi.hoisted(() => {
     /** Called after each getList, so a test can change the server mid-pull. */
     afterList: null as null | ((name: string, call: number) => void),
     listCalls: 0,
+    /** The most rows the server gives a page, whatever is asked (PocketBase's own cap is 1000). */
+    maxPerPage: 1000,
+    /** List requests, by number, the server never answers: the connection drops. */
+    dropList: new Set<number>(),
     /** Records whose update the server answers with a 500. */
     failUpdate: new Set<string>(),
     /** Every write request the engine sends, as `method collection/id`. */
@@ -97,6 +101,9 @@ vi.mock("./pb", () => ({
     collection: (name: string) => ({
       getList: async (page: number, perPage: number, opts: { filter?: string; sort?: string }) => {
         const call = ++fake.state.listCalls;
+        if (fake.state.dropList.has(call)) throw Object.assign(new Error("connection lost"), { status: 0 });
+        // PocketBase lowers a page size past its cap, and answers with the one it used.
+        perPage = Math.min(perPage, fake.state.maxPerPage);
         let rows = [...(fake.state.server.get(name) ?? [])];
         if (opts.filter) {
           const { params } = JSON.parse(opts.filter) as { params: Record<string, string> };
@@ -112,7 +119,7 @@ vi.mock("./pb", () => ({
         rows.sort((a, b) => a.updated.localeCompare(b.updated) || a.id.localeCompare(b.id));
         const items = rows.slice((page - 1) * perPage, page * perPage);
         fake.state.afterList?.(name, call);
-        return { items };
+        return { items, perPage };
       },
       getOne: async (id: string) => {
         fake.state.requests.push(`getOne ${name}/${id}`);
@@ -165,6 +172,8 @@ beforeEach(() => {
   fake.state.boundGate = null;
   fake.state.afterList = null;
   fake.state.listCalls = 0;
+  fake.state.maxPerPage = 1000;
+  fake.state.dropList.clear();
   fake.state.failUpdate.clear();
   fake.state.requests = [];
   fake.state.onConflict = null;
@@ -279,7 +288,7 @@ describe("push (#273)", () => {
 
 describe("pull", () => {
   it("does not skip a row when an earlier one is updated between pages (CR-05)", async () => {
-    fake.state.server.set("things", Array.from({ length: 250 }, (_, i) => serverRow(i)));
+    fake.state.server.set("things", Array.from({ length: 1250 }, (_, i) => serverRow(i)));
     // Another device edits the first row while the first page is in hand: it
     // moves to the end of the `updated` order, shifting every row after it.
     fake.state.afterList = (name, call) => {
@@ -289,18 +298,49 @@ describe("pull", () => {
     };
     await syncNow();
     const local = fake.table("things");
-    expect(local.size).toBe(250);
+    expect(local.size).toBe(1250);
     expect(fake.state.meta.get("cursor:things")).toBe(stamp(5000));
   });
 
   it("reads the local rows once per page, not once per row (#282)", async () => {
-    fake.state.server.set("things", Array.from({ length: 250 }, (_, i) => serverRow(i)));
+    fake.state.server.set("things", Array.from({ length: 1250 }, (_, i) => serverRow(i)));
     // One row already stored as the server has it: not written again.
     fake.table("things").set("r0003", { id: "r0003", updatedAt: stamp(3), deleted: 0 });
     await syncNow();
     expect(fake.state.localGets).toBe(0);
     expect(fake.state.localBulkGets).toBe(2);
+    expect(fake.table("things").size).toBe(1250);
+  });
+
+  it("fills an empty device a thousand rows a page: each page re-runs every live query", async () => {
+    fake.state.server.set("things", Array.from({ length: 2500 }, (_, i) => serverRow(i)));
+    await syncNow();
+    expect(fake.table("things").size).toBe(2500);
+    expect(fake.state.listCalls).toBe(3);
+  });
+
+  it("reads on to the last row when the server caps the page lower than asked", async () => {
+    fake.state.maxPerPage = 100;
+    fake.state.server.set("things", Array.from({ length: 250 }, (_, i) => serverRow(i)));
+    await syncNow();
     expect(fake.table("things").size).toBe(250);
+    expect(fake.state.listCalls).toBe(3);
+    expect(fake.state.meta.get("cursor:things")).toBe(stamp(249));
+  });
+
+  it("starts a first pull again when it was interrupted, and ends with every row", async () => {
+    fake.state.server.set("things", Array.from({ length: 2500 }, (_, i) => serverRow(i)));
+    fake.state.dropList.add(2);
+    await syncNow();
+    // The first page stays; nothing says the collection was pulled, or how far.
+    expect(fake.table("things").size).toBe(1000);
+    expect(fake.state.meta.has("cursor:things")).toBe(false);
+    expect(fake.state.meta.has("pulled:things")).toBe(false);
+
+    await syncNow();
+    expect(fake.table("things").size).toBe(2500);
+    expect(fake.state.meta.get("cursor:things")).toBe(stamp(2499));
+    expect(fake.state.meta.get("pulled:things")).toBe("1");
   });
 
   it("holds back only the record whose push keeps failing, not the cursor (CR-08)", async () => {
