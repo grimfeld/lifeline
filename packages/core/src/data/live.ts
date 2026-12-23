@@ -12,13 +12,18 @@ import { useSyncExternalStore } from "react";
  * whenever it fires. Pass the querier as an `async` function: Dexie keeps its
  * liveQuery zone across native awaits only for an AsyncFunction (see
  * `useWorkspaceScreens`).
+ *
+ * With nobody reading, the query stops and its last value is kept: the next
+ * reader gets that value at once, as it was then, and the current one when the
+ * query answers. `useFresh` says which of the two it holds.
  */
 export function sharedLiveQuery<T>(
   query: () => Promise<T>,
   initial: T,
   opts?: { restartOn?: (cb: () => void) => unknown },
-): { use(): T; peek(): T } {
+): { use(): T; useFresh(): boolean; peek(): T } {
   let value = initial;
+  let fresh = false;
   let sub: Subscription | null = null;
   const listeners = new Set<() => void>();
   const start = () => {
@@ -27,10 +32,13 @@ export function sharedLiveQuery<T>(
       sub = liveQuery(query).subscribe({
         next: (v) => {
           value = v;
+          fresh = true;
           listeners.forEach((l) => l());
         },
         error: () => {
-          /* keep the last value */
+          // Keep the last value: no newer one is coming.
+          fresh = true;
+          listeners.forEach((l) => l());
         },
       });
     } catch {
@@ -58,11 +66,13 @@ export function sharedLiveQuery<T>(
       if (listeners.size === 0 && sub) {
         sub.unsubscribe();
         sub = null;
+        fresh = false;
       }
     };
   };
   return {
     use: () => useSyncExternalStore(subscribe, () => value),
+    useFresh: () => useSyncExternalStore(subscribe, () => fresh),
     peek: () => value,
   };
 }

@@ -122,6 +122,14 @@ export function useAllDocuments(): Document[] {
   return allLive.use();
 }
 
+/**
+ * React hook: whether `useAllDocuments` (and the link index built on it) holds the store as it is now. False from the
+ * first reader's mount until the store has been read: until then they give what was last read, or nothing.
+ */
+export function useAllDocumentsFresh(): boolean {
+  return allLive.useFresh();
+}
+
 /** Effective tags: the explicit list ∪ `#tags` in the body, normalised. */
 export function effectiveTags(explicit: readonly string[] | undefined, body: string | undefined): string[] {
   return normalizeTags([...(explicit ?? []), ...(body ? extractProseTags(body) : [])]);
