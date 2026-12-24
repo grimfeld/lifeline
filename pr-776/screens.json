@@ -1,0 +1,52 @@
+[
+  {
+    "url": "https://github.com/grimfeld/lifeline/raw/ship-media/pr-776/01.png",
+    "caption": "Open Stats, press **New stat** and keep the kind Additive. The dialog has an optional **Daily quota** field; switch the kind to Measurement, Boolean or Collection and it goes away."
+  },
+  {
+    "url": "https://github.com/grimfeld/lifeline/raw/ship-media/pr-776/02.png",
+    "caption": "Create *Push-ups*: Additive, unit push-ups, quick-add amount 10, Daily quota 100. Its tile reads \"0 / 100 push-ups\", captioned as today, with a strip of the last 14 days where the trend line was."
+  },
+  {
+    "url": "https://github.com/grimfeld/lifeline/raw/ship-media/pr-776/03.png",
+    "caption": "Tap the tile's log button four times. It reads \"40 / 100\", and each confirmation is the usual one."
+  },
+  {
+    "url": "https://github.com/grimfeld/lifeline/raw/ship-media/pr-776/04.png",
+    "caption": "Tap it six more times. The tap that reaches 100 says \"Push-ups: daily quota met, 100 / 100\", and the tile shows it met with a tick and the words \"Daily quota met\", with today filled in the strip. A further tap keeps the usual message."
+  },
+  {
+    "url": "https://github.com/grimfeld/lifeline/raw/ship-media/pr-776/05.png",
+    "caption": "Open *Push-ups*' page. It shows today against the quota, the current streak and the best one, whatever period you pick, and the daily chart has a dashed \"Daily quota 100\" line; the cumulative chart has none."
+  },
+  {
+    "url": "https://github.com/grimfeld/lifeline/raw/ship-media/pr-776/06.png",
+    "caption": "Log 60 for yesterday and 60 for the day before (Log, with an earlier date). The streak stays 1: those days are below 100."
+  },
+  {
+    "url": "https://github.com/grimfeld/lifeline/raw/ship-media/pr-776/07.png",
+    "caption": "Edit the Stat (or its Peek) and lower the Daily quota to 50. The streak becomes 3. Empty the field: the page and tile look as they do without a quota, and every Entry is still there. The Peek of a Boolean Stat has no Daily quota field."
+  },
+  {
+    "url": "https://github.com/grimfeld/lifeline/raw/ship-media/pr-776/08.png",
+    "caption": "Open Progress: its Today Screen has the Daily marks Card. Through **Edit**, also place the Streak leaderboard, Stats and Single stat Cards. Daily marks and Streak leaderboard list *Push-ups* beside Boolean Stats, with its streak, and Daily marks has its log button; Single stat for *Push-ups* adds today against the quota and the streak. An Additive Stat with no quota isn't on Daily marks or Streak leaderboard."
+  },
+  {
+    "url": "https://github.com/grimfeld/lifeline/raw/ship-media/pr-776/09.png",
+    "caption": "At 360px wide, the tile keeps the amount, the streak and the log button visible."
+  },
+  {
+    "url": "https://github.com/grimfeld/lifeline/raw/ship-media/pr-776/10.png",
+    "caption": "Open the Guide's Progress page: its **Daily quota** section explains it."
+  },
+  {
+    "url": "https://github.com/grimfeld/lifeline/raw/ship-media/pr-776/demo.gif",
+    "caption": "Try it steps 1–10 in one run",
+    "kind": "gif"
+  },
+  {
+    "url": "https://github.com/grimfeld/lifeline/raw/ship-media/pr-776/demo.mp4",
+    "caption": "Try it steps 1–10 in one run",
+    "kind": "video"
+  }
+]
