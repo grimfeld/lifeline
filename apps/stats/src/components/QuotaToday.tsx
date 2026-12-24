@@ -19,9 +19,11 @@ export function QuotaToday({ stat, entries, now, className }: { stat: Stat; entr
         {stat.unit && <span> {stat.unit}</span>} today
       </span>
       {t.met && <QuotaMet />}
-      <span className="shrink-0">
-        <span className="text-foreground font-medium tabular-nums">{t.current}</span> day streak · best {t.best}
-      </span>
+      {t.best > 0 && (
+        <span className="shrink-0">
+          <span className="text-foreground font-medium tabular-nums">{t.current}</span> day streak · best {t.best}
+        </span>
+      )}
     </div>
   );
 }

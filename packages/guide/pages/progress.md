@@ -41,7 +41,7 @@ Commands and Cards:
 
 On the Stats page, each Stat is a tile; the quick button marks today or adds the quick-log
 amount. A tile shows the year's total, the latest reading, the days marked or the items
-collected; with a Daily quota, today's amount against it instead. Tap a tile for its own page: the chart over a week, month, year or all time, every
+collected; with a Daily quota, today's amount against it instead. Tap a tile (or, by keyboard, its Stat's name) for its own page: the chart over a week, month, year or all time, every
 Entry, what mentions it, and edit or delete.
 
 ### Daily quota
@@ -61,7 +61,7 @@ Stat's Entries stay as they are.
   fills the days met in a strip of the last 14 days.
 - The log that takes today up to the quota, by the quick button or **Log**, says so: "Push-ups:
   daily quota met, 100 / 100".
-- On the Stat's page you see today against the quota, the current and best streak, whatever
+- On the Stat's page you see today against the quota, the current and best streak once a day has met it, whatever
   period is chosen, and the quota as a dashed line across the daily chart.
 - Meeting a quota, or missing one, completes no Habit and moves no XP.
 
