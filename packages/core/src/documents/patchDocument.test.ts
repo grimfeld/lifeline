@@ -1,7 +1,7 @@
 import "fake-indexeddb/auto";
 import { beforeEach, describe, expect, it } from "vitest";
 import { initApps } from "../registry";
-import { documentsTable, getDocument, patchDocument } from "./store";
+import { documentsTable, getDocument, patchDocument, rewriteBody } from "./store";
 import { createDocument } from "./ops";
 import type { DocumentTypeDef } from "./types";
 
@@ -23,5 +23,18 @@ describe("patchDocument", () => {
     const doc = await createDocument({ type: "note", title: "A", folder: "" });
     await Promise.all([patchDocument("nope", { x: 1 }), patchDocument(doc.id, { relationship: "x" })]);
     expect((await getDocument(doc.id))?.relationship).toBe("x");
+  });
+});
+
+describe("rewriteBody", () => {
+  it("writes over the text it was worked out from, and leaves any other alone and says so", async () => {
+    const doc = await createDocument({ type: "note", title: "B", folder: "", body: "one" });
+    expect(await rewriteBody(doc.id, "one", "two")).toBe(true);
+    expect((await getDocument(doc.id))?.body).toBe("two");
+    // An edit queued first is kept.
+    const edit = patchDocument(doc.id, { body: "two, and more" });
+    expect(await rewriteBody(doc.id, "two", "three")).toBe(false);
+    await edit;
+    expect((await getDocument(doc.id))?.body).toBe("two, and more");
   });
 });

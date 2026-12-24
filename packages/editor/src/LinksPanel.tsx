@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { backlinkContext, displayTitle, documentType, linkMentions, patchDocument, planLinkAll, singularOf, unambiguousHits, useUnlinkedIn, useUnlinkedMentionsOf, type LinkIndex, type LinkRef, type MentionHit } from "@lifeline/core";
+import { backlinkContext, displayTitle, documentType, linkMentions, planLinkAll, rewriteBody, singularOf, unambiguousHits, useUnlinkedIn, useUnlinkedMentionsOf, type LinkIndex, type LinkRef, type MentionHit } from "@lifeline/core";
 import { Button, cn, toast } from "@lifeline/ui";
 
 type OnOpen = (ref: LinkRef, name: string) => void;
@@ -15,14 +15,8 @@ function bodyIn(index: LinkIndex, id: string): string {
   const b = index.byId.get(id)?.body;
   return typeof b === "string" ? b : "";
 }
-/** Rewrite a body from `before` to `after`, or leave it and say no: it has been edited since `before` was read. */
-async function rewriteBody(id: string, before: string, after: string): Promise<boolean> {
-  let same = false;
-  await patchDocument(id, (current) => ((same = current.body === before) ? { body: after } : null));
-  return same;
-}
-/** Why a mention was not linked: its place was found in a text that has changed since. */
-const LINK_MOVED = "Couldn’t link — the text has just changed. Try again.";
+/** Why words were not linked: their place was found in a text that has changed since. */
+export const LINK_MOVED = "Couldn’t link — the text has just changed. Try again.";
 
 function titleIn(index: LinkIndex, id: string): string {
   const d = index.byId.get(id);
@@ -96,7 +90,9 @@ export function UnlinkedMentionsSection({ docId, index, onOpen }: SectionProps) 
     }
     const n = written.length;
     if (n === 0) return void toast.error(LINK_MOVED);
+    const left = plan.sources.length - n;
     toast.success(`Linked ${name} in ${n} ${n === 1 ? "page" : "pages"}`, {
+      description: left ? `${left} ${left === 1 ? "page has" : "pages have"} just changed and ${left === 1 ? "was" : "were"} left alone. Try again.` : undefined,
       action: {
         label: "Undo",
         onClick: () =>

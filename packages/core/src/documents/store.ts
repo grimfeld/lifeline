@@ -123,8 +123,8 @@ export function useAllDocuments(): Document[] {
 }
 
 /**
- * React hook: whether `useAllDocuments` (and the link index built on it) holds the store as it is now. False from the
- * first reader's mount, and from a switch of Workspace, until the store has been read: until then they give nothing.
+ * React hook: whether `useAllDocuments` holds the store as it is now. False from the first reader's mount, and from a
+ * switch of Workspace, until the store has been read: until then it gives nothing. For the link index, `useLinkIndexFresh`.
  */
 export function useAllDocumentsFresh(): boolean {
   return allLive.useFresh();
@@ -356,6 +356,17 @@ export function patchDocument(id: string, patch: Record<string, unknown> | ((cur
     const fields = typeof patch === "function" ? patch(existing) : patch;
     if (fields) await putDocument({ ...existing, ...fields } as DocumentInput);
   });
+}
+
+/** Rewrite a body from `before` to `after`, or leave it and say no: it has been edited since `before` was read. */
+export async function rewriteBody(id: string, before: string, after: string): Promise<boolean> {
+  let rewritten = false;
+  await patchDocument(id, (current) => {
+    if (current.body !== before) return null;
+    rewritten = true;
+    return { body: after };
+  });
+  return rewritten;
 }
 
 /** A Document's queue of patches, forgotten once it has drained. */

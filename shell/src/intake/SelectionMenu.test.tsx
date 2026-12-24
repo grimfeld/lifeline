@@ -4,7 +4,8 @@ import { afterEach, beforeAll, beforeEach, expect, it, vi } from "vitest";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { MemoryRouter } from "react-router";
-import { createDocument, db, getDocument, initApps, linkIndexBuilds, putDocument, putDocuments, type Document, type DocumentTypeDef, type IntakeDialogProps } from "@lifeline/core";
+import { createDocument, db, documentsTable, getDocument, initApps, linkIndexBuilds, putDocument, putDocuments, type Document, type DocumentTypeDef, type IntakeDialogProps } from "@lifeline/core";
+import { toast } from "@lifeline/ui";
 import { SelectionMenu } from "./SelectionMenu";
 
 /** The Selection menu (ADR 0086) as the shell mounts it: always there, and reading the store only while it has a selection. */
@@ -178,4 +179,24 @@ it("keeps an Intake's dialog and its Handoff once the menu has closed, and links
   await click(dialog.querySelector("button")!);
   await until(async () => expect(((await getDocument("day")) as Document).body).toBe("Lunch with [[Marie Curie]] today"));
   expect(document.querySelector("section[aria-label='Probe dialog']")).toBeNull();
+});
+
+it("keeps an edit saved while the link was being worked out, and says it did not link", async () => {
+  const said = vi.spyOn(toast, "error");
+  await draw();
+  await select("Marie Curie");
+  await click(trigger()!);
+  await until(() => expect(options()).toContain(LINK));
+  // Another device's edit lands right after the menu has read the body.
+  const table = documentsTable();
+  const get = table.get.bind(table) as (id: string) => Promise<Document | undefined>;
+  const spy = vi.spyOn(Object.getPrototypeOf(table) as typeof table, "get").mockImplementationOnce((async (id: string) => {
+    const read = await get(id);
+    await putDocument({ ...read!, body: "Rain. Lunch with Marie Curie today" });
+    return read;
+  }) as never);
+  await click(option(LINK));
+  await until(() => expect(said).toHaveBeenCalledWith("Couldn’t link — the text has just changed. Try again."));
+  spy.mockRestore();
+  expect(((await getDocument("day")) as Document).body).toBe("Rain. Lunch with Marie Curie today");
 });

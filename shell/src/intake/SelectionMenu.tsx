@@ -21,8 +21,9 @@ import {
   peekStack,
   quickMake,
   removeDocument,
+  rewriteBody,
   singularOf,
-  useAllDocumentsFresh,
+  useLinkIndexFresh,
   useDocumentTypes,
   useLinkIndex,
   writeLink,
@@ -30,7 +31,7 @@ import {
   type LinkCandidate,
   type SelectionEntry,
 } from "@lifeline/core";
-import { readBodySelection, SELECTION_EVENT, type BodySelection } from "@lifeline/editor";
+import { LINK_MOVED, readBodySelection, SELECTION_EVENT, type BodySelection } from "@lifeline/editor";
 import {
   Button,
   Checkbox,
@@ -83,7 +84,7 @@ async function canonicalOf(id: string, title: string): Promise<string> {
  * editor as one edit, in a rendered body through the store. Returns what
  * puts the words back — true when it did, false when the link is no longer
  * as written (the text moved or changed) and was left alone — or null when
- * the link could not be placed.
+ * the link could not be placed, saying so if an edit got there first.
  */
 async function writeLinkAt(s: BodySelection, canonical: string): Promise<(() => Promise<boolean>) | null> {
   if (!s.placement) return null;
@@ -104,12 +105,11 @@ async function writeLinkAt(s: BodySelection, canonical: string): Promise<(() => 
   const before = typeof current?.body === "string" ? current.body : "";
   const w = writeLink(before, s.placement, canonical);
   if (!w) return null;
-  await patchDocument(id, { body: w.body });
-  return async () => {
-    if ((await getDocument(id))?.body !== w.body) return false;
-    await patchDocument(id, { body: before });
-    return true;
-  };
+  if (!(await rewriteBody(id, before, w.body))) {
+    toast.error(LINK_MOVED);
+    return null;
+  }
+  return () => rewriteBody(id, w.body, before);
 }
 
 /**
@@ -235,7 +235,7 @@ function SelectionOffer({ shown, last, open, setOpen, query, setQuery, pane, set
   // From the index, not by a read of its own: arriving after the rows, it would add the Link row above the one already chosen.
   const origin = index.byId.get(shown.originId);
   // Rows wait for the index: one arriving late would leave the menu's first choice on the row below it.
-  const fresh = useAllDocumentsFresh();
+  const fresh = useLinkIndexFresh();
   const types = useDocumentTypes();
 
   const storedBody = typeof origin?.body === "string" ? origin.body : "";

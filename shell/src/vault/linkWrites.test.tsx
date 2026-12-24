@@ -4,8 +4,9 @@ import { afterEach, beforeAll, beforeEach, expect, it, vi } from "vitest";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { MemoryRouter } from "react-router";
-import { buildLinkIndex, allDocuments, allDocumentTypes, documentsOf, documentsTable, getDocument, initApps, peekStack, putDocument, type DocumentTypeDef, type LinkIndex } from "@lifeline/core";
+import { buildLinkIndex, allDocuments, allDocumentTypes, documentsOf, documentsTable, getDocument, initApps, lockPrivate, peekStack, putDocument, setPrivatePassword, useAllDocumentsFresh, usePrivateDialogRequest, type DocumentTypeDef, type LinkIndex } from "@lifeline/core";
 import { LinksPanel, useOpenLinkRef } from "@lifeline/editor";
+import { toast } from "@lifeline/ui";
 
 /** What the links beside a body write, when the Documents they were worked out from have changed since. */
 
@@ -67,13 +68,15 @@ it("Link on an unlinked mention keeps text written since the panel read it", asy
   expect(await body("day")).toBe("Rain. Lunch with Marie Curie and Pierre Curie");
 });
 
-it("Link all keeps text written since, and links the pages that have not changed", async () => {
+it("Link all keeps text written since, links the pages that have not changed, and says how many it left", async () => {
+  const said = vi.spyOn(toast, "success");
   draw("marie", await indexNow());
   await later("day", "Day one", "Rain. Lunch with Marie Curie and Pierre Curie");
   await press("Link all (3)");
   await press("Link", 3);
   expect(await body("day")).toBe("Rain. Lunch with Marie Curie and Pierre Curie");
   expect(await body("eve")).toBe("[[Marie Curie]] called, then [[Marie Curie]] left");
+  expect(said.mock.calls.at(-1)).toEqual(["Linked Marie Curie in 1 page", expect.objectContaining({ description: "1 page has just changed and was left alone. Try again." })]);
 });
 
 it("Unlinked names keep text written since, one by one and all at once", async () => {
@@ -99,4 +102,28 @@ it("following a link before the Documents are read opens the one it names, and m
     expect(peekStack()).toEqual(["marie"]);
   });
   expect(await documentsOf("thought")).toEqual([]);
+});
+
+it("following a link to a Private Document asks to unlock, even from an index that has not heard of the lock, and makes none", async () => {
+  await setPrivatePassword("secret");
+  await putDocument({ type: "page", title: "Diary", folder: "Private" });
+  await lockPrivate();
+  const index = await indexNow();
+  let asked: string | null = null;
+  function Follow() {
+    asked = usePrivateDialogRequest();
+    const open = useOpenLinkRef(index);
+    // The Documents are read; what is locked is not in the index yet.
+    return useAllDocumentsFresh() ? <button onClick={() => open(index.resolve("Diary"), "Diary")}>Follow</button> : null;
+  }
+  root = createRoot(document.body.appendChild(document.createElement("div")));
+  act(() => root!.render(<MemoryRouter><Follow /></MemoryRouter>));
+  await vi.waitFor(async () => {
+    await wait(5);
+    expect(button("Follow")).toBeDefined();
+  });
+  act(() => button("Follow").click());
+  await wait(100);
+  expect(await documentsOf("thought")).toEqual([]);
+  expect(asked).toBe("unlock");
 });
