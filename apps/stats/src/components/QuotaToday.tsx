@@ -1,7 +1,7 @@
 import { cn } from "@lifeline/ui";
-import { Check } from "lucide-react";
 import { formatValue, quotaReading } from "../domain/aggregate";
 import type { Entry, Stat } from "../domain/types";
+import { QuotaMet } from "./QuotaMet";
 
 /**
  * A Stat's reading against its Quota (ADR 0139): "40 / 100 push-ups today",
@@ -18,12 +18,7 @@ export function QuotaToday({ stat, entries, now, className }: { stat: Stat; entr
         </span>
         {stat.unit && <span> {stat.unit}</span>} today
       </span>
-      {t.met && (
-        <span className="text-success inline-flex shrink-0 items-center gap-1 font-medium">
-          <Check className="size-3.5" aria-hidden />
-          Daily quota met
-        </span>
-      )}
+      {t.met && <QuotaMet />}
       <span className="shrink-0">
         <span className="text-foreground font-medium tabular-nums">{t.current}</span> day streak · best {t.best}
       </span>

@@ -1,5 +1,5 @@
 import { documentsOf, documentsWhere, editQueue, getDocument, normalizeTags, putDocument, removeDocument, useLiveQuery } from "@lifeline/core";
-import { cleanItemList, normalizeItem, quotaOf } from "../domain/aggregate";
+import { cleanItemList, dayAmount, dayKey, formatValue, isMet, normalizeItem, quotaOf } from "../domain/aggregate";
 import { STAT, STAT_ENTRY, type ColorSlot, type Entry, type Stat, type StatKind } from "../domain/types";
 
 /**
@@ -121,6 +121,26 @@ export async function addEntry(input: { statId: string; value: number; ts: strin
     value: input.value,
     item: input.item?.trim() ?? "",
     ts: input.ts,
+  });
+}
+
+const oneLog = editQueue();
+
+/**
+ * Log an amount from the quick-log button or the Log dialog. Resolves to the
+ * message to confirm it with when this Entry takes today from below the Daily
+ * quota to it or past it (ADR 0139), else null: the caller keeps its own. Today
+ * is judged from the stored Entries, one log after another, so two quick taps
+ * announce it once.
+ */
+export function logAmount(stat: Stat, value: number, ts: string): Promise<string | null> {
+  return oneLog(async () => {
+    const today = dayKey(new Date());
+    const before = (await documentsWhere<Entry>(STAT_ENTRY, "statId", stat.id)).filter((e) => dayKey(e.ts) === today);
+    await addEntry({ statId: stat.id, value, ts });
+    const after = dayAmount([...before, { ts, value }], today);
+    if (isMet(dayAmount(before, today), stat.quota) || !isMet(after, stat.quota)) return null;
+    return `${stat.title}: daily quota met, ${formatValue(after)} / ${formatValue(stat.quota)}`;
   });
 }
 
