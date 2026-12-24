@@ -2,6 +2,7 @@ import { useNavigate } from "react-router";
 import { Button } from "@lifeline/ui";
 import { addDays, excerpt, formatHuman, todayStr, useDaylog, type CardProps } from "@lifeline/core";
 import { PenLine } from "lucide-react";
+import { EmptyCard } from "../components/EmptyCard";
 import { useNotes } from "../data/repo";
 import { DAILY, journalHref } from "../domain/types";
 
@@ -22,12 +23,12 @@ export function TodayJournalCard({ settings }: CardProps) {
   const open = () => navigate(journalHref(date, todayStr()));
   if (!note) {
     return (
-      <div className="text-muted-foreground flex h-full flex-col items-center justify-center gap-2 text-sm">
+      <EmptyCard className="flex-col gap-2">
         <span>Nothing written {offset === 0 ? "today" : `on ${formatHuman(date)}`}.</span>
         <Button size="sm" variant="outline" onClick={open}>
           <PenLine /> {offset === 0 ? "Write" : "Open"}
         </Button>
-      </div>
+      </EmptyCard>
     );
   }
   const text = excerpt(note.body, 600);

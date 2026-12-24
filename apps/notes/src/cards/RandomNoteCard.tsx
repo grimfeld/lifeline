@@ -8,6 +8,7 @@ import { useNotes } from "../data/repo";
 import { useTypeOptions } from "../data/options";
 import { pickRandom } from "../domain/search";
 import { DAILY, TEMPLATE } from "../domain/types";
+import { EmptyCard } from "../components/EmptyCard";
 
 /** Card: one random note to resurface (knobs: type, folder), with a reroll. */
 export function RandomNoteCard({ settings }: CardProps) {
@@ -22,7 +23,8 @@ export function RandomNoteCard({ settings }: CardProps) {
   useEffect(() => {
     if (!pick && pool.length > 0) setPickId(pickRandom(pool)?.id);
   }, [pick, pool]);
-  if (!pick) return <div className="text-muted-foreground flex h-full items-center justify-center text-sm">No notes to draw from.</div>;
+  // With notes to draw from, the pick follows in the effect above.
+  if (!pick) return pool.length > 0 ? null : <EmptyCard>No notes to draw from.</EmptyCard>;
   const I = documentType(pick.type)?.icon;
   return (
     <div className="flex h-full flex-col gap-1">

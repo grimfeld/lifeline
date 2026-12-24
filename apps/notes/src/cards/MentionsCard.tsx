@@ -1,8 +1,9 @@
 import { useNavigate } from "react-router";
-import { displayTitle, docHref, formatHuman, useLinkIndex, type CardProps, type CardSettings } from "@lifeline/core";
+import { displayTitle, docHref, formatHuman, useLinkIndex, useLinkIndexFresh, type CardProps, type CardSettings } from "@lifeline/core";
 import { CardUnavailable } from "@lifeline/ui";
 import { mentionsOf } from "../domain/mentions";
 import { DAILY } from "../domain/types";
+import { EmptyCard } from "../components/EmptyCard";
 
 /** Card: linked mentions of one note, newest first (knobs: target note, count). */
 export function MentionsCard({ settings, configure }: CardProps) {
@@ -11,9 +12,10 @@ export function MentionsCard({ settings, configure }: CardProps) {
   const index = useLinkIndex();
   const navigate = useNavigate();
   const note = index.byId.get(target);
-  if (!note) return <CardUnavailable message="That Document no longer exists." onConfigure={configure} />;
+  const fresh = useLinkIndexFresh();
+  if (!note) return fresh && <CardUnavailable message="That Document no longer exists." onConfigure={configure} />;
   const list = mentionsOf(index, note.id).slice(0, count);
-  if (list.length === 0) return <div className="text-muted-foreground flex h-full items-center justify-center text-sm">Nothing links to {displayTitle(note)} yet.</div>;
+  if (list.length === 0) return <EmptyCard>Nothing links to {displayTitle(note)} yet.</EmptyCard>;
   return (
     <ul className="grid content-start gap-1 overflow-y-auto">
       {list.map((m, i) => {

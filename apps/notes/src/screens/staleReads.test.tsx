@@ -4,7 +4,10 @@ import { afterEach, beforeAll, beforeEach, expect, it, vi } from "vitest";
 import { act, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { MemoryRouter, Route, Routes } from "react-router";
-import { documentsOf, documentsTable, getDocument, initApps, putDocument } from "@lifeline/core";
+import { documentsOf, documentsTable, getDocument, initApps, putDocument, type CardProps } from "@lifeline/core";
+import { PinnedNoteCard } from "../cards/PinnedNoteCard";
+import { RandomNoteCard } from "../cards/RandomNoteCard";
+import { RecentNotesCard } from "../cards/RecentNotesCard";
 import { notesApp } from "../index";
 import { PeriodScreen } from "./PeriodScreen";
 import { TemplatesScreen } from "./TemplatesScreen";
@@ -74,4 +77,23 @@ it("adding a Template with no name, before the Templates are read, never makes a
   act(() => add.click());
   await wait(100);
   expect((await documentsOf("template")).map((d) => d.title)).toEqual(["My week"]);
+});
+
+it("says there is nothing only once the store has been read", async () => {
+  await putDocument({ id: "t", type: "thought", title: "Kept", body: "Kept" });
+  const said: string[] = [];
+  const watch = new MutationObserver(() => said.push(document.body.textContent ?? ""));
+  watch.observe(document.body, { childList: true, subtree: true, characterData: true });
+  const card = { settings: { note: "t", target: "t" } } as unknown as CardProps;
+  open(<><RecentNotesCard {...card} /><RandomNoteCard {...card} /><PinnedNoteCard {...card} /><PeriodScreen /></>);
+  said.push(document.body.textContent ?? "");
+  await vi.waitFor(async () => {
+    await wait(5);
+    expect(document.body.textContent).toContain("Kept");
+  });
+  watch.disconnect();
+  expect(said.join("\n")).not.toMatch(/No notes yet|No notes to draw from|no longer exists/);
+  // What is true once read is said.
+  expect(document.body.textContent).toContain("No review of");
+  expect(said[0]).not.toContain("No review of");
 });
