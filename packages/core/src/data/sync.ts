@@ -231,6 +231,18 @@ async function pushOnce(): Promise<void> {
  * empty in pages of 200 slowed down more than its data grew.
  */
 const PULL_PAGE = 1000;
+/**
+ * Asked for instead, one after the other, when a page fails: a body may be a
+ * million characters long, so a full page of them can be more than the server
+ * has memory for.
+ */
+const SMALLER_PAGES = [200, 40];
+/**
+ * The smaller page a collection is down to, until a pull of it gets through.
+ * Kept between cycles: a server that died on a page is still restarting when
+ * the smaller one is asked for, and the next pull starts from the beginning.
+ */
+const pageSizes = new Map<string, number>();
 /** Held-back ids re-fetched per request: each is one `id = …` clause of the filter. */
 const HELD_CHUNK = 50;
 
@@ -267,6 +279,33 @@ async function applyPulled(name: string, items: PbRecord[], held: Set<string>): 
   });
 }
 
+/** Whether a page's size may be what failed: no answer, or the server's own error. A refusal or being offline is neither. */
+function mayBeTooBig(err: unknown): boolean {
+  const status = (err as { status?: number })?.status;
+  return navigator.onLine !== false && (status === 0 || (status ?? 0) >= 500);
+}
+
+/**
+ * One page of rows, and whether it is the last. One that fails is asked for
+ * once more, smaller: the filter says where it starts, by the last row stored,
+ * so the same rows come back in more pages.
+ */
+async function pullPage(name: string, filter: string): Promise<{ items: PbRecord[]; last: boolean }> {
+  for (let again = false; ; again = true) {
+    const size = pageSizes.get(name) ?? PULL_PAGE;
+    try {
+      const res = await pb.collection(name).getList<PbRecord>(1, size, { filter, sort: "updated,id", skipTotal: true });
+      // Short of a page as the server counts it: it lowers `perPage` to its cap, and
+      // a full page of its own must not read as the last one.
+      return { items: res.items, last: res.items.length < Math.min(size, res.perPage) };
+    } catch (err) {
+      const smaller = SMALLER_PAGES.find((s) => s < size);
+      if (again || !smaller || !mayBeTooBig(err)) throw err;
+      pageSizes.set(name, smaller);
+    }
+  }
+}
+
 async function pullCollection(name: string): Promise<void> {
   const cursorKey = `cursor:${name}`;
   const heldKey = `held:${name}`;
@@ -301,21 +340,15 @@ async function pullCollection(name: string): Promise<void> {
       : cursor
         ? pb.filter("updated > {:c}", { c: cursor })
         : "";
-    const res = await pb.collection(name).getList<PbRecord>(1, PULL_PAGE, {
-      filter,
-      sort: "updated,id",
-      skipTotal: true,
-    });
-    const items = res.items;
-    const last = items.at(-1);
-    if (!last) break;
-    after = last;
+    const { items, last } = await pullPage(name, filter);
+    const end = items.at(-1);
+    if (!end) break;
+    after = end;
     moved += await applyPulled(name, items, held);
     if (after.updated > maxUpdated) maxUpdated = after.updated;
-    // Short of a page as the server counts it: it lowers `perPage` to its cap, and
-    // a full page of its own must not read as the last one.
-    if (items.length < Math.min(PULL_PAGE, res.perPage)) break;
+    if (last) break;
   }
+  pageSizes.delete(name);
   if (maxUpdated !== cursor) {
     await db()._meta.put({ key: cursorKey, value: maxUpdated });
   }
