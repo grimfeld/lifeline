@@ -30,6 +30,8 @@ const statType: DocumentTypeDef = {
     { key: "unit", label: "Unit", kind: "text", column: true },
     { key: "color", label: "Colour", kind: "select", options: COLOR_SLOTS.map((c) => ({ value: c, label: c })) },
     { key: "defaultIncrement", label: "Quick-log amount", kind: "number" },
+    // Additive only (ADR 0139); the App ignores it on another kind and drops it on save.
+    { key: "quota", label: "Daily quota", kind: "number" },
     { key: "universeSize", label: "Universe size", kind: "number" },
     { key: "items", label: "Items", kind: "list" },
   ],

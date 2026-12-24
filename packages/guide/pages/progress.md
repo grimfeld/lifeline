@@ -12,7 +12,8 @@ on one page. Move, resize, add or remove Cards as you like. Beside it: **Stats**
 What you keep here: **Stats** — anything you count or measure — and their **Entries**. Each Stat
 is one of four kinds, fixed when you make it:
 
-- **Additive** — entries add up (push-ups, pages read).
+- **Additive** — entries add up (push-ups, pages read). With a **Daily quota**, it builds
+  **streaks** too.
 - **Measurement** — a reading at a moment (weight).
 - **Boolean** — a day was done or not; builds **streaks**.
 - **Collection** — distinct things collected (countries visited), optionally out of a total or
@@ -23,8 +24,8 @@ Commands and Cards:
 - **Log entry** — pick a Stat, then add a value (or mark the day, or name the item collected).
   Backdating is allowed. Where: the Capture sheet, the palette (Ctrl+K), **Log** / **Mark** on a
   Stat's page.
-- **New stat** — name, kind, unit, colour, and a quick-log amount. Where: the **New stat**
-  button on Stats, the palette.
+- **New stat** — name, kind, unit, colour, a quick-log amount and, for an Additive Stat, a
+  Daily quota. Where: the **New stat** button on Stats, the palette.
 - **Go to Stats** — opens Stats. Where: the palette.
 - **Stats** — Card: every Stat's headline, with one-tap logging.
 - **Daily marks** — Card: your yes/no Stats over the last two weeks with streaks; mark today
@@ -37,6 +38,22 @@ Commands and Cards:
 On the Stats page, each Stat is a tile; the quick button marks today or adds the quick-log
 amount. Tap a tile for its own page: the chart over a week, month, year or all time, every
 Entry, what mentions it, and edit or delete.
+
+### Daily quota
+
+An Additive Stat can carry a **Daily quota**: an amount to reach each day, in the Stat's unit —
+"100 push-ups a day" is the Stat *Push-ups* with a Daily quota of 100. Set it in **New stat**,
+**Edit stat** (the pencil on its page) or the Stat's Peek; empty it to remove it, and the
+Stat's Entries stay as they are.
+
+- A day is **met** when its Entries add up to the quota or more, whatever logged them. Going
+  over still counts, and the real amount shows: "130 / 100".
+- The days met in a row make the Stat's **streak**. A today not yet met doesn't break it;
+  a past day missed does. Logging or deleting an Entry on an earlier day re-judges that day.
+- Changing the quota re-judges every past day against the new amount.
+- On the Stat's page you see today against the quota, the current and best streak, whatever
+  period is chosen, and the quota as a dashed line across the daily chart.
+- Meeting a quota, or missing one, completes no Habit and moves no XP.
 
 ## Life Level
 

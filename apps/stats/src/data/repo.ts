@@ -1,10 +1,14 @@
 import { documentsOf, documentsWhere, editQueue, getDocument, normalizeTags, putDocument, removeDocument, useLiveQuery } from "@lifeline/core";
-import { cleanItemList, normalizeItem } from "../domain/aggregate";
+import { cleanItemList, normalizeItem, quotaOf } from "../domain/aggregate";
 import { STAT, STAT_ENTRY, type ColorSlot, type Entry, type Stat, type StatKind } from "../domain/types";
 
-/** PocketBase stores an absent text/number as "" / 0; re-establish the domain's defaults on read. */
+/**
+ * PocketBase stores an absent text/number as "" / 0; re-establish the domain's
+ * defaults on read. A Quota the App gives no meaning (another kind's, or not
+ * above zero, written by a Base cell or the connector) reads as none.
+ */
 function normalizeStat(s: Stat): Stat {
-  return { ...s, unit: s.unit ?? "", defaultIncrement: s.defaultIncrement || 0, universeSize: s.universeSize || 0, items: Array.isArray(s.items) ? s.items : [], tags: s.tags ?? [] };
+  return { ...s, unit: s.unit ?? "", defaultIncrement: s.defaultIncrement || 0, quota: quotaOf(s), universeSize: s.universeSize || 0, items: Array.isArray(s.items) ? s.items : [], tags: s.tags ?? [] };
 }
 function normalizeEntry(e: Entry): Entry {
   return { ...e, item: e.item ?? "", tags: e.tags ?? [] };
@@ -72,6 +76,8 @@ export interface StatInput {
   unit: string;
   color: ColorSlot;
   defaultIncrement: number;
+  /** additive only: the Daily quota; 0 or below = none. */
+  quota: number;
   universeSize: number;
   items: string[];
   tags: string[];
@@ -84,6 +90,7 @@ function scrub(input: StatInput): StatInput {
     ...input,
     unit: k === "additive" || k === "measurement" ? input.unit.trim() : "",
     defaultIncrement: k === "additive" ? input.defaultIncrement || 0 : 0,
+    quota: quotaOf({ kind: k, quota: input.quota }),
     universeSize: k === "collection" ? input.universeSize || 0 : 0,
     items: k === "collection" ? cleanItemList(input.items) : [],
     tags: normalizeTags(input.tags),
@@ -142,6 +149,6 @@ export function editStat(id: string, patch: Partial<Omit<StatInput, "kind" | "ti
     const row = await getDocument<Stat>(id);
     if (!row || row.type !== STAT) return;
     const s = normalizeStat(row);
-    await updateStat(s, { title: s.title, unit: s.unit, color: s.color, defaultIncrement: s.defaultIncrement, universeSize: s.universeSize, items: s.items, tags: s.tags ?? [], ...patch });
+    await updateStat(s, { title: s.title, unit: s.unit, color: s.color, defaultIncrement: s.defaultIncrement, quota: s.quota, universeSize: s.universeSize, items: s.items, tags: s.tags ?? [], ...patch });
   });
 }

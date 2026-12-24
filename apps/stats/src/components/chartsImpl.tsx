@@ -5,6 +5,7 @@ import {
   CartesianGrid,
   Line,
   LineChart,
+  ReferenceLine,
   ResponsiveContainer,
   Tooltip,
   XAxis,
@@ -50,9 +51,10 @@ function ChartTooltip({
   );
 }
 
-export function AdditiveChart({ stat, entries, period }: { stat: Stat; entries: Entry[]; period: Period }) {
+/** Daily bars, with a Stat's Quota as a line across them (ADR 0139), or the cumulative line, which has none. */
+export function AdditiveChart({ stat, entries, period, now }: { stat: Stat; entries: Entry[]; period: Period; now?: Date }) {
   const [mode, setMode] = useState<"daily" | "cumulative">("daily");
-  const data = useMemo(() => dailySeries(entries, period), [entries, period]);
+  const data = useMemo(() => dailySeries(entries, period, now), [entries, period, now]);
   const color = colorVar(stat.color);
   if (data.length === 0 || data.every((p) => p.sum === 0)) return <Empty>No entries in this period.</Empty>;
   const interval = Math.max(0, Math.ceil(data.length / 8) - 1);
@@ -74,6 +76,16 @@ export function AdditiveChart({ stat, entries, period }: { stat: Stat; entries: 
               <YAxis tick={AXIS_TICK} axisLine={false} tickLine={false} width={36} />
               <Tooltip content={<ChartTooltip unit={stat.unit} color={color} />} cursor={{ fill: "var(--chart-grid)", opacity: 0.4 }} />
               <Bar dataKey="sum" fill={color} radius={[4, 4, 0, 0]} maxBarSize={28} isAnimationActive={false} />
+              {/* extendDomain: the scale reaches the Quota, so its line shows even when every bar is below it. */}
+              {stat.quota > 0 && (
+                <ReferenceLine
+                  y={stat.quota}
+                  stroke="var(--chart-baseline)"
+                  strokeDasharray="4 4"
+                  ifOverflow="extendDomain"
+                  label={{ value: `Daily quota ${formatValue(stat.quota)}`, position: "insideTopRight", fill: "var(--chart-muted)", fontSize: 11 }}
+                />
+              )}
             </BarChart>
           ) : (
             <LineChart data={data}>

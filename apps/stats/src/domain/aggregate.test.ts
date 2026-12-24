@@ -15,6 +15,13 @@ import {
   noonOf,
   periodStart,
   previousPeriodHeadline,
+  dayAmount,
+  isMet,
+  metDays,
+  quotaStreak,
+  trailingDays,
+  quotaOf,
+  quotaReading,
 } from "./aggregate";
 import type { Entry } from "./types";
 
@@ -102,5 +109,89 @@ describe("collection item list", () => {
       { name: "Japan", listed: true, collectedAt: null },
       { name: "Chile", listed: false, collectedAt: new Date("2026-08-05T10:00").toISOString() },
     ]);
+  });
+});
+
+/** An Entry of `value` at `time` on `day`, local. */
+function at(day: string, time: string, value: number): Entry {
+  return { ...e(day, value), id: `${day}T${time}-${value}`, ts: new Date(`${day}T${time}`).toISOString() };
+}
+
+describe("daily quota", () => {
+  it("today's amount is the sum of today's local Entries, whatever time they were logged", () => {
+    const es = [at("2026-08-16", "00:05", 10), at("2026-08-16", "23:55", 20), at("2026-08-15", "23:59", 40), at("2026-08-17", "00:01", 80)];
+    expect(dayAmount(es, "2026-08-16")).toBe(30);
+    expect(dayAmount([], "2026-08-16")).toBe(0);
+  });
+
+  it("a day is met at the Quota or over it, not under it", () => {
+    expect(isMet(100, 100)).toBe(true);
+    expect(isMet(130, 100)).toBe(true);
+    expect(isMet(99.99, 100)).toBe(false);
+  });
+
+  it("decimals are judged as shown, to two places", () => {
+    // 0.1 + 0.7 is 0.7999999999999999 in floating point; the app shows 0.8.
+    expect(dayAmount([e("2026-08-16", 0.1), e("2026-08-16", 0.7)], "2026-08-16")).toBe(0.8);
+    expect(metDays([e("2026-08-16", 0.1), e("2026-08-16", 0.7)], 0.8, now)).toEqual(new Set(["2026-08-16"]));
+  });
+
+  it("no Quota, zero or negative, meets no day", () => {
+    expect(isMet(5, 0)).toBe(false);
+    expect(metDays([e("2026-08-16", 5)], 0, now).size).toBe(0);
+    expect(metDays([e("2026-08-16", 5)], -1, now).size).toBe(0);
+    expect(quotaStreak([e("2026-08-16", 5)], 0, now)).toEqual({ current: 0, best: 0 });
+  });
+
+  it("a day still to come never counts, in the current Streak or the best one", () => {
+    const es = [e("2026-08-15", 100), e("2026-08-17", 100), e("2026-08-18", 100), e("2026-08-19", 100)];
+    expect(metDays(es, 100, now)).toEqual(new Set(["2026-08-15"]));
+    expect(quotaStreak(es, 100, now)).toEqual({ current: 1, best: 1 });
+  });
+
+  it("a today not yet met doesn't break the Streak; a past day not met does", () => {
+    const es = [e("2026-08-12", 100), e("2026-08-13", 50), e("2026-08-14", 100), e("2026-08-15", 120), e("2026-08-16", 40)];
+    expect(quotaStreak(es, 100, now)).toEqual({ current: 2, best: 2 });
+    expect(quotaStreak([...es, e("2026-08-16", 60)], 100, now)).toEqual({ current: 3, best: 3 });
+  });
+
+  it("backdating an Entry, or deleting one, re-judges its day and the Streak", () => {
+    const es = [e("2026-08-14", 100), e("2026-08-15", 60), e("2026-08-16", 100)];
+    expect(quotaStreak(es, 100, now).current).toBe(1);
+    const backdated = [...es, at("2026-08-15", "21:00", 40)];
+    expect(quotaStreak(backdated, 100, now).current).toBe(3);
+    expect(quotaStreak(backdated.filter((x) => x.value !== 60), 100, now).current).toBe(1);
+  });
+
+  it("changing the Quota re-judges every past day", () => {
+    const es = [e("2026-08-14", 60), e("2026-08-15", 60), e("2026-08-16", 100)];
+    expect(quotaStreak(es, 100, now)).toEqual({ current: 1, best: 1 });
+    expect(quotaStreak(es, 50, now)).toEqual({ current: 3, best: 3 });
+  });
+
+  it("the last days run oldest first and end today", () => {
+    expect(trailingDays(3, now)).toEqual(["2026-08-14", "2026-08-15", "2026-08-16"]);
+    expect(trailingDays(14, now)).toHaveLength(14);
+  });
+});
+
+describe("today against the Quota", () => {
+  it("reads today's amount, whether it's met, and the Streak", () => {
+    const es = [e("2026-08-15", 100), e("2026-08-16", 40), e("2026-08-16", 90)];
+    expect(quotaReading(es, 100, now)).toEqual({ amount: 130, quota: 100, met: true, current: 2, best: 2 });
+    expect(quotaReading([], 100, now)).toEqual({ amount: 0, quota: 100, met: false, current: 0, best: 0 });
+  });
+});
+
+describe("reading a Quota", () => {
+  it("an Additive Stat's positive Quota stands, decimals included", () => {
+    expect(quotaOf({ kind: "additive", quota: 100 })).toBe(100);
+    expect(quotaOf({ kind: "additive", quota: 0.5 })).toBe(0.5);
+  });
+  it("none, zero, negative or not a number is no Quota", () => {
+    for (const quota of [undefined, null, 0, -5, Number.NaN, "", "12"]) expect(quotaOf({ kind: "additive", quota })).toBe(0);
+  });
+  it("a Quota on another kind (a Base cell, the Vault, the connector) is ignored", () => {
+    for (const kind of ["measurement", "boolean", "collection"] as const) expect(quotaOf({ kind, quota: 100 })).toBe(0);
   });
 });

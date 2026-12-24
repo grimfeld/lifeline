@@ -39,13 +39,14 @@ const log = (stat: string, offset: number, c: LifeClock, extra: Record<string, u
 
 /** Returns the id of the "Training minutes" Stat, which Workouts feed. */
 async function seedStats(c: LifeClock): Promise<string> {
-  const stat = (title: string, kind: StatKind, more: Partial<{ unit: string; color: ColorSlot; defaultIncrement: number; items: string[] }> = {}) =>
+  const stat = (title: string, kind: StatKind, more: Partial<{ unit: string; color: ColorSlot; defaultIncrement: number; quota: number; items: string[] }> = {}) =>
     addStat({
       title,
       kind,
       unit: more.unit ?? "",
       color: more.color ?? "blue",
       defaultIncrement: more.defaultIncrement ?? 0,
+      quota: more.quota ?? 0,
       universeSize: 0,
       items: more.items ?? [],
       tags: [],
