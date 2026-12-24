@@ -13,7 +13,7 @@ export function TagsPane() {
   const tags = Array.from(index.tags.entries()).sort((a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0]));
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <div className="text-muted-foreground px-2 py-1 text-xs font-medium">Tags · {tags.length}</div>
+      <div className="text-muted-foreground px-2 py-1 text-xs font-medium">Tags{fresh && ` · ${tags.length}`}</div>
       <ul className="min-h-0 flex-1 overflow-y-auto px-1 pb-4">
         {fresh && tags.length === 0 && <li className="text-muted-foreground px-2 py-3 text-xs">No #tags yet.</li>}
         {tags.map(([tag, ids]) => (

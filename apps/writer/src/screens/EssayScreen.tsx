@@ -51,7 +51,7 @@ function MaterialPane({ essay, index, onOpen }: { essay: Essay; index: LinkIndex
   return (
     <div className="grid content-start gap-5">
       <section className="grid gap-1">
-        <h2 className="text-muted-foreground text-xs font-medium tracking-wide uppercase">Material · {material.length}</h2>
+        <h2 className="text-muted-foreground text-xs font-medium tracking-wide uppercase">Material{fresh && ` · ${material.length}`}</h2>
         {material.length === 0 ? (
           fresh && <p className="text-muted-foreground text-xs">Link Notes, Quotes, Sources and Thoughts from the text, or pin them from the candidates.</p>
         ) : (

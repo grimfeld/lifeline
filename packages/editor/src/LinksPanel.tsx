@@ -46,7 +46,7 @@ export function BacklinksSection({ docId, index, onOpen }: SectionProps) {
   const fresh = useLinkIndexFresh();
   return (
     <section className="min-w-0">
-      <h3 className={HEADING}>Backlinks · {backlinks.length}</h3>
+      <h3 className={HEADING}>Backlinks{fresh && ` · ${backlinks.length}`}</h3>
       {backlinks.length === 0 ? (
         fresh && <p className="text-muted-foreground text-xs">Nothing links here yet.</p>
       ) : (

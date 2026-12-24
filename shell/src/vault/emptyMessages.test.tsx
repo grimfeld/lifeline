@@ -54,9 +54,11 @@ function Links({ id }: { id: string }) {
 const CASES: { name: string; screen: ReactNode; path?: string; says: string }[] = [
   { name: "the tree", screen: <FileTree />, says: "Nothing in the Vault yet." },
   { name: "the Tags", screen: <TagsPane />, says: "No #tags yet." },
+  { name: "the count of Tags", screen: <TagsPane />, says: "Tags · 0" },
   { name: "a Document's page", screen: <VaultDocPage />, path: "/d/a", says: "Document not found." },
   { name: "a Document's page beside the tree", screen: <><FileTree /><VaultDocPage /></>, path: "/d/a", says: "Document not found." },
   { name: "Backlinks", screen: <Links id="a" />, says: "Nothing links here yet." },
+  { name: "the count of Backlinks", screen: <Links id="a" />, says: "Backlinks · 0" },
   { name: "the Graph Card", screen: <GraphCard {...card({ doc: "a" })} />, says: "This Document is gone." },
   { name: "the Report Card", screen: <ReportCard {...card({ kind: "count", doc: "a" })} />, says: "Choose a Document…" },
 ];
