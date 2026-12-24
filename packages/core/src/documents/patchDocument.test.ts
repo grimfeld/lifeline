@@ -3,9 +3,10 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { initApps } from "../registry";
 import { documentsTable, getDocument, patchDocument, rewriteBody } from "./store";
 import { createDocument } from "./ops";
+import { lockPrivate, PRIVATE_FOLDER, setPrivatePassword } from "../private";
 import type { DocumentTypeDef } from "./types";
 
-const note: DocumentTypeDef = { id: "note", label: "Notes", singular: "Note", titleRule: "name", body: "optional", fields: [], builtIn: true };
+const note: DocumentTypeDef = { id: "note", label: "Notes", singular: "Note", titleRule: "name", body: "optional", fields: [], builtIn: true, vault: true };
 initApps([{ id: "t", title: "T", types: [note], screens: [], cards: [], commands: [] }]);
 
 beforeEach(async () => {
@@ -36,5 +37,13 @@ describe("rewriteBody", () => {
     expect(await rewriteBody(doc.id, "two", "three")).toBe(false);
     await edit;
     expect((await getDocument(doc.id))?.body).toBe("two, and more");
+  });
+
+  it("leaves a Document in Private alone once Private has locked, and says so (ADR 0038)", async () => {
+    await setPrivatePassword("secret");
+    const doc = await createDocument({ type: "note", title: "Diary", folder: PRIVATE_FOLDER, body: "one" });
+    lockPrivate();
+    expect(await rewriteBody(doc.id, "one", "two")).toBe(false);
+    expect((await documentsTable().get(doc.id))?.body).toBe("one");
   });
 });

@@ -358,8 +358,9 @@ export function patchDocument(id: string, patch: Record<string, unknown> | ((cur
   });
 }
 
-/** Rewrite a body from `before` to `after`, or leave it and say no: it has been edited since `before` was read. */
+/** Rewrite a body from `before` to `after`, or leave it and say no: it has been edited since `before` was read, or Private has locked over it (ADR 0038). */
 export async function rewriteBody(id: string, before: string, after: string): Promise<boolean> {
+  if (!(await getDocument(id))) return false;
   let rewritten = false;
   await patchDocument(id, (current) => {
     if (current.body !== before) return null;
