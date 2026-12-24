@@ -27,7 +27,8 @@ Commands and Cards:
 - **New stat** — name, kind, unit, colour, a quick-log amount and, for an Additive Stat, a
   Daily quota. Where: the **New stat** button on Stats, the palette.
 - **Go to Stats** — opens Stats. Where: the palette.
-- **Stats** — Card: every Stat's headline, with one-tap logging.
+- **Stats** — Card: every Stat's headline, with one-tap logging. A Stat with a Daily quota shows
+  today against it, and its streak.
 - **Daily marks** — Card: your yes/no Stats over the last two weeks with streaks; mark today
   right there.
 - **Single stat** — Card: pick one Stat and a period (last 7 days, last 30 days, this year, all
@@ -36,7 +37,8 @@ Commands and Cards:
 - **Collections** — Card: every Collection's progress, sorted by completion or name.
 
 On the Stats page, each Stat is a tile; the quick button marks today or adds the quick-log
-amount. Tap a tile for its own page: the chart over a week, month, year or all time, every
+amount. A tile shows the year's total, the latest reading, the days marked or the items
+collected; with a Daily quota, today's amount against it instead. Tap a tile for its own page: the chart over a week, month, year or all time, every
 Entry, what mentions it, and edit or delete.
 
 ### Daily quota
@@ -51,6 +53,11 @@ Stat's Entries stay as they are.
 - The days met in a row make the Stat's **streak**. A today not yet met doesn't break it;
   a past day missed does. Logging or deleting an Entry on an earlier day re-judges that day.
 - Changing the quota re-judges every past day against the new amount.
+- On Stats, the Stat's tile reads today against the quota ("40 / 100 push-ups today"), says
+  **Daily quota met** with a tick once it is, shows the current streak from two days on, and
+  fills the days met in a strip of the last 14 days.
+- The log that takes today up to the quota, by the quick button or **Log**, says so: "Push-ups:
+  daily quota met, 100 / 100".
 - On the Stat's page you see today against the quota, the current and best streak, whatever
   period is chosen, and the quota as a dashed line across the daily chart.
 - Meeting a quota, or missing one, completes no Habit and moves no XP.

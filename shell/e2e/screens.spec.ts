@@ -499,7 +499,8 @@ async function openQuickAdd(page: Page) {
  * The first Stat (the seed's, an Additive one with a five-digit Quota) given
  * a seven-digit Daily quota and a seven-digit amount logged today, its unit
  * the longest a person could type (ADR 0139): today's reading on its page and
- * the Quota's line on its chart. With `peek`, its Peek opened over the page.
+ * the Quota's line on its chart, or on the Stats list its tile. With `peek`,
+ * its Peek opened over the page.
  */
 function sevenDigitQuota(peek: boolean) {
   return async (page: Page) => {
@@ -1543,6 +1544,7 @@ const SCREENS: ScreenCase[] = [
     },
   },
   { name: "Stats", path: "/app/stats" },
+  { name: "Stats · seven-digit Daily quota", path: "/app/stats", afterOpen: sevenDigitQuota(false) },
   { name: "Stat", path: "/app/stats/:id", type: "stat" },
   { name: "Stat · seven-digit Daily quota", path: "/app/stats/:id", type: "stat", afterOpen: sevenDigitQuota(false) },
   { name: "Life Level", path: "/app/lifelevel" },
