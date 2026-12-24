@@ -63,7 +63,7 @@ async function seedStats(c: LifeClock): Promise<string> {
     if (weekdayOf(c.day(n)) === 2 || n >= -4 || wobble(n, 3) !== 0) await log(portuguese, n, c);
   }
 
-  const water = await stat("Water", "additive", { unit: "glasses", color: "aqua", defaultIncrement: 1 });
+  const water = await stat("Water", "additive", { unit: "glasses", color: "aqua", defaultIncrement: 1, quota: 6 });
   for (let n = -28; n < 0; n++) await log(water, n, c, { value: 5 + wobble(n, 4), time: "21:00" });
   // This morning's first two glasses, if the morning has started.
   if (c.isPast(c.moment(0, "08:30"))) await log(water, 0, c, { value: 2, time: "08:30" });

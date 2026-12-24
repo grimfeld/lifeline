@@ -10,7 +10,7 @@ export function streaksInstanceTitle(settings: CardSettings): string {
   return settings.show === "active" ? "Active streaks" : "Streaks";
 }
 
-/** Card: boolean stats ranked by current streak, longest-ever muted, mark today inline. */
+/** Card: boolean stats and Daily quotas ranked by current streak, longest-ever muted, log today inline. */
 export function StreaksCard({ settings }: CardProps) {
   const activeOnly = settings.show === "active";
   const filter = useTagFilter();
@@ -24,7 +24,7 @@ export function StreaksCard({ settings }: CardProps) {
   if (rows.length === 0) {
     return (
       <div className="text-muted-foreground flex h-full items-center justify-center text-sm">
-        {activeOnly ? "No active streaks." : "No boolean stats yet."}
+        {activeOnly ? "No active streaks." : "No boolean stats or daily quotas yet."}
       </div>
     );
   }
