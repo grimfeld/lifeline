@@ -8,7 +8,7 @@ import { Flame } from "lucide-react";
 export function StreakFlame({ streak, color, small, className }: { streak: number; color: string; small?: boolean; className?: string }) {
   if (streak <= 1) return null;
   return (
-    <span className={cn("flex shrink-0 items-center gap-0.5 text-xs", className)} title="Current streak">
+    <span className={cn("flex shrink-0 items-center gap-0.5 text-xs", className)} title="Current streak" role="img" aria-label={`Current streak: ${streak} days`}>
       <Flame className={small ? "size-3" : "size-3.5"} style={{ color }} /> {streak}
     </span>
   );

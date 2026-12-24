@@ -32,6 +32,7 @@ it("headlines today against the quota, with the Streak and the last 14 days met"
   expect(text()).not.toContain("this year");
   expect(text()).not.toContain("Daily quota met");
   expect(document.querySelector('[title="Current streak"]')!.textContent!.trim()).toBe("2");
+  expect(document.querySelector('[role="img"][aria-label="Current streak: 2 days"]')).not.toBeNull();
   expect(document.querySelectorAll('[title^="2026-"]')).toHaveLength(14);
   expect(filledDays()).toEqual(["2026-08-14", "2026-08-15"]);
   expect(document.querySelector('[aria-label="Daily quota met on 2 of the last 14 days"]')).not.toBeNull();
@@ -48,4 +49,18 @@ it("keeps the year's total and no strip without a quota", () => {
   expect(text()).toContain("160push-upsthis year");
   expect(filledDays()).toEqual([]);
   expect(document.querySelector('[title="Current streak"]')).toBeNull();
+});
+
+it("opens the Stat from the keyboard, by its name", () => {
+  const onOpen = vi.fn();
+  act(() => root.render(<StatCard stat={stat(100)} entries={[]} onOpen={onOpen} />));
+  const name = [...document.querySelectorAll("button")].find((b) => b.textContent === "Push-ups");
+  expect(name).toBeDefined();
+  act(() => name!.focus());
+  expect(document.activeElement).toBe(name);
+  // jsdom doesn't turn Enter into the click a browser gives a focused button: do as it does.
+  act(() => {
+    if (name!.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }))) name!.click();
+  });
+  expect(onOpen).toHaveBeenCalledTimes(1);
 });

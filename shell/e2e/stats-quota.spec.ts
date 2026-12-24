@@ -1,6 +1,6 @@
-import { expect, type Page } from "@playwright/test";
+import { expect } from "@playwright/test";
 import { test } from "./support/test";
-import { inCore } from "./support/core";
+import { workLocally } from "./support/journal";
 
 /**
  * A Daily quota (ADR 0139): an Additive Stat made with one, quick-logged up to
@@ -8,11 +8,6 @@ import { inCore } from "./support/core";
  * Streak and the Quota's line on the daily chart. The rules (met, over, decimals, the Streak) are unit tests of
  * `apps/stats/src/domain/aggregate.ts`.
  */
-
-async function workLocally(page: Page) {
-  const local = page.getByRole("button", { name: "Work locally" });
-  await local.waitFor({ timeout: 3000 }).then(() => local.click(), () => {});
-}
 
 test("Stats: a Stat made with a Daily quota and logged up to it reads as met", async ({ page }) => {
   const name = `Push-ups ${Date.now()}`;
@@ -36,8 +31,11 @@ test("Stats: a Stat made with a Daily quota and logged up to it reads as met", a
   await expect(page.getByText(`${name}: daily quota met, 120 / 100`)).toBeVisible();
   await expect(page.getByText("120 / 100", { exact: true })).toBeVisible();
 
-  const id = await inCore(page, async (core, title: string) => (await core.documentsOf("stat")).find((s: { title: string }) => s.title === title)?.id as string, name);
-  await page.goto(`/app/stats/${id}`);
+  // Its page opens from the keyboard too, by its name on the tile.
+  await page.getByRole("button", { name, exact: true }).press("Enter");
+  await expect(page).toHaveURL(/\/app\/stats\/[^/]+$/);
+  // A load of that address leaves the page alone on the desk, without the list beside it.
+  await page.goto(page.url());
   await workLocally(page);
   await expect(page.getByText("120 / 100", { exact: true })).toBeVisible();
   await expect(page.getByText("Daily quota met")).toBeVisible();

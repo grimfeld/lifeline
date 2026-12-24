@@ -72,8 +72,8 @@ export function QuickLogButton({ stat, entries, className }: { stat: Stat; entri
       return;
     }
     if (stat.kind === "additive" && stat.defaultIncrement) {
-      const met = await logAmount(stat, stat.defaultIncrement, new Date().toISOString());
-      toast.success(met ?? `+${formatValue(stat.defaultIncrement)} ${stat.title}`);
+      const quotaMessage = await logAmount(stat, stat.defaultIncrement, new Date().toISOString());
+      toast.success(quotaMessage ?? `+${formatValue(stat.defaultIncrement)} ${stat.title}`);
       return;
     }
     setOpen(true);
@@ -108,7 +108,17 @@ export function StatCard({ stat, entries, onOpen }: { stat: Stat; entries: Entry
       <CardContent className="grid gap-2 px-4">
         <div className="flex items-center gap-2">
           <span className="size-2 rounded-full" style={{ background: s.color }} />
-          <span className="truncate text-sm font-medium">{stat.title}</span>
+          {/* The tile's keyboard route; a pointer may click anywhere on the Card. */}
+          <button
+            type="button"
+            className="focus-visible:ring-ring/50 min-w-0 cursor-pointer truncate rounded-sm text-left text-sm font-medium outline-none focus-visible:ring-3"
+            onClick={(e) => {
+              e.stopPropagation();
+              onOpen();
+            }}
+          >
+            {stat.title}
+          </button>
           <StreakFlame streak={s.streak} color={s.color} className="ml-1" />
           <QuickLogButton stat={stat} entries={entries} className="ml-auto" />
         </div>
