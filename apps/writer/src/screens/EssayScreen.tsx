@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { Button, PhoneDock, Sheet, SheetContent, SheetTitle, cn, Tip } from "@lifeline/ui";
-import { displayTitle, documentType, singularOf, useDocument, useDocumentTypes, useLinkIndex, type Document, type LinkIndex } from "@lifeline/core";
+import { displayTitle, documentType, singularOf, useDocument, useDocumentTypes, useLinkIndex, useLinkIndexFresh, type Document, type LinkIndex } from "@lifeline/core";
 import { DocumentEditor, LocalGraphPanel } from "@lifeline/editor";
 import { ArrowLeft, Library, Pin, PinOff, X } from "lucide-react";
 import { setPinned } from "../data";
@@ -30,6 +30,7 @@ function writeTabs(id: string, tabs: string[]) {
 /** The Essay's material, its candidates and its graph: the right side of the Research desk. */
 function MaterialPane({ essay, index, onOpen }: { essay: Essay; index: LinkIndex; onOpen: (id: string) => void }) {
   const types = useDocumentTypes();
+  const fresh = useLinkIndexFresh();
   const defs = useMemo(() => new Map(types.map((t) => [t.id, t])), [types]);
   const material = useMemo(() => materialOf(essay, index), [essay, index]);
   const candidates = useMemo(() => candidatesOf(essay.id, material, index, (d) => d.type !== ESSAY && !defs.get(d.type)?.internal).slice(0, 12), [essay.id, material, index, defs]);
@@ -52,7 +53,7 @@ function MaterialPane({ essay, index, onOpen }: { essay: Essay; index: LinkIndex
       <section className="grid gap-1">
         <h2 className="text-muted-foreground text-xs font-medium tracking-wide uppercase">Material · {material.length}</h2>
         {material.length === 0 ? (
-          <p className="text-muted-foreground text-xs">Link Notes, Quotes, Sources and Thoughts from the text, or pin them from the candidates.</p>
+          fresh && <p className="text-muted-foreground text-xs">Link Notes, Quotes, Sources and Thoughts from the text, or pin them from the candidates.</p>
         ) : (
           <ul className="grid gap-0.5">
             {material.map((m) =>
@@ -75,7 +76,7 @@ function MaterialPane({ essay, index, onOpen }: { essay: Essay; index: LinkIndex
       <section className="grid gap-1">
         <h2 className="text-muted-foreground text-xs font-medium tracking-wide uppercase">Candidates</h2>
         {candidates.length === 0 ? (
-          <p className="text-muted-foreground text-xs">Nothing near the material yet.</p>
+          fresh && <p className="text-muted-foreground text-xs">Nothing near the material yet.</p>
         ) : (
           <ul className="grid gap-0.5">
             {candidates.map((c) =>

@@ -81,6 +81,7 @@ it("adding a Template with no name, before the Templates are read, never makes a
 
 it("says there is nothing only once the store has been read", async () => {
   await putDocument({ id: "t", type: "thought", title: "Kept", body: "Kept" });
+  await putDocument({ type: "daily", title: "2025-03-02", folder: "Journal/2025", body: "A year before" });
   const said: string[] = [];
   const watch = new MutationObserver(() => said.push(document.body.textContent ?? ""));
   watch.observe(document.body, { childList: true, subtree: true, characterData: true });
@@ -92,8 +93,9 @@ it("says there is nothing only once the store has been read", async () => {
     expect(document.body.textContent).toContain("Kept");
   });
   watch.disconnect();
-  expect(said.join("\n")).not.toMatch(/No notes yet|No notes to draw from|no longer exists/);
+  expect(said.join("\n")).not.toMatch(/No notes yet|No notes to draw from|no longer exists|Nothing from earlier years/);
   // What is true once read is said.
   expect(document.body.textContent).toContain("No review of");
+  expect(document.body.textContent).toContain("A year before");
   expect(said[0]).not.toContain("No review of");
 });

@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import { useNavigate } from "react-router";
-import { buildLocalGraph, docHref, useDocumentTypes, useLinkIndex, type CardProps, type GraphNode } from "@lifeline/core";
+import { buildLocalGraph, docHref, useDocumentTypes, useLinkIndex, useLinkIndexFresh, type CardProps, type GraphNode } from "@lifeline/core";
 import { CardUnavailable, GraphView } from "@lifeline/ui";
 
 /**
@@ -12,6 +12,7 @@ import { CardUnavailable, GraphView } from "@lifeline/ui";
 export function GraphCard({ settings, configure }: CardProps) {
   const navigate = useNavigate();
   const index = useLinkIndex();
+  const fresh = useLinkIndexFresh();
   const types = useDocumentTypes();
   const docId = String(settings.doc ?? "");
   const depth: 1 | 2 = String(settings.depth) === "2" ? 2 : 1;
@@ -20,7 +21,7 @@ export function GraphCard({ settings, configure }: CardProps) {
     () => (doc ? buildLocalGraph(index, types, doc.id, depth) : { nodes: [], edges: [] }),
     [index, types, doc, depth],
   );
-  if (!doc) return <CardUnavailable message="This Document is gone." onConfigure={configure} />;
+  if (!doc) return fresh && <CardUnavailable message="This Document is gone." onConfigure={configure} />;
 
   const open = (node: GraphNode) => {
     if (node.kind === "doc" && node.docId) {

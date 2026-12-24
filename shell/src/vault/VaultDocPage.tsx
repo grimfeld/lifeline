@@ -41,8 +41,8 @@ export function VaultDocPage() {
       </div>
     );
   }
-  // Until it is known what Private locks, a locked Document would read as gone.
-  if (!doc && !fresh) return null;
+  // Not gone while still being read, alone or, until it is known what Private locks, with the rest.
+  if (!doc && (!fresh || (id && index.byId.has(id)))) return null;
   if (!doc) return <div className="text-muted-foreground flex h-full items-center justify-center text-sm">Document not found.</div>;
   return (
     <div className="flex h-full min-h-0 flex-col">

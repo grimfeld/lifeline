@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { backlinkContext, displayTitle, documentType, linkMentions, planLinkAll, rewriteBody, singularOf, unambiguousHits, useUnlinkedIn, useUnlinkedMentionsOf, type LinkIndex, type LinkRef, type MentionHit } from "@lifeline/core";
+import { backlinkContext, displayTitle, documentType, linkMentions, planLinkAll, rewriteBody, singularOf, unambiguousHits, useUnlinkedIn, useUnlinkedMentionsOf, useLinkIndexFresh, type LinkIndex, type LinkRef, type MentionHit } from "@lifeline/core";
 import { Button, cn, toast } from "@lifeline/ui";
 
 type OnOpen = (ref: LinkRef, name: string) => void;
@@ -43,11 +43,12 @@ function SourceRow({ index, sourceId, context, onOpen }: { index: LinkIndex; sou
 /** Backlinks: the Documents that link here, by wikilink or Link field. */
 export function BacklinksSection({ docId, index, onOpen }: SectionProps) {
   const backlinks = index.backlinksTo(docId);
+  const fresh = useLinkIndexFresh();
   return (
     <section className="min-w-0">
       <h3 className={HEADING}>Backlinks · {backlinks.length}</h3>
       {backlinks.length === 0 ? (
-        <p className="text-muted-foreground text-xs">Nothing links here yet.</p>
+        fresh && <p className="text-muted-foreground text-xs">Nothing links here yet.</p>
       ) : (
         <ul className="grid min-w-0 gap-1.5">
           {backlinks.map((b, i) => (

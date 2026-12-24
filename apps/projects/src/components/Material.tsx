@@ -1,5 +1,5 @@
 import { useLocation, useNavigate } from "react-router";
-import { documentTypeSync, openDocument, useBacklinkRows, useLinkIndex } from "@lifeline/core";
+import { documentTypeSync, openDocument, useBacklinkRows, useLinkIndex, useLinkIndexFresh } from "@lifeline/core";
 import { TASK } from "@lifeline/app-tasks";
 
 /**
@@ -10,10 +10,11 @@ import { TASK } from "@lifeline/app-tasks";
 export function Material({ projectId }: { projectId: string }) {
   const rows = useBacklinkRows(projectId).filter((r) => r.type !== TASK);
   const idx = useLinkIndex();
+  const fresh = useLinkIndexFresh();
   const navigate = useNavigate();
   const { pathname } = useLocation();
   if (rows.length === 0)
-    return <p className="text-muted-foreground text-sm">Nothing links here yet. Write <code>[[</code>its name<code>]]</code> in a note, a clipping, anything — it gathers here.</p>;
+    return fresh && <p className="text-muted-foreground text-sm">Nothing links here yet. Write <code>[[</code>its name<code>]]</code> in a note, a clipping, anything — it gathers here.</p>;
 
   const groups = new Map<string, typeof rows>();
   for (const r of rows) groups.set(r.type, [...(groups.get(r.type) ?? []), r]);
