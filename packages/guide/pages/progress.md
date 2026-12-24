@@ -29,11 +29,14 @@ Commands and Cards:
 - **Go to Stats** — opens Stats. Where: the palette.
 - **Stats** — Card: every Stat's headline, with one-tap logging. A Stat with a Daily quota shows
   today against it, and its streak.
-- **Daily marks** — Card: your yes/no Stats over the last two weeks with streaks; mark today
-  right there.
+- **Daily marks** — Card: your yes/no Stats, and those with a Daily quota, over the last two
+  weeks with streaks; mark or log today right there. A Stat with a quota also reads today
+  against it, and its strip fills the days met.
 - **Single stat** — Card: pick one Stat and a period (last 7 days, last 30 days, this year, all
-  time); shows its headline, trend and a log button.
-- **Streak leaderboard** — Card: yes/no Stats ranked by current streak; all, or active streaks only.
+  time); shows its headline, trend and a log button. A Stat with a Daily quota adds today against
+  it and its current and best streak, whatever the period.
+- **Streak leaderboard** — Card: yes/no Stats and Stats with a Daily quota, ranked together by
+  current streak, with the best one; all, or active streaks only.
 - **Collections** — Card: every Collection's progress, sorted by completion or name.
 
 On the Stats page, each Stat is a tile; the quick button marks today or adds the quick-log

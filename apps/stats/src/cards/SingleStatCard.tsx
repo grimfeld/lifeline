@@ -6,6 +6,8 @@ import type { CardOption, CardProps, CardSettings } from "@lifeline/core";
 import { entriesByStat, useEntries, useStats } from "../data/repo";
 import { QuickLogButton } from "../components/StatCard";
 import { DotGrid, Sparkline } from "../components/charts";
+import { QuotaToday } from "../components/QuotaToday";
+import { useToday } from "../components/useToday";
 import { colorVar, type Entry, type Period, type Stat } from "../domain/types";
 import {
   booleanHeadline,
@@ -54,7 +56,7 @@ function Delta({ current, previous, unit }: { current: number; previous: number 
   );
 }
 
-function Body({ stat, entries, period }: { stat: Stat; entries: Entry[]; period: Period }) {
+function Body({ stat, entries, period, now }: { stat: Stat; entries: Entry[]; period: Period; now: Date }) {
   const color = colorVar(stat.color);
   const view = useMemo(() => {
     switch (stat.kind) {
@@ -88,6 +90,7 @@ function Body({ stat, entries, period }: { stat: Stat; entries: Entry[]; period:
             <span className="text-muted-foreground ml-1 text-xs">{PERIOD_CAPTION[period]}</span>
           </div>
           <Delta current={view.sum} previous={view.prev} unit={stat.unit} />
+          {stat.quota > 0 && <QuotaToday stat={stat} entries={entries} now={now} className="wrap-anywhere" />}
           <div className="mt-auto">
             <Sparkline values={view.spark} color={color} />
           </div>
@@ -145,12 +148,13 @@ function Body({ stat, entries, period }: { stat: Stat; entries: Entry[]; period:
   }
 }
 
-/** Card: one stat as a dashboard tile — headline, trend and one-tap logging. */
+/** Card: one stat as a dashboard tile — headline, trend and one-tap logging; with a Daily quota, today against it too. */
 export function SingleStatCard({ settings, configure }: CardProps) {
   const statId = settings.stat as string;
   const period = settings.period as Period;
   const stats = useStats();
   const entries = useEntries();
+  const now = useToday();
   const stat = stats.find((s) => s.id === statId);
   const own = useMemo(() => entriesByStat(entries).get(statId) ?? [], [entries, statId]);
   if (!stat) return <CardUnavailable message="That stat no longer exists." onConfigure={configure} />;
@@ -160,10 +164,10 @@ export function SingleStatCard({ settings, configure }: CardProps) {
       <Link
         to={`/app/stats/${stat.id}`}
         draggable={false}
-        className="focus-visible:ring-ring focus-visible:ring-2 focus-visible:outline-none flex min-h-0 flex-1 flex-col gap-1 rounded-md [&>*:nth-child(2)]:pr-8"
+        className="focus-visible:ring-ring focus-visible:ring-2 focus-visible:outline-none flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto rounded-md [&>*:nth-child(2)]:pr-8"
       >
         <span className="sr-only">{stat.title}</span>
-        <Body stat={stat} entries={own} period={period} />
+        <Body stat={stat} entries={own} period={period} now={now} />
       </Link>
       <QuickLogButton stat={stat} entries={own} className="absolute top-0 right-0" />
     </div>

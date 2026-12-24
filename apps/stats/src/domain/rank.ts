@@ -1,5 +1,5 @@
 import type { Entry, Stat } from "./types";
-import { collectedItems, collectionUniverse, currentStreak, longestStreak, markedDays } from "./aggregate";
+import { collectedItems, collectionUniverse, currentStreak, longestStreak, markedDays, metDays, quotaOf } from "./aggregate";
 
 export interface StreakRow {
   stat: Stat;
@@ -9,15 +9,16 @@ export interface StreakRow {
 }
 
 /**
- * Boolean stats ranked by current streak (desc), ties by name. `activeOnly`
- * drops stats whose current streak is 0.
+ * Boolean Stats and Stats with a Daily quota (ADR 0139), ranked together by
+ * current Streak (desc), ties by name. `activeOnly` drops those whose current
+ * Streak is 0.
  */
 export function rankByStreak(stats: Stat[], byStat: Map<string, Entry[]>, activeOnly = false, now = new Date()): StreakRow[] {
   return stats
-    .filter((s) => s.kind === "boolean")
+    .filter((s) => s.kind === "boolean" || quotaOf(s) > 0)
     .map((stat) => {
       const entries = byStat.get(stat.id) ?? [];
-      const days = markedDays(entries);
+      const days = stat.kind === "boolean" ? markedDays(entries) : metDays(entries, quotaOf(stat), now);
       return { stat, entries, current: currentStreak(days, now), longest: longestStreak(days) };
     })
     .filter((r) => !activeOnly || r.current > 0)
