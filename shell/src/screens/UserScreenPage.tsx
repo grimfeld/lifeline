@@ -93,7 +93,7 @@ export function UserScreenPage() {
             </div>
           </PhoneDock>
         </PageHeader>
-        {(editing || screen.tags?.length) && (
+        {(editing || !!screen.tags?.length) && (
           <div className="flex flex-wrap items-center gap-2">
             {editing && <Badge variant="secondary">editing</Badge>}
             {editing ? (
