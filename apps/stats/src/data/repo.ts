@@ -135,8 +135,12 @@ const oneLog = editQueue();
  */
 export function logAmount(stat: Stat, value: number, ts: string): Promise<string | null> {
   return oneLog(async () => {
+    if (!(stat.quota > 0)) {
+      await addEntry({ statId: stat.id, value, ts });
+      return null;
+    }
     const today = dayKey(new Date());
-    const before = (await documentsWhere<Entry>(STAT_ENTRY, "statId", stat.id)).filter((e) => dayKey(e.ts) === today);
+    const before = await documentsWhere<Entry>(STAT_ENTRY, "statId", stat.id);
     await addEntry({ statId: stat.id, value, ts });
     const after = dayAmount([...before, { ts, value }], today);
     if (isMet(dayAmount(before, today), stat.quota) || !isMet(after, stat.quota)) return null;

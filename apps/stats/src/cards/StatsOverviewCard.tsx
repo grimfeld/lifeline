@@ -10,16 +10,16 @@ import type { Entry, Stat } from "../domain/types";
 
 function Row({ stat, entries, now }: { stat: Stat; entries: Entry[]; now: Date }) {
   const s = useSummary(stat, entries, now);
-  const quota = stat.quota > 0;
+  const hasQuota = stat.quota > 0;
   return (
-    <li className={cn("flex items-center gap-2 rounded-md px-1 py-0.5", quota && "@container flex-wrap")}>
+    <li className={cn("flex items-center gap-2 rounded-md px-1 py-0.5", hasQuota && "@container flex-wrap")}>
       <span className="size-2 shrink-0 rounded-full" style={{ background: s.color }} />
-      <span className={cn("flex min-w-0 items-center gap-2", quota && "flex-1 basis-0 @max-3xs:basis-[calc(100%-1rem)]")}>
+      <span className={cn("flex min-w-0 items-center gap-2", hasQuota && "flex-1 basis-0 @max-3xs:basis-[calc(100%-1rem)]")}>
         <span className="truncate text-sm">{stat.title}</span>
         <StreakFlame streak={s.streak} color={s.color} small />
       </span>
       {/* A reading against a Quota is long: in a narrow Card the name takes the first line (all but the dot's 1rem), this the next. */}
-      <span className={cn("ml-auto flex max-w-1/2 shrink-0 items-baseline text-sm font-medium tabular-nums", quota && "justify-end @max-3xs:min-w-0 @max-3xs:max-w-none @max-3xs:flex-1", s.met && "text-success")}>
+      <span className={cn("ml-auto flex max-w-1/2 shrink-0 items-baseline text-sm font-medium tabular-nums", hasQuota && "justify-end @max-3xs:min-w-0 @max-3xs:max-w-none @max-3xs:flex-1", s.met && "text-success")}>
         {/* The amount keeps its width, so a long unit is what shortens; it wraps at its "/". */}
         <span className="max-w-full shrink-0 text-right">
           {s.met && <QuotaMet compact className="mr-1 align-text-bottom" />}

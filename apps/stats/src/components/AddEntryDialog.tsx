@@ -64,8 +64,8 @@ export function AddEntryDialog({
     } else {
       const v = Number(value);
       if (!value.trim() || Number.isNaN(v)) return void toast.error("Enter a number");
-      const met = await logAmount(stat, v, new Date(when).toISOString());
-      toast.success(met ?? `${stat.title}: ${v}${stat.unit ? ` ${stat.unit}` : ""} logged`);
+      const quotaMessage = await logAmount(stat, v, new Date(when).toISOString());
+      toast.success(quotaMessage ?? `${stat.title}: ${v}${stat.unit ? ` ${stat.unit}` : ""} logged`);
     }
     onOpenChange(false);
   }
