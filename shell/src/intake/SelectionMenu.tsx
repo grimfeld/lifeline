@@ -58,8 +58,8 @@ type Intake = ReturnType<typeof allIntakes>[number];
 /** The Intake chosen, what it was handed, and the selection it came from. */
 type Handing = { intake: Intake; handoff: Handoff; selection: BodySelection };
 
-/** Why an Undo did nothing: the link it would take back has moved or changed since. */
-const UNDO_MOVED = "Couldn’t undo — the text around the link has changed";
+/** Why an Undo did nothing: the link it would take back has moved or changed since, or its Document is behind the Private lock. */
+const UNDO_MOVED = "Couldn’t undo — the text has changed, or Private is locked";
 
 /** "Link to…" lists at most this many Documents; typing narrows the rest. */
 const SEARCH_LIMIT = 50;

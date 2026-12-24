@@ -113,7 +113,9 @@ export function DocumentReports({
   const mentioned = useMemo(() => documentFigures(index, docId, today, sourceOf("mentioned", today)), [index, docId, today]);
   const seen = useMemo(() => documentFigures(index, docId, today, sourceOf("seen", today)), [index, docId, today]);
   const talked = useMemo(() => documentFigures(index, docId, today, sourceOf("talked", today)), [index, docId, today]);
-  if (chosen.length === 0) return null;
+  // Before the links are read, "never" and 0 would be said of a Document that has some.
+  const fresh = useLinkIndexFresh();
+  if (!fresh || chosen.length === 0) return null;
   return (
     <section className="grid min-w-0 gap-2 text-sm">
       {heading && <h3 className={cn(HEADING, "mb-0")}>Reports</h3>}

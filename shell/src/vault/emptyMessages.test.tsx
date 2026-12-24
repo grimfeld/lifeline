@@ -72,12 +72,12 @@ it.each(CASES)("$name says there is nothing only when there is", async ({ screen
   expect((await drawn(screen, path)).settled).toContain(says);
 });
 
-it("a page opened while the tree already holds the Documents is not called missing", async () => {
+it("a page opened while the Tags already hold the link index is not called missing", async () => {
   await putDocument({ id: "a", type: "page", title: "Alpha", body: "Some text" });
-  await drawn(<FileTree />);
-  const tree = root;
+  await drawn(<TagsPane />);
+  const tags = root;
   const { said } = await drawn(<VaultDocPage />, "/d/a");
-  act(() => tree.unmount());
+  act(() => tags.unmount());
   expect(said).not.toContain("Document not found.");
 });
 
