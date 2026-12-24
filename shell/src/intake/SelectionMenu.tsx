@@ -23,7 +23,6 @@ import {
   removeDocument,
   singularOf,
   useAllDocumentsFresh,
-  useDocument,
   useDocumentTypes,
   useLinkIndex,
   writeLink,
@@ -232,8 +231,9 @@ interface SelectionOfferProps {
 function SelectionOffer({ shown, last, open, setOpen, query, setQuery, pane, setPane, onHandoff }: SelectionOfferProps) {
   const phone = usePhone();
   const { pathname } = useLocation();
-  const origin = useDocument(shown.originId);
   const index = useLinkIndex();
+  // From the index, not by a read of its own: arriving after the rows, it would add the Link row above the one already chosen.
+  const origin = index.byId.get(shown.originId);
   // Rows wait for the index: one arriving late would leave the menu's first choice on the row below it.
   const fresh = useAllDocumentsFresh();
   const types = useDocumentTypes();

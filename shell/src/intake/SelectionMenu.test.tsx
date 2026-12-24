@@ -4,7 +4,7 @@ import { afterEach, beforeAll, beforeEach, expect, it, vi } from "vitest";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { MemoryRouter } from "react-router";
-import { createDocument, getDocument, initApps, linkIndexBuilds, putDocument, putDocuments, type Document, type DocumentTypeDef, type IntakeDialogProps } from "@lifeline/core";
+import { createDocument, db, getDocument, initApps, linkIndexBuilds, putDocument, putDocuments, type Document, type DocumentTypeDef, type IntakeDialogProps } from "@lifeline/core";
 import { SelectionMenu } from "./SelectionMenu";
 
 /** The Selection menu (ADR 0086) as the shell mounts it: always there, and reading the store only while it has a selection. */
@@ -128,6 +128,40 @@ it("starts on the Link row even when opened before the index is read", async () 
   expect(options()).toEqual([]);
   await until(() => expect(options()).toContain(LINK));
   expect(document.querySelector("[role=option][aria-selected=true]")?.textContent).toBe(LINK);
+});
+
+it("starts on the Link row even when the Document it was selected in is slow to be read by itself", async () => {
+  // A read of one Document answers long after the read of them all.
+  let slow = true;
+  db().use({
+    stack: "dbcore",
+    name: "slow-get",
+    create: (down) => ({
+      ...down,
+      table: (name) => {
+        const t = down.table(name);
+        const get: typeof t.get = async (req) => {
+          const row: unknown = await t.get(req);
+          if (slow) await new Promise((r) => setTimeout(r, 300));
+          return row;
+        };
+        return name === "documents" ? { ...t, get } : t;
+      },
+    }),
+  });
+  db().close();
+  await db().open();
+  try {
+    await draw();
+    await select("Marie Curie");
+    await act(async () => void window.dispatchEvent(new KeyboardEvent("keydown", { key: ".", ctrlKey: true, cancelable: true })));
+    await until(() => expect(options()).toContain("Probe"));
+    expect(options()).toContain(LINK);
+    await wait(400);
+    expect(document.querySelector("[role=option][aria-selected=true]")?.textContent).toBe(LINK);
+  } finally {
+    slow = false;
+  }
 });
 
 it("keeps an Intake's dialog and its Handoff once the menu has closed, and links what it saves", async () => {
