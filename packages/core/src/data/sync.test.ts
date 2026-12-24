@@ -412,6 +412,20 @@ describe("pull", () => {
     expect(fake.state.perPages.slice(4)).toEqual([40, 200, 1000, 1000, 1000]);
   });
 
+  it("goes back to full pages after outages at different places, each in the middle of a pull", async () => {
+    fake.state.server.set("things", Array.from({ length: 6000 }, (_, i) => serverRow(i)));
+    fake.state.dropList.add(3).add(4);
+    await syncNow();
+    // Past where the first one struck, after a full page of the same rows got through.
+    fake.state.dropList.add(10).add(11);
+    await syncNow();
+    expect(fake.state.perPages).toEqual([1000, 1000, 1000, 200, 200, 1000, 1000, 1000, 1000, 1000, 200]);
+
+    await syncNow();
+    expect(fake.table("things").size).toBe(6000);
+    expect(fake.state.perPages.slice(11)).toEqual([200, ...Array<number>(6).fill(1000)]);
+  });
+
   it("stops trying a page that keeps bringing the server down, so the pull ends", async () => {
     fake.state.server.set("things", Array.from({ length: 1500 }, (_, i) => serverRow(i)));
     fake.state.fits = 250;

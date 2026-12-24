@@ -233,16 +233,18 @@ async function pushOnce(): Promise<void> {
  * long, so a full page of them can be more than the server has memory for.
  */
 const PAGE_SIZES = [1000, 200, 40];
-/** Pulls a size may fail in, each time right after a page that got through, before it is left alone. */
+/** Pulls a size may fail in, each time right after a page that got through and none past the same rows since, before it is left alone. */
 const MAX_STRIKES = 2;
 /**
  * How a collection's pages are going: the size to ask for (its place in
  * `PAGE_SIZES`), and each size's strikes. A failure is a strike only when the
  * page before it got through: the server was up, so the size may be to blame.
+ * A page of that size getting through from the same row on or later clears them:
+ * it was an outage. An earlier one says nothing about the rows that failed.
  */
 interface Paging {
   at: number;
-  strikes: number[];
+  strikes: { count: number; after?: PbRecord }[];
 }
 /**
  * Kept between cycles, until a pull of the collection gets through: a server
@@ -293,6 +295,12 @@ function mayBeTooBig(err: unknown): boolean {
   return navigator.onLine !== false && (status === 0 || (status ?? 0) >= 500);
 }
 
+/** Whether a page following row `a` starts earlier than one following `b`, in the order a pull reads; no row is the very start. */
+function startsBefore(a: PbRecord | undefined, b: PbRecord | undefined): boolean {
+  if (!a || !b) return !a && !!b;
+  return a.updated < b.updated || (a.updated === b.updated && a.id < b.id);
+}
+
 /**
  * Asks for a pull's pages, one after the other. One that fails is asked for
  * once more, smaller: the filter says where it starts, by the last row stored,
@@ -300,32 +308,34 @@ function mayBeTooBig(err: unknown): boolean {
  * next be a size larger, so an outage does not leave a whole pull on small pages;
  * a size that failed is not tried again in the same pull.
  */
-function pageReader(name: string): (filter: string) => Promise<{ items: PbRecord[]; last: boolean }> {
-  const paging = pagings.get(name) ?? { at: 0, strikes: PAGE_SIZES.map(() => 0) };
+function pageReader(name: string): (filter: string, after?: PbRecord) => Promise<{ items: PbRecord[]; last: boolean }> {
+  const paging: Paging = pagings.get(name) ?? { at: 0, strikes: PAGE_SIZES.map(() => ({ count: 0 })) };
   const failed = new Set<number>();
   let gotThrough = false;
 
-  async function ask(filter: string) {
+  async function ask(filter: string, after?: PbRecord) {
     const size = PAGE_SIZES[paging.at]!;
     const res = await pb.collection(name).getList<PbRecord>(1, size, { filter, sort: "updated,id", skipTotal: true });
     gotThrough = true;
+    const strike = paging.strikes[paging.at]!;
+    if (strike.count && !startsBefore(after, strike.after)) strike.count = 0;
     const larger = paging.at - 1;
-    if (larger >= 0 && !failed.has(larger) && paging.strikes[larger]! < MAX_STRIKES) paging.at = larger;
+    if (larger >= 0 && !failed.has(larger) && paging.strikes[larger]!.count < MAX_STRIKES) paging.at = larger;
     // Short of a page as the server counts it: it lowers `perPage` to its cap, and
     // a full page of its own must not read as the last one.
     return { items: res.items, last: res.items.length < Math.min(size, res.perPage) };
   }
 
-  return async (filter) => {
+  return async (filter, after) => {
     try {
-      return await ask(filter);
+      return await ask(filter, after);
     } catch (err) {
       if (paging.at === PAGE_SIZES.length - 1 || !mayBeTooBig(err)) throw err;
-      if (gotThrough) paging.strikes[paging.at]!++;
+      if (gotThrough) paging.strikes[paging.at] = { count: paging.strikes[paging.at]!.count + 1, after };
       failed.add(paging.at);
       paging.at++;
       pagings.set(name, paging);
-      return ask(filter);
+      return ask(filter, after);
     }
   };
 }
@@ -365,7 +375,7 @@ async function pullCollection(name: string): Promise<void> {
       : cursor
         ? pb.filter("updated > {:c}", { c: cursor })
         : "";
-    const { items, last } = await readPage(filter);
+    const { items, last } = await readPage(filter, after);
     const end = items.at(-1);
     if (!end) break;
     after = end;
