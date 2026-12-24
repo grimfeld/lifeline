@@ -6,7 +6,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
  */
 
 type Row = Record<string, unknown> & { id: string };
-type ServerRow = Row & { updated: string };
+type ServerRow = Row & { updated: string; long?: boolean };
 
 const fake = vi.hoisted(() => {
   const state = {
@@ -133,7 +133,9 @@ vi.mock("./pb", () => ({
         }
         rows.sort((a, b) => a.updated.localeCompare(b.updated) || a.id.localeCompare(b.id));
         const items = rows.slice((page - 1) * perPage, page * perPage);
-        if (items.length > fake.state.fits) {
+        // Only the rows marked long weigh on the server, or every row when none is.
+        const heavy = fake.state.server.get(name)?.some((r) => r.long) ? items.filter((r) => r.long) : items;
+        if (heavy.length > fake.state.fits) {
           fake.state.restarting = fake.state.afterDeath;
           throw Object.assign(new Error("connection lost"), { status: 0 });
         }
@@ -436,6 +438,15 @@ describe("pull", () => {
     expect(fake.table("things").size).toBe(1500);
     // The first try, which proves nothing, then two that each followed a page that got through.
     expect(fake.state.perPages.filter((n) => n === 1000)).toHaveLength(3);
+  });
+
+  it("ends too when the page that brings the server down comes after full ones that got through", async () => {
+    fake.state.server.set("things", Array.from({ length: 4000 }, (_, i) => serverRow(i, i >= 3300 && i < 3700 ? { long: true } : {})));
+    fake.state.fits = 250;
+    fake.state.afterDeath = 1;
+    for (let i = 0; i < 10 && !fake.state.meta.has("pulled:things"); i++) await syncNow();
+    expect(fake.state.meta.get("pulled:things")).toBe("1");
+    expect(fake.table("things").size).toBe(4000);
   });
 
   it("steps down again on the next pull when the smaller page is too much as well", async () => {
