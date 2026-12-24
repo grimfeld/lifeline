@@ -124,7 +124,7 @@ export function useAllDocuments(): Document[] {
 
 /**
  * React hook: whether `useAllDocuments` (and the link index built on it) holds the store as it is now. False from the
- * first reader's mount until the store has been read: until then they give what was last read, or nothing.
+ * first reader's mount, and from a switch of Workspace, until the store has been read: until then they give nothing.
  */
 export function useAllDocumentsFresh(): boolean {
   return allLive.useFresh();
@@ -342,15 +342,19 @@ export async function removeDocumentsWhere(type: string, pred: (d: Document) => 
   for (const r of rows) if (pred(r)) await remove(DOCUMENTS, r.id);
 }
 
-/** Patch plain fields of a Document (Bases, generic forms). Guarded fields are the caller's responsibility to exclude. */
-export function patchDocument(id: string, patch: Record<string, unknown>): Promise<void> {
+/**
+ * Patch plain fields of a Document (Bases, generic forms). Guarded fields are the caller's responsibility to exclude.
+ * Given as a function, the patch is worked out from the Document as it is stored then; null leaves it alone.
+ */
+export function patchDocument(id: string, patch: Record<string, unknown> | ((current: Document) => Record<string, unknown> | null)): Promise<void> {
   // One Document's patches run one after another: each reads what the last one
   // wrote, so two quick edits to different keys (an alias, then a Relationship)
   // never write back each other's old value.
   return patchQueueOf(id)(async () => {
     const existing = await documentsTable().get(id);
     if (!existing || existing.deleted) return;
-    await putDocument({ ...existing, ...patch } as DocumentInput);
+    const fields = typeof patch === "function" ? patch(existing) : patch;
+    if (fields) await putDocument({ ...existing, ...fields } as DocumentInput);
   });
 }
 

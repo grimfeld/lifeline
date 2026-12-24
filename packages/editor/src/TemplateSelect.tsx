@@ -13,7 +13,7 @@ export function TemplateSelect({ type, value, onChange }: { type: string; value:
   const docs = useAllDocuments();
   const mine = useMemo(() => templatesFor(type, docs), [type, docs]);
   const def = useMemo(() => defaultTemplateFor(type, docs), [type, docs]);
-  // The choice is written once, so it waits for the store as it is now: the last read may hold an older default.
+  // The choice is written once, so it waits for the store to have been read.
   const fresh = useAllDocumentsFresh();
   useEffect(() => {
     if (fresh && !value && def) onChange(def.id);
