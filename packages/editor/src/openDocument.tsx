@@ -1,6 +1,6 @@
 import { useCallback, type ReactNode } from "react";
 import { Link, useLocation, useNavigate } from "react-router";
-import { allDocuments, allDocumentTypes, buildLinkIndex, docHref, openDocument, openPrivateDialog, privateLockedRefs, putDocument, useAllDocumentsFresh, useInPeek, useOpenPeek, type Document, type LinkIndex, type LinkRef } from "@lifeline/core";
+import { allDocuments, allDocumentTypes, buildLinkIndex, docHref, openDocument, openPrivateDialog, privateLockedRefs, putDocument, useInPeek, useOpenPeek, type Document, type LinkIndex, type LinkRef } from "@lifeline/core";
 import { toast } from "@lifeline/ui";
 
 /**
@@ -35,13 +35,13 @@ export function usePeekLinkRef(index: LinkIndex): (ref: LinkRef, name: string) =
 /**
  * Follows a link the way the editor does: a Document opens (or peeks), a link
  * behind the Private lock asks to unlock, and an unresolved name is created —
- * as a Thought unless the caller says otherwise — and opened. Until the store
- * has been read every name looks unresolved, so the name is looked up first.
+ * as a Thought unless the caller says otherwise — and opened. The index may not
+ * have heard of a name yet, or of its lock, so an unresolved one is looked up
+ * in the store before anything is made.
  */
 export function useOpenLinkRef(index: LinkIndex, onCreateUnresolved?: (name: string) => void): (ref: LinkRef, name: string) => void {
   const navigate = useNavigate();
   const openDoc = useOpenDocument();
-  const fresh = useAllDocumentsFresh();
   return useCallback(
     (ref: LinkRef, name: string) => {
       const failed = (doing: string) => (err: unknown) => void toast.error(`Couldn’t ${doing} “${name}” — ${err instanceof Error ? err.message : String(err)}`);
@@ -58,13 +58,13 @@ export function useOpenLinkRef(index: LinkIndex, onCreateUnresolved?: (name: str
           navigate(docHref(n));
         }, failed("create"));
       };
-      if (fresh || ref.kind !== "unresolved") return follow(index, ref);
+      if (ref.kind !== "unresolved") return follow(index, ref);
       Promise.all([allDocuments(), privateLockedRefs()]).then(([docs, locked]) => {
         const read = buildLinkIndex(docs, allDocumentTypes(), locked);
         follow(read, read.resolve(name));
       }, failed("open"));
     },
-    [index, fresh, navigate, openDoc, onCreateUnresolved],
+    [index, navigate, openDoc, onCreateUnresolved],
   );
 }
 

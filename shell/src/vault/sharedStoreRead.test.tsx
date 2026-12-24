@@ -4,15 +4,19 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import {
+  allDocuments,
   createWorkspace,
   documentsTable,
   initApps,
+  linkIndexBuilds,
   lockPrivate,
   putDocument,
   setCurrentWorkspace,
   setPrivatePassword,
   useAllDocuments,
   useAllDocumentsFresh,
+  useLinkIndex,
+  useLinkIndexFresh,
   type DocumentTypeDef,
 } from "@lifeline/core";
 
@@ -111,4 +115,41 @@ it("hands the list over whole when one page takes another's place", async () => 
   act(() => root!.render(<Reader key="second" seen={second} />));
   await settled(second, ["Kept"]);
   expect(second.every((s) => s.titles.join() === "Kept")).toBe(true);
+});
+
+/** What a link index gives, render by render: the Documents in it, what "Hidden" resolves to, and whether it is called fresh. */
+type SeenIndex = { size: number; hidden: string; fresh: boolean };
+function readIndex(): SeenIndex[] {
+  const seen: SeenIndex[] = [];
+  function IndexReader() {
+    const index = useLinkIndex();
+    seen.push({ size: index.byId.size, hidden: index.resolve("Hidden").kind, fresh: useLinkIndexFresh() });
+    return null;
+  }
+  root = createRoot(document.createElement("div"));
+  act(() => root!.render(<IndexReader />));
+  return seen;
+}
+const indexed = (seen: SeenIndex[], last: SeenIndex) =>
+  vi.waitFor(async () => {
+    await wait(5);
+    expect(seen.at(-1)).toEqual(last);
+  });
+
+it("never gives a link index that holds the Documents but not yet what Private locks, and keeps it over a gap", async () => {
+  await setPrivatePassword("secret");
+  await putDocument({ type: "page", title: "Hidden", folder: "Private" });
+  await putDocument({ type: "page", title: "Open" });
+  await lockPrivate();
+  const size = (await allDocuments()).length;
+  const first = readIndex();
+  await indexed(first, { size, hidden: "locked", fresh: true });
+  expect(first.filter((s) => s.size > 0 && s.hidden !== "locked")).toEqual([]);
+  expect(first.filter((s) => s.fresh && s.hidden !== "locked")).toEqual([]);
+  await leave();
+
+  // Nothing written in between: a page that opens again builds nothing again.
+  const before = linkIndexBuilds().full;
+  await indexed(readIndex(), { size, hidden: "locked", fresh: true });
+  expect(linkIndexBuilds().full).toBe(before);
 });
