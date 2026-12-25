@@ -496,6 +496,31 @@ async function openQuickAdd(page: Page) {
 }
 
 /**
+ * The first Stat (the seed's, an Additive one with a five-digit Quota) given
+ * a seven-digit Daily quota and a seven-digit amount logged today, its unit
+ * the longest a person could type (ADR 0139): today's reading on its page and
+ * the Quota's line on its chart, or on the Stats list its tile. With `peek`,
+ * its Peek opened over the page.
+ */
+function sevenDigitQuota(peek: boolean) {
+  return async (page: Page) => {
+    await workLocally(page);
+    await page.evaluate(
+      async ([coreUrl, unit, peek]) => {
+        const core = await import(/* @vite-ignore */ coreUrl);
+        const [stat] = await core.documentsOf("stat");
+        await core.patchDocument(stat.id, { kind: "additive", unit, quota: 1234567.89 });
+        await core.putDocument({ type: "stat_entry", statId: stat.id, value: 9876543.21, item: "", ts: new Date().toISOString(), tags: [] });
+        if (peek) core.openPeek(stat.id);
+      },
+      [CORE_URL, longText("unit"), peek] as const,
+    );
+    if (peek) await page.getByRole("dialog").getByLabel("Daily quota").waitFor();
+    else await page.getByText("Daily quota met").waitFor();
+  };
+}
+
+/**
  * A family App's Shelf switch (ToggleGroup): on the desk the arrow keys move
  * between choices and Enter picks one; on a phone it is a select, left open.
  */
@@ -1336,6 +1361,7 @@ const SCREENS: ScreenCase[] = [
   { name: "Vault · Peek of need", path: "/vault/d/:id", type: "need", afterOpen: peekOf("need") },
   // The Progress Apps' editable Peeks (ADR 0085), each drawn by its App.
   { name: "Vault · Peek of a Stat", path: "/vault", afterOpen: peekOf("stat") },
+  { name: "Vault · Peek of a Stat · seven-digit Daily quota", path: "/vault", afterOpen: sevenDigitQuota(true) },
   { name: "Vault · Peek of a Workout session", path: "/vault", afterOpen: peekOf("workout_session") },
   { name: "Vault · Peek of a Habit", path: "/vault", afterOpen: peekOf("habit") },
   { name: "Vault · Peek of a Negative activity", path: "/vault", afterOpen: peekOf("negative") },
@@ -1518,7 +1544,9 @@ const SCREENS: ScreenCase[] = [
     },
   },
   { name: "Stats", path: "/app/stats" },
+  { name: "Stats · seven-digit Daily quota", path: "/app/stats", afterOpen: sevenDigitQuota(false) },
   { name: "Stat", path: "/app/stats/:id", type: "stat" },
+  { name: "Stat · seven-digit Daily quota", path: "/app/stats/:id", type: "stat", afterOpen: sevenDigitQuota(false) },
   { name: "Life Level", path: "/app/lifelevel" },
   { name: "Habit", path: "/app/lifelevel/:id", type: "habit" },
   { name: "Library", path: "/app/library", afterOpen: openShelf },

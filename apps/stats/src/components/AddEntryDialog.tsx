@@ -3,7 +3,7 @@ import { Button, Checkbox, DatePicker, DateTimeField, Dialog, DialogContent, Dia
 import { initialMoment, initialNumber, initialText, todayStr } from "@lifeline/core";
 import type { Entry, Stat } from "../domain/types";
 import { checklist, noonOf } from "../domain/aggregate";
-import { addEntry, uncollectItem } from "../data/repo";
+import { addEntry, logAmount, uncollectItem } from "../data/repo";
 
 /**
  * Log (or mark) an entry. Backdating is allowed: `ts` is when it happened.
@@ -64,8 +64,8 @@ export function AddEntryDialog({
     } else {
       const v = Number(value);
       if (!value.trim() || Number.isNaN(v)) return void toast.error("Enter a number");
-      await addEntry({ statId: stat.id, value: v, ts: new Date(when).toISOString() });
-      toast.success(`${stat.title}: ${v}${stat.unit ? ` ${stat.unit}` : ""} logged`);
+      const quotaMessage = await logAmount(stat, v, new Date(when).toISOString());
+      toast.success(quotaMessage ?? `${stat.title}: ${v}${stat.unit ? ` ${stat.unit}` : ""} logged`);
     }
     onOpenChange(false);
   }

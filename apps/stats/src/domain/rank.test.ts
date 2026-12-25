@@ -4,7 +4,7 @@ import type { Entry, Stat } from "./types";
 
 const now = new Date(2026, 7, 16, 15, 0);
 function stat(id: string, title: string, kind: Stat["kind"], universeSize = 0): Stat {
-  return { id, type: "stat", title, tags: [], folder: "", kind, unit: "", color: "blue", defaultIncrement: 0, universeSize, items: [], createdAt: "2026-01-01", updatedAt: "", deleted: 0 };
+  return { id, type: "stat", title, tags: [], folder: "", kind, unit: "", color: "blue", defaultIncrement: 0, quota: 0, universeSize, items: [], createdAt: "2026-01-01", updatedAt: "", deleted: 0 };
 }
 function e(statId: string, day: string, item = ""): Entry {
   return { id: `${statId}-${day}-${item}`, type: "stat_entry", title: "", tags: [], folder: "", createdAt: day, updatedAt: "", deleted: 0, statId, value: 1, item, ts: new Date(`${day}T10:00`).toISOString() };
@@ -34,6 +34,44 @@ describe("rankByStreak", () => {
   });
   it("activeOnly drops streak 0", () => {
     expect(rankByStreak(stats, m, true, now).map((r) => r.stat.id)).toEqual(["b", "a"]);
+  });
+});
+
+describe("rankByStreak with Daily quotas", () => {
+  const quota = (id: string, title: string, n: number, kind: Stat["kind"] = "additive") => ({ ...stat(id, title, kind), quota: n });
+  const log = (statId: string, day: string, value: number): Entry => ({ ...e(statId, day, String(value)), value });
+  const stats = [
+    stat("a", "Stretching", "boolean"),
+    quota("q", "Push-ups", 100),
+    quota("r", "Reading", 10),
+    stat("n", "Water", "additive"),
+    quota("w", "Weight", 50, "measurement"),
+  ];
+  const m = byStat([
+    e("a", "2026-08-15"),
+    e("a", "2026-08-16"),
+    log("q", "2026-08-13", 100),
+    log("q", "2026-08-14", 60),
+    log("q", "2026-08-14", 40),
+    log("q", "2026-08-15", 130),
+    log("q", "2026-08-16", 20),
+    log("r", "2026-08-01", 10),
+    log("r", "2026-08-02", 12),
+    log("r", "2026-08-16", 3),
+    log("r", "2026-08-20", 10),
+    log("n", "2026-08-16", 500),
+    log("w", "2026-08-16", 80),
+  ]);
+  it("ranks Stats with a Quota among Boolean Stats by the days that met it, others left out", () => {
+    const rows = rankByStreak(stats, m, false, now);
+    expect(rows.map((r) => [r.stat.id, r.current, r.longest])).toEqual([
+      ["q", 3, 3],
+      ["a", 2, 2],
+      ["r", 0, 2],
+    ]);
+  });
+  it("activeOnly drops a Quota's broken Streak too", () => {
+    expect(rankByStreak(stats, m, true, now).map((r) => r.stat.id)).toEqual(["q", "a"]);
   });
 });
 
