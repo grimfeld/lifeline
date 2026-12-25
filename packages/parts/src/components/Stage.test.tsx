@@ -2,9 +2,10 @@
 import "fake-indexeddb/auto";
 import { describe, expect, it, vi } from "vitest";
 import { useState } from "react";
+import { toast, Toaster } from "@lifeline/ui";
 import { Stage, type StageAdd, type StageArtworkEntry, type StageEntry, type WaitingEntry } from "./Stage";
 import { BookPlayer } from "./BookPlayer";
-import { click, control, has, peekTests, show } from "../testing";
+import { click, control, fill, has, peekTests, settle, show } from "../testing";
 
 /** The stage's own states (ADR 0140): folding, today's artwork and the empty stage. The Apps' tests cover their works on it. */
 peekTests([]);
@@ -156,7 +157,7 @@ describe("the empty stage", () => {
 
 describe("finishing from the stage", () => {
   /** A shelf as an App keeps it: finishing takes the work out of what is in progress, Not done yet puts it back. */
-  function Shelf({ titles, sheet = true, log = [] }: { titles: string[]; sheet?: boolean; log?: string[] }) {
+  function Shelf({ titles, sheet = true, log = [], refuse = [] }: { titles: string[]; sheet?: boolean; log?: string[]; refuse?: ("undo" | "patch")[] }) {
     const [doing, setDoing] = useState(titles);
     const works = doing.map((t) =>
       entry(t, `2026-12-${String(20 - titles.indexOf(t)).padStart(2, "0")}`, {
@@ -179,9 +180,13 @@ describe("finishing from the stage", () => {
               },
               undo: async () => {
                 log.push(`undo ${t}`);
+                if (refuse.includes("undo")) throw new Error("Undo refused");
                 setDoing((d) => [...d, t]);
               },
-              patch: async (p) => void log.push(`patch ${t} ${JSON.stringify(p)}`),
+              patch: async (p) => {
+                if (refuse.includes("patch")) throw new Error(`Save refused: ${Object.keys(p).join()}`);
+                log.push(`patch ${t} ${JSON.stringify(p)}`);
+              },
             }
           : undefined,
       }),
@@ -225,6 +230,47 @@ describe("finishing from the stage", () => {
     expect(dialog()).toBeNull();
     expect(heading()).toBe("Dune");
     expect(has("Dune, reading", "button")).toBe(true);
+  });
+
+  /** How often `text` is on screen: a toast says it. */
+  const said = (text: string) => document.body.textContent!.split(text).length - 1;
+
+  it("a refused Not done yet says why and lets go of the stage", async () => {
+    toast.dismiss();
+    await show(
+      <>
+        <Shelf titles={["Dune", "Emma", "Ulysses"]} refuse={["undo"]} />
+        <Toaster />
+      </>,
+    );
+    await click(control("Finish", "button"));
+    await click(control("Not done yet", "button"));
+    await settle(50);
+    expect(said("Undo refused")).toBe(1);
+    await click(control("Ulysses, reading", "button"));
+    expect(heading()).toBe("Ulysses");
+    expect(has("Dune, reading", "button")).toBe(false);
+  });
+
+  it("a refused save in the sheet says why, once, and keeps nothing unsaved", async () => {
+    toast.dismiss();
+    await show(
+      <>
+        <Shelf titles={["Dune"]} refuse={["patch"]} />
+        <Toaster />
+      </>,
+    );
+    await click(control("Finish", "button"));
+    await click(control("Like", "button"));
+    expect(control("Like", "button").getAttribute("aria-pressed")).toBe("false");
+    expect(said("Save refused: liked")).toBe(1);
+    await click(control("Write", "button"));
+    await fill("Your take", "Sand everywhere.");
+    await click(control("Save", "button"));
+    await settle(50);
+    expect(said("Save refused: body")).toBe(1);
+    expect(said("Review saved")).toBe(0);
+    expect(dialog()?.textContent).toContain("Nothing written yet.");
   });
 
   it("a medium without a sheet finishes as its App does, with no sheet", async () => {

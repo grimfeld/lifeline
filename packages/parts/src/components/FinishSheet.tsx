@@ -1,6 +1,5 @@
-import { useState } from "react";
-import { Button, Sheet, SheetContent, SheetTitle, useNarrow, usePhone } from "@lifeline/ui";
-import { attempt } from "./announce";
+import { useRef, useState } from "react";
+import { Button, Sheet, SheetContent, SheetTitle, toast, useNarrow, usePhone } from "@lifeline/ui";
 import { MarksControls, ReviewEditor } from "./Marks";
 import { CoverArt } from "./CoverArt";
 
@@ -47,9 +46,20 @@ export function FinishSheet({
   const { sheet } = work;
   // The work has left what the App hands the stage, so the sheet keeps what was set itself.
   const [marks, setMarks] = useState({ liked: sheet.liked, rating: sheet.rating, body: sheet.review });
-  const set = (p: { liked?: boolean; rating?: number; body?: string }) => {
+  const saved = useRef(marks);
+  // Shown at once; a refused save puts back what is stored, says why and rejects.
+  const set = async (p: Partial<typeof marks>) => {
     setMarks((m) => ({ ...m, ...p }));
-    return attempt(() => sheet.patch(p));
+    try {
+      await sheet.patch(p);
+      saved.current = { ...saved.current, ...p };
+    } catch (e) {
+      // Only what still shows the refused value: a later change stands.
+      const stored = <K extends keyof typeof marks>(m: typeof marks, k: K) => (k in p && m[k] === p[k] ? saved.current[k] : m[k]);
+      setMarks((m) => ({ liked: stored(m, "liked"), rating: stored(m, "rating"), body: stored(m, "body") }));
+      toast.error((e as Error).message || "That didn't work");
+      throw e;
+    }
   };
   const size = narrow ? "touch" : "default";
   return (
@@ -62,7 +72,7 @@ export function FinishSheet({
             <p className="text-muted-foreground text-sm">{sheet.done} today</p>
           </div>
         </div>
-        <MarksControls liked={marks.liked} rating={marks.rating} touch={narrow} onChange={(p) => void set(p)} />
+        <MarksControls liked={marks.liked} rating={marks.rating} touch={narrow} onChange={(p) => void set(p).catch(() => {})} />
         <ReviewEditor body={marks.body} touch={narrow} onSave={(body) => set({ body })} />
         <div className="flex flex-wrap justify-end gap-2">
           <Button size={size} variant="outline" onClick={onNotDone}>

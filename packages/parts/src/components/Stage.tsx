@@ -186,9 +186,14 @@ export function Stage({
     try {
       await work.sheet.finish();
     } catch (e) {
-      setHeld(null);
-      toast.error((e as Error).message || "That didn't work");
+      letGo(e);
     }
+  }
+
+  /** A refused finish or Not done yet: nothing to wait for, so let go of the held work and say why. */
+  function letGo(e: unknown) {
+    setHeld(null);
+    toast.error((e as Error).message || "That didn't work");
   }
 
   let picture: ReactNode;
@@ -287,7 +292,7 @@ export function Stage({
           onNotDone={() => {
             choose(held.entry.id);
             setHeld({ ...held, open: false });
-            void attempt(() => held.entry.sheet!.undo()).catch(() => {});
+            held.entry.sheet!.undo().catch(letGo);
           }}
         />
       )}

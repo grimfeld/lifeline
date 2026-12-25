@@ -104,7 +104,11 @@ export function ReviewEditor({ body, onSave, label = "Review", touch = false }: 
           <Button
             size={touch ? "touch" : "sm"}
             onClick={() => {
-              void Promise.resolve(onSave(draft)).then(() => toast.success(draft.trim() ? "Review saved" : "Review cleared"));
+              // A save that rejects has said why itself.
+              void Promise.resolve(onSave(draft)).then(
+                () => toast.success(draft.trim() ? "Review saved" : "Review cleared"),
+                () => {},
+              );
               setEditing(false);
             }}
           >
