@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { onShelf, shelfLabel } from "./browse";
 import { parseQuickTitle } from "../data/repo";
 import type { Work } from "./types";
-import { abandon, acquire, acquisitionPatch, finish, reshelve, shelfOfShame, unacquire, wantedList, start } from "./rules";
+import { abandon, acquire, acquisitionPatch, finish, reshelve, resume, shelfOfShame, unacquire, wantedList, start } from "./rules";
 
 function item(p: Partial<Work>): Work {
   return {
@@ -22,6 +22,13 @@ describe("transitions", () => {
   it("unacquire puts a game back to Wanted and clears the acquired day", () => {
     expect(acquire("OWNED", "2026-08-16")).toEqual({ acquisition: "OWNED", acquiredOn: "2026-08-16" });
     expect(unacquire()).toEqual({ acquisition: "WANTED", acquiredOn: "" });
+  });
+});
+
+describe("back to Playing after Done", () => {
+  it("a finished game goes back to Playing with its started day, the finished day cleared", () => {
+    const done = item({ engagement: "IN_PROGRESS", startedOn: "2026-08-01", ...finish("2026-08-16") });
+    expect({ ...done, ...resume() }).toMatchObject({ engagement: "IN_PROGRESS", startedOn: "2026-08-01", finishedOn: "" });
   });
 });
 

@@ -41,6 +41,9 @@ heart, the stars and your **Review**, to say how it was while it's fresh. The wo
 until you close the sheet, then the next one in the strip comes on. Whatever you set in the sheet is
 kept when you close it, and closing without setting anything is fine too.
 
+A game has no finish sheet. Its toast has **Undo** instead, which puts it back to *Playing* with the
+day you started it.
+
 - **Not done yet** takes the finish back: the work is in progress again, with the day you started it.
   A Nightstand slot it freed stays free.
 - Finishing any other way (the **⋯** menu, a tile, a Command, **Mark done** in a toast) shows no
