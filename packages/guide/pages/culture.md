@@ -113,7 +113,9 @@ Library, Cinema, Discotheque and Arcade work the same way. A book, film, album o
 
 - **Gallery**: the page you land on. A grid of covers for everything in that App.
 - **Shelf**: where a work stands with you: *To read / watch / listen / play*, *In progress*,
-  *Done* or *Dropped*. Pick a shelf above the Gallery. On a phone it is a select in the Phone dock.
+  *Done* or *Dropped*. Pick a shelf above the Gallery: *All* comes first and is the one the page
+  opens on, newest additions first, then the four shelves in that order (in the Library, the first
+  reads *To do* until you pick a medium). On a phone it is a select in the Phone dock.
 - **Search** looks at the title, the creator, the reason you added it and tags. Start with `#` to
   search tags only.
 - **Filters**: pick a medium (Books, Comics, Manga…) and a sort (title, recently added, recently

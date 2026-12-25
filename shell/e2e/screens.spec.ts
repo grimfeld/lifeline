@@ -534,10 +534,10 @@ async function openShelf(page: Page) {
   const shelf = page.getByRole("radiogroup", { name: "Shelf" });
   await shelf.getByRole("radio", { checked: true }).focus();
   await page.keyboard.press("ArrowRight");
-  const first = shelf.getByRole("radio").first();
-  await expect(first).toBeFocused(); // "All" is last: the arrow wraps round to the first Shelf
+  const next = shelf.getByRole("radio").nth(1); // the page opens on All, which leads: the arrow reaches the next Shelf
+  await expect(next).toBeFocused();
   await page.keyboard.press("Enter");
-  await expect(first).toHaveAttribute("aria-checked", "true");
+  await expect(next).toHaveAttribute("aria-checked", "true");
 }
 
 /** The longest Handoff the Lifeline extension could send (ADR 0080), to the Quote Intake — the dialog that shows it all. */

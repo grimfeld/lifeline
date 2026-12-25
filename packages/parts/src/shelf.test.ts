@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { matchesWorkSearch, onShelf, pickIndex, shelfName, shelfQueries, sortGallery, type ShelfMedium, type ShelvedWork } from "./shelf";
+import { matchesWorkSearch, onShelf, pickIndex, SHELVES, shelfName, shelfQueries, sortGallery, type ShelfMedium, type ShelvedWork } from "./shelf";
 
 type Id = "movie" | "series";
 interface W extends ShelvedWork<Id> {
@@ -71,6 +71,9 @@ describe("the Shelf", () => {
     expect(q.shelfLabel("UNSTARTED", "all")).toBe("To do");
     expect(shelfName("ABANDONED")).toBe("Dropped");
     expect(shelfName("ALL")).toBe("All");
+  });
+  it("leads with All, then each Shelf as a work moves through it", () => {
+    expect(SHELVES.map((s) => shelfName(s))).toEqual(["All", "To do", "In progress", "Done", "Dropped"]);
   });
   it("filters by one Engagement or ALL", () => {
     expect(onShelf(item({ engagement: "DONE" }), "DONE")).toBe(true);
