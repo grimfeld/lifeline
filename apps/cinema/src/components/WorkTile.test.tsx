@@ -83,6 +83,6 @@ it("the Gallery reads Parts once: a series in progress says its next episode, it
   await putDocument({ type: "cinema_part", title: "", body: "", work: id, group: 2, number: 1, name: "", readOn: "2026-12-01" } as never);
   await show(<CinemaScreen />);
   expect(await until(() => document.body.textContent!.includes("Next: S2E2"))).toBe(true);
-  const fills = [...document.querySelectorAll<HTMLElement>("[data-strip] i")].map((i) => i.style.width);
+  const fills = [...document.querySelectorAll<HTMLElement>("[data-work-tile] [data-strip] i")].map((i) => i.style.width);
   expect(fills).toEqual(["100%", "17%"]);
 });

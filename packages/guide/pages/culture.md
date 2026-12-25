@@ -44,8 +44,8 @@ is fine too.
 
 - **Not done yet** takes the finish back: the work is in progress again, with the day you started it.
   A Nightstand slot it freed stays free.
-- Finishing any other way (the **⋯** menu, a tile, a Command, **Mark done** in a toast) shows no
-  sheet.
+- Finishing any other way (the **⋯** menu, a tile, the In progress row, a Command, **Mark done**
+  in a toast) shows no sheet.
 
 A game has no finish sheet. Its toast has **Undo** instead, which puts it back to *Playing* with the
 day you started it.
@@ -122,6 +122,15 @@ Library, Cinema, Discotheque and Arcade work the same way. A book, film, album o
   the stars you gave it. Its actions are always in view, not only on hover. In progress, done and
   dropped each carry their own small icon, and a dropped work is dimmed with its title struck
   through. On a phone the tiles stand two by two, with **⋯** beside the title.
+- **In progress**: the Cinema and the Discotheque open with what you're watching or listening to,
+  in a row above the Gallery, the latest started first. Each work shows its poster or sleeve, its
+  title, its creator, how far you are (*7 of 10 tracks*; else *Watching, since 3 May*) and one
+  main button: the next Part when you track them (*S2E3*, *Track 4*), else **Finish**. It does
+  exactly what the main button on the work's page does, and finishing from here opens no finish
+  sheet. Tap the poster or sleeve to open the work's page. The row shows while nothing is
+  filtered, follows the medium filter (*Series* shows only the series), and is gone under a shelf,
+  a search or **Liked**, or when nothing is in progress; those works stay in the Gallery below too.
+  When it doesn't fit, the row scrolls sideways by itself.
 - **Shelf**: where a work stands with you: *To read / watch / listen / play*, *In progress*,
   *Done* or *Dropped*. Pick a shelf above the Gallery: *All* comes first and is the one the page
   opens on, newest additions first, then the four shelves in that order (in the Library, the first

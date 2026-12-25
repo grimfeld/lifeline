@@ -10,6 +10,7 @@ import { PlaylistsTab } from "../components/PlaylistsTab";
 import { usePlaylists } from "../data/repo";
 import { AddWorkDialog } from "../components/AddWorkDialog";
 import { WorkTile } from "../components/WorkTile";
+import { InProgress } from "../components/InProgress";
 import { QuickAdd } from "../components/QuickAdd";
 import { EnrichDialog } from "../components/EnrichDialog";
 import { workHref } from "../constants";
@@ -67,6 +68,8 @@ export function DiscothequeScreen() {
   );
   // One shared read of Parts for every tile's status line, never one per tile.
   const runs = discothequeParts.useTileRuns(gallery);
+  // What is in progress: only while nothing is filtered (the Gallery is then every album).
+  const inProgress = useMemo(() => (shelf === "ALL" && !likedOnly && !q.trim() ? gallery.filter((m) => m.engagement === "IN_PROGRESS") : []), [gallery, shelf, likedOnly, q]);
   const today = todayStr();
 
   return (
@@ -88,6 +91,8 @@ export function DiscothequeScreen() {
         </div>
         <QuickAdd />
       </div>
+
+      <InProgress works={inProgress} onOpen={(id) => navigate(workHref(id))} />
 
       <Tabs defaultValue="gallery">
         <PhoneDock order={1}>
