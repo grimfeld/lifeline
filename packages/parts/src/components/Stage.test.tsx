@@ -76,6 +76,13 @@ describe("today's artwork", () => {
     expect(heading()).toBe("The Kiss");
   });
 
+  it("holds its image's room before the image arrives, so nothing below moves when it loads", async () => {
+    await show(<Held works={[]} artwork={{ ...kiss(), imageUrl: "https://example.test/kiss.jpg" }} />);
+    const img = document.querySelector('[data-stage="player"] img');
+    expect(img?.classList.contains("object-contain")).toBe(true);
+    expect([...(img?.parentElement?.classList ?? [])]).toEqual(expect.arrayContaining(["h-60", "cq-md:h-72"]));
+  });
+
   it("is not in the strip when nothing hangs", async () => {
     await show(<Held works={[entry("Hades", "2026-12-01")]} artwork={null} />);
     expect(has(/on display today/, "button")).toBe(false);

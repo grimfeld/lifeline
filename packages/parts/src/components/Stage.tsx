@@ -260,11 +260,16 @@ export function Stage({
   );
 }
 
-/** Today's artwork as its plain image (its Player comes later), whole, never cropped; the titled tile when it has none or it fails to load. */
+/** Today's artwork as its plain image (its Player comes later), whole, never cropped, in a box of fixed height; the titled tile when it has none or it fails to load. */
 function ArtworkArt({ artwork }: { artwork: StageArtwork }) {
   const [failed, setFailed] = useState<string | null>(null);
   if (artwork.imageUrl && failed !== artwork.imageUrl) {
-    return <img src={artwork.imageUrl} alt="" aria-hidden="true" onError={() => setFailed(artwork.imageUrl)} className="max-h-60 max-w-full rounded-lg object-contain shadow-lg cq-md:max-h-72" />;
+    // A fixed box, so the stage keeps its room while the image loads.
+    return (
+      <div className="flex h-60 w-full items-center justify-center cq-md:h-72 cq-md:w-72">
+        <img src={artwork.imageUrl} alt="" aria-hidden="true" onError={() => setFailed(artwork.imageUrl)} className="max-h-full max-w-full rounded-lg object-contain shadow-lg" />
+      </div>
+    );
   }
   return <CoverArt work={{ title: artwork.title, coverUrl: "", cover: "square" }} />;
 }
