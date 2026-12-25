@@ -616,6 +616,31 @@ function mediaGallery(type: "movie" | "music") {
 }
 
 /**
+ * The Arcade's Gallery at its longest (#813): 500 games drawn as cases, among
+ * them the longest title by the longest developer, with no cover, with one that
+ * fails to load, and in progress; then its Shelf switch, as `openShelf` leaves
+ * it, on the To play shelf the others are on.
+ */
+async function arcadeGallery(page: Page) {
+  await workLocally(page);
+  const long = longText("A work on the shelf");
+  await page.evaluate(
+    async ([coreUrl, long]) => {
+      const core = await import(/* @vite-ignore */ coreUrl);
+      const base = { type: "game", body: "", engagement: "UNSTARTED", acquisition: "WANTED", addedOn: "2026-01-01", coverUrl: "", creator: "", year: 1979 };
+      const works: Record<string, unknown>[] = Array.from({ length: 497 }, (_, i) => ({ ...base, title: `Work ${i + 1}` }));
+      // A same-origin path that is no image: the cover fails to load, as a dead lookup link does.
+      works.push({ ...base, title: long, creator: long }, { ...base, title: long, creator: long, coverUrl: "/e2e-no-such-cover.jpg" }, { ...base, title: long, creator: long, engagement: "IN_PROGRESS", startedOn: "2026-01-02" });
+      await core.putDocuments(works);
+    },
+    [CORE_URL, long] as const,
+  );
+  await expect(page.locator("[data-work-tile]").getByRole("button", { name: `Open ${long}`, exact: true })).toHaveCount(3);
+  await openShelf(page);
+  await expect(page.locator('[data-drawn-case][data-cover="outline"]')).not.toHaveCount(0);
+}
+
+/**
  * The Library's Nightstand at its longest (#807): an overfull plank of books
  * (two sharing slot 1, six on five slots) with the longest title and a
  * long-named Author, one long held past 60 days and still to buy; a comic with
@@ -1808,7 +1833,7 @@ const SCREENS: ScreenCase[] = [
       await expect(page.getByRole("option", { name: /^Looked-up title/ })).toBeVisible();
     },
   },
-  { name: "Arcade", path: "/app/arcade", afterOpen: openShelf },
+  { name: "Arcade", path: "/app/arcade", afterOpen: arcadeGallery },
   // No RAWG key in the seed: the list holds the "Add …" row alone.
   { name: "Arcade · Work", path: "/app/arcade/works/:id", type: "game", afterOpen: workInProgress() },
   { name: "Arcade · Quick add", path: "/app/arcade", afterOpen: openQuickAdd },
