@@ -1,0 +1,31 @@
+// @vitest-environment jsdom
+import "fake-indexeddb/auto";
+import { expect, it } from "vitest";
+import { documentsWhere, putDocument, todayStr } from "@lifeline/core";
+import { Stage, type Part } from "@lifeline/parts";
+import { click, control, has, peekTests, settle, show } from "@lifeline/parts/testing";
+import { discothequeApp } from "./index";
+import { useDiscothequeStage } from "./stage";
+
+/** The Discotheque hands its works in progress to Culture's stage (ADR 0140). */
+peekTests([discothequeApp]);
+
+function OnStage() {
+  return <Stage works={useDiscothequeStage()} />;
+}
+
+const work = (type: string, title: string, fields: Record<string, unknown> = {}) =>
+  putDocument({ type, title, body: "", creator: "", engagement: "IN_PROGRESS", startedOn: "2026-11-01", addedOn: "2026-01-01", ...fields });
+
+async function drawn(name: string) {
+  for (let i = 0; i < 100 && !has(name, "button"); i++) await settle(10);
+  return control(name, "button");
+}
+
+it("an album's main button hears its next Track", async () => {
+  const { id } = await work("music", "Blue", { partsTracked: true, size: 10, caughtUpPart: 3 });
+  await show(<OnStage />);
+  await click(await drawn("Hear Track 4"));
+  const parts = await documentsWhere<Part>("discotheque_part", "work", id);
+  expect(parts.map((p) => [p.number, p.readOn])).toEqual([[4, todayStr()]]);
+});

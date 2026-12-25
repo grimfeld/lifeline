@@ -5,12 +5,56 @@ a page for each shelf: Library, Cinema, Discotheque, Arcade and Museum.
 
 ## Now
 
-Everything you have on the go, on one page: what you're reading, watching, listening to and
-playing, plus today's artwork from the Museum.
+What you're in the middle of, then what's waiting. The page opens on the **stage**, with your
+Cards below it.
 
-- It is made of Cards. Move, resize, add or remove them; **Reset to default** brings back the
-  original layout.
-- Each Workspace keeps its own arrangement.
+### The stage
+
+One work in progress at a time, with its title, who made it and the year, since when, and how far
+you are when you track its Parts ("11 of 18 chapters"; just "1,028 chapters" while the run is
+still going).
+
+- **The main button** names the next thing to do: "Read Chapter 12", "Watch S2E3", "Hear Track 4".
+  It does what **+1** does. After the last Part you know of, you're offered **Mark done**; it is
+  never done for you. On a phone the button is in the Phone dock, beside **Edit**.
+- A film, a game, a work whose Parts you don't track, and one with every Part done have
+  **Finish** as the main button instead.
+- **Finish** sits beside the main button while there is a Part to do, and **⋯** opens the same
+  menu as the work's tile.
+- **The strip** of small covers below holds everything in progress in the Library, Cinema,
+  Discotheque and Arcade, latest started first, then today's artwork. Tap one to put it on the
+  stage. Now reopens on the one you chose last on this device, while it is still in progress or
+  hanging, and otherwise on the latest started.
+- **Fold the player away** (the chevron) shrinks the stage to a small cover with the same title,
+  progress and buttons; **Open the player** brings it back. It stays folded on this device until
+  you open it, in this Workspace only.
+- **Today's artwork** is the one the **On display** Card would show, with its Exhibition and Room.
+  **Walk the exhibition** opens it.
+- **Nothing in progress** and nothing hanging: the stage offers up to three works waiting (your
+  Nightstand first, then the ones added longest ago), each with **Start**. With nothing waiting it
+  offers **Add**, for the Library, Cinema, Discotheque or Arcade.
+
+### The book player
+
+A book, comic or manga on the stage is drawn as an open book: the cover and author on the left
+page (the title alone if there is no cover), and on the right the next Part's number, large, among
+the Parts around it. Manga opens the other way, with the cover on the right.
+
+- Tap a Part to mark it read today. Tap one you marked on a day of its own to unmark it.
+- A Part covered by **Caught up to…** opens its own dialog instead.
+- A tick means read; the dashed outline is the next one.
+- A work whose Parts you don't track shows no Part numbers.
+
+Films, series, albums and games show their cover.
+
+### The Cards
+
+Below the stage: **Nightstand**, **To watch**, **To listen** and **To play**.
+
+- Move, resize, add or remove them; **Reset to default** brings back those four.
+- **Reading now**, **Watching now**, **Listening now**, **Playing now** and **On display** can
+  still be added.
+- Each Workspace keeps its own arrangement. One you made stays as it was.
 
 ## How the shelves work
 
@@ -44,6 +88,7 @@ Library, Cinema, Discotheque and Arcade work the same way. A book, film, album o
   - The run's length can be left blank while it is still going.
   - The first Part you read starts the work. The last one *offers* to mark it done but never does
     it for you.
+- A work *In progress* is on the stage on **Now**, where you can do its next Part or finish it.
 - Starting, finishing, buying and Parts read show up in that day's Daylog.
 
 ## Library

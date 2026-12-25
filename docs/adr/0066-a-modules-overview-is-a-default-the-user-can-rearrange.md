@@ -1,6 +1,7 @@
 ---
 status: accepted
 amends: ADR 0049 (in part — a Module lands on its Overview), ADR 0053 (in part — a Module's home may be its Overview), ADR 0057 (a Module's landing page of Cards)
+amended-by: ADR 0140 (in part — Culture's Overview has a fixed stage above its Cards)
 ---
 
 # A Module's Overview is a default the user can rearrange

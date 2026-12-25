@@ -99,3 +99,12 @@ export function dailyPick<T extends { artwork: { id: string } }>(pool: T[], seed
   }
   return sorted[h % sorted.length] ?? null;
 }
+
+/**
+ * The day's On display pick (ADR 0022): from the one chosen Exhibition while it
+ * hangs, else from every hanging one. The On display Card and Culture's stage
+ * (ADR 0140) both show this one, so they never disagree.
+ */
+export function onDisplayPick(shows: Exhibition[], rooms: Room[], artworks: Artwork[], today: string, chosen?: Exhibition): Hung | null {
+  return dailyPick(hungArtworks(chosen ? (chosen.state === "HANGING" ? [chosen] : []) : hanging(shows), rooms, artworks), today);
+}

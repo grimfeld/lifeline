@@ -17,8 +17,8 @@ import {
   type PartsMedium,
 } from "./domain";
 
-const CHAPTERS: PartsMedium = { numbering: "runOn", part: "Chapter", parts: "chapters", group: "Volume", groups: "volumes", verb: "Read" };
-const EPISODES: PartsMedium = { numbering: "restart", part: "Episode", parts: "episodes", group: "Season", groups: "seasons", verb: "Watched", abbrev: (g, n) => `S${g}E${n}` };
+const CHAPTERS: PartsMedium = { numbering: "runOn", part: "Chapter", parts: "chapters", group: "Volume", groups: "volumes", verb: "Read", act: "Read" };
+const EPISODES: PartsMedium = { numbering: "restart", part: "Episode", parts: "episodes", group: "Season", groups: "seasons", verb: "Watched", act: "Watch", abbrev: (g, n) => `S${g}E${n}` };
 
 const work = (w: Partial<PartsHolder> = {}): PartsHolder => ({ id: "w", type: "manga", title: "One Piece", tags: [], folder: "", createdAt: "", updatedAt: "", deleted: 0, size: 0, ...w });
 const part = (p: Partial<Part>): Part => ({ id: `p${p.group ?? 0}-${p.number}`, type: "part", title: "", tags: [], folder: "", createdAt: "", updatedAt: "", deleted: 0, work: "w", group: 0, number: 1, name: "", readOn: "", liked: false, rating: 0, ...p });

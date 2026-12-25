@@ -1729,6 +1729,9 @@ importers:
       '@lifeline/handoff':
         specifier: workspace:^
         version: link:../packages/handoff
+      '@lifeline/parts':
+        specifier: workspace:*
+        version: link:../packages/parts
       '@lifeline/ui':
         specifier: workspace:*
         version: link:../packages/ui

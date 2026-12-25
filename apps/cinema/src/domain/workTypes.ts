@@ -22,7 +22,7 @@ export interface WorkTypeDef {
 }
 
 /** A series' Episodes restart in each Season (ADR 0074): S2E4. A film never has Parts. */
-const EPISODES: PartsMedium = { numbering: "restart", part: "Episode", parts: "episodes", group: "Season", groups: "seasons", verb: "Watched", abbrev: (g, n) => `S${g}E${n}` };
+const EPISODES: PartsMedium = { numbering: "restart", part: "Episode", parts: "episodes", group: "Season", groups: "seasons", verb: "Watched", act: "Watch", abbrev: (g, n) => `S${g}E${n}` };
 
 const WATCH = { UNSTARTED: "Unwatched", IN_PROGRESS: "Watching", DONE: "Watched", ABANDONED: "Abandoned" };
 
