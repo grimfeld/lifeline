@@ -150,9 +150,18 @@ Library, Cinema, Discotheque and Arcade work the same way. A book, film, album o
 
 Books, comics and manga.
 
-- **Nightstand** tab: the few things claiming your attention now, in progress or next up. It has
-  5 slots for books, 3 for comics and 3 for manga. **Slot it** from a work's page or ⋯ menu.
-  Finishing or dropping a work frees its slot.
+- **The Nightstand** stands at the top of the Library's page, above the shelves: the few things
+  claiming your attention now, in progress or next up. It has a plank for books (5 slots), one
+  for comics (3) and one for manga (3), each with its count (*Books 4 of 5*). Its works stand on
+  their plank in slot order, drawn as books, and each free slot is an empty dashed place. Under
+  each work: its title, its Authors (each a link to their page), its slot number and how many days
+  it has held the slot (a warning sign from 60 days), *buy this* while you still want it, and
+  **⋯** with its actions (**Got it**, **Start**, **Finish**, **Abandon**, **Back to backlog**…).
+  Tap the book to open its page. A plank that doesn't fit scrolls sideways by itself.
+- The Nightstand shows while nothing is filtered: choosing a shelf or searching hides it, and
+  choosing a medium keeps only that medium's plank. A book in progress that holds no slot isn't
+  on it; it is in the Gallery, on the *In progress* shelf. **Slot it** from a work's page or ⋯
+  menu. Finishing or dropping a work frees its slot.
 - **A Gallery tile** draws each work as a book with its cover on it: page edges thicker the longer it
   is (from its size; a standard thickness when none is stored), a manga smaller and a comic taller,
   all standing on one line. A work with no cover, or one that fails to load, shows a dashed outline
@@ -179,8 +188,8 @@ Books, comics and manga.
   the book, and its ISBN is searched as if you had typed it. A barcode that is not an ISBN (a shop's product code,
   the small price code beside it) is named and not searched; keep scanning. The button shows only where the phone
   has a camera and its browser can read barcodes (Chrome on Android); elsewhere, type the ISBN.
-- **Every book, comic and manga has its own page**: tap its cover in the Gallery, or its title on
-  the Nightstand tab or an Author's page. It shows the cover and Authors (each a link to their
+- **Every book, comic and manga has its own page**: tap its cover in the Gallery or on
+  the Nightstand, or its title on an Author's page. It shows the cover and Authors (each a link to their
   page), where it stands, and every field, edited in place: title, Authors, year, pages, the heart
   and stars, synopsis, series, original title and language, reason, cover and tags. **Shelf**
   moves it (start, finish, drop, slot it on the Nightstand, delete), **Acquisition** sets *Wanted*,

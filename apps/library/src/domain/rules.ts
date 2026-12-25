@@ -20,6 +20,21 @@ export function freeSlots(items: Work[], type: WorkTypeId): number[] {
 }
 export const isFull = (items: Work[], type: WorkTypeId) => freeSlots(items, type).length === 0;
 
+/** One medium's plank on the Library's page (#807): its slotted works, in slot order, and the free slots left empty. */
+export type Plank = { type: WorkTypeId; works: Work[]; free: number[]; slotCount: number };
+
+/**
+ * The plank of one medium: every work holding a slot (two sharing a number both
+ * stand), then one empty place per slot left, never fewer than none. The places
+ * are named by the lowest free slot numbers.
+ */
+export function plank(items: Work[], type: WorkTypeId): Plank {
+  const works = nightstand(items, type);
+  const { slotCount } = workType(type);
+  const free = freeSlots(items, type).slice(0, Math.max(0, slotCount - works.length));
+  return { type, works, free, slotCount };
+}
+
 const freeCache = new WeakMap<Work[], Map<WorkTypeId, number[]>>();
 
 /**
