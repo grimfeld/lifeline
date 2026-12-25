@@ -22,7 +22,7 @@ export interface WorkTypeDef {
 }
 
 /** An album's Tracks restart on each Disc (ADR 0074): "Disc 2 · Track 4". */
-const TRACKS: PartsMedium = { numbering: "restart", part: "Track", parts: "tracks", group: "Disc", groups: "discs", verb: "Heard" };
+const TRACKS: PartsMedium = { numbering: "restart", part: "Track", parts: "tracks", group: "Disc", groups: "discs", verb: "Heard", act: "Hear" };
 
 export const WORK_TYPES: WorkTypeDef[] = [
   { id: "music", label: "Album", plural: "Albums", creatorLabel: "Artist", sizeUnit: "tracks", cover: "square", engagement: { UNSTARTED: "Unheard", IN_PROGRESS: "Listening", DONE: "Listened", ABANDONED: "Abandoned" }, startVerb: "Start", finishVerb: "Finish", wantLabel: "To listen", parts: TRACKS },

@@ -1,0 +1,45 @@
+import { useMemo } from "react";
+import { documentsOf, useLiveQuery } from "@lifeline/core";
+import { partsOnStage, type StageEntry } from "@lifeline/parts";
+import { normalize } from "./data/repo";
+import { finish } from "./domain/rules";
+import { WORK_TYPE_IDS, type Work } from "./domain/types";
+import { workType } from "./domain/workTypes";
+import { actOn, WorkActionsMenu } from "./components/WorkActions";
+import { discothequeParts } from "./parts";
+import { APP_ID } from "./constants";
+
+/**
+ * The Discotheque's works in progress, as Culture's stage takes them (ADR 0140):
+ * each with its run, "+1" from the Parts kit and the Discotheque's own finish and actions menu. Undefined while they load.
+ */
+export function useDiscothequeStage(): StageEntry[] | undefined {
+  const rows = useLiveQuery(async () => (await Promise.all(WORK_TYPE_IDS.map((t) => documentsOf<Work>(t)))).flat().map(normalize), []);
+  const all = discothequeParts.useAllParts();
+  return useMemo(
+    () =>
+      rows
+        ?.filter((w) => w.engagement === "IN_PROGRESS")
+        .map((w): StageEntry => {
+          const def = workType(w.type);
+          return {
+            id: w.id,
+            appId: APP_ID,
+            type: w.type,
+            title: w.title,
+            maker: w.creator,
+            year: w.year,
+            startedOn: w.startedOn,
+            coverUrl: w.coverUrl,
+            cover: def.cover,
+            doing: def.engagement.IN_PROGRESS,
+            finishVerb: def.finishVerb,
+            ...partsOnStage(discothequeParts, w, all),
+            // As the actions menu finishes it.
+            finish: actOn(w)(def.engagement.DONE, finish()),
+            menu: (trigger) => <WorkActionsMenu item={w} trigger={trigger} />,
+          };
+        }),
+    [rows, all],
+  );
+}

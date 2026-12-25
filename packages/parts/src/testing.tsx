@@ -1,5 +1,5 @@
 import { afterEach, beforeAll, vi } from "vitest";
-import { act } from "react";
+import { act, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { MemoryRouter } from "react-router";
 import { documentsTable, getDocument, initApps, peekPartOf, putDocument, useDocument, useDocumentType, type AppManifest, type Document } from "@lifeline/core";
@@ -83,6 +83,20 @@ export async function peek(id: string): Promise<void> {
   );
   for (let i = 0; i < 100 && !document.body.firstElementChild?.hasChildNodes(); i++) await settle(10);
   if (!document.body.firstElementChild?.hasChildNodes()) throw new Error(`The Peek of ${id} drew nothing`);
+}
+
+/**
+ * Draw any piece of an App under test (in place of what was shown before) —
+ * the stage's frame, a Player — inside a router, as the shell draws it; once
+ * it has drawn. The same jsdom and live store as a Peek; find its controls
+ * with `control`, act with `click`.
+ */
+export async function show(node: ReactNode): Promise<void> {
+  act(() => root?.unmount());
+  document.body.innerHTML = "";
+  root = createRoot(document.body.appendChild(document.createElement("div")));
+  act(() => root!.render(<MemoryRouter>{node}</MemoryRouter>));
+  for (let i = 0; i < 100 && !document.body.firstElementChild?.hasChildNodes(); i++) await settle(10);
 }
 
 /** Let the store answer and React draw. */

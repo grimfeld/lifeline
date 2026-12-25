@@ -26,7 +26,7 @@ export interface WorkTypeDef {
 
 const READ = { UNSTARTED: "Unread", IN_PROGRESS: "Reading", DONE: "Read", ABANDONED: "Abandoned" };
 
-const parts = (part: string, group: string, sizeKey: PartsMedium["sizeKey"] = "size"): PartsMedium => ({ numbering: "runOn", part, parts: `${part.toLowerCase()}s`, group, groups: `${group.toLowerCase()}s`, verb: "Read", sizeKey });
+const parts = (part: string, group: string, sizeKey: PartsMedium["sizeKey"] = "size"): PartsMedium => ({ numbering: "runOn", part, parts: `${part.toLowerCase()}s`, group, groups: `${group.toLowerCase()}s`, verb: "Read", act: "Read", sizeKey });
 
 export const WORK_TYPES: WorkTypeDef[] = [
   { id: "book", label: "Book", plural: "Books", creatorLabel: "Authors", sizeUnit: "pages", slotCount: 5, cover: "portrait", engagement: READ, startVerb: "Start", finishVerb: "Finish", wantLabel: "To read", parts: parts("Chapter", "Section", "partCount") },

@@ -98,3 +98,5 @@ export const discothequeApp: AppManifest = {
 };
 
 export type { Work } from "./domain/types";
+/** Its works in progress, for Culture's stage (ADR 0140). */
+export { useDiscothequeStage } from "./stage";
