@@ -103,13 +103,14 @@ function StatusLine({ status }: { status: TileStatus }) {
  * desk alike), its name in the tooltip, `aria-pressed` for its state. It stops the
  * press from reaching the Open button beneath.
  */
-export function TileAction({ label, pressed, onPress, className, children }: { label: string; pressed?: boolean; onPress: () => void; className?: string; children: ReactNode }) {
+export function TileAction({ label, pressed, disabled, onPress, className, children }: { label: string; pressed?: boolean; disabled?: boolean; onPress: () => void; className?: string; children: ReactNode }) {
   return (
     <Tip label={label}>
       <button
         type="button"
         aria-pressed={pressed}
-        className={cn("text-muted-foreground hover:text-foreground focus-visible:ring-ring flex size-11 shrink-0 items-center justify-center rounded-md transition-colors focus-visible:ring-2 focus-visible:outline-none", className)}
+        disabled={disabled}
+        className={cn("text-muted-foreground hover:text-foreground focus-visible:ring-ring flex size-11 shrink-0 items-center justify-center rounded-md transition-colors focus-visible:ring-2 focus-visible:outline-none disabled:pointer-events-none disabled:opacity-30", className)}
         onClick={(e) => {
           e.stopPropagation();
           onPress();
