@@ -84,3 +84,15 @@ it("the Gallery reads Parts once and says a tracked work's next Part", async () 
   await show(<LibraryScreen />);
   expect(await until(() => document.body.textContent!.includes("Next: chapter 5"))).toBe(true);
 });
+
+it("the work is drawn as a book of its medium, its slot number on it, hidden from screen readers inside the Open button", async () => {
+  const { id } = await putDocument({ type: "manga", title: "Vinland Saga", body: "", authors: [], engagement: "UNSTARTED", acquisition: "OWNED", slot: 2, addedOn: "2026-01-01", size: 1150, coverUrl: "" } as never);
+  await show(<Live id={id} />);
+  expect(await until(() => has("Open Vinland Saga", "button"))).toBe(true);
+  const drawn = control("Open Vinland Saga", "button").querySelector<HTMLElement>("[data-drawn-book]")!;
+  expect(drawn.dataset.type).toBe("manga");
+  expect(drawn.dataset.cover).toBe("outline");
+  expect(drawn.getAttribute("aria-hidden")).toBe("true");
+  expect(drawn.textContent).toContain("#2");
+  expect(drawn.querySelector<HTMLElement>("[data-page-edges]")!.style.width).toBe("14px");
+});

@@ -29,3 +29,5 @@ export * from "./turnIntoPerson";
 export * from "./components/TurnIntoPerson";
 export * from "./tile";
 export * from "./components/WorkTileFrame";
+export * from "./book";
+export * from "./components/DrawnBook";

@@ -21,6 +21,14 @@
 @utility content-container {
     container: content / inline-size;
 }
+/* A drawn book's page edges (#806): one page line every 2px. */
+@utility book-page-edges {
+    background: repeating-linear-gradient(90deg, var(--color-book-page) 0 1px, var(--color-book-page-line) 1px 2px);
+}
+/* The fold down a drawn book's spine (#806), laid over its cover's left edge (its right for a manga, with -scale-x-100). */
+@utility book-spine {
+    background: linear-gradient(90deg, transparent 0, var(--color-book-spine-shade) 70%, var(--color-book-spine-light) 80%, transparent);
+}
 @layer base {
     body {
         container: content / inline-size;
@@ -113,6 +121,11 @@
     --color-wall: var(--wall);
     --color-frame: var(--frame);
     --color-frame-mat: var(--frame-mat);
+    /* A Gallery's drawn book (#806): its page edges, their lines, and the light and shade on its spine. Drawn by book-page-edges and book-spine. */
+    --color-book-page: var(--book-page);
+    --color-book-page-line: var(--book-page-line);
+    --color-book-spine-shade: var(--book-spine-shade);
+    --color-book-spine-light: var(--book-spine-light);
     /* Colour slots as classes — bg-slot-blue, text-slot-red (ADR 0079). */
     --color-slot-blue: var(--chart-blue);
     --color-slot-orange: var(--chart-orange);
@@ -223,6 +236,15 @@
     --wall: oklch(0.3 0.015 60);
     --frame: oklch(0.62 0.09 80);
     --frame-mat: oklch(0.93 0.01 85);
+    /*
+     * A Gallery's drawn book (#806): cream page edges ruled with a darker line, and
+     * a shade then a glint down the spine, laid over the cover. No text on them:
+     * a missing cover's title sits on the background in muted ink.
+     */
+    --book-page: oklch(0.94 0.02 85);
+    --book-page-line: oklch(0.79 0.03 80);
+    --book-spine-shade: oklch(0 0 0 / 0.2);
+    --book-spine-light: oklch(1 0 0 / 0.2);
     --sidebar: oklch(0.985 0 0);
     --sidebar-foreground: oklch(0.145 0 0);
     --sidebar-primary: oklch(0.205 0 0);
