@@ -86,30 +86,35 @@ export function AverageNote({ average, of }: { average: number; of: string }) {
   );
 }
 
-/** The Review: the body, read as written; "Write" / "Edit" opens it in place (`touch`: 44 px buttons, for a phone). */
-export function ReviewEditor({ body, onSave, label = "Review", touch = false }: { body: string; onSave: (body: string) => Promise<void> | void; label?: string; touch?: boolean }) {
-  const [editing, setEditing] = useState(false);
-  const [draft, setDraft] = useState(body);
-  useEffect(() => setDraft(body), [body]);
+/**
+ * The Review: the body, read as written; "Write" / "Edit" opens it in place (`touch`: 44 px buttons, for a phone).
+ * A save that rejects leaves the editor open with its text. `onDraft` hears the text being written, undefined once
+ * the editor is closed, for a holder that can close over it (the finish sheet).
+ */
+export function ReviewEditor({ body, onSave, onDraft, label = "Review", touch = false }: { body: string; onSave: (body: string) => Promise<void> | void; onDraft?: (draft: string | undefined) => void; label?: string; touch?: boolean }) {
+  const [draft, setDraft] = useState<string | undefined>();
+  useEffect(() => onDraft?.(draft), [draft, onDraft]);
   const text = body.trim();
 
-  if (editing) {
+  if (draft !== undefined) {
     return (
       <div className="grid gap-2">
         <Textarea aria-label="Your take" autoFocus rows={5} value={draft} onChange={(e) => setDraft(e.target.value)} placeholder="What did you make of it? Markdown, [[links]] and #tags all count." />
         <div className="flex justify-end gap-2">
-          <Button size={touch ? "touch" : "sm"} variant="ghost" onClick={() => { setDraft(body); setEditing(false); }}>
+          <Button size={touch ? "touch" : "sm"} variant="ghost" onClick={() => setDraft(undefined)}>
             Cancel
           </Button>
           <Button
             size={touch ? "touch" : "sm"}
             onClick={() => {
-              // A save that rejects has said why itself.
+              // A save that rejects has said why itself: the text stays, to try again.
               void Promise.resolve(onSave(draft)).then(
-                () => toast.success(draft.trim() ? "Review saved" : "Review cleared"),
+                () => {
+                  toast.success(draft.trim() ? "Review saved" : "Review cleared");
+                  setDraft(undefined);
+                },
                 () => {},
               );
-              setEditing(false);
             }}
           >
             Save
@@ -122,7 +127,7 @@ export function ReviewEditor({ body, onSave, label = "Review", touch = false }: 
     <div className="grid min-w-0 gap-1">
       <div className="flex items-center justify-between gap-2">
         <div className="text-muted-foreground min-w-0 truncate text-[11px] tracking-wide uppercase">{label}</div>
-        <Button size={touch ? "touch" : "xs"} variant="ghost" className="shrink-0" onClick={() => setEditing(true)}>
+        <Button size={touch ? "touch" : "xs"} variant="ghost" className="shrink-0" onClick={() => setDraft(body)}>
           <Pencil className="size-3" /> {text ? "Edit" : "Write"}
         </Button>
       </div>

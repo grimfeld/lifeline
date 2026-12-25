@@ -39,7 +39,8 @@ still going).
 Finishing a book, comic, manga, film, series or album from the stage opens the **finish sheet**: the
 heart, the stars and your **Review**, to say how it was while it's fresh. The work stays on the stage
 until you close the sheet, then the next one in the strip comes on. Whatever you set in the sheet is
-kept when you close it, and closing without setting anything is fine too.
+kept when you close it, a Review you're still writing included, and closing without setting anything
+is fine too.
 
 - **Not done yet** takes the finish back: the work is in progress again, with the day you started it.
   A Nightstand slot it freed stays free.

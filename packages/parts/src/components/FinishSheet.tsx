@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { Button, cn, Sheet, SheetContent, SheetTitle, toast, useNarrow, usePhone } from "@lifeline/ui";
 import { MarksControls, ReviewEditor } from "./Marks";
 import { CoverArt } from "./CoverArt";
@@ -26,7 +26,8 @@ export interface StageFinish {
 /**
  * The finish sheet (ADR 0140): opened only by finishing a work from the
  * stage. The heart, the stars and the Review, then **Not done yet**, which
- * runs the App's undo of Done, and Close, which keeps whatever was set. It
+ * runs the App's undo of Done, and Close, which keeps whatever was set. Both
+ * save a Review still being written first; refused, the sheet stays open. It
  * rises from the bottom on a phone, at the phone's width; with reduced motion
  * it appears without sliding (globals.css).
  */
@@ -61,9 +62,24 @@ export function FinishSheet({
       throw e;
     }
   };
+  const draft = useRef<string | undefined>(undefined);
+  const hearDraft = useCallback((d: string | undefined) => void (draft.current = d), []);
+  // An emptied draft isn't saved: only Save clears a Review.
+  const leave = async (then: () => void) => {
+    const body = draft.current;
+    if (body?.trim() && body.trim() !== saved.current.body.trim()) {
+      try {
+        await set({ body });
+      } catch {
+        return;
+      }
+      toast.success("Review saved");
+    }
+    then();
+  };
   const size = narrow ? "touch" : "default";
   return (
-    <Sheet open={open} onOpenChange={(o) => !o && onClose()}>
+    <Sheet open={open} onOpenChange={(o) => !o && void leave(onClose)}>
       <SheetContent side={phone ? "bottom" : "right"} aria-describedby={undefined} className={cn("gap-4 p-4", !phone && "sm:max-w-md")}>
         <div className="flex min-w-0 items-center gap-3">
           <CoverArt work={work} size="strip" />
@@ -73,12 +89,12 @@ export function FinishSheet({
           </div>
         </div>
         <MarksControls liked={marks.liked} rating={marks.rating} touch={narrow} onChange={(p) => void set(p).catch(() => {})} />
-        <ReviewEditor body={marks.body} touch={narrow} onSave={(body) => set({ body })} />
+        <ReviewEditor body={marks.body} touch={narrow} onSave={(body) => set({ body })} onDraft={hearDraft} />
         <div className="flex flex-wrap justify-end gap-2">
-          <Button size={size} variant="outline" onClick={onNotDone}>
+          <Button size={size} variant="outline" onClick={() => void leave(onNotDone)}>
             Not done yet
           </Button>
-          <Button size={size} onClick={onClose}>
+          <Button size={size} onClick={() => void leave(onClose)}>
             Close
           </Button>
         </div>
