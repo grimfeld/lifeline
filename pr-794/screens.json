@@ -1,0 +1,38 @@
+[
+  {
+    "url": "https://github.com/grimfeld/lifeline/raw/ship-media/pr-794/01.png",
+    "caption": "A series on the stage: a screen above a strip of its Episodes, the next one outlined (seeded with no cover and no Seasons)"
+  },
+  {
+    "url": "https://github.com/grimfeld/lifeline/raw/ship-media/pr-794/02.png",
+    "caption": "Episode 1 pressed: it shows watched, and the progress reads 1 of 12 episodes"
+  },
+  {
+    "url": "https://github.com/grimfeld/lifeline/raw/ship-media/pr-794/03.png",
+    "caption": "A film: a screen with its poster (here the titled tile), no Episodes"
+  },
+  {
+    "url": "https://github.com/grimfeld/lifeline/raw/ship-media/pr-794/04.png",
+    "caption": "An album: a record on a deck with its Tracks beside it; Track 1 pressed and heard"
+  },
+  {
+    "url": "https://github.com/grimfeld/lifeline/raw/ship-media/pr-794/05.png",
+    "caption": "The same album with reduced motion on: the record stands still"
+  },
+  {
+    "url": "https://github.com/grimfeld/lifeline/raw/ship-media/pr-794/06.png",
+    "caption": "A game: a handheld with its cover on the screen and nothing to press"
+  },
+  {
+    "url": "https://github.com/grimfeld/lifeline/raw/ship-media/pr-794/07.png",
+    "caption": "Today's artwork: framed on a wall (no image: the titled tile)"
+  },
+  {
+    "url": "https://github.com/grimfeld/lifeline/raw/ship-media/pr-794/08.png",
+    "caption": "A work with no cover: its player shows the medium's titled tile"
+  },
+  {
+    "url": "https://github.com/grimfeld/lifeline/raw/ship-media/pr-794/09.png",
+    "caption": "At phone width (390px): the player fits the column and the page doesn't scroll sideways"
+  }
+]
