@@ -8,6 +8,7 @@ import {
   templatesFor,
   templatesPath,
   useAllDocuments,
+  useAllDocumentsFresh,
   useDocumentTypes,
   useUserDocumentTypes,
   type DocumentTypeDef,
@@ -21,6 +22,7 @@ export function BasesIndex() {
   const types = useDocumentTypes();
   const userTypes = useUserDocumentTypes();
   const docs = useAllDocuments();
+  const fresh = useAllDocumentsFresh();
   const [editing, setEditing] = useState<{ record: DocumentTypeRecord | null; base?: DocumentTypeDef } | null>(null);
   const counts = useMemo(() => {
     const m = new Map<string, number>();
@@ -42,7 +44,7 @@ export function BasesIndex() {
         <Link to={basePath(t.id)} className="flex min-w-0 flex-1 items-center gap-2 hover:underline">
           {I && <I className="text-muted-foreground size-4 shrink-0" />}
           <span className="font-medium">{t.label}</span>
-          <span className="text-muted-foreground text-xs">{counts.get(t.id) ?? 0}</span>
+          <span className="text-muted-foreground text-xs">{fresh && (counts.get(t.id) ?? 0)}</span>
         </Link>
         {app ? (
           <Badge variant="secondary" className="shrink-0" title={`Built-in type owned by the ${app.title} App`}>

@@ -5,11 +5,11 @@ import { Plus } from "lucide-react";
 import { editStat, useStat, useStatEntries } from "../data/repo";
 import { cleanItemList } from "../domain/aggregate";
 import { AddEntryDialog } from "./AddEntryDialog";
-import { ColorSwatches, KIND_COPY, kindHas } from "./StatFields";
+import { ColorSwatches, KIND_COPY, kindHas, QUOTA_HINT } from "./StatFields";
 
 /**
- * A Stat's editable Peek (ADR 0085): its unit, quick-log amount, items and
- * colour edited in place through the editor's own operation (`editStat`),
+ * A Stat's editable Peek (ADR 0085): its unit, quick-log amount, Daily quota,
+ * items and colour edited in place through the editor's own operation (`editStat`),
  * and an entry logged without leaving. The Kind is shown, never edited: it is
  * fixed once entries mean something.
  */
@@ -31,6 +31,9 @@ export function StatPeek({ doc }: { doc: Document }) {
       {has.unit && <CommitField label="Unit" value={stat.unit} onCommit={(unit) => save({ unit })} />}
       {has.increment && (
         <CommitField label="Quick-log amount" type="number" value={count(stat.defaultIncrement)} onCommit={(v) => save({ defaultIncrement: Number(v) || 0 })} />
+      )}
+      {has.quota && (
+        <CommitField label="Daily quota" type="number" hint={QUOTA_HINT} value={count(stat.quota)} onCommit={(v) => save({ quota: Number(v) || 0 })} />
       )}
       {has.items && (
         <CommitField

@@ -1,4 +1,4 @@
-import { startOfWeek, todayStr, type CardProps } from "@lifeline/core";
+import { startOfWeek, todayStr, useAllDocumentsFresh, type CardProps } from "@lifeline/core";
 import { useNotes } from "../data/repo";
 import { entriesPerMonth, wordsBetween } from "../domain/journalStats";
 
@@ -9,11 +9,14 @@ export function WritingStatsCard({ settings }: CardProps) {
   const months = Math.max(1, Number(settings.months ?? 6));
   const today = todayStr();
   const notes = useNotes();
+  const fresh = useAllDocumentsFresh();
   const weekWords = wordsBetween(notes, startOfWeek(today), today);
   const monthWords = wordsBetween(notes, `${today.slice(0, 7)}-01`, today);
   const perMonth = entriesPerMonth(notes, months, today);
   const max = Math.max(1, ...perMonth.map((m) => m.count));
   const dailyCount = notes.filter((n) => n.type === "daily").length;
+  // Until the Documents are read, every count would be a zero.
+  if (!fresh) return null;
   return (
     <div className="flex h-full flex-col gap-2 overflow-hidden">
       <div className="grid grid-cols-2 gap-2">

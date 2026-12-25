@@ -225,7 +225,34 @@ async function pushOnce(): Promise<void> {
   if (failures.length) throw new Error(failures[0] + (failures.length > 1 ? ` (+${failures.length - 1} more)` : ""));
 }
 
-const PULL_PAGE = 200;
+/**
+ * Rows asked for per pulled page, the first being PocketBase's own cap. Each
+ * page is one local write, and each write re-runs every live query, so a new
+ * device filling from empty in pages of 200 slowed down more than its data grew.
+ * The smaller ones are for a page that fails: a body may be a million characters
+ * long, so a full page of them can be more than the server has memory for.
+ */
+const PAGE_SIZES = [1000, 200, 40];
+/** Pulls a size may fail in, each time right after a page that got through and none past the same rows since, before it is left alone. */
+const MAX_STRIKES = 2;
+/**
+ * How a collection's pages are going: the size to ask for (its place in
+ * `PAGE_SIZES`), and each size's strikes. A failure is a strike only when the
+ * page before it got through: the server was up, so the size may be to blame.
+ * A page of that size getting through from the same row on or later clears them:
+ * it was an outage. An earlier one says nothing about the rows that failed.
+ */
+interface Paging {
+  at: number;
+  strikes: { count: number; after?: PbRecord }[];
+}
+/**
+ * Kept between cycles, until a pull of the collection gets through: a server
+ * that died on a page is still restarting when the smaller one is asked for,
+ * and the next pull starts from the beginning. The strikes are what ends it:
+ * without them every pull could bring the server down again on the same page.
+ */
+const pagings = new Map<string, Paging>();
 /** Held-back ids re-fetched per request: each is one `id = …` clause of the filter. */
 const HELD_CHUNK = 50;
 
@@ -234,7 +261,7 @@ const HELD_CHUNK = 50;
  * intent and is left for push to resolve (the LWW check happens there); its id
  * is added to `held` so the server copy is fetched again once push is done.
  * The page's local rows are read in one `bulkGet` and the changed ones written
- * in one `bulkPut`: a read per row was 200 IndexedDB round trips a page.
+ * in one `bulkPut`: a read per row was an IndexedDB round trip for each.
  * Returns how many rows it wrote.
  */
 async function applyPulled(name: string, items: PbRecord[], held: Set<string>): Promise<number> {
@@ -260,6 +287,57 @@ async function applyPulled(name: string, items: PbRecord[], held: Set<string>): 
     if (writes.length) await db().collection(name).bulkPut(writes);
     return writes.length;
   });
+}
+
+/** Whether a page's size may be what failed: no answer, or the server's own error. A refusal or being offline is neither. */
+function mayBeTooBig(err: unknown): boolean {
+  const status = (err as { status?: number })?.status;
+  return navigator.onLine !== false && (status === 0 || (status ?? 0) >= 500);
+}
+
+/** Whether a page following row `a` starts earlier than one following `b`, in the order a pull reads; no row is the very start. */
+function startsBefore(a: PbRecord | undefined, b: PbRecord | undefined): boolean {
+  if (!a || !b) return !a && !!b;
+  return a.updated < b.updated || (a.updated === b.updated && a.id < b.id);
+}
+
+/**
+ * Asks for a pull's pages, one after the other. One that fails is asked for
+ * once more, smaller: the filter says where it starts, by the last row stored,
+ * so the same rows come back in more pages. Each page that gets through lets the
+ * next be a size larger, so an outage does not leave a whole pull on small pages;
+ * a size that failed is not tried again in the same pull.
+ */
+function pageReader(name: string): (filter: string, after?: PbRecord) => Promise<{ items: PbRecord[]; last: boolean }> {
+  const paging: Paging = pagings.get(name) ?? { at: 0, strikes: PAGE_SIZES.map(() => ({ count: 0 })) };
+  const failed = new Set<number>();
+  let gotThrough = false;
+
+  async function ask(filter: string, after?: PbRecord) {
+    const size = PAGE_SIZES[paging.at]!;
+    const res = await pb.collection(name).getList<PbRecord>(1, size, { filter, sort: "updated,id", skipTotal: true });
+    gotThrough = true;
+    const strike = paging.strikes[paging.at]!;
+    if (strike.count && !startsBefore(after, strike.after)) strike.count = 0;
+    const larger = paging.at - 1;
+    if (larger >= 0 && !failed.has(larger) && paging.strikes[larger]!.count < MAX_STRIKES) paging.at = larger;
+    // Short of a page as the server counts it: it lowers `perPage` to its cap, and
+    // a full page of its own must not read as the last one.
+    return { items: res.items, last: res.items.length < Math.min(size, res.perPage) };
+  }
+
+  return async (filter, after) => {
+    try {
+      return await ask(filter, after);
+    } catch (err) {
+      if (paging.at === PAGE_SIZES.length - 1 || !mayBeTooBig(err)) throw err;
+      if (gotThrough) paging.strikes[paging.at] = { count: paging.strikes[paging.at]!.count + 1, after };
+      failed.add(paging.at);
+      paging.at++;
+      pagings.set(name, paging);
+      return ask(filter, after);
+    }
+  };
 }
 
 async function pullCollection(name: string): Promise<void> {
@@ -290,25 +368,22 @@ async function pullCollection(name: string): Promise<void> {
   // (updated, id). Offset paging over `updated` skipped a row for good whenever
   // an earlier one was edited mid-pull — every row after it shifted back one.
   let after: PbRecord | undefined;
+  const readPage = pageReader(name);
   for (;;) {
     const filter = after
       ? pb.filter("updated > {:u} || (updated = {:u} && id > {:id})", { u: after.updated, id: after.id })
       : cursor
         ? pb.filter("updated > {:c}", { c: cursor })
         : "";
-    const res = await pb.collection(name).getList<PbRecord>(1, PULL_PAGE, {
-      filter,
-      sort: "updated,id",
-      skipTotal: true,
-    });
-    const items = res.items;
-    const last = items.at(-1);
-    if (!last) break;
-    after = last;
+    const { items, last } = await readPage(filter, after);
+    const end = items.at(-1);
+    if (!end) break;
+    after = end;
     moved += await applyPulled(name, items, held);
     if (after.updated > maxUpdated) maxUpdated = after.updated;
-    if (items.length < PULL_PAGE) break;
+    if (last) break;
   }
+  pagings.delete(name);
   if (maxUpdated !== cursor) {
     await db()._meta.put({ key: cursorKey, value: maxUpdated });
   }

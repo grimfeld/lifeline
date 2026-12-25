@@ -2,6 +2,7 @@ import { useNavigate } from "react-router";
 import { displayTitle, docHref, documentType, formatHuman, useLinkIndex, type CardProps } from "@lifeline/core";
 import { tagSnippet } from "../domain/search";
 import { DAILY } from "../domain/types";
+import { EmptyCard } from "../components/EmptyCard";
 
 /** Card: notes carrying one tag, with the text around the tag (knobs: tag, count). */
 export function TagCard({ settings }: CardProps) {
@@ -15,7 +16,7 @@ export function TagCard({ settings }: CardProps) {
     .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
     .slice(0, count);
   if (!tag) return <div className="text-muted-foreground flex h-full items-center justify-center text-sm">Choose a tag.</div>;
-  if (list.length === 0) return <div className="text-muted-foreground flex h-full items-center justify-center text-sm">Nothing tagged #{tag} yet.</div>;
+  if (list.length === 0) return <EmptyCard>Nothing tagged #{tag} yet.</EmptyCard>;
   return (
     <ul className="grid h-full content-start gap-1 overflow-y-auto">
       {list.map((n) => {

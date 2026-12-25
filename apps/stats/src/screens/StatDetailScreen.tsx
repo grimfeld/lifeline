@@ -11,12 +11,11 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-  Tabs,
-  TabsList,
-  TabsTrigger,
   TagChips,
   toast,
   Tip,
+  ToggleGroup,
+  ToggleGroupItem,
 } from "@lifeline/ui";
 import { ArrowLeft, Check, Pencil, Trash2 } from "lucide-react";
 import type { Period } from "../domain/types";
@@ -37,12 +36,14 @@ import { deleteEntry, deleteStat, useStat, useStatEntries } from "../data/repo";
 import { AdditiveChart, CollectionChart, DotGrid, MeasurementChart } from "../components/charts";
 import { AddEntryDialog } from "../components/AddEntryDialog";
 import { StatEditorDialog } from "../components/StatEditorDialog";
+import { QuotaToday } from "../components/QuotaToday";
+import { useToday } from "../components/useToday";
 
-const PERIODS: { value: Period; label: string }[] = [
-  { value: "week", label: "7d" },
-  { value: "month", label: "30d" },
-  { value: "year", label: "Year" },
-  { value: "all", label: "All" },
+const PERIODS: { value: Period; label: string; name: string }[] = [
+  { value: "week", label: "7d", name: "Last 7 days" },
+  { value: "month", label: "30d", name: "Last 30 days" },
+  { value: "year", label: "Year", name: "This year" },
+  { value: "all", label: "All", name: "All time" },
 ];
 
 export function StatDetailScreen() {
@@ -61,6 +62,8 @@ export function StatDetailScreen() {
       }),
     [linkIndex, id],
   );
+  // Re-read on a new local day, once looked at again: today's amount starts from 0 (ADR 0139).
+  const now = useToday();
   const [period, setPeriod] = useState<Period>("month");
   const [logOpen, setLogOpen] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
@@ -134,21 +137,20 @@ export function StatDetailScreen() {
           </div>
         )}
         {stat.kind !== "collection" && (
-          <Tabs value={period} onValueChange={(v) => setPeriod(v as Period)} className="ml-auto">
-            <TabsList>
-              {PERIODS.map((p) => (
-                <TabsTrigger key={p.value} value={p.value}>
-                  {p.label}
-                </TabsTrigger>
-              ))}
-            </TabsList>
-          </Tabs>
+          <ToggleGroup value={period} onValueChange={(v) => setPeriod(v as Period)} aria-label="Period" className="ml-auto">
+            {PERIODS.map((p) => (
+              <ToggleGroupItem key={p.value} value={p.value} aria-label={p.name}>
+                {p.label}
+              </ToggleGroupItem>
+            ))}
+          </ToggleGroup>
         )}
+        {stat.quota > 0 && <QuotaToday stat={stat} entries={entries} now={now} className="basis-full" />}
       </div>
 
       <Card>
         <CardContent className="px-4">
-          {stat.kind === "additive" && <AdditiveChart stat={stat} entries={entries} period={period} />}
+          {stat.kind === "additive" && <AdditiveChart stat={stat} entries={entries} period={period} now={now} />}
           {stat.kind === "measurement" && <MeasurementChart stat={stat} entries={entries} period={period} />}
           {stat.kind === "boolean" && <DotGrid days={days} period={period} color={color} />}
           {stat.kind === "collection" && <CollectionChart stat={stat} items={items} />}

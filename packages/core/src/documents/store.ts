@@ -122,6 +122,14 @@ export function useAllDocuments(): Document[] {
   return allLive.use();
 }
 
+/**
+ * React hook: whether `useAllDocuments` holds the store as it is now. False from the first reader's mount, and from a
+ * switch of Workspace, until the store has been read: until then it gives nothing. For the link index, `useLinkIndexFresh`.
+ */
+export function useAllDocumentsFresh(): boolean {
+  return allLive.useFresh();
+}
+
 /** Effective tags: the explicit list ∪ `#tags` in the body, normalised. */
 export function effectiveTags(explicit: readonly string[] | undefined, body: string | undefined): string[] {
   return normalizeTags([...(explicit ?? []), ...(body ? extractProseTags(body) : [])]);
@@ -334,16 +342,32 @@ export async function removeDocumentsWhere(type: string, pred: (d: Document) => 
   for (const r of rows) if (pred(r)) await remove(DOCUMENTS, r.id);
 }
 
-/** Patch plain fields of a Document (Bases, generic forms). Guarded fields are the caller's responsibility to exclude. */
-export function patchDocument(id: string, patch: Record<string, unknown>): Promise<void> {
+/**
+ * Patch plain fields of a Document (Bases, generic forms). Guarded fields are the caller's responsibility to exclude.
+ * Given as a function, the patch is worked out from the Document as it is stored then; null leaves it alone.
+ */
+export function patchDocument(id: string, patch: Record<string, unknown> | ((current: Document) => Record<string, unknown> | null)): Promise<void> {
   // One Document's patches run one after another: each reads what the last one
   // wrote, so two quick edits to different keys (an alias, then a Relationship)
   // never write back each other's old value.
   return patchQueueOf(id)(async () => {
     const existing = await documentsTable().get(id);
     if (!existing || existing.deleted) return;
-    await putDocument({ ...existing, ...patch } as DocumentInput);
+    const fields = typeof patch === "function" ? patch(existing) : patch;
+    if (fields) await putDocument({ ...existing, ...fields } as DocumentInput);
   });
+}
+
+/** Rewrite a body from `before` to `after`, or leave it and say no: it has been edited since `before` was read, or Private has locked over it (ADR 0038). */
+export async function rewriteBody(id: string, before: string, after: string): Promise<boolean> {
+  if (!(await getDocument(id))) return false;
+  let rewritten = false;
+  await patchDocument(id, (current) => {
+    if (current.body !== before) return null;
+    rewritten = true;
+    return { body: after };
+  });
+  return rewritten;
 }
 
 /** A Document's queue of patches, forgotten once it has drained. */

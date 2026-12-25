@@ -1,7 +1,7 @@
 import { Suspense, type ComponentProps } from "react";
 import { cn, lazyChunk } from "@lifeline/ui";
 import type { Period } from "../domain/types";
-import { dayKey, dotGridWeeks, periodStart, shiftDay } from "../domain/aggregate";
+import { dayKey, dotGridWeeks, periodStart, trailingDays } from "../domain/aggregate";
 
 // recharts stays out of the first load (it rides with the Cards otherwise): the
 // line and bar charts load on first draw, behind a placeholder of their size.
@@ -67,10 +67,9 @@ export function DotGrid({ days, period, color, now = new Date() }: { days: Set<s
   );
 }
 
-/** Trailing N-day strip for cards. */
+/** Trailing N-day strip for cards: a Boolean Stat's marked days, or the days a Quota was met (`metDays`). */
 export function DotStrip({ days, n = 14, color, now = new Date() }: { days: Set<string>; n?: number; color: string; now?: Date }) {
-  const today = dayKey(now);
-  const cells = Array.from({ length: n }, (_, i) => shiftDay(today, i - (n - 1)));
+  const cells = trailingDays(n, now);
   return (
     <div className="flex gap-1">
       {cells.map((d) => (

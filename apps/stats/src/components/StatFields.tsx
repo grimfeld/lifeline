@@ -9,10 +9,15 @@ export const KIND_COPY: Record<StatKind, { title: string; hint: string }> = {
   collection: { title: "Collection", hint: "Distinct things collected — countries" },
 };
 
+/** What the Daily quota field says beneath it, in the editor and the Peek. */
+export const QUOTA_HINT = "An amount to reach each day, in the unit. Leave empty for none.";
+
 /** Which of a Stat's Fields mean something for its Kind (the rest are zeroed on save). */
 export const kindHas = (kind: StatKind) => ({
   unit: kind === "additive" || kind === "measurement",
   increment: kind === "additive",
+  /** The Daily quota (ADR 0139). */
+  quota: kind === "additive",
   items: kind === "collection",
 });
 
