@@ -1,39 +1,14 @@
 import { useMemo } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { useDocument } from "@lifeline/core";
-import {
-  Button,
-  cn,
-  Page,
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@lifeline/ui";
-import {
-  LookupActions,
-  PartsSection,
-  Section,
-  WorkPage,
-} from "@lifeline/parts";
+import { Button, cn, Page, Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@lifeline/ui";
+import { LookupActions, PartsSection, Section, WorkPage } from "@lifeline/parts";
 import { ArrowLeft, ChevronDown } from "lucide-react";
 import { workType } from "../domain/workTypes";
-import {
-  ACQ_LABEL,
-  ACQUISITION,
-  WORK_TYPE_IDS,
-  type Acquisition,
-  type Work,
-} from "../domain/types";
+import { ACQ_LABEL, ACQUISITION, WORK_TYPE_IDS, type Acquisition, type Work } from "../domain/types";
 import { acquisitionPatch, slotAge } from "../domain/rules";
 import { sameSeries } from "../domain/browse";
-import {
-  normalize,
-  patchWork,
-  useWorks,
-  useLookupSettings,
-} from "../data/repo";
+import { normalize, patchWork, useWorks, useLookupSettings } from "../data/repo";
 import { APP_HREF, workHref } from "../constants";
 import { libraryParts } from "../parts";
 import { Cover } from "../components/Cover";
@@ -46,10 +21,7 @@ import { LibraryWorkFields } from "../components/LibraryPeeks";
 import { useLibraryWorkPlayer } from "../stage";
 
 const back = (
-  <Link
-    to={APP_HREF}
-    className="text-muted-foreground inline-flex items-center gap-1 text-sm hover:underline"
-  >
+  <Link to={APP_HREF} className="text-muted-foreground inline-flex items-center gap-1 text-sm hover:underline">
     <ArrowLeft className="size-4" /> Library
   </Link>
 );
@@ -64,35 +36,19 @@ function SeriesList({ work, all }: { work: Work; all: Work[] }) {
         {series.map((w) => {
           const here = w.id === work.id;
           return (
-            <li
-              key={w.id}
-              className={cn(
-                "flex min-w-0 items-center gap-3 rounded-md px-2 py-1",
-                here && "bg-accent",
-              )}
-            >
-              <span className="text-muted-foreground w-8 shrink-0 text-right text-xs tabular-nums">
-                {w.seriesNumber ? `#${w.seriesNumber}` : ""}
-              </span>
+            <li key={w.id} className={cn("flex min-w-0 items-center gap-3 rounded-md px-2 py-1", here && "bg-accent")}>
+              <span className="text-muted-foreground w-8 shrink-0 text-right text-xs tabular-nums">{w.seriesNumber ? `#${w.seriesNumber}` : ""}</span>
               <Cover item={w} className="shrink-0" />
               {here ? (
-                <span
-                  className="min-w-0 flex-1 truncate text-sm font-medium"
-                  aria-current="page"
-                >
+                <span className="min-w-0 flex-1 truncate text-sm font-medium" aria-current="page">
                   {w.title}
                 </span>
               ) : (
-                <Link
-                  to={workHref(w.id)}
-                  className="min-w-0 flex-1 truncate text-sm underline-offset-2 hover:underline"
-                >
+                <Link to={workHref(w.id)} className="min-w-0 flex-1 truncate text-sm underline-offset-2 hover:underline">
                   {w.title}
                 </Link>
               )}
-              <span className="text-muted-foreground shrink-0 text-xs">
-                {workType(w.type).engagement[w.engagement]}
-              </span>
+              <span className="text-muted-foreground shrink-0 text-xs">{workType(w.type).engagement[w.engagement]}</span>
             </li>
           );
         })}
@@ -113,13 +69,7 @@ export function WorkScreen() {
   const row = useDocument<Work>(id);
   const settings = useLookupSettings();
   const all = useWorks();
-  const item = useMemo(
-    () =>
-      row && !row.deleted && WORK_TYPE_IDS.includes(row.type)
-        ? normalize(row)
-        : undefined,
-    [row],
-  );
+  const item = useMemo(() => (row && !row.deleted && WORK_TYPE_IDS.includes(row.type) ? normalize(row) : undefined), [row]);
   const player = useLibraryWorkPlayer(item, all);
 
   if (!item) {
@@ -133,24 +83,14 @@ export function WorkScreen() {
 
   const def = workType(item.type);
   const age = slotAge(item);
-  const status = [
-    def.label,
-    def.engagement[item.engagement],
-    item.slot > 0
-      ? `Nightstand #${item.slot}${age !== null ? `, ${age}d` : ""}`
-      : "",
-  ]
-    .filter(Boolean)
-    .join(" · ");
+  const status = [def.label, def.engagement[item.engagement], item.slot > 0 ? `Nightstand #${item.slot}${age !== null ? `, ${age}d` : ""}` : ""].filter(Boolean).join(" · ");
 
   return (
     <WorkPage
       work={item}
       onPatch={(patch) => patchWork(item, patch)}
       back={back}
-      cover={
-        <Cover item={item} size="fill" className="rounded-md border shadow" />
-      }
+      cover={<Cover item={item} size="fill" className="rounded-md border shadow" />}
       player={player}
       byline={
         <>
@@ -172,12 +112,7 @@ export function WorkScreen() {
               </Button>
             }
           />
-          <Select
-            value={item.acquisition}
-            onValueChange={(v) =>
-              void patchWork(item, acquisitionPatch(v as Acquisition))
-            }
-          >
+          <Select value={item.acquisition} onValueChange={(v) => void patchWork(item, acquisitionPatch(v as Acquisition))}>
             <SelectTrigger size="sm" aria-label="Acquisition">
               <SelectValue />
             </SelectTrigger>
@@ -193,9 +128,7 @@ export function WorkScreen() {
             available={lookupFor(item.type, settings) !== null}
             canRefresh={!!item.externalKey}
             refresh={() => refreshFromSource(item, settings)}
-            findDialog={(onClose) => (
-              <FindMetadataDialog item={item} onClose={onClose} />
-            )}
+            findDialog={(onClose) => <FindMetadataDialog item={item} onClose={onClose} />}
           />
         </>
       }
@@ -213,3 +146,4 @@ export function WorkScreen() {
     </WorkPage>
   );
 }
+

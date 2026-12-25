@@ -1,13 +1,6 @@
 import { useMemo } from "react";
 import { documentsOf, useLiveQuery } from "@lifeline/core";
-import {
-  partsOnStage,
-  type Group,
-  type Part,
-  type StageAdd,
-  type StageEntry,
-  type WaitingEntry,
-} from "@lifeline/parts";
+import { partsOnStage, type Group, type Part, type StageAdd, type StageEntry, type WaitingEntry } from "@lifeline/parts";
 import { normalize } from "./data/repo";
 import { finish, start } from "./domain/rules";
 import { WORK_TYPE_IDS, type Work } from "./domain/types";
@@ -18,10 +11,7 @@ import { cinemaParts } from "./parts";
 import { APP_ID } from "./constants";
 
 /** A Cinema work in progress as Culture's stage and its Work page take it (ADR 0140): its run, "+1" from the Parts kit and the Cinema's own finish and actions menu. */
-function stageEntryOf(
-  w: Work,
-  all: { parts: Part[]; groups: Group[] },
-): StageEntry {
+function stageEntryOf(w: Work, all: { parts: Part[]; groups: Group[] }): StageEntry {
   const def = workType(w.type);
   return {
     id: w.id,
@@ -47,13 +37,7 @@ function stageEntryOf(
  * Undefined while they load.
  */
 export function useCinemaStage(): StageEntry[] | undefined {
-  const rows = useLiveQuery(
-    async () =>
-      (await Promise.all(WORK_TYPE_IDS.map((t) => documentsOf<Work>(t))))
-        .flat()
-        .map(normalize),
-    [],
-  );
+  const rows = useLiveQuery(async () => (await Promise.all(WORK_TYPE_IDS.map((t) => documentsOf<Work>(t)))).flat().map(normalize), []);
   const { parts, groups } = cinemaParts.useAllParts();
   return useMemo(
     () =>
@@ -70,13 +54,7 @@ export function useCinemaStage(): StageEntry[] | undefined {
  */
 export function useCinemaWorkPlayer(work: Work | undefined): StageEntry | null {
   const { parts, groups } = cinemaParts.useWorkParts(work?.id);
-  return useMemo(
-    () =>
-      work?.engagement === "IN_PROGRESS"
-        ? stageEntryOf(work, { parts, groups })
-        : null,
-    [work, parts, groups],
-  );
+  return useMemo(() => (work?.engagement === "IN_PROGRESS" ? stageEntryOf(work, { parts, groups }) : null), [work, parts, groups]);
 }
 
 /**
@@ -84,13 +62,7 @@ export function useCinemaWorkPlayer(work: Work | undefined): StageEntry | null {
  * each with the Cinema's own start, as its waiting Card starts it. Undefined while they load.
  */
 export function useCinemaWaiting(): WaitingEntry[] | undefined {
-  const rows = useLiveQuery(
-    async () =>
-      (await Promise.all(WORK_TYPE_IDS.map((t) => documentsOf<Work>(t))))
-        .flat()
-        .map(normalize),
-    [],
-  );
+  const rows = useLiveQuery(async () => (await Promise.all(WORK_TYPE_IDS.map((t) => documentsOf<Work>(t)))).flat().map(normalize), []);
   return useMemo(
     () =>
       rows
@@ -116,7 +88,4 @@ export function useCinemaWaiting(): WaitingEntry[] | undefined {
 }
 
 /** The Cinema's add, which the empty stage offers when nothing waits anywhere. */
-export const cinemaStageAdd: StageAdd = {
-  label: "Add to Cinema",
-  dialog: AddWorkDialog,
-};
+export const cinemaStageAdd: StageAdd = { label: "Add to Cinema", dialog: AddWorkDialog };

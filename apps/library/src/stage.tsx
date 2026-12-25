@@ -1,13 +1,6 @@
 import { useMemo } from "react";
 import { documentsOf, useLiveQuery } from "@lifeline/core";
-import {
-  partsOnStage,
-  type Group,
-  type Part,
-  type StageAdd,
-  type StageEntry,
-  type WaitingEntry,
-} from "@lifeline/parts";
+import { partsOnStage, type Group, type Part, type StageAdd, type StageEntry, type WaitingEntry } from "@lifeline/parts";
 import { normalize, useAuthorIndex } from "./data/repo";
 import { authorNamesOf, byline } from "./domain/authors";
 import { finish, start } from "./domain/rules";
@@ -19,12 +12,7 @@ import { libraryParts } from "./parts";
 import { APP_ID } from "./constants";
 
 /** A Library work in progress as Culture's stage and its Work page take it (ADR 0140): its byline, its run, "+1" from the Parts kit and the Library's own finish and actions menu. */
-function stageEntryOf(
-  w: Work,
-  authors: Map<string, Author>,
-  all: { parts: Part[]; groups: Group[] },
-  shelf: Work[],
-): StageEntry {
+function stageEntryOf(w: Work, authors: Map<string, Author>, all: { parts: Part[]; groups: Group[] }, shelf: Work[]): StageEntry {
   const def = workType(w.type);
   return {
     id: w.id,
@@ -41,9 +29,7 @@ function stageEntryOf(
     ...partsOnStage(libraryParts, w, all),
     // As the actions menu finishes it: a slotted work frees its slot.
     finish: actOn(w)(w.slot > 0 ? "Slot freed" : def.engagement.DONE, finish()),
-    menu: (trigger) => (
-      <WorkActionsMenu item={w} all={shelf} trigger={trigger} />
-    ),
+    menu: (trigger) => <WorkActionsMenu item={w} all={shelf} trigger={trigger} />,
   };
 }
 
@@ -52,13 +38,7 @@ function stageEntryOf(
  * Undefined while the shelves load.
  */
 export function useLibraryStage(): StageEntry[] | undefined {
-  const rows = useLiveQuery(
-    async () =>
-      (await Promise.all(WORK_TYPE_IDS.map((t) => documentsOf<Work>(t))))
-        .flat()
-        .map(normalize),
-    [],
-  );
+  const rows = useLiveQuery(async () => (await Promise.all(WORK_TYPE_IDS.map((t) => documentsOf<Work>(t)))).flat().map(normalize), []);
   const authors = useAuthorIndex();
   const { parts, groups } = libraryParts.useAllParts();
   return useMemo(
@@ -75,19 +55,10 @@ export function useLibraryStage(): StageEntry[] | undefined {
  * work as the stage takes it while it is in progress, null for any other work
  * (or none). `shelf` is every Library work, for its actions menu.
  */
-export function useLibraryWorkPlayer(
-  work: Work | undefined,
-  shelf: Work[],
-): StageEntry | null {
+export function useLibraryWorkPlayer(work: Work | undefined, shelf: Work[]): StageEntry | null {
   const authors = useAuthorIndex();
   const { parts, groups } = libraryParts.useWorkParts(work?.id);
-  return useMemo(
-    () =>
-      work?.engagement === "IN_PROGRESS"
-        ? stageEntryOf(work, authors, { parts, groups }, shelf)
-        : null,
-    [work, authors, parts, groups, shelf],
-  );
+  return useMemo(() => (work?.engagement === "IN_PROGRESS" ? stageEntryOf(work, authors, { parts, groups }, shelf) : null), [work, authors, parts, groups, shelf]);
 }
 
 /**
@@ -95,13 +66,7 @@ export function useLibraryWorkPlayer(
  * each with the Library's own start, as its waiting Card starts it. Undefined while they load.
  */
 export function useLibraryWaiting(): WaitingEntry[] | undefined {
-  const rows = useLiveQuery(
-    async () =>
-      (await Promise.all(WORK_TYPE_IDS.map((t) => documentsOf<Work>(t))))
-        .flat()
-        .map(normalize),
-    [],
-  );
+  const rows = useLiveQuery(async () => (await Promise.all(WORK_TYPE_IDS.map((t) => documentsOf<Work>(t)))).flat().map(normalize), []);
   const authors = useAuthorIndex();
   return useMemo(
     () =>
@@ -128,7 +93,4 @@ export function useLibraryWaiting(): WaitingEntry[] | undefined {
 }
 
 /** The Library's add, which the empty stage offers when nothing waits anywhere. */
-export const libraryStageAdd: StageAdd = {
-  label: "Add to Library",
-  dialog: AddWorkDialog,
-};
+export const libraryStageAdd: StageAdd = { label: "Add to Library", dialog: AddWorkDialog };

@@ -2,23 +2,13 @@ import { useMemo } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { useDocument } from "@lifeline/core";
 import { Button, Page } from "@lifeline/ui";
-import {
-  LookupActions,
-  PartsSection,
-  PlaylistsSection,
-  WorkPage,
-} from "@lifeline/parts";
+import { LookupActions, PartsSection, PlaylistsSection, WorkPage } from "@lifeline/parts";
 import { ArrowLeft, ChevronDown } from "lucide-react";
 import { workType } from "../domain/workTypes";
 import { WORK_TYPE_IDS, type Work } from "../domain/types";
 import { setReview } from "../domain/rules";
 import { playlistsWith } from "../domain/playlist";
-import {
-  normalize,
-  patchWork,
-  usePlaylists,
-  useLookupSettings,
-} from "../data/repo";
+import { normalize, patchWork, usePlaylists, useLookupSettings } from "../data/repo";
 import { APP_HREF } from "../constants";
 import { cinemaParts } from "../parts";
 import { Cover } from "../components/Cover";
@@ -31,10 +21,7 @@ import { AddToPlaylistDialog } from "../components/AddToPlaylistDialog";
 import { useCinemaWorkPlayer } from "../stage";
 
 const back = (
-  <Link
-    to={APP_HREF}
-    className="text-muted-foreground inline-flex items-center gap-1 text-sm hover:underline"
-  >
+  <Link to={APP_HREF} className="text-muted-foreground inline-flex items-center gap-1 text-sm hover:underline">
     <ArrowLeft className="size-4" /> Cinema
   </Link>
 );
@@ -50,13 +37,7 @@ export function WorkScreen() {
   const row = useDocument<Work>(id);
   const playlists = usePlaylists();
   const settings = useLookupSettings();
-  const item = useMemo(
-    () =>
-      row && !row.deleted && WORK_TYPE_IDS.includes(row.type)
-        ? normalize(row)
-        : undefined,
-    [row],
-  );
+  const item = useMemo(() => (row && !row.deleted && WORK_TYPE_IDS.includes(row.type) ? normalize(row) : undefined), [row]);
   const player = useCinemaWorkPlayer(item);
 
   if (!item) {
@@ -73,18 +54,9 @@ export function WorkScreen() {
   return (
     <WorkPage
       work={item}
-      onPatch={(patch) =>
-        patchWork(
-          item,
-          patch.body === undefined
-            ? patch
-            : { ...patch, ...setReview(patch.body) },
-        )
-      }
+      onPatch={(patch) => patchWork(item, patch.body === undefined ? patch : { ...patch, ...setReview(patch.body) })}
       back={back}
-      cover={
-        <Cover item={item} size="fill" className="rounded-md border shadow" />
-      }
+      cover={<Cover item={item} size="fill" className="rounded-md border shadow" />}
       player={player}
       byline={
         <>
@@ -109,9 +81,7 @@ export function WorkScreen() {
             available={lookupFor(item.type, settings) !== null}
             canRefresh={!!item.externalKey}
             refresh={() => refreshFromSource(item, settings)}
-            findDialog={(onClose) => (
-              <FindMetadataDialog item={item} onClose={onClose} />
-            )}
+            findDialog={(onClose) => <FindMetadataDialog item={item} onClose={onClose} />}
           />
         </>
       }
@@ -123,16 +93,7 @@ export function WorkScreen() {
         { label: "Finished", value: item.finishedOn },
       ]}
     >
-      <PlaylistsSection
-        titles={inLists.map((p) => p.title)}
-        addDialog={(open, onOpenChange) => (
-          <AddToPlaylistDialog
-            item={item}
-            open={open}
-            onOpenChange={onOpenChange}
-          />
-        )}
-      />
+      <PlaylistsSection titles={inLists.map((p) => p.title)} addDialog={(open, onOpenChange) => <AddToPlaylistDialog item={item} open={open} onOpenChange={onOpenChange} />} />
     </WorkPage>
   );
 }

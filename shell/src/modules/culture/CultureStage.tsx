@@ -1,39 +1,13 @@
-import {
-  arcadeStageAdd,
-  useArcadeStage,
-  useArcadeWaiting,
-} from "@lifeline/app-arcade";
-import {
-  cinemaStageAdd,
-  useCinemaStage,
-  useCinemaWaiting,
-} from "@lifeline/app-cinema";
-import {
-  discothequeStageAdd,
-  useDiscothequeStage,
-  useDiscothequeWaiting,
-} from "@lifeline/app-discotheque";
-import {
-  libraryStageAdd,
-  useLibraryStage,
-  useLibraryWaiting,
-} from "@lifeline/app-library";
+import { arcadeStageAdd, useArcadeStage, useArcadeWaiting } from "@lifeline/app-arcade";
+import { cinemaStageAdd, useCinemaStage, useCinemaWaiting } from "@lifeline/app-cinema";
+import { discothequeStageAdd, useDiscothequeStage, useDiscothequeWaiting } from "@lifeline/app-discotheque";
+import { libraryStageAdd, useLibraryStage, useLibraryWaiting } from "@lifeline/app-library";
 import { useMuseumStage } from "@lifeline/app-museum";
 import { useCurrentWorkspaceId } from "@lifeline/core";
-import {
-  MEDIUM_PLAYERS,
-  Stage,
-  type StageEntry,
-  type WaitingEntry,
-} from "@lifeline/parts";
+import { MEDIUM_PLAYERS, Stage, type StageEntry, type WaitingEntry } from "@lifeline/parts";
 import { useStageMemory } from "./stageMemory";
 
-const ADDS = [
-  libraryStageAdd,
-  cinemaStageAdd,
-  discothequeStageAdd,
-  arcadeStageAdd,
-];
+const ADDS = [libraryStageAdd, cinemaStageAdd, discothequeStageAdd, arcadeStageAdd];
 
 /**
  * Culture's stage (ADR 0140), above Now's Cards: every work in progress across
@@ -44,28 +18,13 @@ const ADDS = [
  * Workspace (`stageMemory`).
  */
 export function CultureStage() {
-  const shelves = [
-    useLibraryStage(),
-    useCinemaStage(),
-    useDiscothequeStage(),
-    useArcadeStage(),
-  ];
-  const waiting = [
-    useLibraryWaiting(),
-    useCinemaWaiting(),
-    useDiscothequeWaiting(),
-    useArcadeWaiting(),
-  ];
+  const shelves = [useLibraryStage(), useCinemaStage(), useDiscothequeStage(), useArcadeStage()];
+  const waiting = [useLibraryWaiting(), useCinemaWaiting(), useDiscothequeWaiting(), useArcadeWaiting()];
   const artwork = useMuseumStage();
   const memory = useStageMemory(useCurrentWorkspaceId());
-  const loaded =
-    shelves.every(Boolean) && waiting.every(Boolean) && artwork !== undefined;
-  const works: StageEntry[] | undefined = loaded
-    ? shelves.flatMap((s) => s ?? [])
-    : undefined;
-  const waitingWorks: WaitingEntry[] = loaded
-    ? waiting.flatMap((w) => w ?? [])
-    : [];
+  const loaded = shelves.every(Boolean) && waiting.every(Boolean) && artwork !== undefined;
+  const works: StageEntry[] | undefined = loaded ? shelves.flatMap((s) => s ?? []) : undefined;
+  const waitingWorks: WaitingEntry[] = loaded ? waiting.flatMap((w) => w ?? []) : [];
   return (
     <Stage
       works={works}

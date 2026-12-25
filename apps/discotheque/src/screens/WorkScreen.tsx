@@ -2,12 +2,7 @@ import { useMemo } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { useDocument } from "@lifeline/core";
 import { Button, Page } from "@lifeline/ui";
-import {
-  LookupActions,
-  PartsSection,
-  PlaylistsSection,
-  WorkPage,
-} from "@lifeline/parts";
+import { LookupActions, PartsSection, PlaylistsSection, WorkPage } from "@lifeline/parts";
 import { ArrowLeft, ChevronDown } from "lucide-react";
 import { workType } from "../domain/workTypes";
 import { WORK_TYPE_IDS, type Work } from "../domain/types";
@@ -28,10 +23,7 @@ import { useDiscothequeWorkPlayer } from "../stage";
 const NO_KEYS = {};
 
 const back = (
-  <Link
-    to={APP_HREF}
-    className="text-muted-foreground inline-flex items-center gap-1 text-sm hover:underline"
-  >
+  <Link to={APP_HREF} className="text-muted-foreground inline-flex items-center gap-1 text-sm hover:underline">
     <ArrowLeft className="size-4" /> Discotheque
   </Link>
 );
@@ -46,13 +38,7 @@ export function WorkScreen() {
   const navigate = useNavigate();
   const row = useDocument<Work>(id);
   const playlists = usePlaylists();
-  const item = useMemo(
-    () =>
-      row && !row.deleted && WORK_TYPE_IDS.includes(row.type)
-        ? normalize(row)
-        : undefined,
-    [row],
-  );
+  const item = useMemo(() => (row && !row.deleted && WORK_TYPE_IDS.includes(row.type) ? normalize(row) : undefined), [row]);
   const player = useDiscothequeWorkPlayer(item);
 
   if (!item) {
@@ -72,9 +58,7 @@ export function WorkScreen() {
       work={item}
       onPatch={(patch) => patchWork(item, patch)}
       back={back}
-      cover={
-        <Cover item={item} size="fill" className="rounded-md border shadow" />
-      }
+      cover={<Cover item={item} size="fill" className="rounded-md border shadow" />}
       player={player}
       byline={
         <span className="break-words">
@@ -99,9 +83,7 @@ export function WorkScreen() {
             available={lookupFor(item.type, NO_KEYS) !== null}
             canRefresh={!!item.externalKey}
             refresh={() => refreshFromSource(item, NO_KEYS)}
-            findDialog={(onClose) => (
-              <FindMetadataDialog item={item} onClose={onClose} />
-            )}
+            findDialog={(onClose) => <FindMetadataDialog item={item} onClose={onClose} />}
           />
         </>
       }
@@ -113,16 +95,7 @@ export function WorkScreen() {
         { label: "Finished", value: item.finishedOn },
       ]}
     >
-      <PlaylistsSection
-        titles={inLists.map((p) => p.title)}
-        addDialog={(open, onOpenChange) => (
-          <AddToPlaylistDialog
-            item={item}
-            open={open}
-            onOpenChange={onOpenChange}
-          />
-        )}
-      />
+      <PlaylistsSection titles={inLists.map((p) => p.title)} addDialog={(open, onOpenChange) => <AddToPlaylistDialog item={item} open={open} onOpenChange={onOpenChange} />} />
     </WorkPage>
   );
 }

@@ -7,15 +7,7 @@ import type { StageEntry } from "./Stage";
 import { WorkPlayer } from "./WorkPlayer";
 
 /** A section of the Work page: a sentence-case heading over its content, named for assistive tech by the heading (or `label`). */
-export function Section({
-  title,
-  label = title,
-  children,
-}: {
-  title: string;
-  label?: string;
-  children: ReactNode;
-}) {
+export function Section({ title, label = title, children }: { title: string; label?: string; children: ReactNode }) {
   return (
     <section className="grid min-w-0 gap-2" aria-label={label}>
       <h2 className="text-muted-foreground text-sm font-medium">{title}</h2>
@@ -102,14 +94,7 @@ export function WorkPage({
   return (
     <Page>
       <div className="min-w-0">{back}</div>
-      <header
-        className={cn(
-          "grid min-w-0 gap-4",
-          player
-            ? "cq-md:grid-cols-[auto_minmax(0,1fr)]"
-            : "cq-md:grid-cols-[10rem_minmax(0,1fr)]",
-        )}
-      >
+      <header className={cn("grid min-w-0 gap-4", player ? "cq-md:grid-cols-[auto_minmax(0,1fr)]" : "cq-md:grid-cols-[10rem_minmax(0,1fr)]")}>
         {player ? (
           // The Player at its own width; a narrow container stacks it above the title.
           <div className="min-w-0 self-start">
@@ -121,21 +106,9 @@ export function WorkPage({
         )}
         <div className="grid min-w-0 content-start gap-2">
           <PageHeader title={work.title} />
-          {byline && (
-            <div className="text-muted-foreground min-w-0 text-sm">
-              {byline}
-            </div>
-          )}
-          {status && (
-            <div className="text-muted-foreground min-w-0 text-sm">
-              {status}
-            </div>
-          )}
-          {actions && (
-            <div className="flex min-w-0 flex-wrap items-center gap-2">
-              {actions}
-            </div>
-          )}
+          {byline && <div className="text-muted-foreground min-w-0 text-sm">{byline}</div>}
+          {status && <div className="text-muted-foreground min-w-0 text-sm">{status}</div>}
+          {actions && <div className="flex min-w-0 flex-wrap items-center gap-2">{actions}</div>}
         </div>
       </header>
 
@@ -155,12 +128,7 @@ export function WorkPage({
       {parts}
       {children}
 
-      {review && (
-        <ReviewEditor
-          body={work.body ?? ""}
-          onSave={async (body) => void (await onPatch({ body }))}
-        />
-      )}
+      {review && <ReviewEditor body={work.body ?? ""} onSave={async (body) => void (await onPatch({ body }))} />}
 
       {history.length > 0 && (
         <Section title="History">

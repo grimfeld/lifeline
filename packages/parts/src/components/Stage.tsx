@@ -1,32 +1,7 @@
-import {
-  useState,
-  type ComponentType,
-  type ReactElement,
-  type ReactNode,
-} from "react";
-import {
-  Button,
-  cn,
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-  PhoneDock,
-  useNarrow,
-} from "@lifeline/ui";
+import { useState, type ComponentType, type ReactElement, type ReactNode } from "react";
+import { Button, cn, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, PhoneDock, useNarrow } from "@lifeline/ui";
 import { ChevronDown, ChevronUp, MoreHorizontal, Plus } from "lucide-react";
-import {
-  finishBeside,
-  mainActOf,
-  progressLine,
-  sinceLine,
-  stageOrder,
-  stageShows,
-  waitingOnStage,
-  type StageArtwork,
-  type StageWork,
-  type WaitingWork,
-} from "../stage";
+import { finishBeside, mainActOf, progressLine, sinceLine, stageOrder, stageShows, waitingOnStage, type StageArtwork, type StageWork, type WaitingWork } from "../stage";
 import type { Group, Part, Pos } from "../domain";
 import type { PartsKit, PartsWork } from "../kit";
 import { announceRead, attempt } from "./announce";
@@ -63,37 +38,17 @@ export interface StageParts {
  * from the App's one shared query, and the next Part read as "+1" reads it.
  * A medium without Parts (a film) gets no run and nothing to read.
  */
-export function partsOnStage<W extends PartsWork>(
-  kit: PartsKit<W>,
-  work: W,
-  all: { parts: Part[]; groups: Group[] },
-): Pick<StageEntry, "run" | "readNext" | "parts"> {
+export function partsOnStage<W extends PartsWork>(kit: PartsKit<W>, work: W, all: { parts: Part[]; groups: Group[] }): Pick<StageEntry, "run" | "readNext" | "parts"> {
   const medium = kit.config.mediumOf(work);
   if (!medium) return { run: null, readNext: async () => {} };
   const parts = all.parts.filter((p) => p.work === work.id);
   return {
-    run: {
-      medium,
-      work,
-      parts,
-      groups: all.groups.filter((g) => g.work === work.id),
-    },
-    readNext: async () =>
-      announceRead(kit, work, medium, await kit.readNext(work)),
+    run: { medium, work, parts, groups: all.groups.filter((g) => g.work === work.id) },
+    readNext: async () => announceRead(kit, work, medium, await kit.readNext(work)),
     parts: {
-      mark: async (pos) =>
-        announceRead(kit, work, medium, await kit.markRead(work, pos)),
+      mark: async (pos) => announceRead(kit, work, medium, await kit.markRead(work, pos)),
       unmark: (pos) => kit.markUnread(work, pos),
-      dialog: (pos, onClose) => (
-        <PartDialog
-          kit={kit}
-          work={work}
-          medium={medium}
-          pos={pos}
-          parts={parts}
-          onClose={onClose}
-        />
-      ),
+      dialog: (pos, onClose) => <PartDialog kit={kit} work={work} medium={medium} pos={pos} parts={parts} onClose={onClose} />,
     },
   };
 }
@@ -120,13 +75,7 @@ function initialsOf(title: string): string {
  * label is too small for a title, so it takes the title's initials. Drawn for
  * the eye: the title beside it is what a screen reader reads.
  */
-export function CoverArt({
-  work,
-  size = "player",
-}: {
-  work: Pick<StageWork, "title" | "coverUrl" | "cover">;
-  size?: "player" | "page" | "screen" | "strip" | "label";
-}) {
+export function CoverArt({ work, size = "player" }: { work: Pick<StageWork, "title" | "coverUrl" | "cover">; size?: "player" | "page" | "screen" | "strip" | "label" }) {
   const [failed, setFailed] = useState<string | null>(null);
   const square = work.cover === "square";
   const shape =
@@ -134,58 +83,27 @@ export function CoverArt({
       ? // A record's round label: the whole of the box it sits in.
         "size-full"
       : size === "screen"
-        ? // The height of the screen it shows on, in its own shape.
-          square
-          ? "aspect-square h-full"
-          : "aspect-2/3 h-full"
-        : size === "player"
-          ? square
-            ? "size-44 cq-md:size-56"
-            : "h-60 w-40 cq-md:h-72 cq-md:w-48"
-          : size === "page"
-            ? square
-              ? "size-24 cq-md:size-28"
-              : "h-32 w-22 cq-md:h-40 cq-md:w-28"
-            : square
-              ? "size-14"
-              : "h-16 w-11";
+      ? // The height of the screen it shows on, in its own shape.
+        square
+        ? "aspect-square h-full"
+        : "aspect-2/3 h-full"
+      : size === "player"
+      ? square
+        ? "size-44 cq-md:size-56"
+        : "h-60 w-40 cq-md:h-72 cq-md:w-48"
+      : size === "page"
+        ? square
+          ? "size-24 cq-md:size-28"
+          : "h-32 w-22 cq-md:h-40 cq-md:w-28"
+        : square
+        ? "size-14"
+        : "h-16 w-11";
   if (work.coverUrl && failed !== work.coverUrl) {
-    return (
-      <img
-        src={work.coverUrl}
-        alt=""
-        aria-hidden="true"
-        onError={() => setFailed(work.coverUrl)}
-        className={cn(
-          shape,
-          "shrink-0 rounded-lg object-cover shadow-lg",
-          size === "label" && "rounded-full",
-        )}
-      />
-    );
+    return <img src={work.coverUrl} alt="" aria-hidden="true" onError={() => setFailed(work.coverUrl)} className={cn(shape, "shrink-0 rounded-lg object-cover shadow-lg", size === "label" && "rounded-full")} />;
   }
   return (
-    <div
-      aria-hidden="true"
-      className={cn(
-        shape,
-        "bg-muted text-muted-foreground flex shrink-0 items-center justify-center overflow-hidden rounded-lg border text-center shadow-lg",
-        size === "strip" || size === "label"
-          ? "p-0.5 text-2xs leading-tight"
-          : size === "page" || size === "screen"
-            ? "p-2 text-xs"
-            : "p-3 text-sm",
-        size === "label" && "rounded-full",
-      )}
-    >
-      <span
-        className={cn(
-          "min-w-0",
-          size === "strip" ? "line-clamp-3" : "line-clamp-5",
-        )}
-      >
-        {size === "label" ? initialsOf(work.title) : work.title}
-      </span>
+    <div aria-hidden="true" className={cn(shape, "bg-muted text-muted-foreground flex shrink-0 items-center justify-center overflow-hidden rounded-lg border text-center shadow-lg", size === "strip" || size === "label" ? "p-0.5 text-2xs leading-tight" : size === "page" || size === "screen" ? "p-2 text-xs" : "p-3 text-sm", size === "label" && "rounded-full")}>
+      <span className={cn("min-w-0", size === "strip" ? "line-clamp-3" : "line-clamp-5")}>{size === "label" ? initialsOf(work.title) : work.title}</span>
     </div>
   );
 }
@@ -199,25 +117,11 @@ export function PlainCover({ work }: { work: StageEntry }) {
  * The main button (in the Phone dock on a phone): the next Part in the medium's
  * act, exactly as "+1" reads it, or the finish verb when there is none to read.
  */
-export function MainActButton({
-  work,
-  size,
-}: {
-  work: StageEntry;
-  size: "touch" | "default" | "lg";
-}) {
+export function MainActButton({ work, size }: { work: StageEntry; size: "touch" | "default" | "lg" }) {
   const main = mainActOf(work);
   return (
     <PhoneDock>
-      <Button
-        size={size}
-        className="min-w-0"
-        onClick={() =>
-          void attempt(async () =>
-            main.kind === "next" ? work.readNext() : work.finish(),
-          )
-        }
-      >
+      <Button size={size} className="min-w-0" onClick={() => void attempt(async () => (main.kind === "next" ? work.readNext() : work.finish()))}>
         <span className="truncate">{main.label}</span>
       </Button>
     </PhoneDock>
@@ -240,10 +144,7 @@ export interface WaitingEntry extends WaitingWork {
 export interface StageAdd {
   /** "Add to Library". */
   label: string;
-  dialog: ComponentType<{
-    open: boolean;
-    onOpenChange: (open: boolean) => void;
-  }>;
+  dialog: ComponentType<{ open: boolean; onOpenChange: (open: boolean) => void }>;
 }
 
 /**
@@ -304,40 +205,15 @@ export function Stage({
   const isFolded = onFold ? !!folded : ownFold;
   const fold = onFold ?? setOwnFold;
 
-  if (!works)
-    return (
-      <div
-        aria-busy="true"
-        aria-label="In progress"
-        role="region"
-        className={cn(
-          "bg-card rounded-lg border",
-          isFolded ? FOLDED_HEIGHT : OPEN_HEIGHT,
-        )}
-      />
-    );
+  if (!works) return <div aria-busy="true" aria-label="In progress" role="region" className={cn("bg-card rounded-lg border", isFolded ? FOLDED_HEIGHT : OPEN_HEIGHT)} />;
   const ordered = stageOrder(works);
   const shows = stageShows(ordered, artwork, chosen);
-  if (shows.kind === "empty")
-    return (
-      <EmptyStage
-        waiting={waitingOnStage(waiting)}
-        adds={adds}
-        folded={isFolded}
-      />
-    );
+  if (shows.kind === "empty") return <EmptyStage waiting={waitingOnStage(waiting)} adds={adds} folded={isFolded} />;
 
   const size = narrow ? "touch" : "lg";
-  const backdrop =
-    shows.kind === "work" ? shows.work.coverUrl : shows.artwork.imageUrl;
+  const backdrop = shows.kind === "work" ? shows.work.coverUrl : shows.artwork.imageUrl;
   const foldButton = (
-    <Button
-      size={narrow ? "touch" : "icon-lg"}
-      variant="outline"
-      aria-label={isFolded ? "Open the player" : "Fold the player away"}
-      aria-expanded={!isFolded}
-      onClick={() => fold(!isFolded)}
-    >
+    <Button size={narrow ? "touch" : "icon-lg"} variant="outline" aria-label={isFolded ? "Open the player" : "Fold the player away"} aria-expanded={!isFolded} onClick={() => fold(!isFolded)}>
       {isFolded ? <ChevronDown /> : <ChevronUp />}
     </Button>
   );
@@ -349,51 +225,26 @@ export function Stage({
     const current = shows.work;
     const Player = players[current.type] ?? PlainCover;
     const progress = progressLine(current);
-    const meta = [current.maker, current.year ? String(current.year) : ""]
-      .filter(Boolean)
-      .join(" · ");
-    picture = isFolded ? (
-      <CoverArt work={current} size="strip" />
-    ) : (
-      <Player work={current} />
-    );
+    const meta = [current.maker, current.year ? String(current.year) : ""].filter(Boolean).join(" · ");
+    picture = isFolded ? <CoverArt work={current} size="strip" /> : <Player work={current} />;
     lines = (
       <>
         <p className="text-muted-foreground text-sm">{sinceLine(current)}</p>
-        <h2
-          className={cn(
-            "font-semibold tracking-tight",
-            isFolded ? "text-lg" : "text-2xl",
-          )}
-        >
-          {current.title}
-        </h2>
-        {meta && (
-          <p className="text-muted-foreground truncate text-sm">{meta}</p>
-        )}
-        {progress && (
-          <p className="text-sm font-medium tabular-nums">{progress}</p>
-        )}
+        <h2 className={cn("font-semibold tracking-tight", isFolded ? "text-lg" : "text-2xl")}>{current.title}</h2>
+        {meta && <p className="text-muted-foreground truncate text-sm">{meta}</p>}
+        {progress && <p className="text-sm font-medium tabular-nums">{progress}</p>}
       </>
     );
     buttons = (
       <>
         <MainActButton work={current} size={size} />
         {finishBeside(current) && (
-          <Button
-            size={size}
-            variant="outline"
-            onClick={() => current.finish()}
-          >
+          <Button size={size} variant="outline" onClick={() => current.finish()}>
             {current.finishVerb}
           </Button>
         )}
         {current.menu(
-          <Button
-            size={narrow ? "touch" : "icon-lg"}
-            variant="outline"
-            aria-label="More actions"
-          >
+          <Button size={narrow ? "touch" : "icon-lg"} variant="outline" aria-label="More actions">
             <MoreHorizontal />
           </Button>,
         )}
@@ -402,31 +253,13 @@ export function Stage({
   } else {
     const art = shows.artwork;
     const meta = [art.maker, art.year].filter(Boolean).join(" · ");
-    picture = isFolded ? (
-      <CoverArt
-        work={{ title: art.title, coverUrl: art.imageUrl, cover: "square" }}
-        size="strip"
-      />
-    ) : (
-      <FramedArtwork artwork={art} />
-    );
+    picture = isFolded ? <CoverArt work={{ title: art.title, coverUrl: art.imageUrl, cover: "square" }} size="strip" /> : <FramedArtwork artwork={art} />;
     lines = (
       <>
         <p className="text-muted-foreground text-sm">{ON_DISPLAY}</p>
-        <h2
-          className={cn(
-            "font-semibold tracking-tight",
-            isFolded ? "text-lg" : "text-2xl",
-          )}
-        >
-          {art.title}
-        </h2>
-        {meta && (
-          <p className="text-muted-foreground truncate text-sm">{meta}</p>
-        )}
-        {art.place && (
-          <p className="text-muted-foreground text-sm">{art.place}</p>
-        )}
+        <h2 className={cn("font-semibold tracking-tight", isFolded ? "text-lg" : "text-2xl")}>{art.title}</h2>
+        {meta && <p className="text-muted-foreground truncate text-sm">{meta}</p>}
+        {art.place && <p className="text-muted-foreground text-sm">{art.place}</p>}
       </>
     );
     buttons = (
@@ -439,67 +272,32 @@ export function Stage({
   }
 
   return (
-    <section
-      aria-label="In progress"
-      className={cn(
-        "relative isolate flex flex-col overflow-hidden rounded-lg border",
-        isFolded ? FOLDED_HEIGHT : OPEN_HEIGHT,
-      )}
-    >
+    <section aria-label="In progress" className={cn("relative isolate flex flex-col overflow-hidden rounded-lg border", isFolded ? FOLDED_HEIGHT : OPEN_HEIGHT)}>
       {/* The cover itself, blurred under a dark layer strong enough to keep every text at 4.5:1 whatever the cover (no colour is read from it). */}
-      {backdrop && (
-        <img
-          src={backdrop}
-          alt=""
-          aria-hidden="true"
-          className="absolute inset-0 -z-20 size-full scale-110 object-cover blur-2xl"
-        />
-      )}
-      <div
-        aria-hidden="true"
-        className="bg-background/90 absolute inset-0 -z-10"
-      />
+      {backdrop && <img src={backdrop} alt="" aria-hidden="true" className="absolute inset-0 -z-20 size-full scale-110 object-cover blur-2xl" />}
+      <div aria-hidden="true" className="bg-background/90 absolute inset-0 -z-10" />
 
-      <div
-        className={cn(
-          isFolded
-            ? "flex flex-1 items-center gap-3 p-3 cq-md:gap-4 cq-md:px-6"
-            : "grid flex-1 items-center gap-4 p-4 cq-md:grid-cols-[auto_minmax(0,1fr)] cq-md:gap-6 cq-md:p-6",
-        )}
-      >
+      <div className={cn(isFolded ? "flex flex-1 items-center gap-3 p-3 cq-md:gap-4 cq-md:px-6" : "grid flex-1 items-center gap-4 p-4 cq-md:grid-cols-[auto_minmax(0,1fr)] cq-md:gap-6 cq-md:p-6")}>
         {isFolded ? (
           <div className="shrink-0">{picture}</div>
         ) : (
           // One fixed box for every Player, so the stage keeps its height whatever the
           // medium: the open book with six Parts at 44px measures 358px on a phone, the
           // plain cover (and the book's left page) 288px at the desk.
-          <div
-            data-stage="player"
-            className="flex h-90 min-w-0 items-center justify-center cq-md:h-72"
-          >
+          <div data-stage="player" className="flex h-90 min-w-0 items-center justify-center cq-md:h-72">
             {picture}
           </div>
         )}
         <div className="grid min-w-0 flex-1 content-center gap-1">
           {lines}
-          <div
-            className={cn(
-              "flex flex-wrap items-center gap-2",
-              isFolded ? "pt-1" : "pt-3",
-            )}
-          >
+          <div className={cn("flex flex-wrap items-center gap-2", isFolded ? "pt-1" : "pt-3")}>
             {buttons}
             {foldButton}
           </div>
         </div>
       </div>
 
-      <StageStrip
-        works={ordered}
-        artwork={artwork}
-        currentId={shows.kind === "work" ? shows.work.id : shows.artwork.id}
-        onChoose={choose}
-      />
+      <StageStrip works={ordered} artwork={artwork} currentId={shows.kind === "work" ? shows.work.id : shows.artwork.id} onChoose={choose} />
     </section>
   );
 }
@@ -515,23 +313,12 @@ function FramedArtwork({ artwork }: { artwork: StageArtwork }) {
   const [failed, setFailed] = useState<string | null>(null);
   const image = !!artwork.imageUrl && failed !== artwork.imageUrl;
   return (
-    <div
-      data-player="frame"
-      aria-hidden="true"
-      className="bg-wall flex h-72 w-80 max-w-full items-center justify-center rounded-lg p-4 shadow-inner cq-md:w-96"
-    >
+    <div data-player="frame" aria-hidden="true" className="bg-wall flex h-72 w-80 max-w-full items-center justify-center rounded-lg p-4 shadow-inner cq-md:w-96">
       <div className="bg-frame-mat border-frame flex max-h-full max-w-full min-w-0 items-center justify-center border-8 p-2 shadow-lg">
         {image ? (
-          <img
-            src={artwork.imageUrl}
-            alt=""
-            onError={() => setFailed(artwork.imageUrl)}
-            className="max-h-56 max-w-full min-w-0 object-contain"
-          />
+          <img src={artwork.imageUrl} alt="" onError={() => setFailed(artwork.imageUrl)} className="max-h-56 max-w-full min-w-0 object-contain" />
         ) : (
-          <CoverArt
-            work={{ title: artwork.title, coverUrl: "", cover: "square" }}
-          />
+          <CoverArt work={{ title: artwork.title, coverUrl: "", cover: "square" }} />
         )}
       </div>
     </div>
@@ -544,44 +331,13 @@ function FramedArtwork({ artwork }: { artwork: StageArtwork }) {
  * colour alone — and each is named for a screen reader ("Vinland Saga,
  * reading", "The Kiss, on display today").
  */
-export function StageStrip({
-  works,
-  artwork = null,
-  currentId,
-  onChoose,
-}: {
-  works: StageWork[];
-  artwork?: StageArtwork | null;
-  currentId: string | null;
-  onChoose: (id: string) => void;
-}) {
+export function StageStrip({ works, artwork = null, currentId, onChoose }: { works: StageWork[]; artwork?: StageArtwork | null; currentId: string | null; onChoose: (id: string) => void }) {
   const items = [
-    ...works.map((w) => ({
-      id: w.id,
-      label: `${w.title}, ${w.doing.toLowerCase()}`,
-      art: w as Pick<StageWork, "title" | "coverUrl" | "cover">,
-    })),
-    ...(artwork
-      ? [
-          {
-            id: artwork.id,
-            label: `${artwork.title}, ${ON_DISPLAY.toLowerCase()}`,
-            art: {
-              title: artwork.title,
-              coverUrl: artwork.imageUrl,
-              cover: "square" as const,
-            },
-          },
-        ]
-      : []),
+    ...works.map((w) => ({ id: w.id, label: `${w.title}, ${w.doing.toLowerCase()}`, art: w as Pick<StageWork, "title" | "coverUrl" | "cover"> })),
+    ...(artwork ? [{ id: artwork.id, label: `${artwork.title}, ${ON_DISPLAY.toLowerCase()}`, art: { title: artwork.title, coverUrl: artwork.imageUrl, cover: "square" as const } }] : []),
   ];
   return (
-    <div
-      role="group"
-      aria-label="Works in progress"
-      data-scroll-x=""
-      className="flex gap-2 overflow-x-auto border-t px-4 py-3 cq-md:px-6"
-    >
+    <div role="group" aria-label="Works in progress" data-scroll-x="" className="flex gap-2 overflow-x-auto border-t px-4 py-3 cq-md:px-6">
       {items.map((it) => {
         const on = it.id === currentId;
         return (
@@ -597,13 +353,7 @@ export function StageStrip({
             )}
           >
             <CoverArt work={it.art} size="strip" />
-            <span
-              aria-hidden="true"
-              className={cn(
-                "h-0.5 w-6 rounded-full",
-                on ? "bg-foreground" : "bg-transparent",
-              )}
-            />
+            <span aria-hidden="true" className={cn("h-0.5 w-6 rounded-full", on ? "bg-foreground" : "bg-transparent")} />
           </button>
         );
       })}
@@ -617,68 +367,24 @@ export function StageStrip({
  * adds when nothing waits. It keeps the fold's height, as its placeholder
  * did: folded, the works waiting sit in one row (scrolling on a phone).
  */
-function EmptyStage({
-  waiting,
-  adds,
-  folded,
-}: {
-  waiting: WaitingEntry[];
-  adds: StageAdd[];
-  folded: boolean;
-}) {
+function EmptyStage({ waiting, adds, folded }: { waiting: WaitingEntry[]; adds: StageAdd[]; folded: boolean }) {
   const narrow = useNarrow();
   return (
-    <section
-      aria-label="In progress"
-      className={cn(
-        "bg-card grid content-center gap-4 rounded-lg border p-4 cq-md:p-6",
-        folded ? FOLDED_HEIGHT : OPEN_HEIGHT,
-      )}
-    >
+    <section aria-label="In progress" className={cn("bg-card grid content-center gap-4 rounded-lg border p-4 cq-md:p-6", folded ? FOLDED_HEIGHT : OPEN_HEIGHT)}>
       <div className="grid gap-1">
-        <h2 className="text-xl font-semibold tracking-tight">
-          Nothing in progress
-        </h2>
-        <p className="text-muted-foreground text-sm">
-          {waiting.length
-            ? "Start one of these, or pick something from a shelf."
-            : "Nothing is waiting either. Add something someone told you about."}
-        </p>
+        <h2 className="text-xl font-semibold tracking-tight">Nothing in progress</h2>
+        <p className="text-muted-foreground text-sm">{waiting.length ? "Start one of these, or pick something from a shelf." : "Nothing is waiting either. Add something someone told you about."}</p>
       </div>
       {waiting.length ? (
-        <ul
-          data-scroll-x={folded ? "" : undefined}
-          className={cn(
-            "gap-3",
-            folded
-              ? "flex overflow-x-auto py-1 pe-1 cq-md:grid cq-md:grid-cols-3 cq-md:overflow-visible"
-              : "grid cq-md:grid-cols-3",
-          )}
-        >
+        <ul data-scroll-x={folded ? "" : undefined} className={cn("gap-3", folded ? "flex overflow-x-auto py-1 pe-1 cq-md:grid cq-md:grid-cols-3 cq-md:overflow-visible" : "grid cq-md:grid-cols-3")}>
           {waiting.map((w) => (
-            <li
-              key={w.id}
-              className={cn(
-                "flex min-w-0 items-center gap-3",
-                folded && "w-64 shrink-0 cq-md:w-auto",
-              )}
-            >
+            <li key={w.id} className={cn("flex min-w-0 items-center gap-3", folded && "w-64 shrink-0 cq-md:w-auto")}>
               <CoverArt work={w} size="strip" />
               <div className="min-w-0 flex-1">
                 <p className="line-clamp-2 text-sm font-medium">{w.title}</p>
-                {w.maker && (
-                  <p className="text-muted-foreground truncate text-xs">
-                    {w.maker}
-                  </p>
-                )}
+                {w.maker && <p className="text-muted-foreground truncate text-xs">{w.maker}</p>}
               </div>
-              <Button
-                size={narrow ? "touch" : "sm"}
-                variant="outline"
-                className="shrink-0"
-                aria-label={`${w.startVerb} ${w.title}`}
-                onClick={() => w.start()}
-              >
+              <Button size={narrow ? "touch" : "sm"} variant="outline" className="shrink-0" aria-label={`${w.startVerb} ${w.title}`} onClick={() => w.start()}>
                 {w.startVerb}
               </Button>
             </li>
@@ -712,11 +418,7 @@ function AddMenu({ adds }: { adds: StageAdd[] }) {
         </DropdownMenuContent>
       </DropdownMenu>
       {adds.map(({ label, dialog: Dialog }, i) => (
-        <Dialog
-          key={label}
-          open={open === i}
-          onOpenChange={(o) => setOpen(o ? i : null)}
-        />
+        <Dialog key={label} open={open === i} onOpenChange={(o) => setOpen(o ? i : null)} />
       ))}
     </div>
   );

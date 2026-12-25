@@ -38,13 +38,8 @@ function stageEntryOf(w: Work): StageEntry {
  * Undefined while they load.
  */
 export function useArcadeStage(): StageEntry[] | undefined {
-  const rows = useLiveQuery(
-    async () =>
-      (await Promise.all(WORK_TYPE_IDS.map((t) => documentsOf<Work>(t))))
-        .flat()
-        .map(normalize),
-    [],
-  );
+  const rows = useLiveQuery(async () => (await Promise.all(WORK_TYPE_IDS.map((t) => documentsOf<Work>(t)))).flat().map(normalize), []);
+
   return useMemo(
     () => rows?.filter((w) => w.engagement === "IN_PROGRESS").map(stageEntryOf),
     [rows],
@@ -56,10 +51,7 @@ export function useArcadeStage(): StageEntry[] | undefined {
  * game as the stage takes it while it is in progress, null for any other game (or none).
  */
 export function useArcadeWorkPlayer(work: Work | undefined): StageEntry | null {
-  return useMemo(
-    () => (work?.engagement === "IN_PROGRESS" ? stageEntryOf(work) : null),
-    [work],
-  );
+  return useMemo(() => (work?.engagement === "IN_PROGRESS" ? stageEntryOf(work) : null), [work]);
 }
 
 /**
@@ -67,13 +59,7 @@ export function useArcadeWorkPlayer(work: Work | undefined): StageEntry | null {
  * each with the Arcade's own start, as its waiting Card starts it. Undefined while they load.
  */
 export function useArcadeWaiting(): WaitingEntry[] | undefined {
-  const rows = useLiveQuery(
-    async () =>
-      (await Promise.all(WORK_TYPE_IDS.map((t) => documentsOf<Work>(t))))
-        .flat()
-        .map(normalize),
-    [],
-  );
+  const rows = useLiveQuery(async () => (await Promise.all(WORK_TYPE_IDS.map((t) => documentsOf<Work>(t)))).flat().map(normalize), []);
   return useMemo(
     () =>
       rows
@@ -99,7 +85,4 @@ export function useArcadeWaiting(): WaitingEntry[] | undefined {
 }
 
 /** The Arcade's add, which the empty stage offers when nothing waits anywhere. */
-export const arcadeStageAdd: StageAdd = {
-  label: "Add to Arcade",
-  dialog: AddWorkDialog,
-};
+export const arcadeStageAdd: StageAdd = { label: "Add to Arcade", dialog: AddWorkDialog };
