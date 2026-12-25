@@ -59,16 +59,35 @@ export type StagePlayer = ComponentType<{ work: StageEntry }>;
 /** Media → Players, by Document type ("book", "manga"…). The stage falls back to `PlainCover` for the rest. */
 export type StagePlayers = Partial<Record<string, StagePlayer>>;
 
+/** The first letter or digit of the title's first two words ("Kind of Blue" → "KB": short words are skipped when others remain). */
+function initialsOf(title: string): string {
+  const words = title.split(/\s+/).filter((w) => /[\p{L}\p{N}]/u.test(w));
+  const long = words.filter((w) => w.length > 2);
+  return (long.length ? long : words)
+    .slice(0, 2)
+    .map((w) => w.match(/[\p{L}\p{N}]/u)![0].toUpperCase())
+    .join("");
+}
+
 /**
  * A work's cover with its titled tile when there is none or it fails to load
- * (in a Player only: covers elsewhere stay as they are). Drawn for the eye:
- * the title beside it is what a screen reader reads.
+ * (in a Player only: covers elsewhere stay as they are). A record's round
+ * label is too small for a title, so it takes the title's initials. Drawn for
+ * the eye: the title beside it is what a screen reader reads.
  */
-export function CoverArt({ work, size = "player" }: { work: Pick<StageWork, "title" | "coverUrl" | "cover">; size?: "player" | "page" | "strip" }) {
+export function CoverArt({ work, size = "player" }: { work: Pick<StageWork, "title" | "coverUrl" | "cover">; size?: "player" | "page" | "screen" | "strip" | "label" }) {
   const [failed, setFailed] = useState<string | null>(null);
   const square = work.cover === "square";
   const shape =
-    size === "player"
+    size === "label"
+      ? // A record's round label: the whole of the box it sits in.
+        "size-full"
+      : size === "screen"
+      ? // The height of the screen it shows on, in its own shape.
+        square
+        ? "aspect-square h-full"
+        : "aspect-2/3 h-full"
+      : size === "player"
       ? square
         ? "size-44 cq-md:size-56"
         : "h-60 w-40 cq-md:h-72 cq-md:w-48"
@@ -80,11 +99,11 @@ export function CoverArt({ work, size = "player" }: { work: Pick<StageWork, "tit
         ? "size-14"
         : "h-16 w-11";
   if (work.coverUrl && failed !== work.coverUrl) {
-    return <img src={work.coverUrl} alt="" aria-hidden="true" onError={() => setFailed(work.coverUrl)} className={cn(shape, "shrink-0 rounded-lg object-cover shadow-lg")} />;
+    return <img src={work.coverUrl} alt="" aria-hidden="true" onError={() => setFailed(work.coverUrl)} className={cn(shape, "shrink-0 rounded-lg object-cover shadow-lg", size === "label" && "rounded-full")} />;
   }
   return (
-    <div aria-hidden="true" className={cn(shape, "bg-muted text-muted-foreground flex shrink-0 items-center justify-center overflow-hidden rounded-lg border text-center shadow-lg", size === "strip" ? "p-0.5 text-2xs leading-tight" : size === "page" ? "p-2 text-xs" : "p-3 text-sm")}>
-      <span className={cn("min-w-0", size === "strip" ? "line-clamp-3" : "line-clamp-5")}>{work.title}</span>
+    <div aria-hidden="true" className={cn(shape, "bg-muted text-muted-foreground flex shrink-0 items-center justify-center overflow-hidden rounded-lg border text-center shadow-lg", size === "strip" || size === "label" ? "p-0.5 text-2xs leading-tight" : size === "page" || size === "screen" ? "p-2 text-xs" : "p-3 text-sm", size === "label" && "rounded-full")}>
+      <span className={cn("min-w-0", size === "strip" ? "line-clamp-3" : "line-clamp-5")}>{size === "label" ? initialsOf(work.title) : work.title}</span>
     </div>
   );
 }
@@ -224,7 +243,7 @@ export function Stage({
   } else {
     const art = shows.artwork;
     const meta = [art.maker, art.year].filter(Boolean).join(" · ");
-    picture = isFolded ? <CoverArt work={{ title: art.title, coverUrl: art.imageUrl, cover: "square" }} size="strip" /> : <ArtworkArt artwork={art} />;
+    picture = isFolded ? <CoverArt work={{ title: art.title, coverUrl: art.imageUrl, cover: "square" }} size="strip" /> : <FramedArtwork artwork={art} />;
     lines = (
       <>
         <p className="text-muted-foreground text-sm">{ON_DISPLAY}</p>
@@ -273,18 +292,27 @@ export function Stage({
   );
 }
 
-/** Today's artwork as its plain image (its Player comes later), whole, never cropped, in a box of fixed height; the titled tile when it has none or it fails to load. */
-function ArtworkArt({ artwork }: { artwork: StageArtwork }) {
+/**
+ * Today's artwork's Player (CONTEXT.md, ADR 0140): the work framed on a wall,
+ * whole, never cropped, the frame and mat round it; the titled tile in the
+ * frame when it has no image or it fails to load. The wall keeps a fixed
+ * height, so the stage keeps its room while the image loads. Drawn for the
+ * eye: the title beside it is what a screen reader reads.
+ */
+function FramedArtwork({ artwork }: { artwork: StageArtwork }) {
   const [failed, setFailed] = useState<string | null>(null);
-  if (artwork.imageUrl && failed !== artwork.imageUrl) {
-    // A fixed box, so the stage keeps its room while the image loads.
-    return (
-      <div className="flex h-60 w-full items-center justify-center cq-md:h-72 cq-md:w-72">
-        <img src={artwork.imageUrl} alt="" aria-hidden="true" onError={() => setFailed(artwork.imageUrl)} className="max-h-full max-w-full rounded-lg object-contain shadow-lg" />
+  const image = !!artwork.imageUrl && failed !== artwork.imageUrl;
+  return (
+    <div data-player="frame" aria-hidden="true" className="bg-wall flex h-72 w-80 max-w-full items-center justify-center rounded-lg p-4 shadow-inner cq-md:w-96">
+      <div className="bg-frame-mat border-frame flex max-h-full max-w-full min-w-0 items-center justify-center border-8 p-2 shadow-lg">
+        {image ? (
+          <img src={artwork.imageUrl} alt="" onError={() => setFailed(artwork.imageUrl)} className="max-h-56 max-w-full min-w-0 object-contain" />
+        ) : (
+          <CoverArt work={{ title: artwork.title, coverUrl: "", cover: "square" }} />
+        )}
       </div>
-    );
-  }
-  return <CoverArt work={{ title: artwork.title, coverUrl: "", cover: "square" }} />;
+    </div>
+  );
 }
 
 /**

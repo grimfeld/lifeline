@@ -102,6 +102,8 @@ export function partName(m: PartsMedium, pos: Pos): string {
 }
 
 export const groupName = (m: PartsMedium, n: number) => `${m.group} ${n}`;
+/** What a Player calls the Parts it lists: their Group ("Season 2"), or the medium's plural ("Episodes") with none. */
+export const partsLabel = (m: PartsMedium, group: number) => (group > 0 ? groupName(m, group) : `${m.parts.charAt(0).toUpperCase()}${m.parts.slice(1)}`);
 
 /** One stretch of the run as the detail lists it: a Group's Parts, or the whole run when there are none. */
 export interface RunSection {

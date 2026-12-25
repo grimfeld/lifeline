@@ -54,3 +54,14 @@ it("with nothing hanging there is no artwork", async () => {
   expect(document.querySelector("h2")?.textContent).toBe("Nothing in progress");
   expect(has(/on display today/, "button")).toBe(false);
 });
+
+it("today's artwork hangs in a frame on a wall, its titled tile there when it has no image", async () => {
+  const art = await putDocument({ type: "painting", title: "The Kiss", body: "", artistId: "", year: "1908", imageUrl: "" });
+  const hung = await putDocument({ type: "exhibition", title: "Vienna 1900", body: "", state: "HANGING", hungOn: "2026-12-01", archivedOn: "" });
+  await putDocument({ type: "room", title: "Gold", body: "", exhibitionId: hung.id, order: 1, artworkIds: [art.id] });
+  await show(<Now />);
+  await until(() => !!document.querySelector("h2"));
+  const frame = document.querySelector('[data-player="frame"]');
+  expect(frame?.getAttribute("aria-hidden")).toBe("true");
+  expect(frame?.textContent).toBe("The Kiss");
+});

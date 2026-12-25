@@ -1230,38 +1230,55 @@ async function cultureNothingInProgress(page: Page) {
   await expect(page.getByRole("heading", { level: 2, name: "Nothing in progress" })).toBeVisible();
 }
 
+/** The works Culture → Now is checked with at their longest, by medium: the strip's word for each, after its title. */
+const CULTURE_LONGEST = { manga: "reading", series: "watching", film: "watching", album: "listening", game: "playing" } as const;
+
 /**
- * Culture → Now at its longest (ADR 0140): a manga of the longest title, no
- * cover and a 1,150-chapter run leads the strip, beside a game of the longest
- * title and maker; then the same stage folded, and today's artwork of the
- * longest title on it.
+ * Culture → Now at its longest (ADR 0140): one work of every medium in
+ * progress, each of the longest title (and maker), in its Player. A manga with
+ * no cover and a 1,150-chapter run leads the strip; a series past 1,000
+ * Episodes with no Seasons, a film, an album past 1,000 Tracks whose next
+ * Track has the longest name, a game, and today's artwork follow. `then`
+ * picks the one on the stage (the manga, folded too, by default).
  */
-function cultureLongest(then: "open" | "folded" | "artwork") {
+function cultureLongest(then: "open" | "folded" | "artwork" | Exclude<keyof typeof CULTURE_LONGEST, "manga">) {
   return async (page: Page) => {
     await workLocally(page);
-    const title = longText("A work in progress");
+    const titleOf = (medium: string) => longText(`A ${medium} in progress`);
+    const artTitle = longText("A work in progress");
+    // The work on the stage: the manga leads until another is picked.
+    const title = then === "artwork" ? artTitle : titleOf(then === "open" || then === "folded" ? "manga" : then);
     await page.evaluate(
-      async ([coreUrl, long]) => {
+      async ([coreUrl, manga, series, film, album, game, art, track]) => {
         const core = await import(/* @vite-ignore */ coreUrl);
-        await core.putDocument({ type: "manga", title: long, body: "", authors: [], engagement: "IN_PROGRESS", acquisition: "OWNED", addedOn: "2026-01-01", startedOn: "2099-01-02", coverUrl: "", partsTracked: true, size: 1150, caughtUpPart: 1028 });
-        await core.putDocument({ type: "game", title: long, body: "", creator: long, engagement: "IN_PROGRESS", addedOn: "2026-01-01", startedOn: "2099-01-01", coverUrl: "" });
-        const art = await core.putDocument({ type: "painting", title: long, body: "", artistId: "", year: long, imageUrl: "" });
+        const doing = { body: "", engagement: "IN_PROGRESS", addedOn: "2026-01-01", coverUrl: "" };
+        await core.putDocument({ ...doing, type: "manga", title: manga, authors: [], acquisition: "OWNED", startedOn: "2099-01-06", partsTracked: true, size: 1150, caughtUpPart: 1028 });
+        await core.putDocument({ ...doing, type: "series", title: series, creator: series, startedOn: "2099-01-05", partsTracked: true, size: 1100, caughtUpPart: 1028 });
+        await core.putDocument({ ...doing, type: "movie", title: film, creator: film, startedOn: "2099-01-04" });
+        const record = await core.putDocument({ ...doing, type: "music", title: album, creator: album, startedOn: "2099-01-03", partsTracked: true, size: 1100, caughtUpPart: 1028 });
+        await core.putDocument({ type: "discotheque_part", title: "", body: "", work: record.id, group: 0, number: 1029, name: track, readOn: "", liked: false, rating: 0 });
+        await core.putDocument({ ...doing, type: "game", title: game, creator: game, startedOn: "2099-01-01" });
+        const painting = await core.putDocument({ type: "painting", title: art, body: "", artistId: "", year: art, imageUrl: "" });
         for (const e of await core.documentsOf("exhibition")) await core.patchDocument(e.id, { state: "PREP" });
-        const show = await core.putDocument({ type: "exhibition", title: long, body: "", state: "HANGING", hungOn: "2026-01-01", archivedOn: "" });
-        await core.putDocument({ type: "room", title: long, body: "", exhibitionId: show.id, order: 1, artworkIds: [art.id] });
+        const show = await core.putDocument({ type: "exhibition", title: art, body: "", state: "HANGING", hungOn: "2026-01-01", archivedOn: "" });
+        await core.putDocument({ type: "room", title: art, body: "", exhibitionId: show.id, order: 1, artworkIds: [painting.id] });
       },
-      [CORE_URL, title] as const,
+      [CORE_URL, titleOf("manga"), titleOf("series"), titleOf("film"), titleOf("album"), titleOf("game"), artTitle, longText("A track")] as const,
     );
     const stage = page.getByRole("region", { name: "In progress" });
-    await expect(stage.getByRole("heading", { level: 2, name: title, exact: true })).toBeVisible();
+    await expect(stage.getByRole("heading", { level: 2, name: titleOf("manga"), exact: true })).toBeVisible();
     await expect(stage).toContainText("1,028 of 1,150 chapters");
     if (then === "folded") {
       await stage.getByRole("button", { name: "Fold the player away" }).click();
       await expect(stage.getByRole("button", { name: "Open the player" })).toBeVisible();
-    }
-    if (then === "artwork") {
+    } else if (then === "artwork") {
       await stage.getByRole("button", { name: `${title}, on display today`, exact: true }).click();
       await expect(stage.getByText("On display today", { exact: true })).toBeVisible();
+    } else if (then !== "open") {
+      await stage.getByRole("button", { name: `${title}, ${CULTURE_LONGEST[then]}`, exact: true }).click();
+      await expect(stage.getByRole("heading", { level: 2, name: title, exact: true })).toBeVisible();
+      if (then === "series") await expect(stage.getByRole("button", { name: "Episode 1029, not watched" })).toBeVisible();
+      if (then === "album") await expect(stage.getByRole("button", { name: "Track 1029, not heard" })).toBeVisible();
     }
   };
 }
@@ -1381,6 +1398,10 @@ const SCREENS: ScreenCase[] = [
   { name: "Culture · the longest works", path: "/module/culture", afterOpen: cultureLongest("open") },
   { name: "Culture · the longest works, folded", path: "/module/culture", afterOpen: cultureLongest("folded") },
   { name: "Culture · today's artwork at its longest", path: "/module/culture", afterOpen: cultureLongest("artwork") },
+  { name: "Culture · the longest series", path: "/module/culture", afterOpen: cultureLongest("series") },
+  { name: "Culture · the longest film", path: "/module/culture", afterOpen: cultureLongest("film") },
+  { name: "Culture · the longest album", path: "/module/culture", afterOpen: cultureLongest("album") },
+  { name: "Culture · the longest game", path: "/module/culture", afterOpen: cultureLongest("game") },
   { name: "Money", path: "/module/money", afterOpen: workLocally },
   { name: "Progress", path: "/module/progress", afterOpen: workLocally },
   { name: "Knowledge · Today", path: "/module/languages", afterOpen: workLocally },

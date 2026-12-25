@@ -45,6 +45,11 @@
         60% { transform: translateX(-2px) rotate(-2deg); }
         80% { transform: translateX(2px) rotate(2deg); }
     }
+    /* The deck's record turning (ADR 0140), only under motion-safe: one turn every 6s. */
+    --animate-record-turn: record-turn 6s linear infinite;
+    @keyframes record-turn {
+        to { transform: rotate(360deg); }
+    }
     --font-heading: var(--font-sans);
     --font-sans: 'Geist Variable', sans-serif;
     --color-sidebar-ring: var(--sidebar-ring);
@@ -87,6 +92,27 @@
     --color-paper: var(--paper);
     --color-paper-foreground: var(--paper-foreground);
     --color-paper-muted-foreground: var(--paper-muted-foreground);
+    /* The screen player's glass, its bezel and the light on it (ADR 0140): bg-screen, text-screen-foreground. */
+    --color-screen: var(--screen);
+    --color-screen-bezel: var(--screen-bezel);
+    --color-screen-foreground: var(--screen-foreground);
+    --color-screen-muted-foreground: var(--screen-muted-foreground);
+    /* The deck: its body and the text on it, the platter, the record and its grooves, the tone arm (ADR 0140): bg-deck, text-deck-foreground. */
+    --color-deck: var(--deck);
+    --color-deck-foreground: var(--deck-foreground);
+    --color-deck-muted-foreground: var(--deck-muted-foreground);
+    --color-deck-platter: var(--deck-platter);
+    --color-deck-record: var(--deck-record);
+    --color-deck-groove: var(--deck-groove);
+    --color-deck-arm: var(--deck-arm);
+    /* The handheld's shell, the bezel round its screen and its keys (ADR 0140): bg-handheld. */
+    --color-handheld: var(--handheld);
+    --color-handheld-bezel: var(--handheld-bezel);
+    --color-handheld-key: var(--handheld-key);
+    /* Today's artwork on its wall, in its frame and mat (ADR 0140): bg-wall, border-frame, bg-frame-mat. */
+    --color-wall: var(--wall);
+    --color-frame: var(--frame);
+    --color-frame-mat: var(--frame-mat);
     /* Colour slots as classes — bg-slot-blue, text-slot-red (ADR 0079). */
     --color-slot-blue: var(--chart-blue);
     --color-slot-orange: var(--chart-orange);
@@ -159,6 +185,44 @@
     --paper: oklch(0.94 0.025 85);
     --paper-foreground: oklch(0.24 0.02 60);
     --paper-muted-foreground: oklch(0.44 0.02 60);
+    /*
+     * The screen player's glass and the light on it (ADR 0140), for series and films:
+     * a dark screen in a darker bezel, in either theme. Both lights are text-safe on
+     * the glass: light 16:1, muted light 7:1 (≥ 4.5:1); a watched Episode inverts
+     * them (the glass on the light, 16:1).
+     */
+    --screen: oklch(0.2 0.005 260);
+    --screen-bezel: oklch(0.1 0.005 260);
+    --screen-foreground: oklch(0.96 0.005 90);
+    --screen-muted-foreground: oklch(0.72 0.01 260);
+    /*
+     * The deck (ADR 0140), for albums: a dark walnut body with the Tracks printed on
+     * it, a pale platter, a black record. Both inks are text-safe on the body: ink
+     * 14:1, muted ink 7.5:1 (≥ 4.5:1); a heard Track inverts them (the body on the
+     * ink, 14:1). The platter, record, grooves and arm carry no text.
+     */
+    --deck: oklch(0.25 0.02 50);
+    --deck-foreground: oklch(0.96 0.01 80);
+    --deck-muted-foreground: oklch(0.76 0.02 70);
+    --deck-platter: oklch(0.8 0.01 85);
+    --deck-record: oklch(0.17 0.005 260);
+    --deck-groove: oklch(0.3 0.005 260);
+    --deck-arm: oklch(0.93 0.01 85);
+    /*
+     * The handheld (ADR 0140), for games: a slate shell, a near-black bezel round
+     * the screen, warm keys. It carries no text: the cover on its screen, or the
+     * titled tile (muted ink on muted, text-safe already).
+     */
+    --handheld: oklch(0.36 0.03 265);
+    --handheld-bezel: oklch(0.15 0.01 265);
+    --handheld-key: oklch(0.62 0.17 35);
+    /*
+     * Today's artwork on a wall (ADR 0140): a warm dark wall, a gilt frame, a pale
+     * mat. No text on them: the titled tile in the frame keeps its own tokens.
+     */
+    --wall: oklch(0.3 0.015 60);
+    --frame: oklch(0.62 0.09 80);
+    --frame-mat: oklch(0.93 0.01 85);
     --sidebar: oklch(0.985 0 0);
     --sidebar-foreground: oklch(0.145 0 0);
     --sidebar-primary: oklch(0.205 0 0);
