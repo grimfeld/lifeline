@@ -81,3 +81,13 @@ it("an album whose Tracks aren't tracked is a record on the deck with no Tracks"
   expect(document.querySelector('[data-player="deck"]')).not.toBeNull();
   expect(has(/^Track \d+, /)).toBe(false);
 });
+
+it("an album with no cover labels its record with the title's initials, and turns only when motion is allowed", async () => {
+  await work("music", "Kind of Blue", { partsTracked: false });
+  await show(<DeckOnStage />);
+  await drawn("Finish");
+  const record = document.querySelector("[data-record]")!;
+  expect(record.textContent).toBe("KB");
+  expect(record.classList.contains("motion-safe:animate-record-turn")).toBe(true);
+  expect(record.classList.contains("animate-record-turn")).toBe(false);
+});

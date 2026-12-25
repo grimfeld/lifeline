@@ -6,7 +6,7 @@ import { usePartPress } from "./usePartPress";
 
 /**
  * The deck Player (CONTEXT.md, ADR 0140) for albums: a record on a turntable,
- * its cover the label, with the current Disc's Tracks beside it
+ * its cover the label (its initials with none), with the current Disc's Tracks beside it
  * (`deckTracks`). The deck is drawn for the eye (hidden from screen readers);
  * each Track is a named button that does what a tap in the Parts section
  * does: marks it, unmarks it when it was marked on a day of its own, or opens
@@ -25,7 +25,7 @@ export function DeckPlayer({ work }: { work: StageEntry }) {
   return (
     <div data-player="deck" className="bg-deck text-deck-foreground flex w-80 max-w-full items-center gap-3 rounded-lg p-3 shadow-lg cq-md:w-96 cq-md:gap-4 cq-md:p-4">
       <div aria-hidden="true" className={cn("bg-deck-platter relative aspect-square shrink-0 rounded-md shadow-md", hasTracks ? "w-2/5" : "mx-auto w-3/5")}>
-        <div className="bg-deck-record absolute inset-2 flex items-center justify-center rounded-full motion-safe:animate-record-turn">
+        <div data-record="" className="bg-deck-record absolute inset-2 flex items-center justify-center rounded-full motion-safe:animate-record-turn">
           {/* The grooves. */}
           <div className="border-deck-groove absolute inset-2 rounded-full border" />
           <div className="border-deck-groove absolute inset-4 rounded-full border" />

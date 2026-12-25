@@ -59,9 +59,10 @@ run of over a thousand Episodes with no Seasons, shows only the Episodes around 
 
 ### The deck
 
-An album on the stage is drawn as a record on a deck, its cover as the record's label (the title
-alone if there is no cover), with the Tracks beside it: those of the Disc your next Track is on, or
-the last Disc once you've heard them all, a handful around the next one.
+An album on the stage is drawn as a record on a deck, its cover as the record's label (its title's
+initials if there is no cover), with the Tracks beside it, each under its name when it has one:
+those of the Disc your next Track is on, or the last Disc once you've heard them all, a handful
+around the next one.
 
 - Tap a Track to mark it heard today. Tap one you marked on a day of its own to unmark it.
 - A Track covered by **Caught up to…** opens its own dialog instead.

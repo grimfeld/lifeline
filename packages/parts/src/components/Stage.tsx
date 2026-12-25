@@ -59,10 +59,21 @@ export type StagePlayer = ComponentType<{ work: StageEntry }>;
 /** Media → Players, by Document type ("book", "manga"…). The stage falls back to `PlainCover` for the rest. */
 export type StagePlayers = Partial<Record<string, StagePlayer>>;
 
+/** The first letter or digit of the title's first two words ("Kind of Blue" → "KB": short words are skipped when others remain). */
+function initialsOf(title: string): string {
+  const words = title.split(/\s+/).filter((w) => /[\p{L}\p{N}]/u.test(w));
+  const long = words.filter((w) => w.length > 2);
+  return (long.length ? long : words)
+    .slice(0, 2)
+    .map((w) => w.match(/[\p{L}\p{N}]/u)![0].toUpperCase())
+    .join("");
+}
+
 /**
  * A work's cover with its titled tile when there is none or it fails to load
- * (in a Player only: covers elsewhere stay as they are). Drawn for the eye:
- * the title beside it is what a screen reader reads.
+ * (in a Player only: covers elsewhere stay as they are). A record's round
+ * label is too small for a title, so it takes the title's initials. Drawn for
+ * the eye: the title beside it is what a screen reader reads.
  */
 export function CoverArt({ work, size = "player" }: { work: Pick<StageWork, "title" | "coverUrl" | "cover">; size?: "player" | "page" | "screen" | "strip" | "label" }) {
   const [failed, setFailed] = useState<string | null>(null);
@@ -92,7 +103,7 @@ export function CoverArt({ work, size = "player" }: { work: Pick<StageWork, "tit
   }
   return (
     <div aria-hidden="true" className={cn(shape, "bg-muted text-muted-foreground flex shrink-0 items-center justify-center overflow-hidden rounded-lg border text-center shadow-lg", size === "strip" || size === "label" ? "p-0.5 text-2xs leading-tight" : size === "page" || size === "screen" ? "p-2 text-xs" : "p-3 text-sm", size === "label" && "rounded-full")}>
-      <span className={cn("min-w-0", size === "strip" || size === "label" ? "line-clamp-3" : "line-clamp-5")}>{work.title}</span>
+      <span className={cn("min-w-0", size === "strip" ? "line-clamp-3" : "line-clamp-5")}>{size === "label" ? initialsOf(work.title) : work.title}</span>
     </div>
   );
 }
