@@ -56,7 +56,8 @@ beside it. Place it on a Screen as the **Graph** card. The whole picture is the
 ## Tips
 
 - Following a link opens it in a [Peek](peek.md), so you never lose your place.
-- Links into the locked Private folder ask for the password instead of opening.
+- Links into the locked Private folder, by title or by alias, ask for the password instead of
+  opening.
 - Days opt out as targets of unlinked mentions: a date in prose is not offered as a link.
 
 ## Related
