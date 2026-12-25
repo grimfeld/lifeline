@@ -14,9 +14,9 @@ export const MEDIUM_PLAYERS: StagePlayers = { book: BookPlayer, comic: BookPlaye
  * the main button under it. It owns no rule: a Part pressed in it is the Parts
  * kit's mark, as a tap in the Parts section, so each shows the other's change.
  */
-export function WorkPlayer({ work, players = MEDIUM_PLAYERS }: { work: StageEntry; players?: StagePlayers }) {
+export function WorkPlayer({ work }: { work: StageEntry }) {
   const narrow = useNarrow();
-  const Player = players[work.type] ?? PlainCover;
+  const Player = MEDIUM_PLAYERS[work.type] ?? PlainCover;
   return (
     <div data-work-player="" className="grid min-w-0 justify-items-center gap-3 cq-md:justify-items-start">
       <Player work={work} />
