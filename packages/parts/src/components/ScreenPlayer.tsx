@@ -41,7 +41,7 @@ export function ScreenPlayer({ work }: { work: StageEntry }) {
           <span aria-hidden="true" className="text-screen-muted-foreground shrink-0 text-xs">
             {stripName}
           </span>
-          <ol ref={row} data-scroll-x="" className="flex min-w-0 flex-1 gap-1 overflow-x-auto">
+          <ol ref={row} data-scroll-x="" className="flex min-w-0 flex-1 gap-1 overflow-x-auto p-0.5">
             {strip.parts.map((p) => (
               <li key={posKey(p.pos)} className="shrink-0">
                 <button
