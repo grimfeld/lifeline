@@ -19,7 +19,7 @@ import { APP_ID } from "./constants";
 export function useLibraryStage(): StageEntry[] | undefined {
   const rows = useLiveQuery(async () => (await Promise.all(WORK_TYPE_IDS.map((t) => documentsOf<Work>(t)))).flat().map(normalize), []);
   const authors = useAuthorIndex();
-  const all = libraryParts.useAllParts();
+  const { parts, groups } = libraryParts.useAllParts();
   return useMemo(
     () =>
       rows
@@ -38,13 +38,13 @@ export function useLibraryStage(): StageEntry[] | undefined {
             cover: def.cover,
             doing: def.engagement.IN_PROGRESS,
             finishVerb: def.finishVerb,
-            ...partsOnStage(libraryParts, w, all),
+            ...partsOnStage(libraryParts, w, { parts, groups }),
             // As the actions menu finishes it: a slotted work frees its slot.
             finish: actOn(w)(w.slot > 0 ? "Slot freed" : def.engagement.DONE, finish()),
             menu: (trigger) => <WorkActionsMenu item={w} all={rows} trigger={trigger} />,
           };
         }),
-    [rows, authors, all],
+    [rows, authors, parts, groups],
   );
 }
 

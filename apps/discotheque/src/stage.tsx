@@ -16,7 +16,7 @@ import { APP_ID } from "./constants";
  */
 export function useDiscothequeStage(): StageEntry[] | undefined {
   const rows = useLiveQuery(async () => (await Promise.all(WORK_TYPE_IDS.map((t) => documentsOf<Work>(t)))).flat().map(normalize), []);
-  const all = discothequeParts.useAllParts();
+  const { parts, groups } = discothequeParts.useAllParts();
   return useMemo(
     () =>
       rows
@@ -35,13 +35,13 @@ export function useDiscothequeStage(): StageEntry[] | undefined {
             cover: def.cover,
             doing: def.engagement.IN_PROGRESS,
             finishVerb: def.finishVerb,
-            ...partsOnStage(discothequeParts, w, all),
+            ...partsOnStage(discothequeParts, w, { parts, groups }),
             // As the actions menu finishes it.
             finish: actOn(w)(def.engagement.DONE, finish()),
             menu: (trigger) => <WorkActionsMenu item={w} trigger={trigger} />,
           };
         }),
-    [rows, all],
+    [rows, parts, groups],
   );
 }
 

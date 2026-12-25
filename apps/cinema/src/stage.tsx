@@ -16,7 +16,7 @@ import { APP_ID } from "./constants";
  */
 export function useCinemaStage(): StageEntry[] | undefined {
   const rows = useLiveQuery(async () => (await Promise.all(WORK_TYPE_IDS.map((t) => documentsOf<Work>(t)))).flat().map(normalize), []);
-  const all = cinemaParts.useAllParts();
+  const { parts, groups } = cinemaParts.useAllParts();
   return useMemo(
     () =>
       rows
@@ -35,13 +35,13 @@ export function useCinemaStage(): StageEntry[] | undefined {
             cover: def.cover,
             doing: def.engagement.IN_PROGRESS,
             finishVerb: def.finishVerb,
-            ...partsOnStage(cinemaParts, w, all),
+            ...partsOnStage(cinemaParts, w, { parts, groups }),
             // As the actions menu finishes it.
             finish: actOn(w)(def.engagement.DONE, finish()),
             menu: (trigger) => <WorkActionsMenu item={w} trigger={trigger} />,
           };
         }),
-    [rows, all],
+    [rows, parts, groups],
   );
 }
 
