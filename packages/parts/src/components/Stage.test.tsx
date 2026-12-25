@@ -40,6 +40,33 @@ function Held(props: Omit<Parameters<typeof Stage>[0], "chosenId" | "onChoose" |
   return <Stage {...props} chosenId={chosenId} onChoose={onChoose} folded={folded} onFold={onFold} />;
 }
 
+describe("loading the stage", () => {
+  /** The min-height classes of the stage region: what keeps the Cards below still. */
+  const height = () => [...(document.querySelector('[aria-label="In progress"]')?.classList ?? [])].filter((c) => c.includes("min-h-"));
+  const noop = () => {};
+
+  it.each([
+    ["open", false, [entry("Hades", "2026-12-01")]],
+    ["folded", true, [entry("Hades", "2026-12-01")]],
+    ["empty", false, []],
+  ] as const)("keeps one height from loading to loaded when %s", async (_state, folded, works) => {
+    await show(<Stage works={undefined} folded={folded} onFold={noop} />);
+    expect(document.querySelector('[aria-busy="true"]')).not.toBeNull();
+    const loading = height();
+    await show(<Stage works={[...works]} artwork={null} folded={folded} onFold={noop} />);
+    expect(document.querySelector('[aria-busy="true"]')).toBeNull();
+    expect(loading.length).toBeGreaterThan(0);
+    expect(height()).toEqual(loading);
+  });
+
+  it("holds a folded stage lower than an open one", async () => {
+    await show(<Stage works={undefined} folded={false} onFold={noop} />);
+    const open = height();
+    await show(<Stage works={undefined} folded onFold={noop} />);
+    expect(height()).not.toEqual(open);
+  });
+});
+
 describe("folding the stage", () => {
   it("shrinks it to a small cover with the same title, progress and buttons, and stays folded when switching works", async () => {
     await show(<Held works={[entry("Hades", "2026-12-01"), entry("Celeste", "2026-11-01")]} />);

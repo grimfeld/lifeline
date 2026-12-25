@@ -113,8 +113,15 @@ export interface StageAdd {
   dialog: ComponentType<{ open: boolean; onOpenChange: (open: boolean) => void }>;
 }
 
-/** The stage's height, kept while works load so nothing below jumps. */
-const STAGE_HEIGHT = "min-h-96 cq-md:min-h-80";
+/**
+ * The stage's least height, open and folded: the loading placeholder takes the
+ * one the stage will open in, so the Cards below don't jump. Measured on the
+ * stage with a plain cover, a title, a maker and progress, the buttons and the
+ * strip (533px on a phone, 441px at the desk; folded 257px and 249px). The
+ * empty stage takes the open one.
+ */
+const OPEN_HEIGHT = "min-h-136 cq-md:min-h-112";
+const FOLDED_HEIGHT = "min-h-66 cq-md:min-h-64";
 
 /** The strip's word for today's artwork, after its title. */
 const ON_DISPLAY = "On display today";
@@ -161,7 +168,7 @@ export function Stage({
   const isFolded = onFold ? !!folded : ownFold;
   const fold = onFold ?? setOwnFold;
 
-  if (!works) return <div aria-busy="true" aria-label="In progress" role="region" className={cn("bg-card rounded-lg border", STAGE_HEIGHT)} />;
+  if (!works) return <div aria-busy="true" aria-label="In progress" role="region" className={cn("bg-card rounded-lg border", isFolded ? FOLDED_HEIGHT : OPEN_HEIGHT)} />;
   const ordered = stageOrder(works);
   const shows = stageShows(ordered, artwork, chosen);
   if (shows.kind === "empty") return <EmptyStage waiting={waitingOnStage(waiting)} adds={adds} />;
@@ -233,7 +240,7 @@ export function Stage({
   }
 
   return (
-    <section aria-label="In progress" className={cn("relative isolate flex flex-col overflow-hidden rounded-lg border", !isFolded && STAGE_HEIGHT)}>
+    <section aria-label="In progress" className={cn("relative isolate flex flex-col overflow-hidden rounded-lg border", isFolded ? FOLDED_HEIGHT : OPEN_HEIGHT)}>
       {/* The cover itself, blurred under a dark layer strong enough to keep every text at 4.5:1 whatever the cover (no colour is read from it). */}
       {backdrop && <img src={backdrop} alt="" aria-hidden="true" className="absolute inset-0 -z-20 size-full scale-110 object-cover blur-2xl" />}
       <div aria-hidden="true" className="bg-background/90 absolute inset-0 -z-10" />
@@ -318,7 +325,7 @@ export function StageStrip({ works, artwork = null, currentId, onChoose }: { wor
 function EmptyStage({ waiting, adds }: { waiting: WaitingEntry[]; adds: StageAdd[] }) {
   const narrow = useNarrow();
   return (
-    <section aria-label="In progress" className="bg-card grid gap-4 rounded-lg border p-4 cq-md:p-6">
+    <section aria-label="In progress" className={cn("bg-card grid content-center gap-4 rounded-lg border p-4 cq-md:p-6", OPEN_HEIGHT)}>
       <div className="grid gap-1">
         <h2 className="text-xl font-semibold tracking-tight">Nothing in progress</h2>
         <p className="text-muted-foreground text-sm">{waiting.length ? "Start one of these, or pick something from a shelf." : "Nothing is waiting either. Add something someone told you about."}</p>
