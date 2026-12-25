@@ -4,8 +4,11 @@ import { discothequeStageAdd, useDiscothequeStage, useDiscothequeWaiting } from 
 import { libraryStageAdd, useLibraryStage, useLibraryWaiting } from "@lifeline/app-library";
 import { useMuseumStage } from "@lifeline/app-museum";
 import { useCurrentWorkspaceId } from "@lifeline/core";
-import { Stage, type StageEntry, type WaitingEntry } from "@lifeline/parts";
+import { BookPlayer, Stage, type StageEntry, type StagePlayers, type WaitingEntry } from "@lifeline/parts";
 import { useStageMemory } from "./stageMemory";
+
+/** Each medium's Player (ADR 0140): books, comics and manga open as a book; the rest show their plain cover for now. */
+const PLAYERS: StagePlayers = { book: BookPlayer, comic: BookPlayer, manga: BookPlayer };
 
 const ADDS = [libraryStageAdd, cinemaStageAdd, discothequeStageAdd, arcadeStageAdd];
 
@@ -25,5 +28,17 @@ export function CultureStage() {
   const loaded = shelves.every(Boolean) && waiting.every(Boolean) && artwork !== undefined;
   const works: StageEntry[] | undefined = loaded ? shelves.flatMap((s) => s!) : undefined;
   const waitingWorks: WaitingEntry[] = loaded ? waiting.flatMap((w) => w!) : [];
-  return <Stage works={works} artwork={artwork ?? null} waiting={waitingWorks} adds={ADDS} chosenId={memory.chosenId} onChoose={memory.choose} folded={memory.folded} onFold={memory.fold} />;
+  return (
+    <Stage
+      works={works}
+      players={PLAYERS}
+      artwork={artwork ?? null}
+      waiting={waitingWorks}
+      adds={ADDS}
+      chosenId={memory.chosenId}
+      onChoose={memory.choose}
+      folded={memory.folded}
+      onFold={memory.fold}
+    />
+  );
 }
