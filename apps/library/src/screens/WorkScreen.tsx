@@ -18,6 +18,7 @@ import { lookupFor } from "../data/lookup";
 import { refreshFromSource } from "../data/enrichActions";
 import { FindMetadataDialog } from "../components/FindMetadataDialog";
 import { LibraryWorkFields } from "../components/LibraryPeeks";
+import { useLibraryWorkPlayer } from "../stage";
 
 const back = (
   <Link to={APP_HREF} className="text-muted-foreground inline-flex items-center gap-1 text-sm hover:underline">
@@ -59,7 +60,8 @@ function SeriesList({ work, all }: { work: Work; all: Work[] }) {
 /**
  * The Work page (CONTEXT.md): one book, comic or manga in full — the shared
  * frame from the Parts kit, with the Library's Fields, its Shelf, Acquisition
- * and Nightstand transitions, its lookup and its series.
+ * and Nightstand transitions, its lookup and its series; the open book in
+ * place of the cover while it is in progress.
  */
 export function WorkScreen() {
   const { id } = useParams<{ id: string }>();
@@ -68,6 +70,7 @@ export function WorkScreen() {
   const settings = useLookupSettings();
   const all = useWorks();
   const item = useMemo(() => (row && !row.deleted && WORK_TYPE_IDS.includes(row.type) ? normalize(row) : undefined), [row]);
+  const player = useLibraryWorkPlayer(item);
 
   if (!item) {
     return (
@@ -88,6 +91,7 @@ export function WorkScreen() {
       onPatch={(patch) => patchWork(item, patch)}
       back={back}
       cover={<Cover item={item} size="fill" className="rounded-md border shadow" />}
+      player={player}
       byline={
         <>
           <AuthorNames item={item} />

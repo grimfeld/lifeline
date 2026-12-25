@@ -113,6 +113,21 @@ export function PlainCover({ work }: { work: StageEntry }) {
   return <CoverArt work={work} />;
 }
 
+/**
+ * The main button (in the Phone dock on a phone): the next Part in the medium's
+ * act, exactly as "+1" reads it, or the finish verb when there is none to read.
+ */
+export function MainActButton({ work, size }: { work: StageEntry; size: "touch" | "default" | "lg" }) {
+  const main = mainActOf(work);
+  return (
+    <PhoneDock>
+      <Button size={size} className="min-w-0" onClick={() => void attempt(async () => (main.kind === "next" ? work.readNext() : work.finish()))}>
+        <span className="truncate">{main.label}</span>
+      </Button>
+    </PhoneDock>
+  );
+}
+
 /** Today's artwork as the Museum hands it in: the On display pick, and the opening of its Exhibition. */
 export interface StageArtworkEntry extends StageArtwork {
   /** Open the Exhibition it hangs in. */
@@ -209,7 +224,6 @@ export function Stage({
   if (shows.kind === "work") {
     const current = shows.work;
     const Player = players[current.type] ?? PlainCover;
-    const main = mainActOf(current);
     const progress = progressLine(current);
     const meta = [current.maker, current.year ? String(current.year) : ""].filter(Boolean).join(" · ");
     picture = isFolded ? <CoverArt work={current} size="strip" /> : <Player work={current} />;
@@ -223,11 +237,7 @@ export function Stage({
     );
     buttons = (
       <>
-        <PhoneDock>
-          <Button size={size} className="min-w-0" onClick={() => void attempt(async () => (main.kind === "next" ? current.readNext() : current.finish()))}>
-            <span className="truncate">{main.label}</span>
-          </Button>
-        </PhoneDock>
+        <MainActButton work={current} size={size} />
         {finishBeside(current) && (
           <Button size={size} variant="outline" onClick={() => current.finish()}>
             {current.finishVerb}

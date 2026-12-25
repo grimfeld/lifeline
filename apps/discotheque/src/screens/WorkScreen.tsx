@@ -17,6 +17,7 @@ import { refreshFromSource } from "../data/enrichActions";
 import { FindMetadataDialog } from "../components/FindMetadataDialog";
 import { AddToPlaylistDialog } from "../components/AddToPlaylistDialog";
 import { DiscothequeWorkFields } from "../components/DiscothequePeeks";
+import { useDiscothequeWorkPlayer } from "../stage";
 
 /** MusicBrainz is keyless — one stable empty-keys object. */
 const NO_KEYS = {};
@@ -38,6 +39,7 @@ export function WorkScreen() {
   const row = useDocument<Work>(id);
   const playlists = usePlaylists();
   const item = useMemo(() => (row && !row.deleted && WORK_TYPE_IDS.includes(row.type) ? normalize(row) : undefined), [row]);
+  const player = useDiscothequeWorkPlayer(item);
 
   if (!item) {
     return (
@@ -57,6 +59,7 @@ export function WorkScreen() {
       onPatch={(patch) => patchWork(item, patch)}
       back={back}
       cover={<Cover item={item} size="fill" className="rounded-md border shadow" />}
+      player={player}
       byline={
         <span className="break-words">
           {item.creator}

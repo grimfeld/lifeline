@@ -9,41 +9,49 @@ import { actOn, WorkActionsMenu } from "./components/WorkActions";
 import { AddWorkDialog } from "./components/AddWorkDialog";
 import { APP_ID } from "./constants";
 
+/** An Arcade work in progress as Culture's stage and its Work page take it (ADR 0140): a game has no Parts, so the Arcade's own finish and actions menu. */
+function stageEntryOf(w: Work): StageEntry {
+  const def = workType(w.type);
+  return {
+    id: w.id,
+    appId: APP_ID,
+    type: w.type,
+    title: w.title,
+    maker: w.creator,
+    year: w.year,
+    startedOn: w.startedOn,
+    coverUrl: w.coverUrl,
+    cover: def.cover,
+    doing: def.engagement.IN_PROGRESS,
+    finishVerb: def.finishVerb,
+    // A game has no Parts: its main button is its finish.
+    run: null,
+    readNext: async () => {},
+    // As the actions menu finishes it.
+    finish: actOn(w)(def.engagement.DONE, finish()),
+    menu: (trigger) => <WorkActionsMenu item={w} trigger={trigger} />,
+  };
+}
+
 /**
- * The Arcade's works in progress, as Culture's stage takes them (ADR 0140):
- * a game has no Parts, so each comes with the Arcade's own finish and actions menu. Undefined while they load.
+ * The Arcade's works in progress, as Culture's stage takes them (ADR 0140).
+ * Undefined while they load.
  */
 export function useArcadeStage(): StageEntry[] | undefined {
   const rows = useLiveQuery(async () => (await Promise.all(WORK_TYPE_IDS.map((t) => documentsOf<Work>(t)))).flat().map(normalize), []);
 
   return useMemo(
-    () =>
-      rows
-        ?.filter((w) => w.engagement === "IN_PROGRESS")
-        .map((w): StageEntry => {
-          const def = workType(w.type);
-          return {
-            id: w.id,
-            appId: APP_ID,
-            type: w.type,
-            title: w.title,
-            maker: w.creator,
-            year: w.year,
-            startedOn: w.startedOn,
-            coverUrl: w.coverUrl,
-            cover: def.cover,
-            doing: def.engagement.IN_PROGRESS,
-            finishVerb: def.finishVerb,
-            // A game has no Parts: its main button is its finish.
-            run: null,
-            readNext: async () => {},
-            // As the actions menu finishes it.
-            finish: actOn(w)(def.engagement.DONE, finish()),
-            menu: (trigger) => <WorkActionsMenu item={w} trigger={trigger} />,
-          };
-        }),
+    () => rows?.filter((w) => w.engagement === "IN_PROGRESS").map(stageEntryOf),
     [rows],
   );
+}
+
+/**
+ * The player an Arcade Work page shows in place of the cover (ADR 0140): the
+ * game as the stage takes it while it is in progress, null for any other game (or none).
+ */
+export function useArcadeWorkPlayer(work: Work | undefined): StageEntry | null {
+  return useMemo(() => (work?.engagement === "IN_PROGRESS" ? stageEntryOf(work) : null), [work]);
 }
 
 /**

@@ -731,6 +731,28 @@ function longBook(peek: boolean) {
 }
 
 /**
+ * The Work page open on a work in progress (ADR 0140): the work turned in
+ * progress with no cover (and `fields`, a long run), so its medium's Player
+ * shows in place of the cover with the main button under it (in the Phone dock
+ * on a phone); then `then`.
+ */
+function workInProgress(fields: Record<string, unknown> = {}, then?: (page: Page) => Promise<void>) {
+  return async (page: Page) => {
+    await workLocally(page);
+    await page.evaluate(
+      async ({ coreUrl, fields }) => {
+        const core = await import(/* @vite-ignore */ coreUrl);
+        const id = location.pathname.split("/").pop();
+        await core.patchDocument(id, { engagement: "IN_PROGRESS", startedOn: "2026-01-01", coverUrl: "", ...fields });
+      },
+      { coreUrl: CORE_URL, fields },
+    );
+    await expect(page.locator("[data-work-player]")).toBeVisible();
+    await then?.(page);
+  };
+}
+
+/**
  * A Person page with Addresses as long as a person could type (#418): a long
  * label and text, one current with no place found and one former.
  */
@@ -1634,7 +1656,8 @@ const SCREENS: ScreenCase[] = [
   { name: "Habit", path: "/app/lifelevel/:id", type: "habit" },
   { name: "Library", path: "/app/library", afterOpen: openShelf },
   { name: "Author", path: "/app/library/authors/:id", type: "author" },
-  { name: "Library · Work", path: "/app/library/works/:id", type: "book", afterOpen: longBook(false) },
+  // The Work rows: a work in progress, its Player in place of the cover (the Library's a 1,150-chapter run).
+  { name: "Library · Work", path: "/app/library/works/:id", type: "book", afterOpen: workInProgress({ partsTracked: true, partCount: 1150, caughtUpPart: 1028 }, longBook(false)) },
   { name: "Library · Peek of a book with a long synopsis and series", path: "/app/library", afterOpen: longBook(true) },
   {
     // The Add dialog's Author Combobox, its list open over the seeded long-named Author (two letters: no Open Library lookup).
@@ -1658,10 +1681,10 @@ const SCREENS: ScreenCase[] = [
   },
   { name: "Cinema", path: "/app/cinema", afterOpen: openShelf },
   // No TMDB key in the seed: the list holds the "Add …" row alone.
-  { name: "Cinema · Work", path: "/app/cinema/works/:id", type: "movie" },
+  { name: "Cinema · Work", path: "/app/cinema/works/:id", type: "movie", afterOpen: workInProgress() },
   { name: "Cinema · Quick add", path: "/app/cinema", afterOpen: openQuickAdd },
   { name: "Discotheque", path: "/app/discotheque", afterOpen: openShelf },
-  { name: "Discotheque · Work", path: "/app/discotheque/works/:id", type: "music" },
+  { name: "Discotheque · Work", path: "/app/discotheque/works/:id", type: "music", afterOpen: workInProgress({ partsTracked: true, size: 1100, caughtUpPart: 1028 }) },
   {
     // A stubbed MusicBrainz hit under the "Add …" row.
     name: "Discotheque · Quick add",
@@ -1673,7 +1696,7 @@ const SCREENS: ScreenCase[] = [
   },
   { name: "Arcade", path: "/app/arcade", afterOpen: openShelf },
   // No RAWG key in the seed: the list holds the "Add …" row alone.
-  { name: "Arcade · Work", path: "/app/arcade/works/:id", type: "game" },
+  { name: "Arcade · Work", path: "/app/arcade/works/:id", type: "game", afterOpen: workInProgress() },
   { name: "Arcade · Quick add", path: "/app/arcade", afterOpen: openQuickAdd },
   { name: "Quotes", path: "/app/quotes" },
   { name: "Museum", path: "/app/museum" },

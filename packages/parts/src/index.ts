@@ -10,6 +10,7 @@ export * from "./components/BookPlayer";
 export * from "./components/ScreenPlayer";
 export * from "./components/DeckPlayer";
 export * from "./components/HandheldPlayer";
+export * from "./components/WorkPlayer";
 export * from "./components/ShelfControl";
 export { announceRead, attempt } from "./components/announce";
 export * from "./lookup";

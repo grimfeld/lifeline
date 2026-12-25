@@ -18,6 +18,7 @@ import { refreshFromSource } from "../data/enrichActions";
 import { FindMetadataDialog } from "../components/FindMetadataDialog";
 import { CinemaWorkFields } from "../components/CinemaPeeks";
 import { AddToPlaylistDialog } from "../components/AddToPlaylistDialog";
+import { useCinemaWorkPlayer } from "../stage";
 
 const back = (
   <Link to={APP_HREF} className="text-muted-foreground inline-flex items-center gap-1 text-sm hover:underline">
@@ -37,6 +38,7 @@ export function WorkScreen() {
   const playlists = usePlaylists();
   const settings = useLookupSettings();
   const item = useMemo(() => (row && !row.deleted && WORK_TYPE_IDS.includes(row.type) ? normalize(row) : undefined), [row]);
+  const player = useCinemaWorkPlayer(item);
 
   if (!item) {
     return (
@@ -55,6 +57,7 @@ export function WorkScreen() {
       onPatch={(patch) => patchWork(item, patch.body === undefined ? patch : { ...patch, ...setReview(patch.body) })}
       back={back}
       cover={<Cover item={item} size="fill" className="rounded-md border shadow" />}
+      player={player}
       byline={
         <>
           {item.creator}
