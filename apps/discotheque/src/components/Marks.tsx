@@ -1,5 +1,6 @@
 import { cn, toast, Tip } from "@lifeline/ui";
-import { Eye, Heart, Star } from "lucide-react";
+import { TileAction } from "@lifeline/parts";
+import { Headphones, Heart, Star } from "lucide-react";
 import { workType } from "../domain/workTypes";
 import type { Work } from "../domain/types";
 import { RATING_MAX } from "../domain/types";
@@ -8,31 +9,38 @@ import { patchWork } from "../data/repo";
 
 /**
  * The Marks (CONTEXT.md, ADR 0035) as one-click controls, shared by the
- * Gallery tile overlay, the detail dialog and the "Mark listened…" sheet so
+ * Gallery tile, the detail dialog and the "Mark listened…" sheet so
  * every place offers exactly the same gestures. Listened toggles the Shelf;
  * Liked and the stars are marks — none implies another.
  */
 
 const ICON = { sm: "size-3.5", md: "size-4" } as const;
 
-/** Done ⇄ undone, from any shelf. */
-export function WatchedToggle({ item, size = "sm", className }: { item: Work; size?: keyof typeof ICON; className?: string }) {
+/** Done ⇄ undone, from any shelf: a Gallery tile's always-visible action (#809). */
+export function ListenedToggle({ item }: { item: Work }) {
   const def = workType(item.type);
   const done = item.engagement === "DONE";
   return (
-    <button
-      type="button"
-      aria-pressed={done}
-      title={done ? `${def.engagement.DONE} — click to undo` : `Mark ${def.engagement.DONE.toLowerCase()}`}
-      className={cn("flex items-center justify-center rounded-full transition-colors", done ? "text-emerald-400" : "text-white/80 hover:text-white", className)}
-      onClick={(e) => {
-        e.stopPropagation();
+    <TileAction
+      label={done ? `${def.engagement.DONE} — click to undo` : `Mark ${def.engagement.DONE.toLowerCase()}`}
+      pressed={done}
+      className={cn(done && "text-success hover:text-success")}
+      onPress={() => {
         void patchWork(item, toggleDone(item));
         toast.success(done ? `${item.title} — back on the shelf` : `${item.title} — ${def.engagement.DONE.toLowerCase()}.`);
       }}
     >
-      <Eye className={cn(ICON[size], done && "fill-current")} />
-    </button>
+      <Headphones className="size-4" />
+    </TileAction>
+  );
+}
+
+/** The heart, as a Gallery tile's always-visible action (#809). */
+export function LikeAction({ item }: { item: Work }) {
+  return (
+    <TileAction label={item.liked ? "Liked — click to unlike" : "Like"} pressed={item.liked} className={cn(item.liked && "text-slot-red hover:text-slot-red")} onPress={() => void patchWork(item, toggleLiked(item))}>
+      <Heart className={cn("size-4", item.liked && "fill-current")} />
+    </TileAction>
   );
 }
 

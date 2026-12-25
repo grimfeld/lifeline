@@ -1,5 +1,5 @@
 import { parts as dateParts, type DateStr } from "@lifeline/core";
-import { partName, type Group, type Part, type PartsMedium, type Pos } from "./domain";
+import { caughtUpOf, isRead, partIndex, partName, posKey, runOf, sectionPos, type Group, type Part, type PartsMedium, type Pos, type RunInput } from "./domain";
 import type { Engagement } from "./shelf";
 
 /**
@@ -73,5 +73,38 @@ export function partsByWork(parts: Part[], groups: Group[]): Map<string, { parts
   };
   for (const p of parts) of(p.work).parts.push(p);
   for (const g of groups) of(g.work).groups.push(g);
+  return out;
+}
+
+/** What a Gallery tile shows of a tracked work's run: its next Part, and (in progress) its strip. From `useTileRuns`. */
+export interface TileRun {
+  next: Pos | null;
+  strip: StripSegment[];
+}
+
+/** One stretch of a poster's strip: a Group's Parts (or the whole run), and how many of them are read. */
+export interface StripSegment {
+  size: number;
+  read: number;
+}
+
+/**
+ * The strip on a work in progress (#809): one stretch per section of the run as
+ * far as it is known (a series' Seasons, or its whole run with none), as long as
+ * the section and filled as far as it is read. Nothing known, no stretch. Pure.
+ */
+export function runStrip(input: RunInput): StripSegment[] {
+  const caught = caughtUpOf(input.work);
+  const idx = partIndex(input.parts);
+  const out: StripSegment[] = [];
+  for (const s of runOf(input)) {
+    if (s.last < s.first) continue;
+    let read = 0;
+    for (let n = s.first; n <= s.last; n++) {
+      const pos = sectionPos(input.medium, s, n);
+      if (isRead(pos, caught, idx.get(posKey(pos)))) read++;
+    }
+    out.push({ size: s.last - s.first + 1, read });
+  }
   return out;
 }

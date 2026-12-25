@@ -72,3 +72,28 @@ describe("not started", () => {
     expect(tileStatus(work({ partsTracked: true }), { words: READ, medium: MANGA, next: { group: 0, number: 1 }, today: TODAY })).toEqual({ kind: "UNSTARTED", text: "" });
   });
 });
+
+/** The Cinema's and the Discotheque's media (#809): a film has no Parts, a series counts Episodes by Season, an album Tracks by Disc. */
+describe("the Cinema and the Discotheque", () => {
+  const TRACKS: PartsMedium = { numbering: "restart", part: "Track", parts: "tracks", group: "Disc", groups: "discs", verb: "Heard", act: "Hear" };
+  const LISTEN = { UNSTARTED: "Unheard", IN_PROGRESS: "Listening", DONE: "Listened", ABANDONED: "Abandoned" };
+
+  it("a series with no Seasons says its next episode", () => {
+    expect(tileStatus(work({ engagement: "IN_PROGRESS", partsTracked: true }), { words: WATCH, medium: SERIES, next: { group: 0, number: 4 }, today: TODAY }).text).toBe("Next: episode 4");
+  });
+
+  it("a film, which never has Parts, says Watching, then Watched and its day", () => {
+    expect(tileStatus(work({ engagement: "IN_PROGRESS" }), { words: WATCH, medium: null, today: TODAY }).text).toBe("Watching");
+    expect(tileStatus(work({ engagement: "DONE", finishedOn: "2026-12-05" }), { words: WATCH, medium: null, today: TODAY }).text).toBe("Watched 5 Dec");
+  });
+
+  it("an album says its next track, on its Disc when it has Discs", () => {
+    expect(tileStatus(work({ engagement: "IN_PROGRESS", partsTracked: true }), { words: LISTEN, medium: TRACKS, next: { group: 0, number: 7 }, today: TODAY }).text).toBe("Next: track 7");
+    expect(tileStatus(work({ engagement: "IN_PROGRESS", partsTracked: true }), { words: LISTEN, medium: TRACKS, next: { group: 2, number: 1 }, today: TODAY }).text).toBe("Next: Disc 2 · Track 1");
+  });
+
+  it("an album without tracked Parts says Listening; heard, Listened and its day", () => {
+    expect(tileStatus(work({ engagement: "IN_PROGRESS" }), { words: LISTEN, medium: TRACKS, today: TODAY }).text).toBe("Listening");
+    expect(tileStatus(work({ engagement: "DONE", finishedOn: "2026-12-05" }), { words: LISTEN, medium: TRACKS, today: TODAY }).text).toBe("Listened 5 Dec");
+  });
+});

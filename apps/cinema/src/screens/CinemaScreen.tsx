@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { useNavigate } from "react-router";
 import { Button, Card, CardContent, cn, Input, PhoneDock, PhoneFilters, usePhone, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Tabs, TabsContent, TabsList, TabsTrigger } from "@lifeline/ui";
 import { ShelfControl } from "@lifeline/parts";
+import { todayStr } from "@lifeline/core";
 import { Heart, Plus, Settings2, SlidersHorizontal } from "lucide-react";
 import { WORK_TYPES, type WorkTypeId } from "../domain/workTypes";
 import { useWorks } from "../data/repo";
@@ -13,6 +14,7 @@ import { WorkTile } from "../components/WorkTile";
 import { QuickAdd } from "../components/QuickAdd";
 import { LookupSettingsDialog } from "../components/LookupSettingsDialog";
 import { workHref } from "../constants";
+import { cinemaParts } from "../parts";
 
 export type Medium = WorkTypeId | "all";
 
@@ -87,6 +89,9 @@ export function CinemaScreen() {
     () => sortGallery(ofMedium.filter((m) => onShelf(m, shelf) && (!likedOnly || isLiked(m)) && matchesSearch(m, q)), sort),
     [ofMedium, shelf, likedOnly, q, sort],
   );
+  // One shared read of Parts for every tile's status line and strip, never one per tile.
+  const runs = cinemaParts.useTileRuns(gallery);
+  const today = todayStr();
 
   return (
     <div className="mx-auto grid w-full max-w-4xl gap-5 p-6">
@@ -152,9 +157,10 @@ export function CinemaScreen() {
               <CardContent className="text-muted-foreground p-8 text-center text-sm">{q.trim() ? "Nothing matches that search." : likedOnly ? "Nothing liked here yet." : emptyMessage(shelf)}</CardContent>
             </Card>
           ) : (
-            <div className="grid grid-cols-[repeat(auto-fill,minmax(7.5rem,1fr))] gap-x-3 gap-y-4">
+            // 11rem: three 44 px actions side by side and room for the poster; a narrow container keeps two columns, its ⋯ beside the title.
+            <div className="cq-max-md:grid-cols-2 grid grid-cols-[repeat(auto-fill,minmax(11rem,1fr))] gap-x-3 gap-y-5">
               {gallery.map((m) => (
-                <WorkTile key={m.id} item={m} onOpen={(it) => navigate(workHref(it.id))} />
+                <WorkTile key={m.id} item={m} run={runs.get(m.id)} today={today} onOpen={(it) => navigate(workHref(it.id))} />
               ))}
             </div>
           )}

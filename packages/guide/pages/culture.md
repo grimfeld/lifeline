@@ -111,7 +111,17 @@ Below the stage: **Nightstand**, **To watch**, **To listen** and **To play**.
 Library, Cinema, Discotheque and Arcade work the same way. A book, film, album or game is a
 **work**.
 
-- **Gallery**: the page you land on. A grid of covers for everything in that App.
+- **Gallery**: the page you land on. A grid of tiles for everything in that App, each work drawn
+  as its medium's object with its cover on it: a book in the Library, a lit poster in the Cinema,
+  a sleeve with its record in the Discotheque. A work with no cover, or one that fails to load,
+  shows a dashed outline of the same object with its title on it. The works of a row stand on one
+  line.
+- **A tile** shows, under the work, its title (two lines at most; hover for all of it), its
+  creator and year, one status line (the next Part when you track them, *Next: S2E4*; else
+  *Watching*; *Watched 5 Dec* once done; *Dropped*; or, not started, the day you added it) and
+  the stars you gave it. Its actions are always in view, not only on hover. In progress, done and
+  dropped each carry their own small icon, and a dropped work is dimmed with its title struck
+  through. On a phone the tiles stand two by two, with **⋯** beside the title.
 - **Shelf**: where a work stands with you: *To read / watch / listen / play*, *In progress*,
   *Done* or *Dropped*. Pick a shelf above the Gallery: *All* comes first and is the one the page
   opens on, newest additions first, then the four shelves in that order (in the Library, the first
@@ -280,6 +290,11 @@ Movies and series, streamed rather than owned.
   in the Phone dock on a phone). An Episode you tap on the screen's strip and one you tap in the
   Seasons below are the same mark: each shows the other's at once. Finish or drop it and the plain
   poster comes back.
+- **A Gallery tile** draws each film and series as a lit poster in a dark frame. A series you're
+  watching has a strip along the poster's foot, one stretch per Season, filled as far as you've
+  watched, and its status line names the next episode (*Next: S2E4*). Under each tile, always in
+  view: **Watched**, the heart and **⋯** (start, finish, abandon, **Track episodes**, add to a
+  playlist, delete).
 - **Playlists** tab: your own ordered lists ("Films for a rainy Sunday"), with an optional blurb
   and an option to show them ranked. Add a work from its ⋯ menu. A Gallery filter shows only the
   works you've Liked.
@@ -310,6 +325,10 @@ Cards you can place:
 Albums, streamed rather than owned. Lookup comes from MusicBrainz and needs no key.
 
 - **Playlists** tab: works as in the Cinema, for albums.
+- **A Gallery tile** draws each album as a sleeve with its record showing; while you're listening,
+  the record stands further out, and the status line names the next track (*Next: track 5*) when
+  you track them. Under each tile, always in view: **Listened**, the heart and **⋯** (start,
+  finish, abandon, **Track tracks**, add to a playlist, delete).
 - **Every album has its own page**: tap its cover in the Gallery, or an album in a Playlist. It
   shows the cover and artist, where it stands, and every field, edited in place: title, artist,
   year, tracks, the heart and stars, reason, cover and tags. **Shelf** moves it (start, mark
