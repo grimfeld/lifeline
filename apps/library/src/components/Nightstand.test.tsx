@@ -54,10 +54,12 @@ it("a work on a plank shows its slot, its days in the slot (a warning from 60) a
   expect(old.textContent).toContain("#1");
   expect(old.textContent).toContain("61d");
   expect(old.querySelector("[data-stale]")).not.toBeNull();
+  expect(old.textContent).toContain("61d in the slot, held too long");
   expect(old.textContent).not.toContain("buy this");
   const wanted = document.querySelector<HTMLElement>('[data-plank-work="Wanted one"]')!;
   expect(wanted.textContent).toContain("buy this");
   expect(wanted.querySelector("[data-stale]")).toBeNull();
+  expect(wanted.textContent).not.toContain("held too long");
 });
 
 it("on a plank each Author link is its own line, 44 px tall, in a narrow container", async () => {

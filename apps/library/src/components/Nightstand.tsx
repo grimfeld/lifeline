@@ -4,8 +4,7 @@ import { Badge, Button, cn, useNarrow } from "@lifeline/ui";
 import { DrawnBook, MainActButton, partsByWork, tileStatus, TileMoreButton, type Group, type Part } from "@lifeline/parts";
 import { AlertTriangle, MoreHorizontal, ShoppingCart } from "lucide-react";
 import { workType, type WorkTypeId } from "../domain/workTypes";
-import type { Work } from "../domain/types";
-import type { Author } from "../domain/types";
+import type { Author, Work } from "../domain/types";
 import { acquire, isBuySignal, isStale, plank, slotAge, start } from "../domain/rules";
 import { useAuthorIndex } from "../data/repo";
 import { libraryParts } from "../parts";
@@ -57,8 +56,8 @@ function PlankOf({ items, type, today, onOpen, reads }: { items: Work[]; type: W
         </span>
       </h3>
       <div data-scroll-x className="overflow-x-auto">
-        {/* px-1.5: room for the wood's overhang at both ends. */}
-        <ul className="flex w-max min-w-full items-start gap-3 px-1.5 pb-1">
+        {/* px-1.5: room for the wood's overhang at both ends; pt-1: for a book's focus ring, which the scroller would clip. */}
+        <ul className="flex w-max min-w-full items-start gap-3 px-1.5 pt-1 pb-1">
           {works.map((w) => (
             <PlankWork key={w.id} item={w} all={items} today={today} onOpen={onOpen} reads={reads} />
           ))}
@@ -66,7 +65,8 @@ function PlankOf({ items, type, today, onOpen, reads }: { items: Work[]; type: W
             <li key={`free-${s}`} data-free-slot={s} className="flex w-28 shrink-0 flex-col">
               {/* The same box as a drawn book, so an empty place stands as tall as its neighbours. */}
               <span className="flex aspect-4/5 w-full items-end justify-center">
-                <span className="border-muted-foreground text-muted-foreground flex aspect-2/3 h-[90%] flex-col items-center justify-center rounded-sm border border-dashed text-xs">
+                {/* h-[94%]: a book's share of that box (`DrawnBook`'s height for a book). */}
+                <span className="border-muted-foreground text-muted-foreground flex aspect-2/3 h-[94%] flex-col items-center justify-center rounded-sm border border-dashed text-xs">
                   <span className="tabular-nums">#{s}</span>
                   <span>free</span>
                 </span>
@@ -126,7 +126,7 @@ function PlankWork({ item, all, today, onOpen, reads }: { item: Work; all: Work[
         {age !== null && (
           <span data-stale={stale || undefined} className={cn("flex items-center gap-0.5", stale && "text-warning")}>
             {stale && <AlertTriangle className="size-3" />}
-            {age}d<span className="sr-only"> in the slot</span>
+            {age}d<span className="sr-only">{stale ? " in the slot, held too long" : " in the slot"}</span>
           </span>
         )}
       </p>
