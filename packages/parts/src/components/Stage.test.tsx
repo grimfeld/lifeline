@@ -50,6 +50,7 @@ describe("loading the stage", () => {
     ["open", false, [entry("Hades", "2026-12-01")]],
     ["folded", true, [entry("Hades", "2026-12-01")]],
     ["empty", false, []],
+    ["folded and empty", true, []],
   ] as const)("keeps one height from loading to loaded when %s", async (_state, folded, works) => {
     await show(<Stage works={undefined} folded={folded} onFold={noop} />);
     expect(document.querySelector('[aria-busy="true"]')).not.toBeNull();

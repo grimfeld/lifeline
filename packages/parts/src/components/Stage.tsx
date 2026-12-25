@@ -121,7 +121,7 @@ export interface StageAdd {
  * artwork, the tallest: on display, title, maker, place) and the strip: open
  * 677px on a phone (the open book 653px, a plain cover 653px), 441px at the
  * desk for every medium; folded 281px and 273px (a book or a cover 257px and
- * 249px). The empty stage takes the open one.
+ * 249px). The empty stage takes the one it would load in, open or folded.
  */
 const OPEN_HEIGHT = "min-h-170 cq-md:min-h-112";
 const FOLDED_HEIGHT = "min-h-71 cq-md:min-h-69";
@@ -174,7 +174,7 @@ export function Stage({
   if (!works) return <div aria-busy="true" aria-label="In progress" role="region" className={cn("bg-card rounded-lg border", isFolded ? FOLDED_HEIGHT : OPEN_HEIGHT)} />;
   const ordered = stageOrder(works);
   const shows = stageShows(ordered, artwork, chosen);
-  if (shows.kind === "empty") return <EmptyStage waiting={waitingOnStage(waiting)} adds={adds} />;
+  if (shows.kind === "empty") return <EmptyStage waiting={waitingOnStage(waiting)} adds={adds} folded={isFolded} />;
 
   const size = narrow ? "touch" : "lg";
   const backdrop = shows.kind === "work" ? shows.work.coverUrl : shows.artwork.imageUrl;
@@ -326,20 +326,21 @@ export function StageStrip({ works, artwork = null, currentId, onChoose }: { wor
 /**
  * The empty stage: nothing in progress and nothing hanging. It says so and
  * offers up to three works waiting, each with its start verb, or the Apps'
- * adds when nothing waits.
+ * adds when nothing waits. It keeps the fold's height, as its placeholder
+ * did: folded, the works waiting sit in one row (scrolling on a phone).
  */
-function EmptyStage({ waiting, adds }: { waiting: WaitingEntry[]; adds: StageAdd[] }) {
+function EmptyStage({ waiting, adds, folded }: { waiting: WaitingEntry[]; adds: StageAdd[]; folded: boolean }) {
   const narrow = useNarrow();
   return (
-    <section aria-label="In progress" className={cn("bg-card grid content-center gap-4 rounded-lg border p-4 cq-md:p-6", OPEN_HEIGHT)}>
+    <section aria-label="In progress" className={cn("bg-card grid content-center gap-4 rounded-lg border p-4 cq-md:p-6", folded ? FOLDED_HEIGHT : OPEN_HEIGHT)}>
       <div className="grid gap-1">
         <h2 className="text-xl font-semibold tracking-tight">Nothing in progress</h2>
         <p className="text-muted-foreground text-sm">{waiting.length ? "Start one of these, or pick something from a shelf." : "Nothing is waiting either. Add something someone told you about."}</p>
       </div>
       {waiting.length ? (
-        <ul className="grid gap-3 cq-md:grid-cols-3">
+        <ul data-scroll-x={folded ? "" : undefined} className={cn("gap-3", folded ? "flex overflow-x-auto py-1 pe-1 cq-md:grid cq-md:grid-cols-3 cq-md:overflow-visible" : "grid cq-md:grid-cols-3")}>
           {waiting.map((w) => (
-            <li key={w.id} className="flex min-w-0 items-center gap-3">
+            <li key={w.id} className={cn("flex min-w-0 items-center gap-3", folded && "w-64 shrink-0 cq-md:w-auto")}>
               <CoverArt work={w} size="strip" />
               <div className="min-w-0 flex-1">
                 <p className="line-clamp-2 text-sm font-medium">{w.title}</p>
