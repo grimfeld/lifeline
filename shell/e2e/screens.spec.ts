@@ -571,8 +571,11 @@ async function libraryGallery(page: Page) {
  * drawn as posters or sleeves, among them the longest title by the longest
  * creator with no cover, one whose cover fails to load, and one in progress
  * with its Parts tracked over a 1,150-part run (the series in Seasons, so its
- * poster carries a strip); then its Shelf switch, as `openShelf` leaves it,
- * on the To do shelf the others are on.
+ * poster carries a strip), and six more in progress, started before it; then
+ * its Shelf switch, as `openShelf` leaves it, on the To do shelf the others are
+ * on. Unfiltered, the page opens with the In progress row (#810): the long one
+ * first, its main button showing its widest run number whole, and the row
+ * too wide for the page, so it scrolls sideways by itself.
  */
 function mediaGallery(type: "movie" | "music") {
   return async (page: Page) => {
@@ -582,7 +585,7 @@ function mediaGallery(type: "movie" | "music") {
       async ([coreUrl, type, long]) => {
         const core = await import(/* @vite-ignore */ coreUrl);
         const base = { body: "", engagement: "UNSTARTED", addedOn: "2026-01-01", coverUrl: "", creator: "", year: 1979 };
-        const works: Record<string, unknown>[] = Array.from({ length: 497 }, (_, i) => ({ ...base, type: type === "movie" && i % 2 ? "series" : type, title: `Work ${i + 1}` }));
+        const works: Record<string, unknown>[] = Array.from({ length: 497 }, (_, i) => ({ ...base, type: type === "movie" && i % 2 ? "series" : type, title: `Work ${i + 1}`, ...(i < 6 && { engagement: "IN_PROGRESS", startedOn: "2026-01-01" }) }));
         // A same-origin path that is no image: the cover fails to load, as a dead lookup link does.
         works.push({ ...base, type, title: long, creator: long }, { ...base, type, title: long, creator: long, coverUrl: "/e2e-no-such-cover.jpg" });
         const running = type === "movie" ? { type: "series", caughtUpGroup: 1, caughtUpPart: 1028 } : { type, caughtUpPart: 1028 };
@@ -595,9 +598,18 @@ function mediaGallery(type: "movie" | "music") {
       },
       [CORE_URL, type, long] as const,
     );
-    await expect(page.getByRole("button", { name: `Open ${long}`, exact: true })).toHaveCount(3);
-    if (type === "movie") await expect(page.locator("[data-drawn-poster] [data-strip]")).toHaveCount(1);
-    else await expect(page.locator('[data-drawn-sleeve][data-record="out"]')).toHaveCount(1);
+    await expect(page.locator("[data-work-tile]").getByRole("button", { name: `Open ${long}`, exact: true })).toHaveCount(3);
+    if (type === "movie") await expect(page.locator("[data-work-tile] [data-drawn-poster] [data-strip]")).toHaveCount(1);
+    else await expect(page.locator("[data-work-tile]", { has: page.getByRole("button", { name: `Open ${long}`, exact: true }) }).locator('[data-drawn-sleeve][data-record="out"]')).toHaveCount(1);
+    const row = page.getByRole("region", { name: "In progress" });
+    await expect(row.locator("[data-in-progress]")).toHaveCount(7);
+    await expect(row.locator("[data-in-progress]").first().getByRole("button", { name: `Open ${long}`, exact: true })).toBeVisible();
+    if (type === "movie") await expect(row.locator("[data-drawn-poster] [data-strip]")).toHaveCount(1);
+    const label = row.getByRole("button", { name: type === "movie" ? "S1E1029" : "Track 1029", exact: true }).locator("span");
+    await expect(label).toBeVisible();
+    expect(await label.evaluate((el) => el.scrollWidth - el.clientWidth), "the row's main button label is cut off").toBeLessThanOrEqual(0);
+    const scroller = row.locator("[data-scroll-x]");
+    expect(await scroller.evaluate((el) => el.scrollWidth > el.clientWidth), "the row scrolls sideways by itself").toBe(true);
     await openShelf(page);
     await expect(page.locator('[data-cover="outline"]')).not.toHaveCount(0);
   };

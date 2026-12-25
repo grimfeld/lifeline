@@ -11,6 +11,7 @@ import { PlaylistsTab } from "../components/PlaylistsTab";
 import { usePlaylists } from "../data/repo";
 import { AddWorkDialog } from "../components/AddWorkDialog";
 import { WorkTile } from "../components/WorkTile";
+import { InProgress } from "../components/InProgress";
 import { QuickAdd } from "../components/QuickAdd";
 import { LookupSettingsDialog } from "../components/LookupSettingsDialog";
 import { workHref } from "../constants";
@@ -91,6 +92,8 @@ export function CinemaScreen() {
   );
   // One shared read of Parts for every tile's status line and strip, never one per tile.
   const runs = cinemaParts.useTileRuns(gallery);
+  // What is in progress: while nothing but the medium is filtered (the Gallery is then the medium's every work).
+  const inProgress = useMemo(() => (shelf === "ALL" && !likedOnly && !q.trim() ? gallery.filter((m) => m.engagement === "IN_PROGRESS") : []), [gallery, shelf, likedOnly, q]);
   const today = todayStr();
 
   return (
@@ -112,6 +115,8 @@ export function CinemaScreen() {
         </div>
         <QuickAdd defaultType={type === "all" ? undefined : type} />
       </div>
+
+      <InProgress works={inProgress} runs={runs} onOpen={(id) => navigate(workHref(id))} />
 
       <Tabs defaultValue="gallery">
         <PhoneDock order={1}>
