@@ -2,9 +2,10 @@
 import "fake-indexeddb/auto";
 import { describe, expect, it, vi } from "vitest";
 import { useState } from "react";
+import { toast, Toaster } from "@lifeline/ui";
 import { Stage, type StageAdd, type StageArtworkEntry, type StageEntry, type WaitingEntry } from "./Stage";
 import { BookPlayer } from "./BookPlayer";
-import { click, control, has, peekTests, show } from "../testing";
+import { click, control, fill, has, peekTests, settle, show } from "../testing";
 
 /** The stage's own states (ADR 0140): folding, today's artwork and the empty stage. The Apps' tests cover their works on it. */
 peekTests([]);
@@ -152,5 +153,196 @@ describe("the empty stage", () => {
     await click(control("Add", "button"));
     await click(control("Add to Library", "menuitem"));
     expect(document.body.textContent).toContain("Adding a book");
+  });
+});
+
+describe("finishing from the stage", () => {
+  /** A shelf as an App keeps it: finishing takes the work out of what is in progress, Not done yet puts it back. */
+  function Shelf({ titles, sheet = true, log = [], refuse = [] }: { titles: string[]; sheet?: boolean; log?: string[]; refuse?: ("undo" | "patch")[] }) {
+    const [doing, setDoing] = useState(titles);
+    const works = doing.map((t) =>
+      entry(t, `2026-12-${String(20 - titles.indexOf(t)).padStart(2, "0")}`, {
+        appId: "library",
+        type: "book",
+        doing: "Reading",
+        finish: () => {
+          log.push(`toast ${t}`);
+          setDoing((d) => d.filter((x) => x !== t));
+        },
+        sheet: sheet
+          ? {
+              done: "Read",
+              liked: false,
+              rating: 0,
+              review: "",
+              finish: async () => {
+                log.push(`finish ${t}`);
+                setDoing((d) => d.filter((x) => x !== t));
+              },
+              undo: async () => {
+                log.push(`undo ${t}`);
+                if (refuse.includes("undo")) throw new Error("Undo refused");
+                setDoing((d) => [...d, t]);
+              },
+              patch: async (p) => {
+                if (refuse.includes("patch")) throw new Error(`Save refused: ${Object.keys(p).join()}`);
+                log.push(`patch ${t} ${JSON.stringify(p)}`);
+              },
+            }
+          : undefined,
+      }),
+    );
+    return <Held works={works} />;
+  }
+  const dialog = () => document.querySelector('[role="dialog"]');
+
+  it("opens the finish sheet, keeps the work on the stage until it closes, then moves to the next in the strip", async () => {
+    const log: string[] = [];
+    await show(<Shelf titles={["Dune", "Emma", "Ulysses"]} log={log} />);
+    await click(control("Emma, reading", "button"));
+    await click(control("Finish", "button"));
+    expect(log).toEqual(["finish Emma"]);
+    expect(dialog()?.textContent).toContain("Emma");
+    expect(heading()).toBe("Emma");
+    await click(control("Close", "button"));
+    expect(dialog()).toBeNull();
+    expect(heading()).toBe("Ulysses");
+    expect(has("Emma, reading", "button")).toBe(false);
+  });
+
+  it("keeps the heart and the stars set in the sheet", async () => {
+    const log: string[] = [];
+    await show(<Shelf titles={["Dune"]} log={log} />);
+    await click(control("Finish", "button"));
+    await click(control("Like", "button"));
+    await click(control("4 stars", "radio"));
+    expect(log).toEqual(["finish Dune", 'patch Dune {"liked":true}', 'patch Dune {"rating":4}']);
+    expect(control("Liked", "button").getAttribute("aria-pressed")).toBe("true");
+    // The star set is the one that clears it.
+    expect(control("Clear rating", "radio").getAttribute("aria-checked")).toBe("true");
+  });
+
+  it("Not done yet undoes the finish and keeps the work on the stage", async () => {
+    const log: string[] = [];
+    await show(<Shelf titles={["Dune", "Emma"]} log={log} />);
+    await click(control("Finish", "button"));
+    await click(control("Not done yet", "button"));
+    expect(log).toEqual(["finish Dune", "undo Dune"]);
+    expect(dialog()).toBeNull();
+    expect(heading()).toBe("Dune");
+    expect(has("Dune, reading", "button")).toBe(true);
+  });
+
+  /** How often `text` is on screen: a toast says it. */
+  const said = (text: string) => document.body.textContent!.split(text).length - 1;
+
+  it("a refused Not done yet says why and lets go of the stage", async () => {
+    toast.dismiss();
+    await show(
+      <>
+        <Shelf titles={["Dune", "Emma", "Ulysses"]} refuse={["undo"]} />
+        <Toaster />
+      </>,
+    );
+    await click(control("Finish", "button"));
+    await click(control("Not done yet", "button"));
+    await settle(50);
+    expect(said("Undo refused")).toBe(1);
+    await click(control("Ulysses, reading", "button"));
+    expect(heading()).toBe("Ulysses");
+    expect(has("Dune, reading", "button")).toBe(false);
+  });
+
+  it("a refused save in the sheet says why, once, and keeps nothing unsaved", async () => {
+    toast.dismiss();
+    await show(
+      <>
+        <Shelf titles={["Dune"]} refuse={["patch"]} />
+        <Toaster />
+      </>,
+    );
+    await click(control("Finish", "button"));
+    await click(control("Like", "button"));
+    expect(control("Like", "button").getAttribute("aria-pressed")).toBe("false");
+    expect(said("Save refused: liked")).toBe(1);
+    await click(control("Write", "button"));
+    await fill("Your take", "Sand everywhere.");
+    await click(control("Save", "button"));
+    await settle(50);
+    expect(said("Save refused: body")).toBe(1);
+    expect(said("Review saved")).toBe(0);
+    // The text stays in the editor, to try again or copy.
+    expect((control("Your take") as HTMLTextAreaElement).value).toBe("Sand everywhere.");
+    await click(control("Cancel", "button"));
+    expect(dialog()?.textContent).toContain("Nothing written yet.");
+  });
+
+  it("closing the sheet keeps a Review still being written", async () => {
+    const log: string[] = [];
+    await show(<Shelf titles={["Dune", "Emma"]} log={log} />);
+    await click(control("Finish", "button"));
+    await click(control("Write", "button"));
+    await fill("Your take", "Sand everywhere.");
+    await click(control("Close", "button"));
+    expect(log).toEqual(["finish Dune", 'patch Dune {"body":"Sand everywhere."}']);
+    expect(dialog()).toBeNull();
+    expect(heading()).toBe("Emma");
+  });
+
+  it("Not done yet keeps a Review still being written", async () => {
+    const log: string[] = [];
+    await show(<Shelf titles={["Dune", "Emma"]} log={log} />);
+    await click(control("Finish", "button"));
+    await click(control("Write", "button"));
+    await fill("Your take", "Sand everywhere.");
+    await click(control("Not done yet", "button"));
+    expect(log).toEqual(["finish Dune", 'patch Dune {"body":"Sand everywhere."}', "undo Dune"]);
+    expect(heading()).toBe("Dune");
+  });
+
+  it("closing saves no Review that was cancelled or left empty", async () => {
+    const log: string[] = [];
+    await show(<Shelf titles={["Dune", "Emma"]} log={log} />);
+    await click(control("Finish", "button"));
+    await click(control("Write", "button"));
+    await fill("Your take", "Sand everywhere.");
+    await click(control("Cancel", "button"));
+    await click(control("Write", "button"));
+    expect((control("Your take") as HTMLTextAreaElement).value).toBe("");
+    await click(control("Close", "button"));
+    expect(log).toEqual(["finish Dune"]);
+    expect(dialog()).toBeNull();
+  });
+
+  it("a Review refused on closing keeps the sheet open with its text", async () => {
+    toast.dismiss();
+    const refuse: ("undo" | "patch")[] = ["patch"];
+    const log: string[] = [];
+    await show(
+      <>
+        <Shelf titles={["Dune", "Emma"]} refuse={refuse} log={log} />
+        <Toaster />
+      </>,
+    );
+    await click(control("Finish", "button"));
+    await click(control("Write", "button"));
+    await fill("Your take", "Sand everywhere.");
+    await click(control("Close", "button"));
+    await settle(50);
+    expect(said("Save refused: body")).toBe(1);
+    expect((control("Your take") as HTMLTextAreaElement).value).toBe("Sand everywhere.");
+    refuse.length = 0;
+    await click(control("Close", "button"));
+    expect(log).toEqual(["finish Dune", 'patch Dune {"body":"Sand everywhere."}']);
+    expect(dialog()).toBeNull();
+  });
+
+  it("a medium without a sheet finishes as its App does, with no sheet", async () => {
+    const log: string[] = [];
+    await show(<Shelf titles={["Hades", "Celeste"]} sheet={false} log={log} />);
+    await click(control("Finish", "button"));
+    expect(log).toEqual(["toast Hades"]);
+    expect(dialog()).toBeNull();
+    expect(heading()).toBe("Celeste");
   });
 });

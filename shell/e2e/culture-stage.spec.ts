@@ -5,8 +5,9 @@ import { inCore } from "./support/core";
 /**
  * Culture's stage (ADR 0140): Now opens on one work in progress, its main
  * button reads the next Part (as "+1" does), the strip switches works, and a
- * work without Parts finishes from it. Folded, and on the work last chosen,
- * it reopens so after a reload. Labels, order and every medium's act
+ * work without Parts finishes from it (a game with Undo in the toast). Folded, and on the work last chosen,
+ * it reopens so after a reload. Finishing a book from it opens the finish
+ * sheet, and Not done yet undoes the finish. Labels, order and every medium's act
  * are unit tests (`@lifeline/parts` stage.test.ts, each App's stage.test.tsx).
  */
 
@@ -54,6 +55,42 @@ test("Now: the stage reads the next Part, switches work from the strip, and fini
   await stage.getByRole("button", { name: "Finish", exact: true }).click();
   await expect.poll(() => fieldOf(page, gameId, "engagement")).toBe("DONE");
   await expect(strip.getByRole("button", { name: `${game}, playing`, exact: true })).toHaveCount(0);
+
+  // No finish sheet for a game: its toast's Undo puts it back to Playing, with its started day.
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await page.getByRole("button", { name: "Undo", exact: true }).click();
+  await expect.poll(() => fieldOf(page, gameId, "engagement")).toBe("IN_PROGRESS");
+  expect(await fieldOf(page, gameId, "startedOn")).toBe("2099-01-01");
+  await expect(stage.getByRole("heading", { level: 2, name: game, exact: true })).toBeVisible();
+});
+
+test("Now: finishing a book from the stage opens the finish sheet, and Not done yet undoes it", async ({ page }) => {
+  await page.goto("/module/culture");
+  await workLocally(page);
+  const first = `Middlemarch ${Date.now()}`;
+  const second = `Emma ${Date.now()}`;
+  const firstId = await putInProgress(page, "book", first, { authors: [], startedOn: "2099-03-02", slot: 0 });
+  const secondId = await putInProgress(page, "book", second, { authors: [], startedOn: "2099-03-01", slot: 0 });
+
+  const stage = page.getByRole("region", { name: "In progress" });
+  await expect(stage.getByRole("heading", { level: 2, name: first, exact: true })).toBeVisible();
+  await stage.getByRole("button", { name: "Finish", exact: true }).click();
+  const sheet = page.getByRole("dialog", { name: first });
+  await expect(sheet).toContainText("Read today");
+  await expect.poll(() => fieldOf(page, firstId, "engagement")).toBe("DONE");
+  await sheet.getByRole("radio", { name: "4 stars" }).click();
+  await expect.poll(() => fieldOf(page, firstId, "rating")).toBe(4);
+  // The stage holds the finished book until its sheet closes (hidden from the tree behind the modal sheet), then moves on.
+  await expect(page.locator('section[aria-label="In progress"] h2').filter({ hasText: first })).toBeAttached();
+  await sheet.getByRole("button", { name: "Close", exact: true }).click();
+  await expect(stage.getByRole("heading", { level: 2, name: second, exact: true })).toBeVisible();
+
+  await stage.getByRole("button", { name: "Finish", exact: true }).click();
+  await expect.poll(() => fieldOf(page, secondId, "engagement")).toBe("DONE");
+  await page.getByRole("dialog", { name: second }).getByRole("button", { name: "Not done yet", exact: true }).click();
+  await expect.poll(() => fieldOf(page, secondId, "engagement")).toBe("IN_PROGRESS");
+  expect(await fieldOf(page, secondId, "startedOn")).toBe("2099-03-01");
+  await expect(stage.getByRole("heading", { level: 2, name: second, exact: true })).toBeVisible();
 });
 
 test("Now: on a phone the main button sits in the Phone dock beside Edit", { tag: "@also-phone" }, async ({ page, isMobile }) => {

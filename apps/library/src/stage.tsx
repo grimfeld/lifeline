@@ -1,9 +1,9 @@
 import { useMemo } from "react";
 import { documentsOf, useLiveQuery } from "@lifeline/core";
 import { partsOnStage, type Group, type Part, type StageAdd, type StageEntry, type WaitingEntry } from "@lifeline/parts";
-import { normalize, useAuthorIndex } from "./data/repo";
+import { normalize, patchWork, useAuthorIndex } from "./data/repo";
 import { authorNamesOf, byline } from "./domain/authors";
-import { finish, start } from "./domain/rules";
+import { finish, resume, start } from "./domain/rules";
 import { WORK_TYPE_IDS, type Author, type Work } from "./domain/types";
 import { workType } from "./domain/workTypes";
 import { actOn, WorkActionsMenu } from "./components/WorkActions";
@@ -32,6 +32,16 @@ function stageEntryOf(w: Work, authors: Map<string, Author>, all: { parts: Part[
     ...partsOnStage(libraryParts, w, all),
     // As the actions menu finishes it: a slotted work frees its slot.
     finish: actOn(w)(w.slot > 0 ? "Slot freed" : def.engagement.DONE, finish()),
+    sheet: {
+      done: def.engagement.DONE,
+      liked: w.liked,
+      rating: w.rating,
+      review: w.body ?? "",
+      finish: () => patchWork(w, finish()),
+      // Back in progress, whether or not it has a started day: it was on the stage.
+      undo: () => patchWork(w, resume()),
+      patch: (p) => patchWork(w, p),
+    },
     menu: (trigger) => shelf && <WorkActionsMenu item={w} all={shelf} trigger={trigger} />,
   };
 }

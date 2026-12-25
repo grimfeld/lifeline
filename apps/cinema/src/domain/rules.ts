@@ -15,8 +15,9 @@ export const abandon = (): Patch => ({ engagement: "ABANDONED" });
  * the To… shelf. Only the finished day is cleared — Marks and Review stay.
  */
 export const unfinish = (): Patch => ({ engagement: "UNSTARTED", finishedOn: "" });
-export const toggleDone = (item: Work, today = todayStr()): Patch =>
-  item.engagement === "DONE" ? (item.startedOn ? { engagement: "IN_PROGRESS", finishedOn: "" } : unfinish()) : finish(today);
+/** Watching again after Done: the started day kept, the finished day cleared. */
+export const resume = (): Patch => ({ engagement: "IN_PROGRESS", finishedOn: "" });
+export const toggleDone = (item: Work, today = todayStr()): Patch => (item.engagement === "DONE" ? (item.startedOn ? resume() : unfinish()) : finish(today));
 
 // --- marks (ADR 0035) ------------------------------------------------------
 

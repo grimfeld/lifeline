@@ -1,8 +1,8 @@
 import { useMemo } from "react";
 import { documentsOf, useLiveQuery } from "@lifeline/core";
 import { partsOnStage, type Group, type Part, type StageAdd, type StageEntry, type WaitingEntry } from "@lifeline/parts";
-import { normalize } from "./data/repo";
-import { finish, start } from "./domain/rules";
+import { normalize, patchWork } from "./data/repo";
+import { finish, resume, start } from "./domain/rules";
 import { WORK_TYPE_IDS, type Work } from "./domain/types";
 import { workType } from "./domain/workTypes";
 import { actOn, WorkActionsMenu } from "./components/WorkActions";
@@ -28,6 +28,16 @@ function stageEntryOf(w: Work, all: { parts: Part[]; groups: Group[] }): StageEn
     ...partsOnStage(discothequeParts, w, all),
     // As the actions menu finishes it.
     finish: actOn(w)(def.engagement.DONE, finish()),
+    sheet: {
+      done: def.engagement.DONE,
+      liked: w.liked,
+      rating: w.rating,
+      review: w.body ?? "",
+      finish: () => patchWork(w, finish()),
+      // Back in progress, whether or not it has a started day: it was on the stage.
+      undo: () => patchWork(w, resume()),
+      patch: (p) => patchWork(w, p),
+    },
     menu: (trigger) => <WorkActionsMenu item={w} trigger={trigger} />,
   };
 }

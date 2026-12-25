@@ -1,9 +1,11 @@
 import { Button, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger, Tip, toast } from "@lifeline/ui";
 import { ArrowDownToLine, BookOpenCheck, Check, MoreHorizontal, Play, ShoppingCart, Square, Trash2, X } from "lucide-react";
+import { TrackPartsItem } from "@lifeline/parts";
 import { workType } from "../domain/workTypes";
 import type { Work } from "../domain/types";
 import { abandon, acquire, evict, finish, freeSlotsOf, isBuySignal, promote, release, reshelve, start, type Patch } from "../domain/rules";
 import { deleteWork, patchWork } from "../data/repo";
+import { libraryParts } from "../parts";
 
 /** Applies a transition patch to an item and toasts. A plain function, not a hook. */
 export function actOn(item: Work) {
@@ -81,6 +83,7 @@ export function WorkActionsMenu({ item, all, onDeleted, onOpenChange, trigger }:
             )}
           </>
         )}
+        <TrackPartsItem kit={libraryParts} work={item} />
         <DropdownMenuSeparator />
         {item.acquisition !== "GONE" && (
           <DropdownMenuItem onClick={act("Gone", release())}>

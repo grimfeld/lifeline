@@ -11,15 +11,18 @@ import { RATING_MAX } from "../domain";
 
 const ICON = { sm: "size-3.5", md: "size-4" } as const;
 
-export function LikeButton({ liked, onToggle, className }: { liked: boolean; onToggle: () => void; className?: string }) {
+/** `touch`: 44 px, for a phone (the finish sheet). */
+export function LikeButton({ liked, onToggle, className, touch = false }: { liked: boolean; onToggle: () => void; className?: string; touch?: boolean }) {
   return (
-    <Button size="sm" variant={liked ? "default" : "outline"} className={cn("h-7 gap-1.5 px-2 text-xs", liked && "bg-rose-500 hover:bg-rose-500/90", className)} aria-pressed={liked} onClick={(e) => { e.stopPropagation(); onToggle(); }}>
+    // ui-allow: raw-colour — the heart and the stars keep their rose and amber
+    <Button size={touch ? "touch" : "sm"} variant={liked ? "default" : "outline"} className={cn(!touch && "gap-1.5 px-2 text-xs", liked && "bg-rose-500 hover:bg-rose-500/90", className)} aria-pressed={liked} onClick={(e) => { e.stopPropagation(); onToggle(); }}>
       <Heart className={cn("size-3.5", liked && "fill-current")} /> {liked ? "Liked" : "Like"}
     </Button>
   );
 }
 
-export function Stars({ rating, onRate, size = "md", className }: { rating: number; onRate: (n: number) => void; size?: keyof typeof ICON; className?: string }) {
+/** `touch`: each star a 44 px target, for a phone (the finish sheet). */
+export function Stars({ rating, onRate, size = "md", className, touch = false }: { rating: number; onRate: (n: number) => void; size?: keyof typeof ICON; className?: string; touch?: boolean }) {
   return (
     <div role="radiogroup" aria-label="Rating" className={cn("flex shrink-0 items-center gap-0.5", className)}>
       {Array.from({ length: RATING_MAX }, (_, i) => i + 1).map((n) => {
@@ -31,7 +34,7 @@ export function Stars({ rating, onRate, size = "md", className }: { rating: numb
               role="radio"
               aria-checked={rating === n}
               // ui-allow: raw-colour — the heart and the stars keep their rose and amber
-              className={cn("rounded transition-colors", on ? "text-amber-400" : "text-muted-foreground/40 hover:text-amber-300")}
+              className={cn("rounded transition-colors", touch && "flex size-11 items-center justify-center", on ? "text-amber-400" : "text-muted-foreground/40 hover:text-amber-300")}
               onClick={(e) => {
                 e.stopPropagation();
                 onRate(n === rating ? 0 : n);
@@ -46,12 +49,12 @@ export function Stars({ rating, onRate, size = "md", className }: { rating: numb
   );
 }
 
-/** The heart and the stars side by side, at reading size. */
-export function MarksControls({ liked, rating, onChange }: { liked: boolean; rating: number; onChange: (patch: { liked?: boolean; rating?: number }) => void }) {
+/** The heart and the stars side by side, at reading size (`touch`: 44 px targets, for a phone). */
+export function MarksControls({ liked, rating, onChange, touch = false }: { liked: boolean; rating: number; onChange: (patch: { liked?: boolean; rating?: number }) => void; touch?: boolean }) {
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <LikeButton liked={liked} onToggle={() => onChange({ liked: !liked })} />
-      <Stars rating={rating} onRate={(n) => onChange({ rating: n })} />
+      <LikeButton liked={liked} touch={touch} onToggle={() => onChange({ liked: !liked })} />
+      <Stars rating={rating} touch={touch} onRate={(n) => onChange({ rating: n })} />
     </div>
   );
 }
@@ -83,26 +86,35 @@ export function AverageNote({ average, of }: { average: number; of: string }) {
   );
 }
 
-/** The Review: the body, read as written; "Write" / "Edit" opens it in place. */
-export function ReviewEditor({ body, onSave, label = "Review" }: { body: string; onSave: (body: string) => Promise<void> | void; label?: string }) {
-  const [editing, setEditing] = useState(false);
-  const [draft, setDraft] = useState(body);
-  useEffect(() => setDraft(body), [body]);
+/**
+ * The Review: the body, read as written; "Write" / "Edit" opens it in place (`touch`: 44 px buttons, for a phone).
+ * A save that rejects leaves the editor open with its text. `onDraft` hears the text being written, undefined once
+ * the editor is closed, for a holder that can close over it (the finish sheet).
+ */
+export function ReviewEditor({ body, onSave, onDraft, label = "Review", touch = false }: { body: string; onSave: (body: string) => Promise<void> | void; onDraft?: (draft: string | undefined) => void; label?: string; touch?: boolean }) {
+  const [draft, setDraft] = useState<string | undefined>();
+  useEffect(() => onDraft?.(draft), [draft, onDraft]);
   const text = body.trim();
 
-  if (editing) {
+  if (draft !== undefined) {
     return (
       <div className="grid gap-2">
         <Textarea aria-label="Your take" autoFocus rows={5} value={draft} onChange={(e) => setDraft(e.target.value)} placeholder="What did you make of it? Markdown, [[links]] and #tags all count." />
         <div className="flex justify-end gap-2">
-          <Button size="sm" variant="ghost" onClick={() => { setDraft(body); setEditing(false); }}>
+          <Button size={touch ? "touch" : "sm"} variant="ghost" onClick={() => setDraft(undefined)}>
             Cancel
           </Button>
           <Button
-            size="sm"
+            size={touch ? "touch" : "sm"}
             onClick={() => {
-              void Promise.resolve(onSave(draft)).then(() => toast.success(draft.trim() ? "Review saved" : "Review cleared"));
-              setEditing(false);
+              // A save that rejects has said why itself: the text stays, to try again.
+              void Promise.resolve(onSave(draft)).then(
+                () => {
+                  toast.success(draft.trim() ? "Review saved" : "Review cleared");
+                  setDraft(undefined);
+                },
+                () => {},
+              );
             }}
           >
             Save
@@ -112,14 +124,14 @@ export function ReviewEditor({ body, onSave, label = "Review" }: { body: string;
     );
   }
   return (
-    <div className="grid gap-1">
+    <div className="grid min-w-0 gap-1">
       <div className="flex items-center justify-between gap-2">
         <div className="text-muted-foreground min-w-0 truncate text-[11px] tracking-wide uppercase">{label}</div>
-        <Button size="sm" variant="ghost" className="h-6 shrink-0 px-2 text-xs" onClick={() => setEditing(true)}>
+        <Button size={touch ? "touch" : "xs"} variant="ghost" className="shrink-0" onClick={() => setDraft(body)}>
           <Pencil className="size-3" /> {text ? "Edit" : "Write"}
         </Button>
       </div>
-      {text ? <p className="text-sm whitespace-pre-wrap">{text}</p> : <p className="text-muted-foreground text-sm italic">Nothing written yet.</p>}
+      {text ? <p className="min-w-0 text-sm wrap-anywhere whitespace-pre-wrap">{text}</p> : <p className="text-muted-foreground text-sm italic">Nothing written yet.</p>}
     </div>
   );
 }

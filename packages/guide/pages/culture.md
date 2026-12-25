@@ -34,6 +34,22 @@ still going).
   Nightstand first, then the ones added longest ago), each with **Start**. With nothing waiting it
   offers **Add**, for the Library, Cinema, Discotheque or Arcade.
 
+### The finish sheet
+
+Finishing a book, comic, manga, film, series or album from the stage opens the **finish sheet**: the
+heart, the stars and your **Review**, to say how it was while it's fresh. The work stays on the stage
+until you close the sheet, then the next one in the strip comes on. Whatever you set in the sheet is
+kept when you close it, a Review you're still writing included, and closing without setting anything
+is fine too.
+
+- **Not done yet** takes the finish back: the work is in progress again, with the day you started it.
+  A Nightstand slot it freed stays free.
+- Finishing any other way (the **⋯** menu, a tile, a Command, **Mark done** in a toast) shows no
+  sheet.
+
+A game has no finish sheet. Its toast has **Undo** instead, which puts it back to *Playing* with the
+day you started it.
+
 ### The book player
 
 A book, comic or manga on the stage is drawn as an open book: the cover and author on the left
@@ -115,6 +131,8 @@ Library, Cinema, Discotheque and Arcade work the same way. A book, film, album o
   moves the shelf.
 - **Parts**: track the chapters, issues, episodes or tracks of a work (not films or games) on its
   Work page.
+  - For a work whose Parts you don't track yet, its **⋯** menu (the stage's too) offers
+    **Track chapters** (issues, episodes, tracks), as the button on its Work page does.
   - Tap a number to mark it read (watched, heard), or switch to **Tap opens** to give a Part its
     own title, Marks and Review.
   - **Caught up to…** marks everything up to a number as done before Lifeline: no days, nothing
@@ -390,7 +408,7 @@ Holdings), it tells you and changes nothing.
 
 ## Tips
 
-- Track Parts on the work's Work page first. **+1** and "Next part of…" offer only works whose Parts
+- Track Parts first (on the work's Work page, or from its ⋯ menu). **+1** and "Next part of…" offer only works whose Parts
   you track, or that are in progress.
 - **Done** is one click from any shelf, and clicking again undoes it. Undoing never takes back a
   freed Nightstand slot, so re-slot it yourself.
