@@ -64,11 +64,16 @@ export type StagePlayers = Partial<Record<string, StagePlayer>>;
  * (in a Player only: covers elsewhere stay as they are). Drawn for the eye:
  * the title beside it is what a screen reader reads.
  */
-export function CoverArt({ work, size = "player" }: { work: Pick<StageWork, "title" | "coverUrl" | "cover">; size?: "player" | "page" | "strip" }) {
+export function CoverArt({ work, size = "player" }: { work: Pick<StageWork, "title" | "coverUrl" | "cover">; size?: "player" | "page" | "screen" | "strip" }) {
   const [failed, setFailed] = useState<string | null>(null);
   const square = work.cover === "square";
   const shape =
-    size === "player"
+    size === "screen"
+      ? // The height of the screen it shows on, in its own shape.
+        square
+        ? "aspect-square h-full"
+        : "aspect-2/3 h-full"
+      : size === "player"
       ? square
         ? "size-44 cq-md:size-56"
         : "h-60 w-40 cq-md:h-72 cq-md:w-48"
@@ -83,7 +88,7 @@ export function CoverArt({ work, size = "player" }: { work: Pick<StageWork, "tit
     return <img src={work.coverUrl} alt="" aria-hidden="true" onError={() => setFailed(work.coverUrl)} className={cn(shape, "shrink-0 rounded-lg object-cover shadow-lg")} />;
   }
   return (
-    <div aria-hidden="true" className={cn(shape, "bg-muted text-muted-foreground flex shrink-0 items-center justify-center overflow-hidden rounded-lg border text-center shadow-lg", size === "strip" ? "p-0.5 text-2xs leading-tight" : size === "page" ? "p-2 text-xs" : "p-3 text-sm")}>
+    <div aria-hidden="true" className={cn(shape, "bg-muted text-muted-foreground flex shrink-0 items-center justify-center overflow-hidden rounded-lg border text-center shadow-lg", size === "strip" ? "p-0.5 text-2xs leading-tight" : size === "page" || size === "screen" ? "p-2 text-xs" : "p-3 text-sm")}>
       <span className={cn("min-w-0", size === "strip" ? "line-clamp-3" : "line-clamp-5")}>{work.title}</span>
     </div>
   );

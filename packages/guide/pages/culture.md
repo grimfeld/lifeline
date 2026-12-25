@@ -45,7 +45,19 @@ the Parts around it. Manga opens the other way, with the cover on the right.
 - A tick means read; the dashed outline is the next one.
 - A work whose Parts you don't track shows no Part numbers.
 
-Films, series, albums and games show their cover.
+### The screen player
+
+A series or film on the stage is drawn as a screen showing its poster (the title alone if there is
+no poster). Under a series' screen runs the strip of the current Season's Episodes: the Season
+your next Episode is in, or the last one once you've watched them all. A very long Season, or a
+run of over a thousand Episodes with no Seasons, shows only the Episodes around the next one.
+
+- Tap an Episode to mark it watched today. Tap one you marked on a day of its own to unmark it.
+- An Episode covered by **Caught up to…** opens its own dialog instead.
+- A filled number means watched; the thick outline is the next one.
+- A film, and a series whose Episodes you don't track, show the screen alone.
+
+Albums and games show their cover.
 
 ### The Cards
 
