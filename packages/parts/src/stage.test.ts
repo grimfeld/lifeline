@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Part, PartsHolder, PartsMedium } from "./domain";
-import { finishBeside, mainActOf, progressLine, sinceLine, stageCurrent, stageOrder, type StageWork } from "./stage";
+import { finishBeside, mainActOf, progressLine, sinceLine, stageCurrent, stageOrder, stageShows, waitingOnStage, type StageArtwork, type StageWork, type WaitingWork } from "./stage";
 
 const CHAPTERS: PartsMedium = { numbering: "runOn", part: "Chapter", parts: "chapters", group: "Volume", groups: "volumes", verb: "Read", act: "Read" };
 const EPISODES: PartsMedium = { numbering: "restart", part: "Episode", parts: "episodes", group: "Season", groups: "seasons", verb: "Watched", act: "Watch", abbrev: (g, n) => `S${g}E${n}` };
@@ -104,5 +104,45 @@ describe("which work is on the stage", () => {
   });
   it("is nothing when nothing is in progress", () => {
     expect(stageCurrent([], "old")).toBeNull();
+  });
+});
+
+describe("what Now opens on", () => {
+  const works = stageOrder([onStage({ id: "old", startedOn: "2026-01-01" }), onStage({ id: "new", startedOn: "2026-12-01" })]);
+  const art: StageArtwork = { id: "art", title: "The Kiss", maker: "Gustav Klimt", year: "1908", imageUrl: "", place: "Vienna 1900 · Room 1" };
+
+  it("reopens on the work last chosen on this device while it is still in progress", () => {
+    expect(stageShows(works, art, "old")).toEqual({ kind: "work", work: works[1] });
+  });
+  it("opens on the latest started when the chosen work is no longer in progress, or none was chosen", () => {
+    expect(stageShows(works, art, "gone")).toEqual({ kind: "work", work: works[0] });
+    expect(stageShows(works, art, null)).toEqual({ kind: "work", work: works[0] });
+  });
+  it("reopens on today's artwork when it was chosen and still hangs", () => {
+    expect(stageShows(works, art, "art")).toEqual({ kind: "artwork", artwork: art });
+    expect(stageShows(works, null, "art")).toEqual({ kind: "work", work: works[0] });
+  });
+  it("opens on today's artwork when nothing is in progress", () => {
+    expect(stageShows([], art, null)).toEqual({ kind: "artwork", artwork: art });
+  });
+  it("is empty with nothing in progress and nothing hanging", () => {
+    expect(stageShows([], null, "old")).toEqual({ kind: "empty" });
+  });
+});
+
+describe("the works the empty stage offers", () => {
+  const w = (id: string, fields: Partial<WaitingWork> = {}): WaitingWork => ({ id, appId: "library", type: "book", title: id, maker: "", coverUrl: "", cover: "portrait", addedOn: "2026-06-01", slottedOn: "", startVerb: "Start", ...fields });
+
+  it("puts the Nightstand first, the longest slotted leading", () => {
+    const works = [w("loose", { addedOn: "2020-01-01" }), w("late", { slottedOn: "2026-12-01" }), w("early", { slottedOn: "2026-11-01" })];
+    expect(waitingOnStage(works).map((x) => x.id)).toEqual(["early", "late", "loose"]);
+  });
+  it("then the oldest added, across every App, ties by title", () => {
+    const works = [w("new", { addedOn: "2026-12-01", appId: "cinema" }), w("b", { addedOn: "2025-01-01", appId: "arcade" }), w("a", { addedOn: "2025-01-01" }), w("undated", { addedOn: "" })];
+    expect(waitingOnStage(works).map((x) => x.id)).toEqual(["a", "b", "new"]);
+  });
+  it("offers three at most, and nothing when nothing waits", () => {
+    expect(waitingOnStage([w("1"), w("2"), w("3"), w("4")])).toHaveLength(3);
+    expect(waitingOnStage([])).toEqual([]);
   });
 });

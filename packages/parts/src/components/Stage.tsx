@@ -1,7 +1,7 @@
 import { useState, type ComponentType, type ReactElement, type ReactNode } from "react";
-import { Button, cn, PhoneDock, usePhone } from "@lifeline/ui";
-import { MoreHorizontal } from "lucide-react";
-import { finishBeside, mainActOf, progressLine, sinceLine, stageCurrent, stageOrder, type StageWork } from "../stage";
+import { Button, cn, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, PhoneDock, usePhone } from "@lifeline/ui";
+import { ChevronDown, ChevronUp, MoreHorizontal, Plus } from "lucide-react";
+import { finishBeside, mainActOf, progressLine, sinceLine, stageOrder, stageShows, waitingOnStage, type StageArtwork, type StageWork, type WaitingWork } from "../stage";
 import type { Group, Part } from "../domain";
 import type { PartsKit, PartsWork } from "../kit";
 import { announceRead, attempt } from "./announce";
@@ -71,111 +71,275 @@ export function PlainCover({ work }: { work: StageEntry }) {
   return <CoverArt work={work} />;
 }
 
+/** Today's artwork as the Museum hands it in: the On display pick, and the opening of its Exhibition. */
+export interface StageArtworkEntry extends StageArtwork {
+  /** Open the Exhibition it hangs in. */
+  open(): void;
+}
+
+/** A work waiting, as its App hands it to the empty stage, with the App's own start. */
+export interface WaitingEntry extends WaitingWork {
+  /** The App's start, as its waiting Card starts it. */
+  start(): void;
+}
+
+/** An App's add, offered by the empty stage when nothing is waiting: its own add dialog. */
+export interface StageAdd {
+  /** "Add to Library". */
+  label: string;
+  dialog: ComponentType<{ open: boolean; onOpenChange: (open: boolean) => void }>;
+}
+
 /** The stage's height, kept while works load so nothing below jumps. */
 const STAGE_HEIGHT = "min-h-96 cq-md:min-h-80";
+
+/** The strip's word for today's artwork, after its title. */
+const ON_DISPLAY = "On display today";
 
 /**
  * The Stage (CONTEXT.md, ADR 0140): the fixed top of Culture's Now. One work
  * in progress in its medium's Player, its title, maker and progress, the main
  * button naming the next act (in the Phone dock on a phone), Finish and ⋯
- * beside it, and the strip of everything in progress to switch between.
- * `works` is undefined while they load. The choice is the stage's own unless
- * `chosenId` and `onChoose` hand it in.
+ * beside it, and the strip of everything in progress, then today's artwork,
+ * to switch between. Folded, the Player gives way to a small cover; the rest
+ * stays. With nothing in progress and nothing hanging it offers what waits.
+ * `works` is undefined while they load. The choice and the fold are the
+ * stage's own unless `chosenId`/`onChoose` and `folded`/`onFold` hand them in.
  */
 export function Stage({
   works,
   players = {},
   chosenId,
   onChoose,
+  folded,
+  onFold,
+  artwork = null,
+  waiting = [],
+  adds = [],
 }: {
   works: StageEntry[] | undefined;
   players?: StagePlayers;
   chosenId?: string | null;
   onChoose?: (id: string) => void;
+  folded?: boolean;
+  onFold?: (folded: boolean) => void;
+  /** Today's artwork, the one the On display Card shows; null with nothing hanging. */
+  artwork?: StageArtworkEntry | null;
+  /** Every work waiting across the Apps, for the empty stage to offer. */
+  waiting?: WaitingEntry[];
+  /** The Apps' adds, for the empty stage when nothing waits. */
+  adds?: StageAdd[];
 }) {
   const [ownChoice, setOwnChoice] = useState<string | null>(null);
+  const [ownFold, setOwnFold] = useState(false);
   const phone = usePhone();
   const chosen = onChoose ? chosenId : ownChoice;
   const choose = onChoose ?? setOwnChoice;
+  const isFolded = onFold ? !!folded : ownFold;
+  const fold = onFold ?? setOwnFold;
 
   if (!works) return <div aria-busy="true" aria-label="In progress" role="region" className={cn("bg-card rounded-lg border", STAGE_HEIGHT)} />;
   const ordered = stageOrder(works);
-  const current = stageCurrent(ordered, chosen);
-  if (!current) return null;
+  const shows = stageShows(ordered, artwork, chosen);
+  if (shows.kind === "empty") return <EmptyStage waiting={waitingOnStage(waiting)} adds={adds} />;
 
-  const Player = players[current.type] ?? PlainCover;
-  const main = mainActOf(current);
-  const progress = progressLine(current);
-  const meta = [current.maker, current.year ? String(current.year) : ""].filter(Boolean).join(" · ");
   const size = phone ? "touch" : "lg";
+  const backdrop = shows.kind === "work" ? shows.work.coverUrl : shows.artwork.imageUrl;
+  const foldButton = (
+    <Button size={phone ? "touch" : "icon-lg"} variant="outline" aria-label={isFolded ? "Open the player" : "Fold the player away"} aria-expanded={!isFolded} onClick={() => fold(!isFolded)}>
+      {isFolded ? <ChevronDown /> : <ChevronUp />}
+    </Button>
+  );
+
+  let picture: ReactNode;
+  let lines: ReactNode;
+  let buttons: ReactNode;
+  if (shows.kind === "work") {
+    const current = shows.work;
+    const Player = players[current.type] ?? PlainCover;
+    const main = mainActOf(current);
+    const progress = progressLine(current);
+    const meta = [current.maker, current.year ? String(current.year) : ""].filter(Boolean).join(" · ");
+    picture = isFolded ? <CoverArt work={current} size="strip" /> : <Player work={current} />;
+    lines = (
+      <>
+        <p className="text-muted-foreground text-sm">{sinceLine(current)}</p>
+        <h2 className={cn("font-semibold tracking-tight", isFolded ? "text-lg" : "text-2xl")}>{current.title}</h2>
+        {meta && <p className="text-muted-foreground truncate text-sm">{meta}</p>}
+        {progress && <p className="text-sm font-medium tabular-nums">{progress}</p>}
+      </>
+    );
+    buttons = (
+      <>
+        <PhoneDock>
+          <Button size={size} className="min-w-0" onClick={() => void attempt(async () => (main.kind === "next" ? current.readNext() : current.finish()))}>
+            <span className="truncate">{main.label}</span>
+          </Button>
+        </PhoneDock>
+        {finishBeside(current) && (
+          <Button size={size} variant="outline" onClick={() => current.finish()}>
+            {current.finishVerb}
+          </Button>
+        )}
+        {current.menu(
+          <Button size={phone ? "touch" : "icon-lg"} variant="outline" aria-label="More actions">
+            <MoreHorizontal />
+          </Button>,
+        )}
+      </>
+    );
+  } else {
+    const art = shows.artwork;
+    const meta = [art.maker, art.year].filter(Boolean).join(" · ");
+    picture = isFolded ? <CoverArt work={{ title: art.title, coverUrl: art.imageUrl, cover: "square" }} size="strip" /> : <ArtworkArt artwork={art} />;
+    lines = (
+      <>
+        <p className="text-muted-foreground text-sm">{ON_DISPLAY}</p>
+        <h2 className={cn("font-semibold tracking-tight", isFolded ? "text-lg" : "text-2xl")}>{art.title}</h2>
+        {meta && <p className="text-muted-foreground truncate text-sm">{meta}</p>}
+        {art.place && <p className="text-muted-foreground text-sm">{art.place}</p>}
+      </>
+    );
+    buttons = (
+      <PhoneDock>
+        <Button size={size} className="min-w-0" onClick={() => art.open()}>
+          <span className="truncate">Walk the exhibition</span>
+        </Button>
+      </PhoneDock>
+    );
+  }
 
   return (
-    <section aria-label="In progress" className={cn("relative isolate flex flex-col overflow-hidden rounded-lg border", STAGE_HEIGHT)}>
+    <section aria-label="In progress" className={cn("relative isolate flex flex-col overflow-hidden rounded-lg border", !isFolded && STAGE_HEIGHT)}>
       {/* The cover itself, blurred under a dark layer strong enough to keep every text at 4.5:1 whatever the cover (no colour is read from it). */}
-      {current.coverUrl && <img src={current.coverUrl} alt="" aria-hidden="true" className="absolute inset-0 -z-20 size-full scale-110 object-cover blur-2xl" />}
+      {backdrop && <img src={backdrop} alt="" aria-hidden="true" className="absolute inset-0 -z-20 size-full scale-110 object-cover blur-2xl" />}
       <div aria-hidden="true" className="bg-background/90 absolute inset-0 -z-10" />
 
-      <div className="grid flex-1 items-center gap-4 p-4 cq-md:grid-cols-[auto_minmax(0,1fr)] cq-md:gap-6 cq-md:p-6">
-        <div className="flex justify-center">
-          <Player work={current} />
-        </div>
-        <div className="grid min-w-0 content-center gap-1">
-          <p className="text-muted-foreground text-sm">{sinceLine(current)}</p>
-          <h2 className="text-2xl font-semibold tracking-tight">{current.title}</h2>
-          {meta && <p className="text-muted-foreground truncate text-sm">{meta}</p>}
-          {progress && <p className="text-sm font-medium tabular-nums">{progress}</p>}
-          <div className="flex flex-wrap items-center gap-2 pt-3">
-            <PhoneDock>
-              <Button size={size} className="min-w-0" onClick={() => void attempt(async () => (main.kind === "next" ? current.readNext() : current.finish()))}>
-                <span className="truncate">{main.label}</span>
-              </Button>
-            </PhoneDock>
-            {finishBeside(current) && (
-              <Button size={size} variant="outline" onClick={() => current.finish()}>
-                {current.finishVerb}
-              </Button>
-            )}
-            {current.menu(
-              <Button size={phone ? "touch" : "icon-lg"} variant="outline" aria-label="More actions">
-                <MoreHorizontal />
-              </Button>,
-            )}
+      <div className={cn(isFolded ? "flex items-center gap-3 p-3 cq-md:gap-4 cq-md:px-6" : "grid flex-1 items-center gap-4 p-4 cq-md:grid-cols-[auto_minmax(0,1fr)] cq-md:gap-6 cq-md:p-6")}>
+        {isFolded ? (
+          <div className="shrink-0">{picture}</div>
+        ) : (
+          <div data-stage="player" className="flex min-w-0 justify-center">
+            {picture}
+          </div>
+        )}
+        <div className="grid min-w-0 flex-1 content-center gap-1">
+          {lines}
+          <div className={cn("flex flex-wrap items-center gap-2", isFolded ? "pt-1" : "pt-3")}>
+            {buttons}
+            {foldButton}
           </div>
         </div>
       </div>
 
-      <StageStrip works={ordered} current={current} onChoose={choose} />
+      <StageStrip works={ordered} artwork={artwork} currentId={shows.kind === "work" ? shows.work.id : shows.artwork.id} onChoose={choose} />
     </section>
   );
 }
 
+/** Today's artwork as its plain image (its Player comes later), whole, never cropped; the titled tile when it has none or it fails to load. */
+function ArtworkArt({ artwork }: { artwork: StageArtwork }) {
+  const [failed, setFailed] = useState<string | null>(null);
+  if (artwork.imageUrl && failed !== artwork.imageUrl) {
+    return <img src={artwork.imageUrl} alt="" aria-hidden="true" onError={() => setFailed(artwork.imageUrl)} className="max-h-60 max-w-full rounded-lg object-contain shadow-lg cq-md:max-h-72" />;
+  }
+  return <CoverArt work={{ title: artwork.title, coverUrl: "", cover: "square" }} />;
+}
+
 /**
- * The strip: every work in progress, latest started first. The one on the
- * stage is pressed — a ring and a bar under it, not colour alone — and each is
- * named for a screen reader ("Vinland Saga, reading").
+ * The strip: every work in progress, latest started first, then today's
+ * artwork. The one on the stage is pressed — a ring and a bar under it, not
+ * colour alone — and each is named for a screen reader ("Vinland Saga,
+ * reading", "The Kiss, on display today").
  */
-export function StageStrip({ works, current, onChoose }: { works: StageWork[]; current: StageWork | null; onChoose: (id: string) => void }) {
+export function StageStrip({ works, artwork = null, currentId, onChoose }: { works: StageWork[]; artwork?: StageArtwork | null; currentId: string | null; onChoose: (id: string) => void }) {
+  const items = [
+    ...works.map((w) => ({ id: w.id, label: `${w.title}, ${w.doing.toLowerCase()}`, art: w as Pick<StageWork, "title" | "coverUrl" | "cover"> })),
+    ...(artwork ? [{ id: artwork.id, label: `${artwork.title}, ${ON_DISPLAY.toLowerCase()}`, art: { title: artwork.title, coverUrl: artwork.imageUrl, cover: "square" as const } }] : []),
+  ];
   return (
     <div role="group" aria-label="Works in progress" data-scroll-x="" className="flex gap-2 overflow-x-auto border-t px-4 py-3 cq-md:px-6">
-      {works.map((w) => {
-        const on = w.id === current?.id;
+      {items.map((it) => {
+        const on = it.id === currentId;
         return (
           <button
-            key={w.id}
+            key={it.id}
             type="button"
             aria-pressed={on}
-            aria-label={`${w.title}, ${w.doing.toLowerCase()}`}
-            onClick={() => onChoose(w.id)}
+            aria-label={it.label}
+            onClick={() => onChoose(it.id)}
             className={cn(
               "focus-visible:ring-ring hover:bg-accent flex shrink-0 flex-col items-center gap-1 rounded-md p-1 focus-visible:ring-2 focus-visible:outline-none",
               on && "ring-foreground bg-accent ring-2",
             )}
           >
-            <CoverArt work={w} size="strip" />
+            <CoverArt work={it.art} size="strip" />
             <span aria-hidden="true" className={cn("h-0.5 w-6 rounded-full", on ? "bg-foreground" : "bg-transparent")} />
           </button>
         );
       })}
+    </div>
+  );
+}
+
+/**
+ * The empty stage: nothing in progress and nothing hanging. It says so and
+ * offers up to three works waiting, each with its start verb, or the Apps'
+ * adds when nothing waits.
+ */
+function EmptyStage({ waiting, adds }: { waiting: WaitingEntry[]; adds: StageAdd[] }) {
+  const phone = usePhone();
+  return (
+    <section aria-label="In progress" className="bg-card grid gap-4 rounded-lg border p-4 cq-md:p-6">
+      <div className="grid gap-1">
+        <h2 className="text-xl font-semibold tracking-tight">Nothing in progress</h2>
+        <p className="text-muted-foreground text-sm">{waiting.length ? "Start one of these, or pick something from a shelf." : "Nothing is waiting either. Add something someone told you about."}</p>
+      </div>
+      {waiting.length ? (
+        <ul className="grid gap-3 cq-md:grid-cols-3">
+          {waiting.map((w) => (
+            <li key={w.id} className="flex min-w-0 items-center gap-3">
+              <CoverArt work={w} size="strip" />
+              <div className="min-w-0 flex-1">
+                <p className="line-clamp-2 text-sm font-medium">{w.title}</p>
+                {w.maker && <p className="text-muted-foreground truncate text-xs">{w.maker}</p>}
+              </div>
+              <Button size={phone ? "touch" : "sm"} variant="outline" className="shrink-0" aria-label={`${w.startVerb} ${w.title}`} onClick={() => w.start()}>
+                {w.startVerb}
+              </Button>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <AddMenu adds={adds} />
+      )}
+    </section>
+  );
+}
+
+/** **Add**: a menu of the Apps' adds, each opening that App's own add dialog. */
+function AddMenu({ adds }: { adds: StageAdd[] }) {
+  const [open, setOpen] = useState<number | null>(null);
+  const phone = usePhone();
+  return (
+    <div>
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <Button size={phone ? "touch" : "default"}>
+            <Plus /> Add
+          </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="start">
+          {adds.map((a, i) => (
+            <DropdownMenuItem key={a.label} onClick={() => setOpen(i)}>
+              {a.label}
+            </DropdownMenuItem>
+          ))}
+        </DropdownMenuContent>
+      </DropdownMenu>
+      {adds.map(({ label, dialog: Dialog }, i) => (
+        <Dialog key={label} open={open === i} onOpenChange={(o) => setOpen(o ? i : null)} />
+      ))}
     </div>
   );
 }

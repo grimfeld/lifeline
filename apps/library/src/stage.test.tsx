@@ -5,7 +5,7 @@ import { documentsWhere, getDocument, putDocument, todayStr, type Document } fro
 import { Stage, type Part } from "@lifeline/parts";
 import { click, control, has, peekTests, settle, show } from "@lifeline/parts/testing";
 import { libraryApp } from "./index";
-import { useLibraryStage } from "./stage";
+import { useLibraryStage, useLibraryWaiting } from "./stage";
 
 /** The Library hands its works in progress to Culture's stage (ADR 0140); the stage reads the next Part as "+1" does. */
 peekTests([libraryApp]);
@@ -55,4 +55,22 @@ it("the strip lists every work in progress, latest started first, and puts the c
   await click(older);
   expect(older.getAttribute("aria-pressed")).toBe("true");
   expect(document.querySelector("h2")?.textContent).toBe("Older");
+});
+
+function LibraryEmptyStage() {
+  return <Stage works={[]} waiting={useLibraryWaiting()} />;
+}
+
+it("with nothing in progress, the empty stage offers the Nightstand first, then the oldest waiting, and starts the one chosen", async () => {
+  await work("Oldest", { engagement: "UNSTARTED", addedOn: "2020-01-01" });
+  const { id } = await work("Slotted", { type: "book", engagement: "UNSTARTED", addedOn: "2026-06-01", slot: 1, slottedOn: "2026-06-02" });
+  await work("Newest", { engagement: "UNSTARTED", addedOn: "2026-12-01" });
+  await work("Later", { engagement: "UNSTARTED", addedOn: "2026-12-20" });
+  await work("Read", { engagement: "DONE", addedOn: "2019-01-01" });
+  await show(<LibraryEmptyStage />);
+  await drawn("Start Slotted");
+  expect([...document.querySelectorAll('[aria-label^="Start "]')].map((b) => b.getAttribute("aria-label"))).toEqual(["Start Slotted", "Start Oldest", "Start Newest"]);
+  await click(control("Start Slotted", "button"));
+  for (let i = 0; i < 50 && (await getDocument<{ engagement: string } & Document>(id))?.engagement !== "IN_PROGRESS"; i++) await settle(10);
+  expect((await getDocument<{ engagement: string; startedOn: string } & Document>(id))?.startedOn).toBe(todayStr());
 });

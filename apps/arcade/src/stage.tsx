@@ -1,12 +1,12 @@
 import { useMemo } from "react";
 import { documentsOf, useLiveQuery } from "@lifeline/core";
-import { type StageEntry } from "@lifeline/parts";
+import type { StageAdd, StageEntry, WaitingEntry } from "@lifeline/parts";
 import { normalize } from "./data/repo";
-import { finish } from "./domain/rules";
+import { finish, start } from "./domain/rules";
 import { WORK_TYPE_IDS, type Work } from "./domain/types";
 import { workType } from "./domain/workTypes";
 import { actOn, WorkActionsMenu } from "./components/WorkActions";
-
+import { AddWorkDialog } from "./components/AddWorkDialog";
 import { APP_ID } from "./constants";
 
 /**
@@ -45,3 +45,36 @@ export function useArcadeStage(): StageEntry[] | undefined {
     [rows],
   );
 }
+
+/**
+ * The Arcade's works waiting to be started, for the empty stage to offer (ADR 0140):
+ * each with the Arcade's own start, as its waiting Card starts it. Undefined while they load.
+ */
+export function useArcadeWaiting(): WaitingEntry[] | undefined {
+  const rows = useLiveQuery(async () => (await Promise.all(WORK_TYPE_IDS.map((t) => documentsOf<Work>(t)))).flat().map(normalize), []);
+  return useMemo(
+    () =>
+      rows
+        ?.filter((w) => w.engagement === "UNSTARTED")
+        .map((w): WaitingEntry => {
+          const def = workType(w.type);
+          return {
+            id: w.id,
+            appId: APP_ID,
+            type: w.type,
+            title: w.title,
+            maker: w.creator,
+            coverUrl: w.coverUrl,
+            cover: def.cover,
+            addedOn: w.addedOn,
+            slottedOn: "",
+            startVerb: def.startVerb,
+            start: actOn(w)(`${def.engagement.IN_PROGRESS}…`, start()),
+          };
+        }),
+    [rows],
+  );
+}
+
+/** The Arcade's add, which the empty stage offers when nothing waits anywhere. */
+export const arcadeStageAdd: StageAdd = { label: "Add to Arcade", dialog: AddWorkDialog };

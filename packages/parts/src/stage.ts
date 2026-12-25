@@ -78,3 +78,67 @@ export function stageOrder<W extends StageWork>(works: W[]): W[] {
 export function stageCurrent<W extends StageWork>(ordered: W[], chosenId?: string | null): W | null {
   return (chosenId ? ordered.find((w) => w.id === chosenId) : undefined) ?? ordered[0] ?? null;
 }
+
+/**
+ * Today's artwork as the stage takes it from the Museum: the one the On
+ * display Card shows (the same pick), its plain image until its Player comes,
+ * and where it hangs.
+ */
+export interface StageArtwork {
+  /** The Artwork's Document id. */
+  id: string;
+  title: string;
+  /** The artist ("" = unknown). */
+  maker: string;
+  /** Free text, as the Museum keeps it ("c. 1503"; "" = unknown). */
+  year: string;
+  imageUrl: string;
+  /** Where it hangs: "Exhibition · Room". */
+  place: string;
+}
+
+/** What the stage shows: a work in progress, today's artwork, or nothing at all (the empty stage). */
+export type StageShows<W, A = StageArtwork> = { kind: "work"; work: W } | { kind: "artwork"; artwork: A } | { kind: "empty" };
+
+/**
+ * What Now opens on: the one last chosen on this device while it is still
+ * there (a work in progress, or today's artwork while it still hangs), else
+ * the latest started, else today's artwork, else the empty stage.
+ */
+export function stageShows<W extends StageWork, A extends StageArtwork>(ordered: W[], artwork: A | null, chosenId?: string | null): StageShows<W, A> {
+  if (artwork && chosenId === artwork.id) return { kind: "artwork", artwork };
+  const work = stageCurrent(ordered, chosenId);
+  if (work) return { kind: "work", work };
+  return artwork ? { kind: "artwork", artwork } : { kind: "empty" };
+}
+
+/** A work waiting to be started, as the empty stage offers it. */
+export interface WaitingWork {
+  id: string;
+  appId: string;
+  type: string;
+  title: string;
+  maker: string;
+  coverUrl: string;
+  cover: "portrait" | "square";
+  addedOn: DateStr;
+  /** The day it took a Nightstand slot; "" when it holds none (or its App has no Nightstand). */
+  slottedOn: DateStr;
+  /** The medium's start verb ("Start"). */
+  startVerb: string;
+}
+
+/** How many waiting works the empty stage offers. */
+export const WAITING_ON_STAGE = 3;
+
+/**
+ * The works the empty stage offers: the Nightstand first (the longest slotted
+ * leading), then the oldest added across every App, ties by title; three at
+ * most. A work with no day added comes last.
+ */
+export function waitingOnStage<W extends WaitingWork>(works: W[]): W[] {
+  const day = (d: DateStr) => d || "9999-99-99";
+  return [...works]
+    .sort((a, b) => Number(!a.slottedOn) - Number(!b.slottedOn) || day(a.slottedOn).localeCompare(day(b.slottedOn)) || day(a.addedOn).localeCompare(day(b.addedOn)) || a.title.localeCompare(b.title))
+    .slice(0, WAITING_ON_STAGE);
+}

@@ -5,7 +5,8 @@ import { inCore } from "./support/core";
 /**
  * Culture's stage (ADR 0140): Now opens on one work in progress, its main
  * button reads the next Part (as "+1" does), the strip switches works, and a
- * work without Parts finishes from it. Labels, order and every medium's act
+ * work without Parts finishes from it. Folded, and on the work last chosen,
+ * it reopens so after a reload. Labels, order and every medium's act
  * are unit tests (`@lifeline/parts` stage.test.ts, each App's stage.test.tsx).
  */
 
@@ -69,4 +70,26 @@ test("Now: on a phone the main button sits in the Phone dock beside Edit", { tag
   if (isMobile) await expect(dock.getByRole("button", { name: "Edit", exact: true })).toBeVisible();
   await main.click();
   await expect.poll(() => partsRead(page, id)).toEqual([5]);
+});
+
+test("Now: the stage stays folded, on the work last chosen, after a reload", async ({ page }) => {
+  await page.goto("/module/culture");
+  await workLocally(page);
+  const first = `Berserk ${Date.now()}`;
+  const second = `Celeste ${Date.now()}`;
+  await putInProgress(page, "manga", first, { authors: [], startedOn: "2099-02-02", partsTracked: true, size: 40, caughtUpPart: 3 });
+  await putInProgress(page, "game", second, { creator: "Maddy Makes Games", startedOn: "2099-02-01" });
+
+  const stage = page.getByRole("region", { name: "In progress" });
+  await expect(stage.getByRole("heading", { level: 2, name: first, exact: true })).toBeVisible();
+  await stage.getByRole("group", { name: "Works in progress" }).getByRole("button", { name: `${second}, playing`, exact: true }).click();
+  await stage.getByRole("button", { name: "Fold the player away" }).click();
+  await expect(stage.getByRole("button", { name: "Open the player" })).toBeVisible();
+
+  await page.reload();
+  await workLocally(page);
+  await expect(stage.getByRole("heading", { level: 2, name: second, exact: true })).toBeVisible();
+  await expect(stage.getByRole("button", { name: "Open the player" })).toBeVisible();
+  await stage.getByRole("button", { name: "Open the player" }).click();
+  await expect(stage.getByRole("button", { name: "Fold the player away" })).toBeVisible();
 });
