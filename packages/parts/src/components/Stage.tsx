@@ -1,5 +1,5 @@
 import { useState, type ComponentType, type ReactElement, type ReactNode } from "react";
-import { Button, cn, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, PhoneDock, usePhone } from "@lifeline/ui";
+import { Button, cn, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, PhoneDock, useNarrow } from "@lifeline/ui";
 import { ChevronDown, ChevronUp, MoreHorizontal, Plus } from "lucide-react";
 import { finishBeside, mainActOf, progressLine, sinceLine, stageOrder, stageShows, waitingOnStage, type StageArtwork, type StageWork, type WaitingWork } from "../stage";
 import type { Group, Part, Pos } from "../domain";
@@ -155,7 +155,7 @@ export function Stage({
 }) {
   const [ownChoice, setOwnChoice] = useState<string | null>(null);
   const [ownFold, setOwnFold] = useState(false);
-  const phone = usePhone();
+  const narrow = useNarrow();
   const chosen = onChoose ? chosenId : ownChoice;
   const choose = onChoose ?? setOwnChoice;
   const isFolded = onFold ? !!folded : ownFold;
@@ -166,10 +166,10 @@ export function Stage({
   const shows = stageShows(ordered, artwork, chosen);
   if (shows.kind === "empty") return <EmptyStage waiting={waitingOnStage(waiting)} adds={adds} />;
 
-  const size = phone ? "touch" : "lg";
+  const size = narrow ? "touch" : "lg";
   const backdrop = shows.kind === "work" ? shows.work.coverUrl : shows.artwork.imageUrl;
   const foldButton = (
-    <Button size={phone ? "touch" : "icon-lg"} variant="outline" aria-label={isFolded ? "Open the player" : "Fold the player away"} aria-expanded={!isFolded} onClick={() => fold(!isFolded)}>
+    <Button size={narrow ? "touch" : "icon-lg"} variant="outline" aria-label={isFolded ? "Open the player" : "Fold the player away"} aria-expanded={!isFolded} onClick={() => fold(!isFolded)}>
       {isFolded ? <ChevronDown /> : <ChevronUp />}
     </Button>
   );
@@ -205,7 +205,7 @@ export function Stage({
           </Button>
         )}
         {current.menu(
-          <Button size={phone ? "touch" : "icon-lg"} variant="outline" aria-label="More actions">
+          <Button size={narrow ? "touch" : "icon-lg"} variant="outline" aria-label="More actions">
             <MoreHorizontal />
           </Button>,
         )}
@@ -311,7 +311,7 @@ export function StageStrip({ works, artwork = null, currentId, onChoose }: { wor
  * adds when nothing waits.
  */
 function EmptyStage({ waiting, adds }: { waiting: WaitingEntry[]; adds: StageAdd[] }) {
-  const phone = usePhone();
+  const narrow = useNarrow();
   return (
     <section aria-label="In progress" className="bg-card grid gap-4 rounded-lg border p-4 cq-md:p-6">
       <div className="grid gap-1">
@@ -327,7 +327,7 @@ function EmptyStage({ waiting, adds }: { waiting: WaitingEntry[]; adds: StageAdd
                 <p className="line-clamp-2 text-sm font-medium">{w.title}</p>
                 {w.maker && <p className="text-muted-foreground truncate text-xs">{w.maker}</p>}
               </div>
-              <Button size={phone ? "touch" : "sm"} variant="outline" className="shrink-0" aria-label={`${w.startVerb} ${w.title}`} onClick={() => w.start()}>
+              <Button size={narrow ? "touch" : "sm"} variant="outline" className="shrink-0" aria-label={`${w.startVerb} ${w.title}`} onClick={() => w.start()}>
                 {w.startVerb}
               </Button>
             </li>
@@ -343,12 +343,12 @@ function EmptyStage({ waiting, adds }: { waiting: WaitingEntry[]; adds: StageAdd
 /** **Add**: a menu of the Apps' adds, each opening that App's own add dialog. */
 function AddMenu({ adds }: { adds: StageAdd[] }) {
   const [open, setOpen] = useState<number | null>(null);
-  const phone = usePhone();
+  const narrow = useNarrow();
   return (
     <div>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Button size={phone ? "touch" : "default"}>
+          <Button size={narrow ? "touch" : "default"}>
             <Plus /> Add
           </Button>
         </DropdownMenuTrigger>

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { cn, usePhone } from "@lifeline/ui";
+import { cn, useNarrow } from "@lifeline/ui";
 import { Check } from "lucide-react";
 import { partName, type Pos } from "../domain";
 import { bookPage, type PagePart } from "../stage";
@@ -17,7 +17,7 @@ import { attempt } from "./announce";
  */
 export function BookPlayer({ work }: { work: StageEntry }) {
   const [open, setOpen] = useState<Pos | null>(null);
-  const phone = usePhone();
+  const narrow = useNarrow();
   const page = bookPage(work);
   const medium = work.run?.medium;
   const acts = work.parts;
@@ -59,7 +59,7 @@ export function BookPlayer({ work }: { work: StageEntry }) {
                     onClick={() => press(p)}
                     className={cn(
                       "hover:bg-paper-foreground/10 focus-visible:ring-paper-foreground flex w-full min-w-0 items-center gap-1 rounded-md border border-transparent px-1.5 text-left text-xs tabular-nums focus-visible:ring-2 focus-visible:outline-none",
-                      phone ? "min-h-11" : "min-h-7",
+                      narrow ? "min-h-11" : "min-h-7",
                       p.read && "text-paper-muted-foreground",
                       p.next && "border-paper-foreground border-dashed font-semibold",
                     )}
