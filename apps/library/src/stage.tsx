@@ -11,8 +11,11 @@ import { AddWorkDialog } from "./components/AddWorkDialog";
 import { libraryParts } from "./parts";
 import { APP_ID } from "./constants";
 
-/** A Library work in progress as Culture's stage and its Work page take it (ADR 0140): its byline, its run, "+1" from the Parts kit and the Library's own finish and actions menu. */
-function stageEntryOf(w: Work, authors: Map<string, Author>, all: { parts: Part[]; groups: Group[] }, shelf: Work[]): StageEntry {
+/**
+ * A Library work in progress as Culture's stage and its Work page take it (ADR 0140): its byline, its run, "+1" from the Parts kit and the Library's own finish and actions menu.
+ * The menu needs every Library work (`shelf`, for its free slots); the Work page, which draws no menu, leaves it out.
+ */
+function stageEntryOf(w: Work, authors: Map<string, Author>, all: { parts: Part[]; groups: Group[] }, shelf?: Work[]): StageEntry {
   const def = workType(w.type);
   return {
     id: w.id,
@@ -29,7 +32,7 @@ function stageEntryOf(w: Work, authors: Map<string, Author>, all: { parts: Part[
     ...partsOnStage(libraryParts, w, all),
     // As the actions menu finishes it: a slotted work frees its slot.
     finish: actOn(w)(w.slot > 0 ? "Slot freed" : def.engagement.DONE, finish()),
-    menu: (trigger) => <WorkActionsMenu item={w} all={shelf} trigger={trigger} />,
+    menu: (trigger) => shelf && <WorkActionsMenu item={w} all={shelf} trigger={trigger} />,
   };
 }
 
@@ -53,12 +56,12 @@ export function useLibraryStage(): StageEntry[] | undefined {
 /**
  * The player a Library Work page shows in place of the cover (ADR 0140): the
  * work as the stage takes it while it is in progress, null for any other work
- * (or none). `shelf` is every Library work, for its actions menu.
+ * (or none).
  */
-export function useLibraryWorkPlayer(work: Work | undefined, shelf: Work[]): StageEntry | null {
+export function useLibraryWorkPlayer(work: Work | undefined): StageEntry | null {
   const authors = useAuthorIndex();
   const { parts, groups } = libraryParts.useWorkParts(work?.id);
-  return useMemo(() => (work?.engagement === "IN_PROGRESS" ? stageEntryOf(work, authors, { parts, groups }, shelf) : null), [work, authors, parts, groups, shelf]);
+  return useMemo(() => (work?.engagement === "IN_PROGRESS" ? stageEntryOf(work, authors, { parts, groups }) : null), [work, authors, parts, groups]);
 }
 
 /**

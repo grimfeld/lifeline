@@ -70,7 +70,7 @@ export function WorkScreen() {
   const settings = useLookupSettings();
   const all = useWorks();
   const item = useMemo(() => (row && !row.deleted && WORK_TYPE_IDS.includes(row.type) ? normalize(row) : undefined), [row]);
-  const player = useLibraryWorkPlayer(item, all);
+  const player = useLibraryWorkPlayer(item);
 
   if (!item) {
     return (
