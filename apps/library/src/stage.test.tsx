@@ -90,7 +90,11 @@ async function readDays(id: string, numbers: number[]) {
 it("a Part in the open book marks it, and unmarks it once marked on a day of its own", async () => {
   const { id } = await work("Vinland Saga", { startedOn: "2026-11-01", partsTracked: true, size: 18, caughtUpPart: 3 });
   await show(<BooksOnStage />);
-  await click(await drawn("Chapter 6, not read"));
+  const six = await drawn("Chapter 6, not read");
+  // The name says read or not; a toggle state beside it would say it twice.
+  expect(six.hasAttribute("aria-pressed")).toBe(false);
+  expect(six.hasAttribute("aria-haspopup")).toBe(false);
+  await click(six);
   expect(await readDays(id, [6])).toEqual([6]);
   await click(await drawn("Chapter 6, read"));
   expect(await readDays(id, [])).toEqual([]);
@@ -100,7 +104,10 @@ it("a Part in the open book marks it, and unmarks it once marked on a day of its
 it("a Part covered by Caught up to opens its Part dialog from the open book", async () => {
   await work("Vinland Saga", { startedOn: "2026-11-01", partsTracked: true, size: 18, caughtUpPart: 3 });
   await show(<BooksOnStage />);
-  await click(await drawn("Chapter 3, read"));
+  const three = await drawn("Chapter 3, read");
+  expect(three.getAttribute("aria-haspopup")).toBe("dialog");
+  expect(three.hasAttribute("aria-pressed")).toBe(false);
+  await click(three);
   for (let i = 0; i < 50 && !document.querySelector('[role="dialog"]'); i++) await settle(10);
   expect(document.querySelector('[role="dialog"]')?.textContent).toContain("Chapter 3");
 });

@@ -54,7 +54,7 @@ export function BookPlayer({ work }: { work: StageEntry }) {
                 <li key={`${p.pos.group}:${p.pos.number}`} className="min-w-0">
                   <button
                     type="button"
-                    aria-pressed={p.read}
+                    aria-haspopup={p.caughtUp ? "dialog" : undefined}
                     aria-label={`${name}, ${p.read ? "" : "not "}${medium.verb.toLowerCase()}`}
                     onClick={() => press(p)}
                     className={cn(
