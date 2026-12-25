@@ -49,8 +49,8 @@ the Parts around it. Manga opens the other way, with the cover on the right.
 
 A series or film on the stage is drawn as a screen showing its poster (the title alone if there is
 no poster). Under a series' screen runs the strip of the current Season's Episodes: the Season
-your next Episode is in, or the last one once you've watched them all. A very long Season, or a
-run of over a thousand Episodes with no Seasons, shows only the Episodes around the next one.
+your next Episode is in, or the last one once you've watched them all. The strip holds 26 Episodes
+at most: a longer Season, or a longer run with no Seasons, shows only the ones around the next.
 
 - Tap an Episode to mark it watched today. Tap one you marked on a day of its own to unmark it.
 - An Episode covered by **Caught up to…** opens its own dialog instead.
