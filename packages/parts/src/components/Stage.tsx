@@ -86,7 +86,7 @@ export function PlainCover({ work }: { work: StageEntry }) {
 export function MainActButton({ work, size, onFinish, place = "stage" }: { work: StageEntry; size: "touch" | "default" | "lg" | "sm"; onFinish?: (work: StageEntry) => Promise<void> | void; place?: "stage" | "plank" }) {
   const main = mainActOf(work, { short: place === "plank" });
   const button = (
-    <Button size={size} className={cn("min-w-0", place === "plank" && "w-full tabular-nums")} onClick={() => void (main.kind === "next" ? attempt(() => work.readNext()) : onFinish ? onFinish(work) : attempt(async () => work.finish()))}>
+    <Button size={size} className={cn("min-w-0", place === "plank" && "w-full px-1.5 tabular-nums")} onClick={() => void (main.kind === "next" ? attempt(() => work.readNext()) : onFinish ? onFinish(work) : attempt(async () => work.finish()))}>
       <span className="truncate">{main.label}</span>
     </Button>
   );

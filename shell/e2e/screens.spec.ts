@@ -570,8 +570,9 @@ async function libraryGallery(page: Page) {
  * The Library's Nightstand at its longest (#807): an overfull plank of books
  * (two sharing slot 1, six on five slots) with the longest title and a
  * long-named Author, one long held past 60 days and still to buy; a comic with
- * a cover that fails to load; a 1,150-chapter manga. The page unfiltered, so
- * the planks show above the Gallery.
+ * a cover that fails to load; a 1,150-chapter manga one chapter from its end,
+ * so its button is the widest it gets and shows it whole. The page unfiltered,
+ * so the planks show above the Gallery.
  */
 async function libraryNightstand(page: Page) {
   await workLocally(page);
@@ -585,12 +586,15 @@ async function libraryNightstand(page: Page) {
         { ...base, type: "book", title: long, slot: 1, acquisition: "WANTED" },
         ...[1, 2, 3, 4, 5].map((slot) => ({ ...base, type: "book", title: `Book ${slot}`, slot })),
         { ...base, type: "comic", title: long, slot: 2, size: 12, coverUrl: "/e2e-no-such-cover.jpg" },
-        { ...base, type: "manga", title: long, slot: 1, size: 1150, engagement: "IN_PROGRESS", startedOn: "2026-01-01" },
+        { ...base, type: "manga", title: long, slot: 1, size: 1150, engagement: "IN_PROGRESS", startedOn: "2026-01-01", partsTracked: true, partCount: 1150, caughtUpPart: 1148 },
       ]);
     },
     [CORE_URL, long, longText("An Author")] as const,
   );
   await expect(page.locator("[data-plank]").getByRole("button", { name: `Open ${long}`, exact: true })).toHaveCount(3);
+  const label = page.locator('[data-plank="manga"]').getByRole("button", { name: "Chapter 1149", exact: true }).locator("span");
+  await expect(label).toBeVisible();
+  expect(await label.evaluate((el) => el.scrollWidth - el.clientWidth), "the plank button's label is cut off").toBeLessThanOrEqual(0);
 }
 
 /** The longest Handoff the Lifeline extension could send (ADR 0080), to the Quote Intake — the dialog that shows it all. */
