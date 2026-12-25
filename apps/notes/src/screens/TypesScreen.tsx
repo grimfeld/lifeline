@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { Link, Navigate, useNavigate, useParams } from "react-router";
 import { Button, Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, Input, PhoneDock, toast, Tip } from "@lifeline/ui";
-import { basePath, createDocument, displayTitle, documentType, excerpt, singularOf, useAllDocuments, useDocument, useDocumentTypes, useLinkIndex, useUserDocumentTypes, type DocumentTypeDef } from "@lifeline/core";
+import { basePath, createDocument, displayTitle, documentType, excerpt, singularOf, useAllDocuments, useAllDocumentsFresh, useDocument, useDocumentTypes, useLinkIndex, useUserDocumentTypes, type DocumentTypeDef } from "@lifeline/core";
 import { DocumentEditor, TemplateSelect, TypeEditor } from "@lifeline/editor";
 import { ArrowLeft, Pencil, Plus, Table2 } from "lucide-react";
 import { JOURNAL_HREF } from "../domain/types";
@@ -63,6 +63,7 @@ export function TypesScreen() {
   const allTypes = useDocumentTypes();
   const records = useUserDocumentTypes();
   const docs = useAllDocuments();
+  const fresh = useAllDocumentsFresh();
   const [adding, setAdding] = useState<DocumentTypeDef | null>(null);
   const [editing, setEditing] = useState<DocumentTypeDef | "new" | null>(null);
   const shown = only ? homed.filter((t) => t.id === only) : homed;
@@ -103,8 +104,8 @@ export function TypesScreen() {
             <section key={t.id} className="grid gap-2">
               <div className="flex min-w-0 items-center gap-1">
                 <Link to={typeHref(t.id)} className="text-muted-foreground min-w-0 flex-1 truncate text-xs font-medium tracking-wide uppercase hover:underline">
-                  {t.label} · {mine.length}
-                  {mine.length === 0 && " here"}
+                  {t.label}
+                  {fresh && ` · ${mine.length}${mine.length === 0 ? " here" : ""}`}
                 </Link>
                 <Button size="sm" variant="ghost" className="h-7 max-w-40 shrink-0" onClick={() => setAdding(t)} title={`New ${singularOf(t).toLowerCase()}`}>
                   <Plus /> <span className="truncate">New {singularOf(t).toLowerCase()}</span>

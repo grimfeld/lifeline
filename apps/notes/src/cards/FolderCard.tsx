@@ -3,6 +3,7 @@ import { useNavigate } from "react-router";
 import { createDocument, docHref, documentType, excerpt, folderName, formatHuman, isWithin, type CardProps } from "@lifeline/core";
 import { Button, Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, Input, toast } from "@lifeline/ui";
 import { Plus } from "lucide-react";
+import { EmptyCard } from "../components/EmptyCard";
 import { useNotes } from "../data/repo";
 import { DAILY, TEMPLATE, THOUGHT } from "../domain/types";
 
@@ -40,7 +41,7 @@ export function FolderCard({ settings }: CardProps) {
         </Button>
       </div>
       {list.length === 0 ? (
-        <div className="text-muted-foreground flex flex-1 items-center justify-center text-sm">No notes here yet.</div>
+        <EmptyCard className="h-auto flex-1">No notes here yet.</EmptyCard>
       ) : (
         <ul className="grid min-h-0 flex-1 content-start gap-1 overflow-y-auto">
           {list.map((n) => {

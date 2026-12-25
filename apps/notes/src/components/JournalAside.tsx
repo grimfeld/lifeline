@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import { Link, useNavigate } from "react-router";
-import { excerpt, formatHuman, todayStr, useLinkIndex, type DateStr, type Document } from "@lifeline/core";
+import { excerpt, formatHuman, todayStr, useAllDocumentsFresh, useLinkIndex, type DateStr, type Document } from "@lifeline/core";
 import { useNotes } from "../data/repo";
 import { onThisDay } from "../domain/journalStats";
 import { writtenDates } from "../domain/written";
@@ -55,6 +55,7 @@ export function PeriodAside({ docId, periodKey: key }: { docId?: string; periodK
 function JournalSections({ date, open }: { date: DateStr; open?: DateStr }) {
   const navigate = useNavigate();
   const notes = useNotes();
+  const fresh = useAllDocumentsFresh();
   const dailies = useMemo(() => notes.filter((n) => n.type === DAILY), [notes]);
   const written = useMemo(() => writtenDates(dailies), [dailies]);
   const periods = useMemo(() => new Set(notes.filter((n) => (PERIOD_TYPES as readonly string[]).includes(n.type)).map((n) => n.title)), [notes]);
@@ -80,7 +81,7 @@ function JournalSections({ date, open }: { date: DateStr; open?: DateStr }) {
       <section className="grid gap-1">
         <h2 className="text-muted-foreground text-xs font-medium tracking-wide uppercase">On this day</h2>
         {earlier.length === 0 ? (
-          <p className="text-muted-foreground text-xs">Nothing from earlier years yet.</p>
+          fresh && <p className="text-muted-foreground text-xs">Nothing from earlier years yet.</p>
         ) : (
           earlier.map((h) => (
             <Link key={h.date} to={journalHref(h.date)} className="hover:bg-accent grid min-w-0 gap-1 rounded px-1.5 py-1">

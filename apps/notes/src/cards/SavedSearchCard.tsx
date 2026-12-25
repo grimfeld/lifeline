@@ -3,6 +3,7 @@ import { useNavigate } from "react-router";
 import { aliasesOf, displayTitle, docHref, documentType, formatHuman, useLinkIndex, type CardProps } from "@lifeline/core";
 import { searchNotes } from "../domain/search";
 import { DAILY, TEMPLATE } from "../domain/types";
+import { EmptyCard } from "../components/EmptyCard";
 
 /** Card: a saved full-text search over titles, aliases and bodies (knobs: query, count, type). */
 export function SavedSearchCard({ settings }: CardProps) {
@@ -16,7 +17,7 @@ export function SavedSearchCard({ settings }: CardProps) {
     return searchNotes(pool, query, (n) => aliasesOf(n, documentType(n.type))).slice(0, count);
   }, [index, query, type, count]);
   if (!query.trim()) return <div className="text-muted-foreground flex h-full items-center justify-center text-sm">Set a query in the card settings.</div>;
-  if (hits.length === 0) return <div className="text-muted-foreground flex h-full items-center justify-center text-sm">No notes match “{query}”.</div>;
+  if (hits.length === 0) return <EmptyCard>No notes match “{query}”.</EmptyCard>;
   return (
     <ul className="grid h-full content-start gap-1 overflow-y-auto">
       {hits.map(({ note: n, snippet }) => {

@@ -6,8 +6,8 @@ import { put, remove } from "./data/repo";
 import { newId } from "./ids";
 import { docPath, isWithin } from "./folders";
 import { normalizeName } from "./markdown";
-import type { Document, DocumentTypeDef } from "./documents/types";
-import { isVaultType } from "./documents/registry";
+import { aliasesOf, type Document, type DocumentTypeDef } from "./documents/types";
+import { builtinType, isVaultType } from "./documents/registry";
 import { onWorkspaceChange, workspaceScope } from "./workspaces";
 
 /**
@@ -249,7 +249,7 @@ export async function disablePrivate(): Promise<void> {
 // --- what a locked reader may still learn: that a name or id is behind the gate ---
 
 export interface PrivateLockedRefs {
-  /** Normalised titles and paths of locked Documents — so a link shows a lock, not a hole. */
+  /** Normalised titles, paths and aliases of locked Documents — so a link shows a lock, not a hole. */
   names: ReadonlySet<string>;
   ids: ReadonlySet<string>;
 }
@@ -276,6 +276,8 @@ export async function privateLockedRefs(): Promise<PrivateLockedRefs> {
       names.add(normalizeName(r.title));
       names.add(normalizeName(docPath(r)));
     }
+    // The built-in type is enough: a type of the user's own always keeps its aliases in `aliases`.
+    for (const a of aliasesOf(r, builtinType(r.type))) names.add(normalizeName(a));
   }
   return { names, ids };
 }
@@ -284,11 +286,22 @@ export async function privateLockedRefs(): Promise<PrivateLockedRefs> {
 // query per consumer handed each one its own, so every consumer rebuilt the
 // whole index on every change while Private was locked.
 // Scoped to the Workspace, so a switch re-runs it.
-const lockedRefsLive = sharedLiveQuery(async () => privateLockedRefs(), NO_REFS, { restartOn: onWorkspaceChange });
+// Sets that say the same as the last are the last, so the index outlives a gap with no reader.
+let liveRefs = NO_REFS;
+const lockedRefsLive = sharedLiveQuery(async () => (liveRefs = reuseRefs(liveRefs, await privateLockedRefs())), NO_REFS, { restartOn: onWorkspaceChange });
+
+const sameSet = (a: ReadonlySet<string>, b: ReadonlySet<string>) => a.size === b.size && [...a].every((x) => b.has(x));
+function reuseRefs(prev: PrivateLockedRefs, next: PrivateLockedRefs): PrivateLockedRefs {
+  return sameSet(prev.names, next.names) && sameSet(prev.ids, next.ids) ? prev : next;
+}
 
 /** React hook: the locked membership sets, live. One shared query: every consumer sees the same sets per change. */
 export function usePrivateLockedRefs(): PrivateLockedRefs {
   return lockedRefsLive.use();
+}
+/** React hook: whether `usePrivateLockedRefs` has been answered; until then it says nothing is locked. */
+export function usePrivateLockedRefsFresh(): boolean {
+  return lockedRefsLive.useFresh();
 }
 
 // --- write guards (Core ops call these) -----------------------------------------

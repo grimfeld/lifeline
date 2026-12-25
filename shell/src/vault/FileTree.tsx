@@ -20,6 +20,7 @@ import {
   removeDocument,
   renameDocument,
   renameFolder,
+  useAllDocumentsFresh,
   useExtraFolders,
   usePrivateGate,
   type Document,
@@ -52,6 +53,7 @@ type Action =
 /** The Files pane: real folders (ADR 0013) over every Vault Document, drag-drop moves, context menus. */
 export function FileTree() {
   const notes = useVaultDocs();
+  const fresh = useAllDocumentsFresh();
   const extra = useExtraFolders();
   const navigate = useNavigate();
   const open = useOpenDoc(notes);
@@ -294,7 +296,7 @@ export function FileTree() {
       <ul className={cn("min-h-0 flex-1 overflow-y-auto px-1 pb-4", dragOver === "" && "bg-accent/40")} {...dropProps("")}>
         {tree.folders.map((f) => renderFolder(f, 0))}
         {tree.notes.map((n) => renderNote(n, 0))}
-        {tree.folders.length === 0 && tree.notes.length === 0 && <li className="text-muted-foreground px-2 py-4 text-xs">Nothing in the Vault yet.</li>}
+        {fresh && tree.folders.length === 0 && tree.notes.length === 0 && <li className="text-muted-foreground px-2 py-4 text-xs">Nothing in the Vault yet.</li>}
       </ul>
 
       <PromptDialog
