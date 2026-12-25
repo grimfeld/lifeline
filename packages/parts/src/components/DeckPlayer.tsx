@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { cn, useNarrow } from "@lifeline/ui";
-import { groupName, partName, samePos, type Pos } from "../domain";
+import { groupName, partName, type Pos } from "../domain";
 import { deckTracks, type PagePart } from "../stage";
 import { CoverArt, type StageEntry } from "./Stage";
 import { attempt } from "./announce";
@@ -19,8 +19,7 @@ export function DeckPlayer({ work }: { work: StageEntry }) {
   const [open, setOpen] = useState<Pos | null>(null);
   const narrow = useNarrow();
   const list = deckTracks(work);
-  const run = work.run;
-  const medium = run?.medium;
+  const medium = work.run?.medium;
   const acts = work.parts;
   const disc = list.parts[0]?.pos.group ?? 0;
   const hasTracks = !!medium && list.parts.length > 0;
@@ -54,14 +53,14 @@ export function DeckPlayer({ work }: { work: StageEntry }) {
           )}
           <ol className="grid gap-0.5">
             {list.parts.map((p) => {
-              const name = run?.parts.find((part) => samePos({ group: part.group, number: part.number }, p.pos))?.name || `${medium.part} ${p.pos.number.toLocaleString("en")}`;
+              const name = p.name || `${medium.part} ${p.pos.number.toLocaleString("en")}`;
               return (
                 <li key={`${p.pos.group}:${p.pos.number}`} className="min-w-0">
                   <button
                     type="button"
                     data-next={p.next || undefined}
                     aria-haspopup={p.caughtUp ? "dialog" : undefined}
-                    aria-label={`${partName(medium, p.pos)}, ${p.read ? "" : "not "}${medium.verb.toLowerCase()}`}
+                    aria-label={`${partName(medium, p.pos)}, ${p.read ? "" : "not "}${medium.verb.toLowerCase()}${p.name ? `, ${p.name}` : ""}`}
                     onClick={() => press(p)}
                     className={cn(
                       "hover:bg-deck-foreground/10 focus-visible:ring-deck-foreground flex w-full min-w-0 items-center gap-2 rounded-md px-1 text-left text-xs focus-visible:ring-2 focus-visible:outline-none",

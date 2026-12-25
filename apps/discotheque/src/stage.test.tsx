@@ -55,6 +55,15 @@ it("a Track beside the record marks it, and unmarks it once marked on a day of i
   await drawn("Track 4, not heard");
 });
 
+it("a named Track is named by its number, state and name", async () => {
+  const { id } = await work("music", "Blue", { partsTracked: true, size: 10, caughtUpPart: 3 });
+  await putDocument({ type: "discotheque_part", title: "", body: "", work: id, group: 0, number: 4, name: "So What", readOn: "", liked: false, rating: 0 });
+  await show(<DeckOnStage />);
+  const four = await drawn("Track 4, not heard, So What");
+  expect(four.textContent).toContain("So What");
+  await drawn("Track 5, not heard");
+});
+
 it("a Track covered by Caught up to opens its Part dialog from the deck", async () => {
   await work("music", "Blue", { partsTracked: true, size: 10, caughtUpPart: 3 });
   await show(<DeckOnStage />);

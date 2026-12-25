@@ -150,6 +150,8 @@ export interface PagePart {
   /** Read only by Caught up to: pressing it opens its Part dialog, as a tap in the Parts section does. */
   caughtUp: boolean;
   next: boolean;
+  /** Its own name ("So What"); "" when it has none. */
+  name: string;
 }
 
 /** The Parts a Player shows: the next Part (null once every known Part is read) and the Parts around it. */
@@ -193,7 +195,7 @@ export function playerParts(w: StageWork, { size, before, currentGroup = false }
     next,
     parts: all.slice(from, from + size).map((pos) => {
       const part = idx.get(posKey(pos));
-      return { pos, read: isRead(pos, caught, part), caughtUp: isCaughtUp(pos, caught, part), next: !!next && samePos(pos, next) };
+      return { pos, read: isRead(pos, caught, part), caughtUp: isCaughtUp(pos, caught, part), next: !!next && samePos(pos, next), name: part?.name || "" };
     }),
   };
 }
