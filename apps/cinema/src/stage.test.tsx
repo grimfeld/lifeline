@@ -5,7 +5,7 @@ import { documentsWhere, getDocument, putDocument, todayStr, type Document } fro
 import { Stage, type Part } from "@lifeline/parts";
 import { click, control, has, peekTests, settle, show } from "@lifeline/parts/testing";
 import { cinemaApp } from "./index";
-import { useCinemaStage } from "./stage";
+import { useCinemaStage, useCinemaWaiting } from "./stage";
 
 /** The Cinema hands its works in progress to Culture's stage (ADR 0140). */
 peekTests([cinemaApp]);
@@ -36,4 +36,18 @@ it("a film's main button finishes it", async () => {
   await click(await drawn("Finish"));
   for (let i = 0; i < 50 && (await getDocument<{ engagement: string } & Document>(id))?.engagement !== "DONE"; i++) await settle(10);
   expect((await getDocument<{ engagement: string } & Document>(id))?.engagement).toBe("DONE");
+});
+
+function EmptyStage() {
+  return <Stage works={[]} waiting={useCinemaWaiting()} />;
+}
+
+it("with nothing in progress, the empty stage offers what is waiting to watch, and starts it", async () => {
+  const { id } = await work("movie", "Aftersun", { engagement: "UNSTARTED", startedOn: "" });
+  await work("movie", "Seen", { engagement: "DONE" });
+  await show(<EmptyStage />);
+  await click(await drawn("Start Aftersun"));
+  expect(has("Start Seen", "button")).toBe(false);
+  for (let i = 0; i < 50 && (await getDocument<{ engagement: string } & Document>(id))?.engagement !== "IN_PROGRESS"; i++) await settle(10);
+  expect((await getDocument<{ engagement: string } & Document>(id))?.engagement).toBe("IN_PROGRESS");
 });

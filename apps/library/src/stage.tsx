@@ -1,12 +1,13 @@
 import { useMemo } from "react";
 import { documentsOf, useLiveQuery } from "@lifeline/core";
-import { partsOnStage, type StageEntry } from "@lifeline/parts";
+import { partsOnStage, type StageAdd, type StageEntry, type WaitingEntry } from "@lifeline/parts";
 import { normalize, useAuthorIndex } from "./data/repo";
 import { authorNamesOf, byline } from "./domain/authors";
-import { finish } from "./domain/rules";
+import { finish, start } from "./domain/rules";
 import { WORK_TYPE_IDS, type Work } from "./domain/types";
 import { workType } from "./domain/workTypes";
 import { actOn, WorkActionsMenu } from "./components/WorkActions";
+import { AddWorkDialog } from "./components/AddWorkDialog";
 import { libraryParts } from "./parts";
 import { APP_ID } from "./constants";
 
@@ -46,3 +47,37 @@ export function useLibraryStage(): StageEntry[] | undefined {
     [rows, authors, all],
   );
 }
+
+/**
+ * The Library's works waiting to be started, for the empty stage to offer (ADR 0140) (a work holding a Nightstand slot says since when, so the stage puts it first):
+ * each with the Library's own start, as its waiting Card starts it. Undefined while they load.
+ */
+export function useLibraryWaiting(): WaitingEntry[] | undefined {
+  const rows = useLiveQuery(async () => (await Promise.all(WORK_TYPE_IDS.map((t) => documentsOf<Work>(t)))).flat().map(normalize), []);
+  const authors = useAuthorIndex();
+  return useMemo(
+    () =>
+      rows
+        ?.filter((w) => w.engagement === "UNSTARTED")
+        .map((w): WaitingEntry => {
+          const def = workType(w.type);
+          return {
+            id: w.id,
+            appId: APP_ID,
+            type: w.type,
+            title: w.title,
+            maker: byline(authorNamesOf(w, authors)),
+            coverUrl: w.coverUrl,
+            cover: def.cover,
+            addedOn: w.addedOn,
+            slottedOn: w.slot > 0 ? w.slottedOn : "",
+            startVerb: def.startVerb,
+            start: actOn(w)(`${def.engagement.IN_PROGRESS}…`, start()),
+          };
+        }),
+    [rows, authors],
+  );
+}
+
+/** The Library's add, which the empty stage offers when nothing waits anywhere. */
+export const libraryStageAdd: StageAdd = { label: "Add to Library", dialog: AddWorkDialog };

@@ -1,0 +1,105 @@
+// @vitest-environment jsdom
+import "fake-indexeddb/auto";
+import { describe, expect, it, vi } from "vitest";
+import { useState } from "react";
+import { Stage, type StageAdd, type StageArtworkEntry, type StageEntry, type WaitingEntry } from "./Stage";
+import { click, control, has, peekTests, show } from "../testing";
+
+/** The stage's own states (ADR 0140): folding, today's artwork and the empty stage. The Apps' tests cover their works on it. */
+peekTests([]);
+
+const entry = (id: string, startedOn: string, fields: Partial<StageEntry> = {}): StageEntry => ({
+  id,
+  appId: "arcade",
+  type: "game",
+  title: id,
+  maker: "",
+  year: 0,
+  startedOn,
+  coverUrl: "",
+  cover: "portrait",
+  doing: "Playing",
+  finishVerb: "Finish",
+  run: null,
+  readNext: async () => {},
+  finish: () => {},
+  menu: (trigger) => trigger,
+  ...fields,
+});
+
+const kiss = (open = () => {}): StageArtworkEntry => ({ id: "kiss", title: "The Kiss", maker: "Gustav Klimt", year: "1908", imageUrl: "", place: "Vienna 1900 · Room 1", open });
+
+const waiting = (id: string, start = () => {}): WaitingEntry => ({ id, appId: "library", type: "book", title: id, maker: "", coverUrl: "", cover: "portrait", addedOn: "2026-01-01", slottedOn: "", startVerb: "Start", start });
+
+const heading = () => document.querySelector("h2")?.textContent;
+
+/** The stage as Culture holds it: the choice and the fold handed in. */
+function Held(props: Omit<Parameters<typeof Stage>[0], "chosenId" | "onChoose" | "folded" | "onFold">) {
+  const [chosenId, onChoose] = useState<string | null>(null);
+  const [folded, onFold] = useState(false);
+  return <Stage {...props} chosenId={chosenId} onChoose={onChoose} folded={folded} onFold={onFold} />;
+}
+
+describe("folding the stage", () => {
+  it("shrinks it to a small cover with the same title, progress and buttons, and stays folded when switching works", async () => {
+    await show(<Held works={[entry("Hades", "2026-12-01"), entry("Celeste", "2026-11-01")]} />);
+    expect(document.querySelector('[data-stage="player"]')).not.toBeNull();
+    await click(control("Fold the player away", "button"));
+    expect(document.querySelector('[data-stage="player"]')).toBeNull();
+    expect(heading()).toBe("Hades");
+    expect(has("Finish", "button")).toBe(true);
+    expect(has("More actions", "button")).toBe(true);
+    await click(control("Celeste, playing", "button"));
+    expect(heading()).toBe("Celeste");
+    expect(document.querySelector('[data-stage="player"]')).toBeNull();
+    await click(control("Open the player", "button"));
+    expect(document.querySelector('[data-stage="player"]')).not.toBeNull();
+  });
+});
+
+describe("today's artwork", () => {
+  it("ends the strip, and its main button opens its Exhibition", async () => {
+    const open = vi.fn();
+    await show(<Held works={[entry("Hades", "2026-12-01")]} artwork={kiss(open)} />);
+    const strip = [...document.querySelectorAll('[aria-label="Works in progress"] button')].map((b) => b.getAttribute("aria-label"));
+    expect(strip).toEqual(["Hades, playing", "The Kiss, on display today"]);
+    await click(control("The Kiss, on display today", "button"));
+    expect(heading()).toBe("The Kiss");
+    expect(document.body.textContent).toContain("On display today");
+    expect(document.body.textContent).toContain("Vienna 1900 · Room 1");
+    await click(control("Walk the exhibition", "button"));
+    expect(open).toHaveBeenCalledOnce();
+  });
+
+  it("is on the stage when nothing is in progress", async () => {
+    await show(<Held works={[]} artwork={kiss()} />);
+    expect(heading()).toBe("The Kiss");
+  });
+
+  it("is not in the strip when nothing hangs", async () => {
+    await show(<Held works={[entry("Hades", "2026-12-01")]} artwork={null} />);
+    expect(has(/on display today/, "button")).toBe(false);
+  });
+});
+
+describe("the empty stage", () => {
+  it("says so and offers up to three works waiting, each with its start verb", async () => {
+    const start = vi.fn();
+    await show(<Held works={[]} artwork={null} waiting={[waiting("Dune", start), waiting("Emma"), waiting("Ulysses"), waiting("Middlemarch")]} />);
+    expect(heading()).toBe("Nothing in progress");
+    expect(has(/^Start /, "button") && document.querySelectorAll('[aria-label^="Start "]').length).toBe(3);
+    await click(control("Start Dune", "button"));
+    expect(start).toHaveBeenCalledOnce();
+  });
+
+  it("offers Add when nothing is waiting, which opens an App's add", async () => {
+    function AddBook({ open }: { open: boolean; onOpenChange: (o: boolean) => void }) {
+      return open ? <p>Adding a book</p> : null;
+    }
+    const adds: StageAdd[] = [{ label: "Add to Library", dialog: AddBook }];
+    await show(<Held works={[]} artwork={null} waiting={[]} adds={adds} />);
+    await click(control("Add", "button"));
+    await click(control("Add to Library", "menuitem"));
+    expect(document.body.textContent).toContain("Adding a book");
+  });
+});

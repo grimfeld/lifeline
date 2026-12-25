@@ -57,3 +57,4 @@ export const museumApp: AppManifest = {
 export { ART_FORMS, ART_FORM_IDS } from "./domain/artForms";
 export type { ArtFormDef, ArtFormId } from "./domain/artForms";
 export type { Artist, Artwork, Exhibition, ExhibitionState, Room } from "./domain/types";
+export { useMuseumStage } from "./stage";
