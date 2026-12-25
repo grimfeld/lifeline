@@ -292,7 +292,7 @@ export function StageStrip({ works, artwork = null, currentId, onChoose }: { wor
             aria-label={it.label}
             onClick={() => onChoose(it.id)}
             className={cn(
-              "focus-visible:ring-ring hover:bg-accent flex shrink-0 flex-col items-center gap-1 rounded-md p-1 focus-visible:ring-2 focus-visible:outline-none",
+              "focus-visible:ring-ring focus-visible:ring-offset-background hover:bg-accent flex shrink-0 flex-col items-center gap-1 rounded-md p-1 focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none",
               on && "ring-foreground bg-accent ring-2",
             )}
           >
