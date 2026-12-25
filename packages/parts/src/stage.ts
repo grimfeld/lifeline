@@ -81,8 +81,8 @@ export function stageCurrent<W extends StageWork>(ordered: W[], chosenId?: strin
 
 /**
  * Today's artwork as the stage takes it from the Museum: the one the On
- * display Card shows (the same pick), its plain image until its Player comes,
- * and where it hangs.
+ * display Card shows (the same pick), which the stage frames on a wall, and
+ * where it hangs.
  */
 export interface StageArtwork {
   /** The Artwork's Document id. */
@@ -143,46 +143,84 @@ export function waitingOnStage<W extends WaitingWork>(works: W[]): W[] {
     .slice(0, WAITING_ON_STAGE);
 }
 
-/** A Part as the book player shows it: where it stands, read (on a day of its own, or by Caught up to), and whether it is the next one. */
+/** A Part as a Player shows it: where it stands, read (on a day of its own, or by Caught up to), and whether it is the next one. */
 export interface PagePart {
   pos: Pos;
   read: boolean;
   /** Read only by Caught up to: pressing it opens its Part dialog, as a tap in the Parts section does. */
   caughtUp: boolean;
   next: boolean;
+  /** Its own name ("So What"); "" when it has none. */
+  name: string;
 }
 
-/** What the book player's right page holds: the next Part (null once every known Part is read) and the Parts around it. */
-export interface BookPage {
+/** The Parts a Player shows: the next Part (null once every known Part is read) and the Parts around it. */
+export interface PlayerParts {
   next: Pos | null;
   parts: PagePart[];
+}
+
+/** Which Parts a Player shows: at most `size`, `before` of them ahead of the next; `currentGroup` keeps to the Group the next one is in (the last, once every Part is read). */
+export interface PlayerWindow {
+  size: number;
+  before: number;
+  currentGroup?: boolean;
+}
+
+/**
+ * The Parts a Player shows (ADR 0140), one rule for every Player: a window of
+ * `size` around the current one, `before` of them ahead of the next, clamped
+ * to the run's ends; on an ongoing run the next Part past what is known closes
+ * it. Every run shows a window, so a run past 1,000 Parts shows only the Parts
+ * around the current one. No Parts when they aren't tracked.
+ */
+export function playerParts(w: StageWork, { size, before, currentGroup = false }: PlayerWindow): PlayerParts {
+  const run = w.run;
+  if (!run || !tracksParts(w)) return { next: null, parts: [] };
+  const next = nextPart(run);
+  let all: Pos[] = runOf(run).flatMap((s) => Array.from({ length: Math.max(0, s.last - s.first + 1) }, (_, i) => sectionPos(run.medium, s, s.first + i)));
+  if (next && !all.some((p) => samePos(p, next))) all.push(next);
+  if (currentGroup) {
+    const group = (next ?? all[all.length - 1])?.group;
+    all = all.filter((p) => p.group === group);
+  }
+  const at = next ? all.findIndex((p) => samePos(p, next)) : all.length;
+  const from = Math.max(0, Math.min(at - before, all.length - size));
+  const caught = caughtUpOf(run.work);
+  const idx = partIndex(run.parts);
+  return {
+    next,
+    parts: all.slice(from, from + size).map((pos) => {
+      const part = idx.get(posKey(pos));
+      return { pos, read: isRead(pos, caught, part), caughtUp: isCaughtUp(pos, caught, part), next: !!next && samePos(pos, next), name: part?.name || "" };
+    }),
+  };
 }
 
 /** How many Parts the open book shows at once: a page's worth, however long the run. */
 export const PAGE_PARTS = 6;
 
+/** The Parts the book player shows: a page's worth around the current one, two read before the next and the rest after it. */
+export const bookPage = (w: StageWork): PlayerParts => playerParts(w, { size: PAGE_PARTS, before: 2 });
+
+/** The most Episodes the screen's strip holds: a long broadcast Season whole (26), however long the run. */
+export const SCREEN_PARTS = 26;
+
 /**
- * The Parts the book player shows (ADR 0140): a page's worth around the
- * current one, two read before the next and the rest after it, clamped to the
- * run's ends; on an ongoing run the next Part past what is known closes it.
- * Every run shows a window, so a run past 1,000 Parts shows only the Parts
- * around the current one. No Parts when they aren't tracked.
+ * The Episodes under the screen player: the current Season's (where the next
+ * Episode is, or the last Season once every one is watched), whole up to
+ * `SCREEN_PARTS`; a longer Season, or a run past 1,000 Episodes with no
+ * Seasons, shows only the ones around the current one.
  */
-export function bookPage(w: StageWork): BookPage {
-  const run = w.run;
-  if (!run || !tracksParts(w)) return { next: null, parts: [] };
-  const next = nextPart(run);
-  const all: Pos[] = runOf(run).flatMap((s) => Array.from({ length: Math.max(0, s.last - s.first + 1) }, (_, i) => sectionPos(run.medium, s, s.first + i)));
-  if (next && !all.some((p) => samePos(p, next))) all.push(next);
-  const at = next ? all.findIndex((p) => samePos(p, next)) : all.length;
-  const from = Math.max(0, Math.min(at - 2, all.length - PAGE_PARTS));
-  const caught = caughtUpOf(run.work);
-  const idx = partIndex(run.parts);
-  return {
-    next,
-    parts: all.slice(from, from + PAGE_PARTS).map((pos) => {
-      const part = idx.get(posKey(pos));
-      return { pos, read: isRead(pos, caught, part), caughtUp: isCaughtUp(pos, caught, part), next: !!next && samePos(pos, next) };
-    }),
-  };
-}
+export const screenStrip = (w: StageWork): PlayerParts => playerParts(w, { size: SCREEN_PARTS, before: 2, currentGroup: true });
+
+/** How many Tracks the deck lists beside the record: as many as the open book's page, however long the album. */
+export const DECK_TRACKS = 6;
+
+/**
+ * The Tracks beside the deck's record: the current Disc's (where the next
+ * Track is, or the last Disc once every one is heard), `DECK_TRACKS` of them,
+ * two heard before the next and the rest after it; a longer Disc, or a run
+ * past 1,000 Tracks, shows only the ones around the next.
+ */
+export const deckTracks = (w: StageWork): PlayerParts => playerParts(w, { size: DECK_TRACKS, before: 2, currentGroup: true });

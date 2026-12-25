@@ -61,7 +61,41 @@ the Parts around it. Manga opens the other way, with the cover on the right.
 - A tick means read; the dashed outline is the next one.
 - A work whose Parts you don't track shows no Part numbers.
 
-Films, series, albums and games show their cover.
+### The screen player
+
+A series or film on the stage is drawn as a screen showing its poster (the title alone if there is
+no poster). Under a series' screen runs the strip of the current Season's Episodes: the Season
+your next Episode is in, or the last one once you've watched them all. The strip holds 26 Episodes
+at most: a longer Season, or a longer run with no Seasons, shows only the ones around the next.
+
+- Tap an Episode to mark it watched today. Tap one you marked on a day of its own to unmark it.
+- An Episode covered by **Caught up to…** opens its own dialog instead.
+- A filled number means watched; the thick outline is the next one.
+- A film, and a series whose Episodes you don't track, show the screen alone.
+
+### The deck
+
+An album on the stage is drawn as a record on a deck, its cover as the record's label (its title's
+initials if there is no cover), with the Tracks beside it, each under its name when it has one:
+those of the Disc your next Track is on, or the last Disc once you've heard them all, a handful
+around the next one.
+
+- Tap a Track to mark it heard today. Tap one you marked on a day of its own to unmark it.
+- A Track covered by **Caught up to…** opens its own dialog instead.
+- A filled number means heard; the thick outline is the next one.
+- An album whose Tracks you don't track shows the record alone.
+- The record turns while it is on the stage, unless your device asks for reduced motion; then it
+  stays still. **Fold the player away** hides it.
+
+### The handheld
+
+A game on the stage is drawn as a handheld console with its cover on the screen (the title alone
+if there is no cover). It has no Parts and keeps no hours played: **Finish** is its main button.
+
+### The frame
+
+Today's artwork hangs on the stage in a frame on a wall, whole and never cropped (the title alone
+if there is no image).
 
 ### The Cards
 
@@ -107,6 +141,7 @@ Library, Cinema, Discotheque and Arcade work the same way. A book, film, album o
   - The first Part you read starts the work. The last one *offers* to mark it done but never does
     it for you.
 - A work *In progress* is on the stage on **Now**, where you can do its next Part or finish it.
+  Its Work page shows the same player in place of its cover.
 - Starting, finishing, buying and Parts read show up in that day's Daylog.
 
 ## Library
@@ -141,6 +176,11 @@ Books, comics and manga.
   you added, acquired, slotted, started and finished it, and the notes and quotes that mention it
   (tap one to peek it). Shelf, Acquisition and the slot change only through those buttons. A work
   opened from anywhere else (a Card, a link) opens in a Peek; its **Open** button leads to the page.
+- **A book, comic or manga you're reading** shows its open book on its page in place of the cover
+  (the book player, under Now), with the main button under it ("Read Chapter 12", or
+  **Finish**; in the Phone dock on a phone). A Part you tap in the book and one you tap in the Parts
+  section below are the same mark: each shows the other's at once. Finish or drop it and the plain
+  cover comes back.
 - **Authors** have their own page, reached from a byline: your works by them, and their
   **Bibliography** from Open Library, where you can tick works and add them to *To read* in one
   go. From an Author's page you can find them on Open Library, edit their name and aliases,
@@ -202,6 +242,11 @@ Movies and series, streamed rather than owned.
   finished it, the Playlists it is in, and the notes and quotes that mention it (tap one to peek
   it). Shelf and the dates change only through the Shelf button. A film opened from anywhere else
   (a Card, a link) opens in a Peek; its **Open** button leads to the page.
+- **A film or series you're watching** shows its screen on its page in place of the poster (the
+  screen player, under Now), with the main button under it ("Watch S2E3", or **Finish**;
+  in the Phone dock on a phone). An Episode you tap on the screen's strip and one you tap in the
+  Seasons below are the same mark: each shows the other's at once. Finish or drop it and the plain
+  poster comes back.
 - **Playlists** tab: your own ordered lists ("Films for a rainy Sunday"), with an optional blurb
   and an option to show them ranked. Add a work from its ⋯ menu. A Gallery filter shows only the
   works you've Liked.
@@ -240,6 +285,10 @@ Albums, streamed rather than owned. Lookup comes from MusicBrainz and needs no k
   when you added, started and finished it, and the notes and quotes that mention it (tap one to
   peek it). The Shelf changes only through its menu. An album opened from anywhere else (a Card, a
   link) opens in a Peek; its **Open** button leads to the page.
+- **An album you're listening to** shows its record on its page in place of the cover (the
+  deck, under Now), with the main button under it ("Hear Track 4", or **Finish**; in the Phone
+  dock on a phone). A Track you tap on the deck and one you tap in the Tracks below are the same
+  mark: each shows the other's at once. Finish or drop it and the plain cover comes back.
 
 Commands (Ctrl+K):
 
@@ -273,6 +322,9 @@ Games: bought, played, finished. There is no Nightstand, no Parts and no Marks.
   you added, acquired, started and finished it, and the notes and quotes that mention it (tap one
   to peek it). Shelf and Owned change only through those buttons. A game opened from anywhere else
   (a Card, a link) opens in a Peek; its **Open** button leads to the page.
+- **A game you're playing** shows its handheld (under Now) on its page in place of the cover,
+  with **Finish** under it (in the Phone dock on a phone). Finish or drop it and the plain cover
+  comes back.
 
 Commands (Ctrl+K):
 

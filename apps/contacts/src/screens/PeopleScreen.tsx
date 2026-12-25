@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { Link } from "react-router";
-import { todayStr, useLinkIndex, type DateStr } from "@lifeline/core";
+import { todayStr, useLinkIndex, useLinkIndexFresh } from "@lifeline/core";
 import { Badge, Button, EmptyState, Input, Page, PageHeader, PhoneDock, PhoneFilters, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Tip, ToggleGroup, ToggleGroupItem } from "@lifeline/ui";
 import { UserPlus } from "lucide-react";
 import { UPCOMING_DAYS, UpcomingStrip } from "../components/UpcomingReport";
@@ -20,7 +20,7 @@ import { upcomingOccasions } from "../domain/occasions";
 const ANY = "__any__";
 
 /** One Person in Everyone: their name, badges for what they are to me, what comes up and their Tags, and when last seen; a link to their page. */
-function PersonRow({ person, lastSeen, news, showRelationship }: { person: Person; lastSeen?: DateStr; news: RowNews; showRelationship: boolean }) {
+function PersonRow({ person, seen, news, showRelationship }: { person: Person; seen: string; news: RowNews; showRelationship: boolean }) {
   const soon = news.upcoming.get(person.id);
   const drift = news.drifting.get(person.id);
   return (
@@ -44,7 +44,7 @@ function PersonRow({ person, lastSeen, news, showRelationship }: { person: Perso
           )}
           <TagBadges tags={person.tags} variant="outline" />
         </span>
-        <span className="text-muted-foreground ml-auto shrink-0 text-xs tabular-nums">{lastSeenLabel(lastSeen)}</span>
+        <span className="text-muted-foreground ml-auto shrink-0 text-xs tabular-nums">{seen}</span>
       </Link>
     </li>
   );
@@ -84,6 +84,8 @@ export function PeopleScreen() {
   const people = usePeople();
   const shown = useMemo(() => everyone(people, { query, relationship, tag }), [people, query, relationship, tag]);
   const index = useLinkIndex();
+  // Until the links are read, everyone would be "Never seen" and drifting.
+  const fresh = useLinkIndexFresh();
   const today = todayStr();
   // Drifting by In touch or by Mentioned (ADR 0131): the Drifting section's switch, and the row badges follow it.
   const [driftSource, setDriftSource] = useState<DriftSource>("inTouch");
@@ -91,7 +93,7 @@ export function PeopleScreen() {
   // Drifting's In touch reuses it beside the Exchanges; each source is walked only while the switch is on it.
   const lastSeen = useMemo(() => lastDays(index, people, { source: "seen", today }), [index, people, today]);
   const lastTouch = useMemo(() => lastTouches(index, people, { source: driftSource, today, seen: lastSeen }), [driftSource, index, people, today, lastSeen]);
-  const drifters = useMemo(() => driftingFrom(people, lastTouch, today), [people, lastTouch, today]);
+  const drifters = useMemo(() => (fresh ? driftingFrom(people, lastTouch, today) : []), [fresh, people, lastTouch, today]);
   // Upcoming once, for the strip and the rows' badges both.
   const upcoming = useMemo(() => upcomingOccasions(people, today, UPCOMING_DAYS), [people, today]);
   const news = useMemo<RowNews>(() => rowNews(upcoming, drifters), [upcoming, drifters]);
@@ -125,7 +127,7 @@ export function PeopleScreen() {
       <UpcomingStrip items={upcoming} days={UPCOMING_DAYS} />
 
       {/* DRIFTING (#420, ADR 0131): who I have not been in touch with for a while. Goes here, between Upcoming and Everyone. */}
-      {people.length > 0 && <DriftingSection rows={drifters} source={driftSource} onSourceChange={setDriftSource} />}
+      {fresh && people.length > 0 && <DriftingSection rows={drifters} source={driftSource} onSourceChange={setDriftSource} />}
 
       <Section title="Everyone">
         {people.length === 0 ? (
@@ -165,7 +167,7 @@ export function PeopleScreen() {
                     <h3 className="text-muted-foreground px-2 pt-2 text-sm font-medium cq-md:px-0">{letter}</h3>
                     <ul className="grid min-w-0">
                       {ps.map((p) => (
-                        <PersonRow key={p.id} person={p} lastSeen={lastSeen.get(p.id)} news={news} showRelationship={!activeRelationship} />
+                        <PersonRow key={p.id} person={p} seen={fresh ? lastSeenLabel(lastSeen.get(p.id)) : ""} news={news} showRelationship={!activeRelationship} />
                       ))}
                     </ul>
                   </section>

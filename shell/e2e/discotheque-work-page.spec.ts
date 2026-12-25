@@ -44,6 +44,8 @@ test("Discotheque: a Gallery tile opens the album's page, where a Field edited i
   await page.getByRole("button", { name: "Shelf" }).click();
   await page.getByRole("menuitem", { name: /^Start/ }).click();
   await expect.poll(() => fieldOf(page, id, "engagement")).toBe("IN_PROGRESS");
+  // In progress, the album plays on its deck in place of the cover.
+  await expect(page.locator('[data-work-player] [data-player="deck"]')).toBeVisible();
 
   await page.reload();
   await expect(page.getByLabel("Reason")).toHaveValue("A friend's loan.");

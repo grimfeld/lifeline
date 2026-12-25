@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { backlinkContext, displayTitle, documentType, getDocument, linkMentions, patchDocument, planLinkAll, singularOf, unambiguousHits, useUnlinkedIn, useUnlinkedMentionsOf, type LinkIndex, type LinkRef, type MentionHit } from "@lifeline/core";
+import { backlinkContext, displayTitle, documentType, linkMentions, planLinkAll, rewriteBody, singularOf, unambiguousHits, useUnlinkedIn, useUnlinkedMentionsOf, useLinkIndexFresh, type LinkIndex, type LinkRef, type MentionHit } from "@lifeline/core";
 import { Button, cn, toast } from "@lifeline/ui";
 
 type OnOpen = (ref: LinkRef, name: string) => void;
@@ -15,6 +15,9 @@ function bodyIn(index: LinkIndex, id: string): string {
   const b = index.byId.get(id)?.body;
   return typeof b === "string" ? b : "";
 }
+/** Why words were not linked: their place was found in a text that has changed since. */
+export const LINK_MOVED = "Couldn’t link — the text has just changed. Try again.";
+
 function titleIn(index: LinkIndex, id: string): string {
   const d = index.byId.get(id);
   return d ? displayTitle(d, documentType(d.type)) : "?";
@@ -40,11 +43,12 @@ function SourceRow({ index, sourceId, context, onOpen }: { index: LinkIndex; sou
 /** Backlinks: the Documents that link here, by wikilink or Link field. */
 export function BacklinksSection({ docId, index, onOpen }: SectionProps) {
   const backlinks = index.backlinksTo(docId);
+  const fresh = useLinkIndexFresh();
   return (
     <section className="min-w-0">
-      <h3 className={HEADING}>Backlinks · {backlinks.length}</h3>
+      <h3 className={HEADING}>Backlinks{fresh && ` · ${backlinks.length}`}</h3>
       {backlinks.length === 0 ? (
-        <p className="text-muted-foreground text-xs">Nothing links here yet.</p>
+        fresh && <p className="text-muted-foreground text-xs">Nothing links here yet.</p>
       ) : (
         <ul className="grid min-w-0 gap-1.5">
           {backlinks.map((b, i) => (
@@ -73,7 +77,8 @@ export function UnlinkedMentionsSection({ docId, index, onOpen }: SectionProps) 
   const name = titleIn(index, docId);
 
   async function linkThere(sourceId: string, hit: MentionHit) {
-    await patchDocument(sourceId, { body: linkMentions(bodyIn(index, sourceId), [hit]) });
+    const before = bodyIn(index, sourceId);
+    if (!(await rewriteBody(sourceId, before, linkMentions(before, [hit])))) return void toast.error(LINK_MOVED);
     toast.success(`Linked in “${titleIn(index, sourceId)}”`);
   }
   async function linkAll() {
@@ -82,17 +87,19 @@ export function UnlinkedMentionsSection({ docId, index, onOpen }: SectionProps) 
     for (const { sourceId, hits } of plan.sources) {
       const before = bodyIn(index, sourceId);
       const after = linkMentions(before, hits);
-      await patchDocument(sourceId, { body: after });
-      written.push({ id: sourceId, before, after });
+      if (await rewriteBody(sourceId, before, after)) written.push({ id: sourceId, before, after });
     }
     const n = written.length;
+    if (n === 0) return void toast.error(LINK_MOVED);
+    const left = plan.sources.length - n;
     toast.success(`Linked ${name} in ${n} ${n === 1 ? "page" : "pages"}`, {
+      description: left ? `${left} ${left === 1 ? "page has" : "pages have"} just changed and ${left === 1 ? "was" : "were"} left alone. Try again.` : undefined,
       action: {
         label: "Undo",
         onClick: () =>
           void (async () => {
             // A body edited since keeps its edit: undo only what is still exactly as we left it.
-            for (const w of written) if ((await getDocument(w.id))?.body === w.after) await patchDocument(w.id, { body: w.before });
+            for (const w of written) await rewriteBody(w.id, w.after, w.before);
           })(),
       },
     });
@@ -150,7 +157,8 @@ export function UnlinkedNamesSection({ docId, index }: Omit<SectionProps, "onOpe
   const safe = useMemo(() => unambiguousHits(hits), [hits]);
   if (hits.length === 0) return null;
   async function linkHere(list: MentionHit[]) {
-    await patchDocument(docId, { body: linkMentions(bodyIn(index, docId), list) });
+    const before = bodyIn(index, docId);
+    if (!(await rewriteBody(docId, before, linkMentions(before, list)))) return void toast.error(LINK_MOVED);
     toast.success(list.length === 1 ? `Linked ${list[0]!.canonical}` : `Linked ${list.length} mentions`);
   }
   return (

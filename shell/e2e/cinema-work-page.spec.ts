@@ -38,6 +38,8 @@ test("Cinema: a Gallery tile opens the work's page, where a Field edited in plac
   await page.getByRole("button", { name: "Shelf" }).click();
   await page.getByRole("menuitem", { name: /^Start/ }).first().click();
   await expect.poll(() => fieldOf(page, id, "engagement")).toBe("IN_PROGRESS");
+  // In progress, the film plays on its screen in place of the cover, the main button under it.
+  await expect(page.locator("[data-work-player]").getByRole("button", { name: "Finish" })).toBeVisible();
 
   await page.reload();
   await expect(page.getByLabel("Reason")).toHaveValue("A recommendation.");

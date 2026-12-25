@@ -1,6 +1,6 @@
 import type { MouseEvent } from "react";
 import { Link, useNavigate } from "react-router";
-import { docHref, excerpt, formatHuman, useLinkIndex, type CardProps } from "@lifeline/core";
+import { docHref, excerpt, formatHuman, useAllDocumentsFresh, useLinkIndex, type CardProps } from "@lifeline/core";
 import { CardUnavailable } from "@lifeline/ui";
 import { MarkdownView } from "@lifeline/editor";
 import { useNotes } from "../data/repo";
@@ -14,7 +14,8 @@ export function PinnedNoteCard({ settings, configure }: CardProps) {
   const index = useLinkIndex();
   const navigate = useNavigate();
   const note = notes.find((n) => n.id === id);
-  if (!note) return <CardUnavailable message="This note no longer exists." onConfigure={configure} />;
+  const fresh = useAllDocumentsFresh();
+  if (!note) return fresh && <CardUnavailable message="This note no longer exists." onConfigure={configure} />;
   const open = (e: MouseEvent) => {
     if ((e.target as HTMLElement).closest("a,button")) return;
     navigate(docHref(note));

@@ -103,6 +103,12 @@ export async function show(node: ReactNode): Promise<void> {
 /** Let the store answer and React draw. */
 export const settle = (ms = 20) => act(() => sleep(ms));
 
+/** Settle until `check` holds (a draw, or a read of the store), for about a second at most; whether it held. */
+export async function until(check: () => boolean | Promise<boolean>): Promise<boolean> {
+  for (let i = 0; i < 100 && !(await check()); i++) await settle(10);
+  return check();
+}
+
 /** The Field `key` of Document `id` as stored, once the Peek's write delay is out. */
 export async function stored(id: string, key: string): Promise<unknown> {
   await settle(PEEK_WRITE_DELAY + 150);

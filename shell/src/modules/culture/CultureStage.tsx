@@ -4,11 +4,8 @@ import { discothequeStageAdd, useDiscothequeStage, useDiscothequeWaiting } from 
 import { libraryStageAdd, useLibraryStage, useLibraryWaiting } from "@lifeline/app-library";
 import { useMuseumStage } from "@lifeline/app-museum";
 import { useCurrentWorkspaceId } from "@lifeline/core";
-import { BookPlayer, Stage, type StageEntry, type StagePlayers, type WaitingEntry } from "@lifeline/parts";
+import { MEDIUM_PLAYERS, Stage, type StageEntry, type WaitingEntry } from "@lifeline/parts";
 import { useStageMemory } from "./stageMemory";
-
-/** Each medium's Player (ADR 0140): books, comics and manga open as a book; the rest show their plain cover for now. */
-const PLAYERS: StagePlayers = { book: BookPlayer, comic: BookPlayer, manga: BookPlayer };
 
 const ADDS = [libraryStageAdd, cinemaStageAdd, discothequeStageAdd, arcadeStageAdd];
 
@@ -31,7 +28,7 @@ export function CultureStage() {
   return (
     <Stage
       works={works}
-      players={PLAYERS}
+      players={MEDIUM_PLAYERS}
       artwork={artwork ?? null}
       waiting={waitingWorks}
       adds={ADDS}

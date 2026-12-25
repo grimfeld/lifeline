@@ -124,7 +124,8 @@ describe("today's artwork", () => {
     await show(<Held works={[]} artwork={{ ...kiss(), imageUrl: "https://example.test/kiss.jpg" }} />);
     const img = document.querySelector('[data-stage="player"] img');
     expect(img?.classList.contains("object-contain")).toBe(true);
-    expect([...(img?.parentElement?.classList ?? [])]).toEqual(expect.arrayContaining(["h-60", "cq-md:h-72"]));
+    // The wall it hangs on keeps a fixed height, whatever the image.
+    expect(img?.closest('[data-player="frame"]')?.classList.contains("h-72")).toBe(true);
   });
 
   it("is not in the strip when nothing hangs", async () => {

@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import { documentsOf, useLiveQuery } from "@lifeline/core";
-import { partsOnStage, type StageAdd, type StageEntry, type WaitingEntry } from "@lifeline/parts";
+import { partsOnStage, type Group, type Part, type StageAdd, type StageEntry, type WaitingEntry } from "@lifeline/parts";
 import { normalize, patchWork } from "./data/repo";
 import { finish, resume, start } from "./domain/rules";
 import { WORK_TYPE_IDS, type Work } from "./domain/types";
@@ -10,9 +10,41 @@ import { AddWorkDialog } from "./components/AddWorkDialog";
 import { cinemaParts } from "./parts";
 import { APP_ID } from "./constants";
 
+/** A Cinema work in progress as Culture's stage and its Work page take it (ADR 0140): its run, "+1" from the Parts kit and the Cinema's own finish and actions menu. */
+function stageEntryOf(w: Work, all: { parts: Part[]; groups: Group[] }): StageEntry {
+  const def = workType(w.type);
+  return {
+    id: w.id,
+    appId: APP_ID,
+    type: w.type,
+    title: w.title,
+    maker: w.creator,
+    year: w.year,
+    startedOn: w.startedOn,
+    coverUrl: w.coverUrl,
+    cover: def.cover,
+    doing: def.engagement.IN_PROGRESS,
+    finishVerb: def.finishVerb,
+    ...partsOnStage(cinemaParts, w, all),
+    // As the actions menu finishes it.
+    finish: actOn(w)(def.engagement.DONE, finish()),
+    sheet: {
+      done: def.engagement.DONE,
+      liked: w.liked,
+      rating: w.rating,
+      review: w.body ?? "",
+      finish: () => patchWork(w, finish()),
+      // Back in progress, whether or not it has a started day: it was on the stage.
+      undo: () => patchWork(w, resume()),
+      patch: (p) => patchWork(w, p),
+    },
+    menu: (trigger) => <WorkActionsMenu item={w} trigger={trigger} />,
+  };
+}
+
 /**
- * The Cinema's works in progress, as Culture's stage takes them (ADR 0140):
- * each with its run, "+1" from the Parts kit and the Cinema's own finish and actions menu. Undefined while they load.
+ * The Cinema's works in progress, as Culture's stage takes them (ADR 0140).
+ * Undefined while they load.
  */
 export function useCinemaStage(): StageEntry[] | undefined {
   const rows = useLiveQuery(async () => (await Promise.all(WORK_TYPE_IDS.map((t) => documentsOf<Work>(t)))).flat().map(normalize), []);
@@ -21,38 +53,18 @@ export function useCinemaStage(): StageEntry[] | undefined {
     () =>
       rows
         ?.filter((w) => w.engagement === "IN_PROGRESS")
-        .map((w): StageEntry => {
-          const def = workType(w.type);
-          return {
-            id: w.id,
-            appId: APP_ID,
-            type: w.type,
-            title: w.title,
-            maker: w.creator,
-            year: w.year,
-            startedOn: w.startedOn,
-            coverUrl: w.coverUrl,
-            cover: def.cover,
-            doing: def.engagement.IN_PROGRESS,
-            finishVerb: def.finishVerb,
-            ...partsOnStage(cinemaParts, w, { parts, groups }),
-            // As the actions menu finishes it.
-            finish: actOn(w)(def.engagement.DONE, finish()),
-            sheet: {
-              done: def.engagement.DONE,
-              liked: w.liked,
-              rating: w.rating,
-              review: w.body ?? "",
-              finish: () => patchWork(w, finish()),
-              // Back in progress, whether or not it has a started day: it was on the stage.
-              undo: () => patchWork(w, resume()),
-              patch: (p) => patchWork(w, p),
-            },
-            menu: (trigger) => <WorkActionsMenu item={w} trigger={trigger} />,
-          };
-        }),
+        .map((w) => stageEntryOf(w, { parts, groups })),
     [rows, parts, groups],
   );
+}
+
+/**
+ * The player a Cinema Work page shows in place of the cover (ADR 0140): the
+ * work as the stage takes it while it is in progress, null for any other work (or none).
+ */
+export function useCinemaWorkPlayer(work: Work | undefined): StageEntry | null {
+  const { parts, groups } = cinemaParts.useWorkParts(work?.id);
+  return useMemo(() => (work?.engagement === "IN_PROGRESS" ? stageEntryOf(work, { parts, groups }) : null), [work, parts, groups]);
 }
 
 /**

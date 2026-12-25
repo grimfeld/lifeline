@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { PERSON_TYPE, formatHuman, timelineOf, timelineSides, todayStr, useLinkIndex, type AheadStop, type Document, type TimelineStop as Stop } from "@lifeline/core";
+import { PERSON_TYPE, formatHuman, timelineOf, timelineSides, todayStr, useLinkIndex, useLinkIndexFresh, type AheadStop, type Document, type TimelineStop as Stop } from "@lifeline/core";
 import { TimelineEntryStop, TimelineMonths, TimelineStop, TimelineToday } from "@lifeline/editor";
 import type { Person } from "../domain/types";
 import { upcomingOccasions, whenOf, type UpcomingOccasion } from "../domain/occasions";
@@ -32,6 +32,7 @@ function OccasionStop({ stop }: { stop: Extract<AheadStop<UpcomingOccasion>, { k
  */
 export function TimelineSection({ doc }: { doc: Document }) {
   const index = useLinkIndex();
+  const fresh = useLinkIndexFresh();
   const today = todayStr();
   const entries = useMemo(() => timelineOf(index, doc.id), [index, doc.id]);
   const occasions = useMemo(() => (doc.type === PERSON_TYPE ? upcomingOccasions([doc as Person], today, 364) : []), [doc, today]);
@@ -51,7 +52,7 @@ export function TimelineSection({ doc }: { doc: Document }) {
         <TimelineToday />
         <TimelineMonths months={past} render={render} />
       </ol>
-      {entries.length === 0 && (
+      {fresh && entries.length === 0 && (
         <p className="text-muted-foreground text-sm">
           {doc.type === PERSON_TYPE ? "Nothing links to them yet: add them to an Event's With, or write" : "Nothing links to it yet: write"} [[{doc.title}]] anywhere.
         </p>

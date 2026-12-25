@@ -28,6 +28,7 @@ Open it with the links-panel button on a Document's toolbar. It holds:
 - **Unlinked names** — names of other Documents in this body that could be links. **Link** one,
   or **Link all** (or **Link N unambiguous** when some spots could mean two things).
 - Nothing is linked unless you ask; each bulk link offers **Undo**.
+- A Document whose text has just changed is left alone, and a message says so: try again to link it.
 - Where two names overlap ("Pour Alix" and "Alix"), every Document named there is offered, and a
   bulk link leaves that spot alone.
 
@@ -55,7 +56,8 @@ beside it. Place it on a Screen as the **Graph** card. The whole picture is the
 ## Tips
 
 - Following a link opens it in a [Peek](peek.md), so you never lose your place.
-- Links into the locked Private folder ask for the password instead of opening.
+- Links into the locked Private folder, by title or by alias, ask for the password instead of
+  opening.
 - Days opt out as targets of unlinked mentions: a date in prose is not offered as a link.
 
 ## Related

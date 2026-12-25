@@ -1,10 +1,9 @@
-import { useState } from "react";
 import { cn, useNarrow } from "@lifeline/ui";
 import { Check } from "lucide-react";
-import { partName, type Pos } from "../domain";
-import { bookPage, type PagePart } from "../stage";
+import { partName } from "../domain";
+import { bookPage } from "../stage";
 import { CoverArt, type StageEntry } from "./Stage";
-import { attempt } from "./announce";
+import { usePartPress } from "./usePartPress";
 
 /**
  * The open-book Player (CONTEXT.md, ADR 0140) for books, comics and manga: the
@@ -16,18 +15,11 @@ import { attempt } from "./announce";
  * Caught up to covers it. Nothing turns: the book is still.
  */
 export function BookPlayer({ work }: { work: StageEntry }) {
-  const [open, setOpen] = useState<Pos | null>(null);
   const narrow = useNarrow();
   const page = bookPage(work);
   const medium = work.run?.medium;
-  const acts = work.parts;
+  const part = usePartPress(work);
   const mirrored = work.type === "manga";
-
-  function press(p: PagePart) {
-    if (!acts) return;
-    if (p.caughtUp) return setOpen(p.pos);
-    void attempt(() => (p.read ? acts.unmark(p.pos) : acts.mark(p.pos)));
-  }
 
   return (
     <div data-mirrored={mirrored || undefined} className={cn("bg-paper text-paper-foreground flex w-80 max-w-full rounded-lg shadow-lg cq-md:w-96", mirrored && "flex-row-reverse")}>
@@ -53,10 +45,7 @@ export function BookPlayer({ work }: { work: StageEntry }) {
               return (
                 <li key={`${p.pos.group}:${p.pos.number}`} className="min-w-0">
                   <button
-                    type="button"
-                    aria-haspopup={p.caughtUp ? "dialog" : undefined}
-                    aria-label={`${name}, ${p.read ? "" : "not "}${medium.verb.toLowerCase()}`}
-                    onClick={() => press(p)}
+                    {...part.button(p)}
                     className={cn(
                       "hover:bg-paper-foreground/10 focus-visible:ring-paper-foreground flex w-full min-w-0 items-center gap-1 rounded-md border border-transparent px-1.5 text-left text-xs tabular-nums focus-visible:ring-2 focus-visible:outline-none",
                       narrow ? "min-h-11" : "min-h-7",
@@ -73,7 +62,7 @@ export function BookPlayer({ work }: { work: StageEntry }) {
           </ol>
         )}
       </div>
-      {open && acts?.dialog(open, () => setOpen(null))}
+      {part.dialog}
     </div>
   );
 }

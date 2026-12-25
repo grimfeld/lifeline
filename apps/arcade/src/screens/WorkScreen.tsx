@@ -15,6 +15,7 @@ import { lookupFor } from "../data/lookup";
 import { refreshFromSource } from "../data/enrichActions";
 import { FindMetadataDialog } from "../components/FindMetadataDialog";
 import { ArcadeWorkFields } from "../components/ArcadePeeks";
+import { useArcadeWorkPlayer } from "../stage";
 
 const back = (
   <Link to={APP_HREF} className="text-muted-foreground inline-flex items-center gap-1 text-sm hover:underline">
@@ -33,6 +34,7 @@ export function WorkScreen() {
   const row = useDocument<Work>(id);
   const settings = useLookupSettings();
   const item = useMemo(() => (row && !row.deleted && WORK_TYPE_IDS.includes(row.type) ? normalize(row) : undefined), [row]);
+  const player = useArcadeWorkPlayer(item);
 
   if (!item) {
     return (
@@ -52,6 +54,7 @@ export function WorkScreen() {
       onPatch={(patch) => patchWork(item, patch)}
       back={back}
       cover={<Cover item={item} size="fill" className="rounded-md border shadow" />}
+      player={player}
       byline={
         <>
           {item.creator}

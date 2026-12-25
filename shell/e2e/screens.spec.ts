@@ -496,6 +496,31 @@ async function openQuickAdd(page: Page) {
 }
 
 /**
+ * The first Stat (the seed's, an Additive one with a five-digit Quota) given
+ * a seven-digit Daily quota and a seven-digit amount logged today, its unit
+ * the longest a person could type (ADR 0139): today's reading on its page and
+ * the Quota's line on its chart, or on the Stats list its tile. With `peek`,
+ * its Peek opened over the page.
+ */
+function sevenDigitQuota(peek: boolean) {
+  return async (page: Page) => {
+    await workLocally(page);
+    await page.evaluate(
+      async ([coreUrl, unit, peek]) => {
+        const core = await import(/* @vite-ignore */ coreUrl);
+        const [stat] = await core.documentsOf("stat");
+        await core.patchDocument(stat.id, { kind: "additive", unit, quota: 1234567.89 });
+        await core.putDocument({ type: "stat_entry", statId: stat.id, value: 9876543.21, item: "", ts: new Date().toISOString(), tags: [] });
+        if (peek) core.openPeek(stat.id);
+      },
+      [CORE_URL, longText("unit"), peek] as const,
+    );
+    if (peek) await page.getByRole("dialog").getByLabel("Daily quota").waitFor();
+    else await page.getByText("Daily quota met").waitFor();
+  };
+}
+
+/**
  * A family App's Shelf switch (ToggleGroup): on the desk the arrow keys move
  * between choices and Enter picks one; on a phone it is a select, left open.
  */
@@ -702,6 +727,28 @@ function longBook(peek: boolean) {
     );
     if (peek) await page.getByRole("dialog").waitFor();
     else await expect(page.getByLabel("Synopsis")).toHaveValue(new RegExp(`^${longText("A synopsis")}`));
+  };
+}
+
+/**
+ * The Work page open on a work in progress (ADR 0140): the work turned in
+ * progress with no cover (and `fields`, a long run), so its medium's Player
+ * shows in place of the cover with the main button under it (in the Phone dock
+ * on a phone); then `then`.
+ */
+function workInProgress(fields: Record<string, unknown> = {}, then?: (page: Page) => Promise<void>) {
+  return async (page: Page) => {
+    await workLocally(page);
+    await page.evaluate(
+      async ({ coreUrl, fields }) => {
+        const core = await import(/* @vite-ignore */ coreUrl);
+        const id = location.pathname.split("/").pop();
+        await core.patchDocument(id, { engagement: "IN_PROGRESS", startedOn: "2026-01-01", coverUrl: "", ...fields });
+      },
+      { coreUrl: CORE_URL, fields },
+    );
+    await expect(page.locator("[data-work-player]")).toBeVisible();
+    await then?.(page);
   };
 }
 
@@ -1205,38 +1252,55 @@ async function cultureNothingInProgress(page: Page) {
   await expect(page.getByRole("heading", { level: 2, name: "Nothing in progress" })).toBeVisible();
 }
 
+/** The works Culture → Now is checked with at their longest, by medium: the strip's word for each, after its title. */
+const CULTURE_LONGEST = { manga: "reading", series: "watching", film: "watching", album: "listening", game: "playing" } as const;
+
 /**
- * Culture → Now at its longest (ADR 0140): a manga of the longest title, no
- * cover and a 1,150-chapter run leads the strip, beside a game of the longest
- * title and maker; then the same stage folded, and today's artwork of the
- * longest title on it.
+ * Culture → Now at its longest (ADR 0140): one work of every medium in
+ * progress, each of the longest title (and maker), in its Player. A manga with
+ * no cover and a 1,150-chapter run leads the strip; a series past 1,000
+ * Episodes with no Seasons, a film, an album past 1,000 Tracks whose next
+ * Track has the longest name, a game, and today's artwork follow. `then`
+ * picks the one on the stage (the manga, folded too, by default).
  */
-function cultureLongest(then: "open" | "folded" | "artwork") {
+function cultureLongest(then: "open" | "folded" | "artwork" | Exclude<keyof typeof CULTURE_LONGEST, "manga">) {
   return async (page: Page) => {
     await workLocally(page);
-    const title = longText("A work in progress");
+    const titleOf = (medium: string) => longText(`A ${medium} in progress`);
+    const artTitle = longText("A work in progress");
+    // The work on the stage: the manga leads until another is picked.
+    const title = then === "artwork" ? artTitle : titleOf(then === "open" || then === "folded" ? "manga" : then);
     await page.evaluate(
-      async ([coreUrl, long]) => {
+      async ([coreUrl, manga, series, film, album, game, art, track]) => {
         const core = await import(/* @vite-ignore */ coreUrl);
-        await core.putDocument({ type: "manga", title: long, body: "", authors: [], engagement: "IN_PROGRESS", acquisition: "OWNED", addedOn: "2026-01-01", startedOn: "2099-01-02", coverUrl: "", partsTracked: true, size: 1150, caughtUpPart: 1028 });
-        await core.putDocument({ type: "game", title: long, body: "", creator: long, engagement: "IN_PROGRESS", addedOn: "2026-01-01", startedOn: "2099-01-01", coverUrl: "" });
-        const art = await core.putDocument({ type: "painting", title: long, body: "", artistId: "", year: long, imageUrl: "" });
+        const doing = { body: "", engagement: "IN_PROGRESS", addedOn: "2026-01-01", coverUrl: "" };
+        await core.putDocument({ ...doing, type: "manga", title: manga, authors: [], acquisition: "OWNED", startedOn: "2099-01-06", partsTracked: true, size: 1150, caughtUpPart: 1028 });
+        await core.putDocument({ ...doing, type: "series", title: series, creator: series, startedOn: "2099-01-05", partsTracked: true, size: 1100, caughtUpPart: 1028 });
+        await core.putDocument({ ...doing, type: "movie", title: film, creator: film, startedOn: "2099-01-04" });
+        const record = await core.putDocument({ ...doing, type: "music", title: album, creator: album, startedOn: "2099-01-03", partsTracked: true, size: 1100, caughtUpPart: 1028 });
+        await core.putDocument({ type: "discotheque_part", title: "", body: "", work: record.id, group: 0, number: 1029, name: track, readOn: "", liked: false, rating: 0 });
+        await core.putDocument({ ...doing, type: "game", title: game, creator: game, startedOn: "2099-01-01" });
+        const painting = await core.putDocument({ type: "painting", title: art, body: "", artistId: "", year: art, imageUrl: "" });
         for (const e of await core.documentsOf("exhibition")) await core.patchDocument(e.id, { state: "PREP" });
-        const show = await core.putDocument({ type: "exhibition", title: long, body: "", state: "HANGING", hungOn: "2026-01-01", archivedOn: "" });
-        await core.putDocument({ type: "room", title: long, body: "", exhibitionId: show.id, order: 1, artworkIds: [art.id] });
+        const show = await core.putDocument({ type: "exhibition", title: art, body: "", state: "HANGING", hungOn: "2026-01-01", archivedOn: "" });
+        await core.putDocument({ type: "room", title: art, body: "", exhibitionId: show.id, order: 1, artworkIds: [painting.id] });
       },
-      [CORE_URL, title] as const,
+      [CORE_URL, titleOf("manga"), titleOf("series"), titleOf("film"), titleOf("album"), titleOf("game"), artTitle, longText("A track")] as const,
     );
     const stage = page.getByRole("region", { name: "In progress" });
-    await expect(stage.getByRole("heading", { level: 2, name: title, exact: true })).toBeVisible();
+    await expect(stage.getByRole("heading", { level: 2, name: titleOf("manga"), exact: true })).toBeVisible();
     await expect(stage).toContainText("1,028 of 1,150 chapters");
     if (then === "folded") {
       await stage.getByRole("button", { name: "Fold the player away" }).click();
       await expect(stage.getByRole("button", { name: "Open the player" })).toBeVisible();
-    }
-    if (then === "artwork") {
+    } else if (then === "artwork") {
       await stage.getByRole("button", { name: `${title}, on display today`, exact: true }).click();
       await expect(stage.getByText("On display today", { exact: true })).toBeVisible();
+    } else if (then !== "open") {
+      await stage.getByRole("button", { name: `${title}, ${CULTURE_LONGEST[then]}`, exact: true }).click();
+      await expect(stage.getByRole("heading", { level: 2, name: title, exact: true })).toBeVisible();
+      if (then === "series") await expect(stage.getByRole("button", { name: "Episode 1029, not watched" })).toBeVisible();
+      if (then === "album") await expect(stage.getByRole("button", { name: "Track 1029, not heard" })).toBeVisible();
     }
   };
 }
@@ -1356,6 +1420,10 @@ const SCREENS: ScreenCase[] = [
   { name: "Culture · the longest works", path: "/module/culture", afterOpen: cultureLongest("open") },
   { name: "Culture · the longest works, folded", path: "/module/culture", afterOpen: cultureLongest("folded") },
   { name: "Culture · today's artwork at its longest", path: "/module/culture", afterOpen: cultureLongest("artwork") },
+  { name: "Culture · the longest series", path: "/module/culture", afterOpen: cultureLongest("series") },
+  { name: "Culture · the longest film", path: "/module/culture", afterOpen: cultureLongest("film") },
+  { name: "Culture · the longest album", path: "/module/culture", afterOpen: cultureLongest("album") },
+  { name: "Culture · the longest game", path: "/module/culture", afterOpen: cultureLongest("game") },
   { name: "Money", path: "/module/money", afterOpen: workLocally },
   { name: "Progress", path: "/module/progress", afterOpen: workLocally },
   { name: "Knowledge · Today", path: "/module/languages", afterOpen: workLocally },
@@ -1398,6 +1466,7 @@ const SCREENS: ScreenCase[] = [
   { name: "Vault · Peek of need", path: "/vault/d/:id", type: "need", afterOpen: peekOf("need") },
   // The Progress Apps' editable Peeks (ADR 0085), each drawn by its App.
   { name: "Vault · Peek of a Stat", path: "/vault", afterOpen: peekOf("stat") },
+  { name: "Vault · Peek of a Stat · seven-digit Daily quota", path: "/vault", afterOpen: sevenDigitQuota(true) },
   { name: "Vault · Peek of a Workout session", path: "/vault", afterOpen: peekOf("workout_session") },
   { name: "Vault · Peek of a Habit", path: "/vault", afterOpen: peekOf("habit") },
   { name: "Vault · Peek of a Negative activity", path: "/vault", afterOpen: peekOf("negative") },
@@ -1580,12 +1649,15 @@ const SCREENS: ScreenCase[] = [
     },
   },
   { name: "Stats", path: "/app/stats" },
+  { name: "Stats · seven-digit Daily quota", path: "/app/stats", afterOpen: sevenDigitQuota(false) },
   { name: "Stat", path: "/app/stats/:id", type: "stat" },
+  { name: "Stat · seven-digit Daily quota", path: "/app/stats/:id", type: "stat", afterOpen: sevenDigitQuota(false) },
   { name: "Life Level", path: "/app/lifelevel" },
   { name: "Habit", path: "/app/lifelevel/:id", type: "habit" },
   { name: "Library", path: "/app/library", afterOpen: openShelf },
   { name: "Author", path: "/app/library/authors/:id", type: "author" },
-  { name: "Library · Work", path: "/app/library/works/:id", type: "book", afterOpen: longBook(false) },
+  // The Work rows: a work in progress, its Player in place of the cover (the Library's a 1,150-chapter run).
+  { name: "Library · Work", path: "/app/library/works/:id", type: "book", afterOpen: workInProgress({ partsTracked: true, partCount: 1150, caughtUpPart: 1028 }, longBook(false)) },
   { name: "Library · Peek of a book with a long synopsis and series", path: "/app/library", afterOpen: longBook(true) },
   {
     // The Add dialog's Author Combobox, its list open over the seeded long-named Author (two letters: no Open Library lookup).
@@ -1609,10 +1681,10 @@ const SCREENS: ScreenCase[] = [
   },
   { name: "Cinema", path: "/app/cinema", afterOpen: openShelf },
   // No TMDB key in the seed: the list holds the "Add …" row alone.
-  { name: "Cinema · Work", path: "/app/cinema/works/:id", type: "movie" },
+  { name: "Cinema · Work", path: "/app/cinema/works/:id", type: "movie", afterOpen: workInProgress() },
   { name: "Cinema · Quick add", path: "/app/cinema", afterOpen: openQuickAdd },
   { name: "Discotheque", path: "/app/discotheque", afterOpen: openShelf },
-  { name: "Discotheque · Work", path: "/app/discotheque/works/:id", type: "music" },
+  { name: "Discotheque · Work", path: "/app/discotheque/works/:id", type: "music", afterOpen: workInProgress({ partsTracked: true, size: 1100, caughtUpPart: 1028 }) },
   {
     // A stubbed MusicBrainz hit under the "Add …" row.
     name: "Discotheque · Quick add",
@@ -1624,7 +1696,7 @@ const SCREENS: ScreenCase[] = [
   },
   { name: "Arcade", path: "/app/arcade", afterOpen: openShelf },
   // No RAWG key in the seed: the list holds the "Add …" row alone.
-  { name: "Arcade · Work", path: "/app/arcade/works/:id", type: "game" },
+  { name: "Arcade · Work", path: "/app/arcade/works/:id", type: "game", afterOpen: workInProgress() },
   { name: "Arcade · Quick add", path: "/app/arcade", afterOpen: openQuickAdd },
   { name: "Quotes", path: "/app/quotes" },
   { name: "Museum", path: "/app/museum" },

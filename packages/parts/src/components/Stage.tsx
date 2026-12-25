@@ -75,6 +75,23 @@ export function PlainCover({ work }: { work: StageEntry }) {
   return <CoverArt work={work} />;
 }
 
+/**
+ * The main button (in the Phone dock on a phone): the next Part in the medium's
+ * act, exactly as "+1" reads it, or the finish verb when there is none to read.
+ * `onFinish` runs in place of the App's own finish (the stage's, which opens the
+ * finish sheet).
+ */
+export function MainActButton({ work, size, onFinish }: { work: StageEntry; size: "touch" | "default" | "lg"; onFinish?: (work: StageEntry) => Promise<void> | void }) {
+  const main = mainActOf(work);
+  return (
+    <PhoneDock>
+      <Button size={size} className="min-w-0" onClick={() => void (main.kind === "next" ? attempt(() => work.readNext()) : onFinish ? onFinish(work) : attempt(async () => work.finish()))}>
+        <span className="truncate">{main.label}</span>
+      </Button>
+    </PhoneDock>
+  );
+}
+
 /** Today's artwork as the Museum hands it in: the On display pick, and the opening of its Exhibition. */
 export interface StageArtworkEntry extends StageArtwork {
   /** Open the Exhibition it hangs in. */
@@ -202,7 +219,6 @@ export function Stage({
   if (shows.kind === "work") {
     const current = shows.work;
     const Player = players[current.type] ?? PlainCover;
-    const main = mainActOf(current);
     const progress = progressLine(current);
     const meta = [current.maker, current.year ? String(current.year) : ""].filter(Boolean).join(" · ");
     picture = isFolded ? <CoverArt work={current} size="strip" /> : <Player work={current} />;
@@ -216,11 +232,7 @@ export function Stage({
     );
     buttons = (
       <>
-        <PhoneDock>
-          <Button size={size} className="min-w-0" onClick={() => void (main.kind === "next" ? attempt(() => current.readNext()) : finishOnStage(current))}>
-            <span className="truncate">{main.label}</span>
-          </Button>
-        </PhoneDock>
+        <MainActButton work={current} size={size} onFinish={finishOnStage} />
         {finishBeside(current) && (
           <Button size={size} variant="outline" onClick={() => void finishOnStage(current)}>
             {current.finishVerb}
@@ -236,7 +248,7 @@ export function Stage({
   } else {
     const art = shows.artwork;
     const meta = [art.maker, art.year].filter(Boolean).join(" · ");
-    picture = isFolded ? <CoverArt work={{ title: art.title, coverUrl: art.imageUrl, cover: "square" }} size="strip" /> : <ArtworkArt artwork={art} />;
+    picture = isFolded ? <CoverArt work={{ title: art.title, coverUrl: art.imageUrl, cover: "square" }} size="strip" /> : <FramedArtwork artwork={art} />;
     lines = (
       <>
         <p className="text-muted-foreground text-sm">{ON_DISPLAY}</p>
@@ -309,18 +321,27 @@ interface Held {
   open: boolean;
 }
 
-/** Today's artwork as its plain image (its Player comes later), whole, never cropped, in a box of fixed height; the titled tile when it has none or it fails to load. */
-function ArtworkArt({ artwork }: { artwork: StageArtwork }) {
+/**
+ * Today's artwork's Player (CONTEXT.md, ADR 0140): the work framed on a wall,
+ * whole, never cropped, the frame and mat round it; the titled tile in the
+ * frame when it has no image or it fails to load. The wall keeps a fixed
+ * height, so the stage keeps its room while the image loads. Drawn for the
+ * eye: the title beside it is what a screen reader reads.
+ */
+function FramedArtwork({ artwork }: { artwork: StageArtwork }) {
   const [failed, setFailed] = useState<string | null>(null);
-  if (artwork.imageUrl && failed !== artwork.imageUrl) {
-    // A fixed box, so the stage keeps its room while the image loads.
-    return (
-      <div className="flex h-60 w-full items-center justify-center cq-md:h-72 cq-md:w-72">
-        <img src={artwork.imageUrl} alt="" aria-hidden="true" onError={() => setFailed(artwork.imageUrl)} className="max-h-full max-w-full rounded-lg object-contain shadow-lg" />
+  const image = !!artwork.imageUrl && failed !== artwork.imageUrl;
+  return (
+    <div data-player="frame" aria-hidden="true" className="bg-wall flex h-72 w-80 max-w-full items-center justify-center rounded-lg p-4 shadow-inner cq-md:w-96">
+      <div className="bg-frame-mat border-frame flex max-h-full max-w-full min-w-0 items-center justify-center border-8 p-2 shadow-lg">
+        {image ? (
+          <img src={artwork.imageUrl} alt="" onError={() => setFailed(artwork.imageUrl)} className="max-h-56 max-w-full min-w-0 object-contain" />
+        ) : (
+          <CoverArt work={{ title: artwork.title, coverUrl: "", cover: "square" }} />
+        )}
       </div>
-    );
-  }
-  return <CoverArt work={{ title: artwork.title, coverUrl: "", cover: "square" }} />;
+    </div>
+  );
 }
 
 /**

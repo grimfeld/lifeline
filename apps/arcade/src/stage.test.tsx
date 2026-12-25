@@ -1,9 +1,10 @@
 // @vitest-environment jsdom
 import "fake-indexeddb/auto";
+import { act } from "react";
 import { expect, it } from "vitest";
 import { toast, Toaster } from "@lifeline/ui";
 import { getDocument, putDocument, type Document } from "@lifeline/core";
-import { Stage } from "@lifeline/parts";
+import { HandheldPlayer, Stage } from "@lifeline/parts";
 import { click, control, has, peekTests, settle, show } from "@lifeline/parts/testing";
 import { arcadeApp } from "./index";
 import { useArcadeStage } from "./stage";
@@ -49,4 +50,31 @@ it("finishing a game from the stage shows no sheet, and the toast's Undo brings 
   await click(control("Undo", "button"));
   const back = await storedAs(id, "IN_PROGRESS");
   expect([back.engagement, back.startedOn, back.finishedOn]).toEqual(["IN_PROGRESS", "2026-11-01", ""]);
+});
+
+/** The stage as Culture draws it, with the handheld for games. */
+function HandheldOnStage() {
+  return <Stage works={useArcadeStage()} players={{ game: HandheldPlayer }} />;
+}
+
+it("a game is a handheld with its cover on the screen, or its titled tile, and no Parts", async () => {
+  await putDocument({ type: "game", title: "Hades", body: "", creator: "Supergiant Games", engagement: "IN_PROGRESS", acquisition: "OWNED", startedOn: "2026-11-01", addedOn: "2026-01-01", coverUrl: "" });
+  await show(<HandheldOnStage />);
+  for (let i = 0; i < 100 && !has("Finish", "button"); i++) await settle(10);
+  const handheld = document.querySelector('[data-player="handheld"]');
+  expect(handheld?.getAttribute("aria-hidden")).toBe("true");
+  expect(handheld?.textContent).toBe("Hades");
+  expect(handheld?.querySelector("button")).toBeNull();
+});
+
+it("the handheld's screen shows the game's cover, and its titled tile when it fails to load", async () => {
+  await putDocument({ type: "game", title: "Hades", body: "", creator: "Supergiant Games", engagement: "IN_PROGRESS", acquisition: "OWNED", startedOn: "2026-11-01", addedOn: "2026-01-01", coverUrl: "https://example.test/hades.jpg" });
+  await show(<HandheldOnStage />);
+  for (let i = 0; i < 100 && !has("Finish", "button"); i++) await settle(10);
+  const handheld = document.querySelector('[data-player="handheld"]')!;
+  const cover = handheld.querySelector("img")!;
+  expect(cover.getAttribute("src")).toBe("https://example.test/hades.jpg");
+  act(() => void cover.dispatchEvent(new Event("error")));
+  expect(handheld.querySelector("img")).toBeNull();
+  expect(handheld.textContent).toBe("Hades");
 });
