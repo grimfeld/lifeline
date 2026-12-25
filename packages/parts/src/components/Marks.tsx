@@ -119,14 +119,14 @@ export function ReviewEditor({ body, onSave, label = "Review", touch = false }: 
     );
   }
   return (
-    <div className="grid gap-1">
+    <div className="grid min-w-0 gap-1">
       <div className="flex items-center justify-between gap-2">
         <div className="text-muted-foreground min-w-0 truncate text-[11px] tracking-wide uppercase">{label}</div>
         <Button size={touch ? "touch" : "xs"} variant="ghost" className="shrink-0" onClick={() => setEditing(true)}>
           <Pencil className="size-3" /> {text ? "Edit" : "Write"}
         </Button>
       </div>
-      {text ? <p className="text-sm whitespace-pre-wrap">{text}</p> : <p className="text-muted-foreground text-sm italic">Nothing written yet.</p>}
+      {text ? <p className="min-w-0 text-sm wrap-anywhere whitespace-pre-wrap">{text}</p> : <p className="text-muted-foreground text-sm italic">Nothing written yet.</p>}
     </div>
   );
 }

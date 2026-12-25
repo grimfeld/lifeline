@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { Button, Sheet, SheetContent, SheetTitle, toast, useNarrow, usePhone } from "@lifeline/ui";
+import { Button, cn, Sheet, SheetContent, SheetTitle, toast, useNarrow, usePhone } from "@lifeline/ui";
 import { MarksControls, ReviewEditor } from "./Marks";
 import { CoverArt } from "./CoverArt";
 
@@ -64,11 +64,11 @@ export function FinishSheet({
   const size = narrow ? "touch" : "default";
   return (
     <Sheet open={open} onOpenChange={(o) => !o && onClose()}>
-      <SheetContent side={phone ? "bottom" : "right"} aria-describedby={undefined} className="gap-4 p-4 sm:max-w-md">
+      <SheetContent side={phone ? "bottom" : "right"} aria-describedby={undefined} className={cn("gap-4 p-4", !phone && "sm:max-w-md")}>
         <div className="flex min-w-0 items-center gap-3">
           <CoverArt work={work} size="strip" />
           <div className="min-w-0 flex-1">
-            <SheetTitle className="line-clamp-3 p-0 text-base font-semibold">{work.title}</SheetTitle>
+            <SheetTitle className="line-clamp-3 p-0 text-base font-semibold wrap-anywhere">{work.title}</SheetTitle>
             <p className="text-muted-foreground text-sm">{sheet.done} today</p>
           </div>
         </div>
