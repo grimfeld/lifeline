@@ -92,7 +92,7 @@ export const isLiked = (m: ShelvedWork) => !!m.liked;
 
 /** The Shelf filter (ADR 0006 amendment): one Engagement value or ALL. */
 export type Shelf = Engagement | "ALL";
-export const SHELVES: Shelf[] = ["UNSTARTED", "IN_PROGRESS", "DONE", "ABANDONED", "ALL"];
+export const SHELVES: Shelf[] = ["ALL", "UNSTARTED", "IN_PROGRESS", "DONE", "ABANDONED"];
 
 /** Shelf label in the medium's verbs (`wantLabel`, "To read"); without one, a neutral wording. */
 export function shelfName(shelf: Shelf, wantLabel = "To do"): string {
