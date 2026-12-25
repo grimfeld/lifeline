@@ -566,6 +566,33 @@ async function libraryGallery(page: Page) {
   await expect(page.locator('[data-drawn-book][data-type="comic"][data-cover="outline"]')).not.toHaveCount(0);
 }
 
+/**
+ * The Library's Nightstand at its longest (#807): an overfull plank of books
+ * (two sharing slot 1, six on five slots) with the longest title and a
+ * long-named Author, one long held past 60 days and still to buy; a comic with
+ * a cover that fails to load; a 1,150-chapter manga. The page unfiltered, so
+ * the planks show above the Gallery.
+ */
+async function libraryNightstand(page: Page) {
+  await workLocally(page);
+  const long = longText("A work on the Nightstand");
+  await page.evaluate(
+    async ([coreUrl, long, author]) => {
+      const core = await import(/* @vite-ignore */ coreUrl);
+      const writer = await core.createDocument({ type: "author", title: author });
+      const base = { body: "", authors: [writer.id], engagement: "UNSTARTED", acquisition: "OWNED", addedOn: "2026-01-01", slottedOn: "2026-01-01", coverUrl: "", size: 0 };
+      await core.putDocuments([
+        { ...base, type: "book", title: long, slot: 1, acquisition: "WANTED" },
+        ...[1, 2, 3, 4, 5].map((slot) => ({ ...base, type: "book", title: `Book ${slot}`, slot })),
+        { ...base, type: "comic", title: long, slot: 2, size: 12, coverUrl: "/e2e-no-such-cover.jpg" },
+        { ...base, type: "manga", title: long, slot: 1, size: 1150, engagement: "IN_PROGRESS", startedOn: "2026-01-01" },
+      ]);
+    },
+    [CORE_URL, long, longText("An Author")] as const,
+  );
+  await expect(page.locator("[data-plank]").getByRole("button", { name: `Open ${long}`, exact: true })).toHaveCount(3);
+}
+
 /** The longest Handoff the Lifeline extension could send (ADR 0080), to the Quote Intake — the dialog that shows it all. */
 const LONG_HANDOFF = encodeHandoff(
   {
@@ -1681,6 +1708,7 @@ const SCREENS: ScreenCase[] = [
   { name: "Life Level", path: "/app/lifelevel" },
   { name: "Habit", path: "/app/lifelevel/:id", type: "habit" },
   { name: "Library", path: "/app/library", afterOpen: libraryGallery },
+  { name: "Library · Nightstand", path: "/app/library", afterOpen: libraryNightstand },
   { name: "Author", path: "/app/library/authors/:id", type: "author" },
   // The Work rows: a work in progress, its Player in place of the cover (the Library's a 1,150-chapter run).
   { name: "Library · Work", path: "/app/library/works/:id", type: "book", afterOpen: workInProgress({ partsTracked: true, partCount: 1150, caughtUpPart: 1028 }, longBook(false)) },

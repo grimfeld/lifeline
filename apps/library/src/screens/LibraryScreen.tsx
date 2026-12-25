@@ -1,17 +1,15 @@
 import { useMemo, useState } from "react";
 import { useNavigate } from "react-router";
-import { Button, Card, CardContent, cn, Input, PhoneDock, PhoneFilters, usePhone, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Tabs, TabsContent, TabsList, TabsTrigger } from "@lifeline/ui";
+import { Button, Card, CardContent, cn, Input, PhoneDock, PhoneFilters, usePhone, Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@lifeline/ui";
 import { ShelfControl } from "@lifeline/parts";
 import { todayStr } from "@lifeline/core";
 import { Plus, Settings2, SlidersHorizontal } from "lucide-react";
-import { SLOTTED_TYPES, WORK_TYPES, workType, type WorkTypeId } from "../domain/workTypes";
-import type { Work } from "../domain/types";
-import { freeSlots, nightstand } from "../domain/rules";
+import { WORK_TYPES, type WorkTypeId } from "../domain/workTypes";
 import { useWorks } from "../data/repo";
-import { GALLERY_SORTS, matchesSearch, onShelf, SHELVES, shelfLabel, sortGallery, type GallerySort, type Shelf } from "../domain/browse";
+import { GALLERY_SORTS, matchesSearch, onShelf, plankMedia, SHELVES, shelfLabel, sortGallery, type GallerySort, type Shelf } from "../domain/browse";
 import { AddWorkDialog } from "../components/AddWorkDialog";
 import { WorkTile } from "../components/WorkTile";
-import { WorkRow } from "../components/WorkRow";
+import { Nightstand } from "../components/Nightstand";
 import { QuickAdd } from "../components/QuickAdd";
 import { LookupSettingsDialog } from "../components/LookupSettingsDialog";
 import { useAuthorNames } from "../components/AuthorNames";
@@ -39,37 +37,6 @@ function TypeChips({ value, onChange, counts }: { value: Medium; onChange: (v: M
   );
 }
 
-/** The Nightstand tab: one section per slotted medium — the slotted rows, then the empty slots. */
-function NightstandTab({ items }: { items: Work[] }) {
-  return (
-    <div className="grid gap-4">
-      {SLOTTED_TYPES.map((t) => {
-        const def = workType(t);
-        const slotted = nightstand(items, t);
-        const free = freeSlots(items, t);
-        return (
-          <section key={t} className="grid gap-2" aria-label={`${def.plural} nightstand`}>
-            <h2 className="text-muted-foreground text-sm font-medium">
-              {def.plural} · <span className="tabular-nums">{slotted.length}/{def.slotCount}</span>
-            </h2>
-            {slotted.length === 0 && <p className="text-muted-foreground text-sm">No {def.plural.toLowerCase()} slotted — pick something from the gallery.</p>}
-            <div className="grid gap-2">
-              {slotted.map((m) => (
-                <WorkRow key={m.id} item={m} all={items} />
-              ))}
-            </div>
-            {free.length > 0 && slotted.length > 0 && (
-              <p className="text-muted-foreground text-xs">
-                {free.length} free slot{free.length === 1 ? "" : "s"}.
-              </p>
-            )}
-          </section>
-        );
-      })}
-    </div>
-  );
-}
-
 function emptyMessage(shelf: Shelf): string {
   switch (shelf) {
     case "UNSTARTED":
@@ -85,7 +52,7 @@ function emptyMessage(shelf: Shelf): string {
   }
 }
 
-/** The Library (ADR 0024): the Gallery you land on, the Nightstand one tab away. */
+/** The Library (ADR 0024, ADR 0141): one page, the Nightstand on top while nothing is filtered, then the Gallery. */
 export function LibraryScreen() {
   const items = useWorks();
   const authorNames = useAuthorNames();
@@ -108,7 +75,6 @@ export function LibraryScreen() {
   const ofMedium = useMemo(() => items.filter((m) => type === "all" || m.type === type), [items, type]);
   const shelfCounts = useMemo(() => new Map<Shelf, number>(SHELVES.map((s) => [s, ofMedium.filter((m) => onShelf(m, s)).length])), [ofMedium]);
   const gallery = useMemo(() => sortGallery(ofMedium.filter((m) => onShelf(m, shelf)).filter((m) => matchesSearch(m, q, authorNames)), sort), [ofMedium, shelf, q, sort, authorNames]);
-  const slottedCount = items.filter((m) => m.slot > 0).length;
   // One shared read of Parts for every tile's status line, never one per tile.
   const nextParts = libraryParts.useNextParts(gallery);
   const today = todayStr();
@@ -133,17 +99,9 @@ export function LibraryScreen() {
         <QuickAdd defaultType={type === "all" ? undefined : type} />
       </div>
 
-      <Tabs defaultValue="gallery">
-        <PhoneDock order={1}>
-          <TabsList>
-            <TabsTrigger value="gallery">Gallery</TabsTrigger>
-            <TabsTrigger value="nightstand">
-              Nightstand <span className="ml-1 tabular-nums opacity-60">{slottedCount}</span>
-            </TabsTrigger>
-          </TabsList>
-        </PhoneDock>
+      <Nightstand items={items} media={plankMedia({ medium: type, shelf, q, empty: items.length === 0 })} today={today} onOpen={(it) => navigate(workHref(it.id))} />
 
-        <TabsContent value="gallery" className="grid gap-3 pt-2">
+      <div className="grid gap-3">
           {/* The Shelf: above the search on the desk, a select in the Phone dock on a phone. */}
           <PhoneDock order={1}>
             <ShelfControl shelves={SHELVES} value={shelf} onChange={setShelf} labelOf={(s) => shelfLabel(s, type)} counts={shelfCounts} />
@@ -183,12 +141,7 @@ export function LibraryScreen() {
               ))}
             </div>
           )}
-        </TabsContent>
-
-        <TabsContent value="nightstand" className="pt-2">
-          <NightstandTab items={items} />
-        </TabsContent>
-      </Tabs>
+      </div>
 
       <AddWorkDialog open={addOpen} onOpenChange={setAddOpen} defaultType={type === "all" ? "book" : type} />
       <LookupSettingsDialog open={lookupOpen} onOpenChange={setLookupOpen} />

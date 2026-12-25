@@ -126,6 +126,9 @@
     --color-book-page-line: var(--book-page-line);
     --color-book-spine-shade: var(--book-spine-shade);
     --color-book-spine-light: var(--book-spine-light);
+    /* The Library's Nightstand plank (#807): the wood the books stand on, and its lit front edge. bg-plank, border-plank-edge. */
+    --color-plank: var(--plank);
+    --color-plank-edge: var(--plank-edge);
     /* Colour slots as classes — bg-slot-blue, text-slot-red (ADR 0079). */
     --color-slot-blue: var(--chart-blue);
     --color-slot-orange: var(--chart-orange);
@@ -245,6 +248,12 @@
     --book-page-line: oklch(0.79 0.03 80);
     --book-spine-shade: oklch(0 0 0 / 0.2);
     --book-spine-light: oklch(1 0 0 / 0.2);
+    /*
+     * The Library's Nightstand plank (#807): a dark wood under the books, its top
+     * edge a shade lighter. No text on it: the captions sit on the background.
+     */
+    --plank: oklch(0.4 0.06 60);
+    --plank-edge: oklch(0.52 0.07 65);
     --sidebar: oklch(0.985 0 0);
     --sidebar-foreground: oklch(0.145 0 0);
     --sidebar-primary: oklch(0.205 0 0);
