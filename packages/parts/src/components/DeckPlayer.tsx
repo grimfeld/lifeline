@@ -1,9 +1,8 @@
-import { useState } from "react";
 import { cn, useNarrow } from "@lifeline/ui";
-import { groupName, partName, type Pos } from "../domain";
-import { deckTracks, type PagePart } from "../stage";
+import { groupName } from "../domain";
+import { deckTracks } from "../stage";
 import { CoverArt, type StageEntry } from "./Stage";
-import { attempt } from "./announce";
+import { usePartPress } from "./usePartPress";
 
 /**
  * The deck Player (CONTEXT.md, ADR 0140) for albums: a record on a turntable,
@@ -16,19 +15,12 @@ import { attempt } from "./announce";
  * folding the player away hides it.
  */
 export function DeckPlayer({ work }: { work: StageEntry }) {
-  const [open, setOpen] = useState<Pos | null>(null);
   const narrow = useNarrow();
   const list = deckTracks(work);
   const medium = work.run?.medium;
-  const acts = work.parts;
+  const part = usePartPress(work);
   const disc = list.parts[0]?.pos.group ?? 0;
   const hasTracks = !!medium && list.parts.length > 0;
-
-  function press(p: PagePart) {
-    if (!acts) return;
-    if (p.caughtUp) return setOpen(p.pos);
-    void attempt(() => (p.read ? acts.unmark(p.pos) : acts.mark(p.pos)));
-  }
 
   return (
     <div data-player="deck" className="bg-deck text-deck-foreground flex w-80 max-w-full items-center gap-3 rounded-lg p-3 shadow-lg cq-md:w-96 cq-md:gap-4 cq-md:p-4">
@@ -57,11 +49,8 @@ export function DeckPlayer({ work }: { work: StageEntry }) {
               return (
                 <li key={`${p.pos.group}:${p.pos.number}`} className="min-w-0">
                   <button
-                    type="button"
+                    {...part.button(p, p.name)}
                     data-next={p.next || undefined}
-                    aria-haspopup={p.caughtUp ? "dialog" : undefined}
-                    aria-label={`${partName(medium, p.pos)}, ${p.read ? "" : "not "}${medium.verb.toLowerCase()}${p.name ? `, ${p.name}` : ""}`}
-                    onClick={() => press(p)}
                     className={cn(
                       "hover:bg-deck-foreground/10 focus-visible:ring-deck-foreground flex w-full min-w-0 items-center gap-2 rounded-md px-1 text-left text-xs focus-visible:ring-2 focus-visible:outline-none",
                       narrow ? "min-h-11" : "min-h-7",
@@ -86,7 +75,7 @@ export function DeckPlayer({ work }: { work: StageEntry }) {
           </ol>
         </div>
       )}
-      {open && acts?.dialog(open, () => setOpen(null))}
+      {part.dialog}
     </div>
   );
 }

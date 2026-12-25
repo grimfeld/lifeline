@@ -1,9 +1,9 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import { cn, useNarrow } from "@lifeline/ui";
-import { groupName, partName, type Pos } from "../domain";
-import { screenStrip, type PagePart } from "../stage";
+import { groupName } from "../domain";
+import { screenStrip } from "../stage";
 import { CoverArt, type StageEntry } from "./Stage";
-import { attempt } from "./announce";
+import { usePartPress } from "./usePartPress";
 
 /**
  * The screen Player (CONTEXT.md, ADR 0140) for series and films: the poster on
@@ -15,11 +15,10 @@ import { attempt } from "./announce";
  * Episodes. Nothing plays or slides: the screen is still.
  */
 export function ScreenPlayer({ work }: { work: StageEntry }) {
-  const [open, setOpen] = useState<Pos | null>(null);
   const narrow = useNarrow();
   const strip = screenStrip(work);
   const medium = work.run?.medium;
-  const acts = work.parts;
+  const part = usePartPress(work);
   const season = strip.parts[0]?.pos.group ?? 0;
   const stripName = medium ? (season > 0 ? groupName(medium, season) : `${medium.parts[0]?.toUpperCase()}${medium.parts.slice(1)}`) : "";
   const row = useRef<HTMLOListElement>(null);
@@ -31,12 +30,6 @@ export function ScreenPlayer({ work }: { work: StageEntry }) {
     const next = el?.querySelector<HTMLElement>("[data-next]");
     if (el && next) el.scrollLeft = next.offsetLeft - el.offsetLeft - next.offsetWidth;
   }, [nextKey, work.id]);
-
-  function press(p: PagePart) {
-    if (!acts) return;
-    if (p.caughtUp) return setOpen(p.pos);
-    void attempt(() => (p.read ? acts.unmark(p.pos) : acts.mark(p.pos)));
-  }
 
   return (
     <div data-player="screen" className="grid w-80 max-w-full gap-3 cq-md:w-96">
@@ -52,11 +45,8 @@ export function ScreenPlayer({ work }: { work: StageEntry }) {
             {strip.parts.map((p) => (
               <li key={`${p.pos.group}:${p.pos.number}`} className="shrink-0">
                 <button
-                  type="button"
+                  {...part.button(p)}
                   data-next={p.next || undefined}
-                  aria-haspopup={p.caughtUp ? "dialog" : undefined}
-                  aria-label={`${partName(medium, p.pos)}, ${p.read ? "" : "not "}${medium.verb.toLowerCase()}`}
-                  onClick={() => press(p)}
                   className={cn(
                     "focus-visible:ring-screen-foreground flex min-w-11 items-center justify-center rounded-sm border px-1.5 text-xs tabular-nums focus-visible:ring-2 focus-visible:outline-none",
                     narrow ? "min-h-11" : "min-h-7",
@@ -71,7 +61,7 @@ export function ScreenPlayer({ work }: { work: StageEntry }) {
           </ol>
         </div>
       )}
-      {open && acts?.dialog(open, () => setOpen(null))}
+      {part.dialog}
     </div>
   );
 }
