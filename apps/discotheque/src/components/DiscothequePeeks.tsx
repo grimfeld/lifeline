@@ -8,7 +8,7 @@ import type { Playlist, Work } from "../domain/types";
 import { worksOf } from "../domain/playlist";
 import { normalize, normalizePlaylist, patchPlaylist, patchWork, useWorks } from "../data/repo";
 import { WorkActionsMenu } from "./WorkActions";
-import { PlaylistWorks } from "./PlaylistsTab";
+import { PlaylistWorks } from "./Playlists";
 
 /**
  * An album's editable Peek (ADR 0085): where it stands on the Shelf,

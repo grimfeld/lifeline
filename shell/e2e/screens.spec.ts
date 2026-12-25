@@ -616,6 +616,34 @@ function mediaGallery(type: "movie" | "music") {
 }
 
 /**
+ * The Cinema's or the Discotheque's Playlists row at its longest (#811): four
+ * ranked playlists of the longest title and a long blurb, the first with four
+ * works, one with none. The page unfiltered, so the row shows above the Gallery
+ * and is too wide for a phone, where it scrolls sideways by itself.
+ */
+function mediaPlaylists(type: "movie" | "music") {
+  return async (page: Page) => {
+    await workLocally(page);
+    const long = longText("A playlist");
+    await page.evaluate(
+      async ([coreUrl, type, long]) => {
+        const core = await import(/* @vite-ignore */ coreUrl);
+        const ids: string[] = [];
+        for (let i = 0; i < 4; i++) ids.push((await core.putDocument({ type, title: long, body: "", creator: long, coverUrl: "", engagement: "UNSTARTED", addedOn: "2026-01-01" })).id);
+        const playlist = type === "movie" ? "cinema_playlist" : "discotheque_playlist";
+        for (let i = 0; i < 4; i++) await core.putDocument({ type: playlist, title: `${long} ${i + 1}`, body: `${long}\nand a second line`, ranked: true, workIds: i === 3 ? [] : ids });
+      },
+      [CORE_URL, type, long] as const,
+    );
+    const row = page.getByRole("region", { name: "Playlists" });
+    await expect(row.getByRole("button", { name: `Open the playlist ${long} 4`, exact: true })).toBeVisible();
+    await expect(row.getByRole("button", { name: "New playlist" })).toBeVisible();
+    const scroller = row.locator("[data-scroll-x]");
+    expect(await scroller.evaluate((el) => el.scrollWidth > el.clientWidth), "the row scrolls sideways by itself").toBe(true);
+  };
+}
+
+/**
  * The Library's Nightstand at its longest (#807): an overfull plank of books
  * (two sharing slot 1, six on five slots) with the longest title and a
  * long-named Author, one long held past 60 days and still to buy; a comic with
@@ -1794,10 +1822,12 @@ const SCREENS: ScreenCase[] = [
     },
   },
   { name: "Cinema", path: "/app/cinema", afterOpen: mediaGallery("movie") },
+  { name: "Cinema · Playlists row", path: "/app/cinema", afterOpen: mediaPlaylists("movie") },
   // No TMDB key in the seed: the list holds the "Add …" row alone.
   { name: "Cinema · Work", path: "/app/cinema/works/:id", type: "movie", afterOpen: workInProgress() },
   { name: "Cinema · Quick add", path: "/app/cinema", afterOpen: openQuickAdd },
   { name: "Discotheque", path: "/app/discotheque", afterOpen: mediaGallery("music") },
+  { name: "Discotheque · Playlists row", path: "/app/discotheque", afterOpen: mediaPlaylists("music") },
   { name: "Discotheque · Work", path: "/app/discotheque/works/:id", type: "music", afterOpen: workInProgress({ partsTracked: true, size: 1100, caughtUpPart: 1028 }) },
   {
     // A stubbed MusicBrainz hit under the "Add …" row.

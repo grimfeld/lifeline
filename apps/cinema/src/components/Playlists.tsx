@@ -1,99 +1,36 @@
 import { useMemo, useState } from "react";
+import { DrawnPoster, PlaylistRow } from "@lifeline/parts";
 import { Button, Card, CardContent, cn, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, toast } from "@lifeline/ui";
-import { ArrowDown, ArrowLeft, ArrowUp, ListVideo, MoreHorizontal, Pencil, Plus, Trash2, X } from "lucide-react";
+import { ArrowDown, ArrowLeft, ArrowUp, MoreHorizontal, Pencil, Trash2, X } from "lucide-react";
 import type { Playlist, Work } from "../domain/types";
-import { byTitle, moveInPlaylist, removeFromPlaylist, worksOf } from "../domain/playlist";
+import { moveInPlaylist, removeFromPlaylist, worksOf } from "../domain/playlist";
 import { deletePlaylist, patchPlaylist, usePlaylists } from "../data/repo";
 import { Cover } from "./Cover";
 import { MarksGlance } from "./Marks";
 import { PlaylistDialog } from "./PlaylistDialog";
 
-/** The Playlists tab (CONTEXT.md, ADR 0035): every playlist, or the one you opened. */
-export function PlaylistsTab({ items, onOpenWork }: { items: Work[]; onOpenWork: (w: Work) => void }) {
+/**
+ * The App's Playlists on its page (CONTEXT.md, ADR 0141, #811): the shared row
+ * (`PlaylistRow`), and the dialog its New playlist opens. A new one is handed to
+ * `onOpen`, as a pressed one is.
+ */
+export function Playlists({ items, onOpen }: { items: Work[]; onOpen: (id: string) => void }) {
   const playlists = usePlaylists();
   const byId = useMemo(() => new Map(items.map((w) => [w.id, w])), [items]);
-  const [openId, setOpenId] = useState<string | null>(null);
   const [dialogOpen, setDialogOpen] = useState(false);
-  const [editing, setEditing] = useState<Playlist | null>(null);
-  // Resolve by id so the page re-renders with the live record after each change.
-  const open = openId ? (playlists.find((p) => p.id === openId) ?? null) : null;
-
-  if (open) {
-    return (
-      <PlaylistPage
-        playlist={open}
-        byId={byId}
-        onBack={() => setOpenId(null)}
-        onOpenWork={onOpenWork}
-        onEdit={() => {
-          setEditing(open);
-          setDialogOpen(true);
-        }}
-        onDeleted={() => setOpenId(null)}
-        dialog={<PlaylistDialog open={dialogOpen} onOpenChange={setDialogOpen} playlist={editing} />}
-      />
-    );
-  }
-
-  const sorted = [...playlists].sort(byTitle);
+  const cards = playlists.map((p) => ({ id: p.id, title: p.title, blurb: p.body ?? "", ranked: p.ranked, works: worksOf(p, byId) }));
   return (
-    <div className="grid gap-3">
-      <div className="flex items-center justify-between">
-        <p className="text-muted-foreground text-sm">Hand-picked, in your order. Add works from their ⋯ menu.</p>
-        <Button
-          size="sm"
-          variant="outline"
-          onClick={() => {
-            setEditing(null);
-            setDialogOpen(true);
-          }}
-        >
-          <Plus /> New playlist
-        </Button>
-      </div>
-      {sorted.length === 0 ? (
-        <Card>
-          <CardContent className="text-muted-foreground p-8 text-center text-sm">No playlists yet — make the first one.</CardContent>
-        </Card>
-      ) : (
-        <ul className="grid gap-2 cq-sm:grid-cols-2">
-          {sorted.map((p) => {
-            const works = worksOf(p, byId);
-            return (
-              <li key={p.id}>
-                <button type="button" onClick={() => setOpenId(p.id)} className="hover:bg-accent/50 flex w-full items-center gap-3 rounded-lg border p-3 text-left transition-colors">
-                  <div className="flex shrink-0 -space-x-3">
-                    {works.slice(0, 4).map((w) => (
-                      <Cover key={w.id} item={w} className="h-14 w-10 rounded border shadow-sm" />
-                    ))}
-                    {works.length === 0 && (
-                      <div className="bg-muted text-muted-foreground flex h-14 w-10 items-center justify-center rounded border">
-                        <ListVideo className="size-4" />
-                      </div>
-                    )}
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <div className="truncate font-medium">{p.title}</div>
-                    <div className="text-muted-foreground truncate text-xs">
-                      {works.length} {works.length === 1 ? "work" : "works"}
-                      {p.ranked ? " · ranked" : ""}
-                      {p.body ? ` · ${p.body.split("\n")[0]}` : ""}
-                    </div>
-                  </div>
-                </button>
-              </li>
-            );
-          })}
-        </ul>
-      )}
-      <PlaylistDialog open={dialogOpen} onOpenChange={setDialogOpen} playlist={editing} onCreated={setOpenId} />
-    </div>
+    <>
+      <PlaylistRow playlists={cards} object={(w) => <DrawnPoster title={w.title} coverUrl={w.coverUrl} />} onOpen={onOpen} onNew={() => setDialogOpen(true)} />
+      <PlaylistDialog open={dialogOpen} onOpenChange={setDialogOpen} onCreated={onOpen} />
+    </>
   );
 }
 
-/** One playlist: blurb, then its works in order, with up/down/remove and a rank number when ranked. */
-function PlaylistPage({ playlist, byId, onBack, onOpenWork, onEdit, onDeleted, dialog }: { playlist: Playlist; byId: Map<string, Work>; onBack: () => void; onOpenWork: (w: Work) => void; onEdit: () => void; onDeleted: () => void; dialog: React.ReactNode }) {
-  const works = worksOf(playlist, byId);
+/** One opened playlist, shown in place of the page: blurb, then its works in order, with up/down/remove and a rank number when ranked. */
+export function PlaylistPage({ playlist, items, onBack, onOpenWork }: { playlist: Playlist; items: Work[]; onBack: () => void; onOpenWork: (w: Work) => void }) {
+  const [editing, setEditing] = useState(false);
+  const works = worksOf(playlist, new Map(items.map((w) => [w.id, w])));
   return (
     <div className="grid gap-3">
       <div className="flex items-start gap-2">
@@ -115,7 +52,7 @@ function PlaylistPage({ playlist, byId, onBack, onOpenWork, onEdit, onDeleted, d
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
-            <DropdownMenuItem onClick={onEdit}>
+            <DropdownMenuItem onClick={() => setEditing(true)}>
               <Pencil /> Edit
             </DropdownMenuItem>
             <DropdownMenuItem
@@ -123,7 +60,7 @@ function PlaylistPage({ playlist, byId, onBack, onOpenWork, onEdit, onDeleted, d
               onClick={() => {
                 void deletePlaylist(playlist.id);
                 toast.success(`${playlist.title} deleted`);
-                onDeleted();
+                onBack();
               }}
             >
               <Trash2 /> Delete playlist
@@ -133,7 +70,7 @@ function PlaylistPage({ playlist, byId, onBack, onOpenWork, onEdit, onDeleted, d
       </div>
 
       <PlaylistWorks playlist={playlist} works={works} onOpenWork={onOpenWork} />
-      {dialog}
+      <PlaylistDialog open={editing} onOpenChange={setEditing} playlist={playlist} />
     </div>
   );
 }
