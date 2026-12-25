@@ -1,8 +1,8 @@
 import { useMemo } from "react";
 import { documentsOf, useLiveQuery } from "@lifeline/core";
 import { partsOnStage, type StageAdd, type StageEntry, type WaitingEntry } from "@lifeline/parts";
-import { normalize } from "./data/repo";
-import { finish, start } from "./domain/rules";
+import { normalize, patchWork } from "./data/repo";
+import { finish, start, toggleDone } from "./domain/rules";
 import { WORK_TYPE_IDS, type Work } from "./domain/types";
 import { workType } from "./domain/workTypes";
 import { actOn, WorkActionsMenu } from "./components/WorkActions";
@@ -38,6 +38,16 @@ export function useDiscothequeStage(): StageEntry[] | undefined {
             ...partsOnStage(discothequeParts, w, { parts, groups }),
             // As the actions menu finishes it.
             finish: actOn(w)(def.engagement.DONE, finish()),
+            sheet: {
+              done: def.engagement.DONE,
+              liked: w.liked,
+              rating: w.rating,
+              review: w.body ?? "",
+              finish: () => patchWork(w, finish()),
+              // The App's undo of Done, as its Done toggle runs it: back in progress with its started day.
+              undo: () => patchWork(w, toggleDone({ ...w, engagement: "DONE" })),
+              patch: (p) => patchWork(w, p),
+            },
             menu: (trigger) => <WorkActionsMenu item={w} trigger={trigger} />,
           };
         }),

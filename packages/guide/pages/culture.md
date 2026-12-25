@@ -34,6 +34,18 @@ still going).
   Nightstand first, then the ones added longest ago), each with **Start**. With nothing waiting it
   offers **Add**, for the Library, Cinema, Discotheque or Arcade.
 
+### The finish sheet
+
+Finishing a book, comic, manga, film, series or album from the stage opens the **finish sheet**: the
+heart, the stars and your **Review**, to say how it was while it's fresh. The work stays on the stage
+until you close the sheet, then the next one in the strip comes on. Whatever you set in the sheet is
+kept when you close it, and closing without setting anything is fine too.
+
+- **Not done yet** takes the finish back: the work is in progress again, with the day you started it.
+  A Nightstand slot it freed stays free.
+- Finishing any other way (the **⋯** menu, a tile, a Command, **Mark done** in a toast) shows no
+  sheet.
+
 ### The book player
 
 A book, comic or manga on the stage is drawn as an open book: the cover and author on the left
