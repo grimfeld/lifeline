@@ -120,7 +120,7 @@ function PlankWork({ item, all, today, onOpen, reads }: { item: Work; all: Work[
           }
         />
       </div>
-      <AuthorNames item={item} className="text-muted-foreground line-clamp-2 text-xs" />
+      <AuthorNames item={item} stacked className="text-muted-foreground cq-md:line-clamp-2 text-xs" />
       <p className="text-muted-foreground mt-0.5 flex flex-wrap items-center gap-x-1.5 text-xs tabular-nums">
         <span>#{item.slot}</span>
         {age !== null && (

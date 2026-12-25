@@ -60,6 +60,19 @@ it("a work on a plank shows its slot, its days in the slot (a warning from 60) a
   expect(wanted.querySelector("[data-stale]")).toBeNull();
 });
 
+it("on a plank each Author link is its own line, 44 px tall, in a narrow container", async () => {
+  const first = await putDocument({ type: "author", title: "Frank Herbert", body: "" } as never);
+  const second = await putDocument({ type: "author", title: "Brian Herbert", body: "" } as never);
+  await work("Dune", { slot: 1, authors: [first.id, second.id] });
+  await library();
+  await until(() => (onPlank("Dune")?.querySelectorAll("a").length ?? 0) === 2);
+  const links = [...onPlank("Dune")!.querySelectorAll("a")];
+  expect(links.map((a) => a.textContent)).toEqual(["Frank Herbert", "Brian Herbert"]);
+  for (const a of links) expect([...a.classList]).toEqual(expect.arrayContaining(["cq-max-md:flex", "cq-max-md:min-h-11"]));
+  // The clamp would cut a link's hit area off in a narrow container.
+  expect([...links[0]!.parentElement!.classList]).not.toContain("line-clamp-2");
+});
+
 it("a shelf or a search hides the Nightstand; a medium keeps only its plank", async () => {
   await work("Dune", { slot: 1 });
   await library();

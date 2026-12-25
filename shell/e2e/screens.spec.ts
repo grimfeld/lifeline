@@ -572,7 +572,8 @@ async function libraryGallery(page: Page) {
  * long-named Author, one long held past 60 days and still to buy; a comic with
  * a cover that fails to load; a 1,150-chapter manga one chapter from its end,
  * so its button is the widest it gets and shows it whole. The page unfiltered,
- * so the planks show above the Gallery.
+ * so the planks show above the Gallery. On a phone each plank's Author link is
+ * at least 44 px each way.
  */
 async function libraryNightstand(page: Page) {
   await workLocally(page);
@@ -595,6 +596,12 @@ async function libraryNightstand(page: Page) {
   const label = page.locator('[data-plank="manga"]').getByRole("button", { name: "Chapter 1149", exact: true }).locator("span");
   await expect(label).toBeVisible();
   expect(await label.evaluate((el) => el.scrollWidth - el.clientWidth), "the plank button's label is cut off").toBeLessThanOrEqual(0);
+  if (page.viewportSize()!.width < 768) {
+    for (const link of await page.locator("[data-plank-work]").getByRole("link").all()) {
+      const box = (await link.boundingBox())!;
+      expect(Math.min(box.width, box.height), "a plank's Author link is under 44 px").toBeGreaterThanOrEqual(44);
+    }
+  }
 }
 
 /** The longest Handoff the Lifeline extension could send (ADR 0080), to the Quote Intake — the dialog that shows it all. */
