@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Group, Part, PartsHolder, PartsMedium } from "./domain";
-import { bookPage, finishBeside, screenStrip, SCREEN_PARTS, mainActOf, progressLine, sinceLine, stageCurrent, stageOrder, stageShows, waitingOnStage, type StageArtwork, type StageWork, type WaitingWork } from "./stage";
+import { bookPage, deckTracks, DECK_TRACKS, finishBeside, screenStrip, SCREEN_PARTS, mainActOf, progressLine, sinceLine, stageCurrent, stageOrder, stageShows, waitingOnStage, type StageArtwork, type StageWork, type WaitingWork } from "./stage";
 
 const CHAPTERS: PartsMedium = { numbering: "runOn", part: "Chapter", parts: "chapters", group: "Volume", groups: "volumes", verb: "Read", act: "Read" };
 const EPISODES: PartsMedium = { numbering: "restart", part: "Episode", parts: "episodes", group: "Season", groups: "seasons", verb: "Watched", act: "Watch", abbrev: (g, n) => `S${g}E${n}` };
@@ -251,5 +251,51 @@ describe("which Episodes the screen player shows", () => {
   it("shows no Episodes when none are tracked, nor for a film", () => {
     expect(strip({ partsTracked: false }, [], [season(1, 8)])).toEqual({ next: null, parts: [] });
     expect(screenStrip(onStage({ type: "movie" }, null))).toEqual({ next: null, parts: [] });
+  });
+});
+
+describe("which Tracks the deck shows", () => {
+  const disc = (number: number, size: number): Group => ({ id: `g${number}`, type: "group", title: "", tags: [], folder: "", createdAt: "", updatedAt: "", deleted: 0, work: "w", number, name: "", firstPart: 0, size, liked: false, rating: 0 });
+  const tracks = (work: Partial<PartsHolder>, parts: Part[] = [], groups: Group[] = []) => deckTracks({ ...onStage({ type: "music" }, TRACKS, work, parts), run: { medium: TRACKS, work: holder(work), parts, groups } });
+  const at = (s: ReturnType<typeof deckTracks>) => s.parts.map((p) => `${p.pos.group}:${p.pos.number}${p.read ? "+" : ""}${p.next ? "<" : ""}`);
+
+  it("at the start of an album, its first Tracks, the first one next", () => {
+    expect(at(tracks({ size: 10 }))).toEqual(["0:1<", "0:2", "0:3", "0:4", "0:5", "0:6"]);
+  });
+
+  it("in the middle, two heard before the next and the rest after it; at the end, the last ones", () => {
+    expect(at(tracks({ size: 12, caughtUpPart: 6 }))).toEqual(["0:5+", "0:6+", "0:7<", "0:8", "0:9", "0:10"]);
+    expect(at(tracks({ size: 12, caughtUpPart: 11 }))).toEqual(["0:7+", "0:8+", "0:9+", "0:10+", "0:11+", "0:12<"]);
+    const done = tracks({ size: 12, caughtUpPart: 12 });
+    expect(done.next).toBeNull();
+    expect(at(done)).toEqual(["0:7+", "0:8+", "0:9+", "0:10+", "0:11+", "0:12+"]);
+  });
+
+  it("with several Discs, the Disc of the next Track, or the last once every one is heard", () => {
+    expect(at(tracks({ caughtUpGroup: 2, caughtUpPart: 1 }, [], [disc(1, 9), disc(2, 4), disc(3, 5)]))).toEqual(["2:1+", "2:2<", "2:3", "2:4"]);
+    expect(at(tracks({ size: 18, caughtUpGroup: 3, caughtUpPart: 5 }, [], [disc(1, 9), disc(2, 4), disc(3, 5)]))).toEqual(["3:1+", "3:2+", "3:3+", "3:4+", "3:5+"]);
+  });
+
+  it("on an album whose length isn't known, the next Track past what is heard ends the list", () => {
+    expect(at(tracks({ size: 0 }, [read(1), read(2), read(3)]))).toEqual(["0:1+", "0:2+", "0:3+", "0:4<"]);
+  });
+
+  it("past 1,000 Tracks, only the ones around the next", () => {
+    const s = tracks({ size: 1100, caughtUpPart: 1028 });
+    expect(s.parts).toHaveLength(DECK_TRACKS);
+    expect(s.parts.map((p) => p.pos.number)).toEqual([1027, 1028, 1029, 1030, 1031, 1032]);
+  });
+
+  it("tells a Track heard on a day of its own from one covered by Caught up to", () => {
+    expect(tracks({ size: 4, caughtUpPart: 1 }, [read(2)]).parts.map((p) => [p.pos.number, p.read, p.caughtUp])).toEqual([
+      [1, true, true],
+      [2, true, false],
+      [3, false, false],
+      [4, false, false],
+    ]);
+  });
+
+  it("shows no Tracks when none are tracked", () => {
+    expect(tracks({ size: 10, partsTracked: false })).toEqual({ next: null, parts: [] });
   });
 });

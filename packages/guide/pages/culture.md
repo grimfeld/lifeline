@@ -57,7 +57,28 @@ run of over a thousand Episodes with no Seasons, shows only the Episodes around 
 - A filled number means watched; the thick outline is the next one.
 - A film, and a series whose Episodes you don't track, show the screen alone.
 
-Albums and games show their cover.
+### The deck
+
+An album on the stage is drawn as a record on a deck, its cover as the record's label (the title
+alone if there is no cover), with the Tracks beside it: those of the Disc your next Track is on, or
+the last Disc once you've heard them all, a handful around the next one.
+
+- Tap a Track to mark it heard today. Tap one you marked on a day of its own to unmark it.
+- A Track covered by **Caught up to…** opens its own dialog instead.
+- A filled number means heard; the thick outline is the next one.
+- An album whose Tracks you don't track shows the record alone.
+- The record turns while it is on the stage, unless your device asks for reduced motion; then it
+  stays still. **Fold the player away** hides it.
+
+### The handheld
+
+A game on the stage is drawn as a handheld console with its cover on the screen (the title alone
+if there is no cover). It has no Parts and keeps no hours played: **Finish** is its main button.
+
+### The frame
+
+Today's artwork hangs on the stage in a frame on a wall, whole and never cropped (the title alone
+if there is no image).
 
 ### The Cards
 

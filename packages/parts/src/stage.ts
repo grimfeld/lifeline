@@ -214,3 +214,14 @@ export const SCREEN_PARTS = 26;
  * Seasons, shows only the ones around the current one.
  */
 export const screenStrip = (w: StageWork): PlayerParts => playerParts(w, { size: SCREEN_PARTS, before: 2, currentGroup: true });
+
+/** How many Tracks the deck lists beside the record: as many as the open book's page, however long the album. */
+export const DECK_TRACKS = 6;
+
+/**
+ * The Tracks beside the deck's record: the current Disc's (where the next
+ * Track is, or the last Disc once every one is heard), `DECK_TRACKS` of them,
+ * two heard before the next and the rest after it; a longer Disc, or a run
+ * past 1,000 Tracks, shows only the ones around the next.
+ */
+export const deckTracks = (w: StageWork): PlayerParts => playerParts(w, { size: DECK_TRACKS, before: 2, currentGroup: true });
