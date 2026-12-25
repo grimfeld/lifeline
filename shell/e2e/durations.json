@@ -4,6 +4,7 @@
   "base-bulk-delete.spec.ts": 9,
   "base-view-rename.spec.ts": 9,
   "bases.spec.ts": 34,
+  "cinema-playlist.spec.ts": 5,
   "cinema-work-page.spec.ts": 10,
   "date-fields.spec.ts": 22,
   "date-time-field.spec.ts": 8,

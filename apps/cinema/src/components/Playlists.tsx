@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
-import { DrawnPoster, PlaylistRow } from "@lifeline/parts";
-import { Button, Card, CardContent, cn, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, toast } from "@lifeline/ui";
-import { ArrowDown, ArrowLeft, ArrowUp, MoreHorizontal, Pencil, Trash2, X } from "lucide-react";
+import { DrawnPoster, OpenedPlaylist, PlaylistRow } from "@lifeline/parts";
+import { Button, Card, CardContent, cn, toast } from "@lifeline/ui";
+import { ArrowDown, ArrowUp, X } from "lucide-react";
 import type { Playlist, Work } from "../domain/types";
 import { moveInPlaylist, removeFromPlaylist, worksOf } from "../domain/playlist";
 import { deletePlaylist, patchPlaylist, usePlaylists } from "../data/repo";
@@ -27,55 +27,36 @@ export function Playlists({ items, onOpen }: { items: Work[]; onOpen: (id: strin
   );
 }
 
-/** One opened playlist, shown in place of the page: blurb, then its works in order, with up/down/remove and a rank number when ranked. */
+/** One opened playlist, shown in place of the page (`OpenedPlaylist`), its works drawn as this App's. */
 export function PlaylistPage({ playlist, items, onBack, onOpenWork }: { playlist: Playlist; items: Work[]; onBack: () => void; onOpenWork: (w: Work) => void }) {
   const [editing, setEditing] = useState(false);
   const works = worksOf(playlist, new Map(items.map((w) => [w.id, w])));
   return (
-    <div className="grid gap-3">
-      <div className="flex items-start gap-2">
-        <Button size="icon-sm" variant="ghost" aria-label="All playlists" onClick={onBack}>
-          <ArrowLeft />
-        </Button>
-        <div className="min-w-0 flex-1">
-          <h2 className="truncate text-lg leading-tight font-semibold">{playlist.title}</h2>
-          <div className="text-muted-foreground text-xs">
-            {works.length} {works.length === 1 ? "work" : "works"}
-            {playlist.ranked ? " · ranked" : ""}
-          </div>
-          {playlist.body && <p className="text-muted-foreground mt-1 text-sm whitespace-pre-wrap">{playlist.body}</p>}
-        </div>
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button size="icon-sm" variant="ghost" aria-label="Playlist actions">
-              <MoreHorizontal />
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end">
-            <DropdownMenuItem onClick={() => setEditing(true)}>
-              <Pencil /> Edit
-            </DropdownMenuItem>
-            <DropdownMenuItem
-              variant="destructive"
-              onClick={() => {
-                void deletePlaylist(playlist.id);
-                toast.success(`${playlist.title} deleted`);
-                onBack();
-              }}
-            >
-              <Trash2 /> Delete playlist
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
-      </div>
-
-      <PlaylistWorks playlist={playlist} works={works} onOpenWork={onOpenWork} />
+    <>
+      <OpenedPlaylist
+        title={playlist.title}
+        blurb={playlist.body ?? ""}
+        ranked={playlist.ranked}
+        works={works}
+        object={(w) => <DrawnPoster title={w.title} coverUrl={w.coverUrl} />}
+        marks={(w) => <MarksGlance item={w} />}
+        onBack={onBack}
+        onOpenWork={onOpenWork}
+        onMove={(w, delta) => void patchPlaylist(playlist, { workIds: moveInPlaylist(playlist.workIds, w.id, delta) })}
+        onRemove={(w) => void patchPlaylist(playlist, { workIds: removeFromPlaylist(playlist.workIds, w.id) })}
+        onEdit={() => setEditing(true)}
+        onDelete={() => {
+          void deletePlaylist(playlist.id);
+          toast.success(`${playlist.title} deleted`);
+          onBack();
+        }}
+      />
       <PlaylistDialog open={editing} onOpenChange={setEditing} playlist={playlist} />
-    </div>
+    </>
   );
 }
 
-/** A playlist's works in order, with up/down/remove (its guarded list moves only through these) and a rank number when ranked. Shared by its page and its Peek. */
+/** A playlist's works in order, with up/down/remove (its guarded list moves only through these) and a rank number when ranked. Its Peek's list; its page draws its own (`OpenedPlaylist`). */
 export function PlaylistWorks({ playlist, works, onOpenWork }: { playlist: Playlist; works: Work[]; onOpenWork: (w: Work) => void }) {
   const move = (w: Work, delta: -1 | 1) => void patchPlaylist(playlist, { workIds: moveInPlaylist(playlist.workIds, w.id, delta) });
   return (
