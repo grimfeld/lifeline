@@ -602,10 +602,18 @@ for (const w of WIDTHS) {
 
     test("the next Part of a work in progress can be marked done", async ({ page }) => {
       await open(page, "/module/culture");
-      await page.getByRole("button", { name: "Watched S2E3", exact: true }).click();
-      await expect(page.getByRole("button", { name: "Watched S2E4", exact: true })).toBeVisible();
-      await page.getByRole("button", { name: "Read Chapter 12", exact: true }).click();
-      await expect(page.getByRole("button", { name: "Read Chapter 13", exact: true })).toBeVisible();
+      const stage = page.getByRole("region", { name: "In progress" });
+      const strip = stage.getByRole("group", { name: "Works in progress" });
+      // The stage's main button, which sits in the Phone dock on a phone.
+      const main = w.isMobile ? page.locator("[data-phone-dock-line]") : stage;
+      for (const [work, next, after] of [
+        ["Derry Girls, watching", "Watch S2E3", "Watch S2E4"],
+        ["Normal People, reading", "Read Chapter 12", "Read Chapter 13"],
+      ] as const) {
+        await strip.getByRole("button", { name: work, exact: true }).click();
+        await main.getByRole("button", { name: next, exact: true }).click();
+        await expect(main.getByRole("button", { name: after, exact: true })).toBeVisible();
+      }
     });
 
     test("first open asks no external metadata service", async ({ page }) => {
@@ -832,13 +840,23 @@ for (const w of WIDTHS) {
 
     test("the Culture overview shows each work in progress whole, and its sidebar names each list once", async ({ page }) => {
       await open(page, "/module/culture");
-      const main = page.locator("main");
-      // The chip under a cover is the last thing in its Card: not cut off by the Card's bottom.
-      for (const [card, chip] of [["Reading", "Book"], ["Watching", "Series"]] as const) {
-        const box = main.locator('[data-slot="card"]').filter({ has: page.getByText(card, { exact: true }) }).first();
-        const bottom = await box.evaluate((el) => el.getBoundingClientRect().bottom);
-        const chipBottom = await box.getByText(chip, { exact: true }).first().evaluate((el) => el.getBoundingClientRect().bottom);
-        expect(chipBottom, `${card}: the ${chip} chip is inside its Card`).toBeLessThanOrEqual(bottom);
+      const stage = page.getByRole("region", { name: "In progress" });
+      const works = stage.getByRole("group", { name: "Works in progress" }).getByRole("button");
+      await expect(works.first()).toBeVisible();
+      expect(await works.count(), "works on the strip").toBeGreaterThan(2);
+      // Each one on the stage in turn: its player and title inside the stage, nothing pushing the page sideways.
+      for (const work of await works.all()) {
+        const name = (await work.getAttribute("aria-label")) ?? "";
+        await work.click();
+        await expect(work).toHaveAttribute("aria-pressed", "true");
+        const box = (await stage.boundingBox())!;
+        for (const part of [stage.locator('[data-stage="player"]'), stage.getByRole("heading", { level: 2 })]) {
+          const inner = (await part.boundingBox())!;
+          expect(inner.x, `${name}: starts inside the stage`).toBeGreaterThanOrEqual(box.x - 1);
+          expect(inner.x + inner.width, `${name}: ends inside the stage`).toBeLessThanOrEqual(box.x + box.width + 1);
+          expect(inner.y + inner.height, `${name}: not cut off at the bottom`).toBeLessThanOrEqual(box.y + box.height + 1);
+        }
+        expect(await layoutProblems(page), name).toEqual([]);
       }
       if (!w.isMobile) {
         const labels = (await page.locator('a[href^="/base/"]').allInnerTexts()).map((t) => t.trim());
@@ -861,11 +879,19 @@ for (const w of WIDTHS) {
       await page.getByPlaceholder(/^Quick add/).fill("Post the birthday card");
       await page.keyboard.press("Enter");
       await expect(page.getByText("Post the birthday card", { exact: true })).toBeVisible();
-      await page.evaluate(() => {
-        history.pushState(null, "", "/module/culture");
-        dispatchEvent(new PopStateEvent("popstate"));
-      });
-      await expect(page.locator("main").getByText("Reading", { exact: true }).first()).toBeVisible();
+      // The desk has Windows, which a pushed URL doesn't move: go by the Hub there.
+      if (w.isMobile)
+        await page.evaluate(() => {
+          history.pushState(null, "", "/module/culture");
+          dispatchEvent(new PopStateEvent("popstate"));
+        });
+      else {
+        await page.keyboard.press("Escape"); // Settings covers the Hub
+        await page.getByRole("navigation", { name: "Hub" }).getByRole("link", { name: "Culture" }).click();
+      }
+      const stage = page.getByRole("region", { name: "In progress" });
+      await expect(stage.getByRole("heading", { level: 2 })).toBeVisible();
+      await expect(page.locator("main").getByText("Nightstand", { exact: true }).first()).toBeVisible();
       await context.setOffline(false);
     });
 
@@ -874,7 +900,7 @@ for (const w of WIDTHS) {
       const overviews: [string, (string | RegExp)[], RegExp[]][] = [
         ["/module/money", ["What's left", "Balances", /Semi-skimmed milk/], []],
         ["/module/house", ["Chores due today", "Chores · 6 weeks"], []],
-        ["/module/culture", ["Reading"], [/^Small Things Like These/, /^The Banshees of Inisherin/]],
+        ["/module/culture", ["Nightstand", "To watch", "To listen", "To play"], [/^Small Things Like These/, /^The Banshees of Inisherin/]],
         ["/module/progress", [/Resting heart rate/, "Recent sessions"], [MOOD_CELL]],
       ];
       for (const [path, texts, titles] of overviews) {

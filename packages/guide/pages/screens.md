@@ -27,7 +27,9 @@ remain the main way in; Screens are the side door.
 ## Module Overviews
 
 Money, House, Culture and Progress open on an **Overview**: Cards arranged by the Module, which
-you may rearrange. Culture calls its Overview "Now", Progress "Today".
+you may rearrange. Culture calls its Overview "Now", Progress "Today". Culture's has a
+[stage](culture.md) above its Cards, showing a work in progress: it can be folded away, but not
+moved or removed.
 
 - **Edit** works exactly as on a Screen: add, move, resize, configure, remove.
 - The card picker lists the Module's own Cards first, then every other Card.
