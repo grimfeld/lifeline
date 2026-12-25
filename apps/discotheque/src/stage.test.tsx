@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import "fake-indexeddb/auto";
 import { expect, it } from "vitest";
-import { documentsWhere, putDocument, todayStr } from "@lifeline/core";
+import { documentsWhere, getDocument, putDocument, todayStr, type Document } from "@lifeline/core";
 import { Stage, type Part } from "@lifeline/parts";
 import { click, control, has, peekTests, settle, show } from "@lifeline/parts/testing";
 import { discothequeApp } from "./index";
@@ -17,9 +17,9 @@ function OnStage() {
 const work = (type: string, title: string, fields: Record<string, unknown> = {}) =>
   putDocument({ type, title, body: "", creator: "", engagement: "IN_PROGRESS", startedOn: "2026-11-01", addedOn: "2026-01-01", ...fields });
 
-async function drawn(name: string) {
-  for (let i = 0; i < 100 && !has(name, "button"); i++) await settle(10);
-  return control(name, "button");
+async function drawn(name: string, role = "button") {
+  for (let i = 0; i < 100 && !has(name, role); i++) await settle(10);
+  return control(name, role);
 }
 
 it("an album's main button hears its next Track", async () => {
@@ -28,4 +28,13 @@ it("an album's main button hears its next Track", async () => {
   await click(await drawn("Hear Track 4"));
   const parts = await documentsWhere<Part>("discotheque_part", "work", id);
   expect(parts.map((p) => [p.number, p.readOn])).toEqual([[4, todayStr()]]);
+});
+
+it("the ⋯ menu tracks an untracked album's Tracks", async () => {
+  const { id } = await work("music", "Blue", { size: 10 });
+  await show(<OnStage />);
+  await click(await drawn("More actions"));
+  await click(await drawn("Track tracks", "menuitem"));
+  await drawn("Hear Track 1");
+  expect((await getDocument<{ partsTracked: boolean } & Document>(id))?.partsTracked).toBe(true);
 });

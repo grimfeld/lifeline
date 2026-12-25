@@ -130,3 +130,15 @@ it("a manga opens from the right, a book from the left", async () => {
   expect(document.body.textContent).toContain("Middlemarch");
   expect(document.querySelector("[data-mirrored]")).toBeNull();
 });
+
+it("the ⋯ menu tracks the Parts of a work that doesn't track them, and then drops the offer", async () => {
+  const { id } = await work("Blame!", { startedOn: "2026-11-01", partsTracked: false, size: 10 });
+  await show(<LibraryOnStage />);
+  await click(await drawn("More actions"));
+  await click(await drawn("Track chapters", "menuitem"));
+  await drawn("Read Chapter 1");
+  expect((await getDocument<{ partsTracked: boolean } & Document>(id))?.partsTracked).toBe(true);
+  await click(control("More actions", "button"));
+  await drawn("Delete", "menuitem");
+  expect(has("Track chapters", "menuitem")).toBe(false);
+});

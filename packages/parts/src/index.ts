@@ -3,6 +3,7 @@ export * from "./kit";
 export * from "./components/Marks";
 export * from "./components/PartDialog";
 export * from "./components/PartsSection";
+export * from "./components/TrackPartsItem";
 export * from "./components/NextPart";
 export * from "./stage";
 export * from "./components/Stage";

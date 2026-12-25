@@ -1,10 +1,12 @@
 import { useState } from "react";
 import { Button, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger, Tip, toast } from "@lifeline/ui";
 import { BookOpenCheck, Check, Eye, ListPlus, MoreHorizontal, Play, Trash2, X } from "lucide-react";
+import { TrackPartsItem } from "@lifeline/parts";
 import { workType } from "../domain/workTypes";
 import type { Work } from "../domain/types";
 import { abandon, finish, start, unfinish, type Patch } from "../domain/rules";
 import { deleteWork, patchWork } from "../data/repo";
+import { discothequeParts } from "../parts";
 import { AddToPlaylistDialog } from "./AddToPlaylistDialog";
 
 /** Applies a transition patch to an item and toasts. A plain function, not a hook. */
@@ -66,6 +68,7 @@ export function WorkActionsMenu({ item, onDeleted, onOpenChange, trigger }: { it
             <BookOpenCheck /> Mark {def.engagement.UNSTARTED.toLowerCase()} again
           </DropdownMenuItem>
         )}
+        <TrackPartsItem kit={discothequeParts} work={item} />
         <DropdownMenuSeparator />
         <DropdownMenuItem onClick={() => setPlaylistOpen(true)}>
           <ListPlus /> Add to playlist…
