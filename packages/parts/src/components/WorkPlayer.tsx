@@ -18,7 +18,7 @@ export function WorkPlayer({ work }: { work: StageEntry }) {
   const narrow = useNarrow();
   const Player = MEDIUM_PLAYERS[work.type] ?? PlainCover;
   return (
-    <div data-work-player="" className="grid min-w-0 justify-items-center gap-3 cq-md:justify-items-start">
+    <div data-work-player="" className="grid min-w-0 grid-cols-1 justify-items-center gap-3 cq-md:justify-items-start">
       <Player work={work} />
       <MainActButton work={work} size={narrow ? "touch" : "default"} />
     </div>
