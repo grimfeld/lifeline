@@ -166,6 +166,16 @@ it("Not done yet puts a slotted work back in progress with its started day, and 
   await drawn("Dune, reading");
 });
 
+it("Not done yet keeps a work with no started day in progress", async () => {
+  const { id } = await work("Dune", { type: "book", startedOn: "", partsTracked: false });
+  await show(<LibraryOnStage />);
+  await click(await drawn("Finish"));
+  await storedWhen(id, (w) => w.engagement === "DONE");
+  await click(control("Not done yet", "button"));
+  const back = await storedWhen(id, (w) => w.engagement !== "DONE");
+  expect([back.engagement, back.finishedOn]).toEqual(["IN_PROGRESS", ""]);
+});
+
 it("the ⋯ menu tracks the Parts of a work that doesn't track them, and then drops the offer", async () => {
   const { id } = await work("Blame!", { startedOn: "2026-11-01", partsTracked: false, size: 10 });
   await show(<LibraryOnStage />);

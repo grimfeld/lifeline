@@ -51,6 +51,16 @@ it("finishing from the stage opens the finish sheet; its stars are kept, and Not
   expect([back.engagement, back.startedOn, back.finishedOn, back.rating]).toEqual(["IN_PROGRESS", "2026-11-01", "", 3]);
 });
 
+it("Not done yet keeps a work with no started day in progress", async () => {
+  const { id } = await work("music", "Blue", { startedOn: "" });
+  await show(<OnStage />);
+  await click(await drawn("Finish"));
+  await storedWhen(id, (w) => w.engagement === "DONE");
+  await click(control("Not done yet", "button"));
+  const back = await storedWhen(id, (w) => w.engagement !== "DONE");
+  expect([back.engagement, back.finishedOn]).toEqual(["IN_PROGRESS", ""]);
+});
+
 it("the ⋯ menu tracks an untracked album's Tracks", async () => {
   const { id } = await work("music", "Blue", { size: 10 });
   await show(<OnStage />);
