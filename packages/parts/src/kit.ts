@@ -38,6 +38,7 @@ import {
   type Pos,
   type RunInput,
 } from "./domain";
+import { partsByWork } from "./tile";
 
 /** A work as the Parts see it: the Parts fields plus where it stands on the Shelf. */
 export interface PartsWork extends PartsHolder {
@@ -339,6 +340,26 @@ export function createPartsKit<W extends PartsWork>(cfg: PartsKitConfig<W>) {
     return nextPart({ medium, work, parts: parts.filter((p) => p.work === work.id), groups: groups.filter((g) => g.work === work.id) });
   }
 
+  /**
+   * React: each work's next Part, for a Gallery's status lines (#799), from the one shared read of every
+   * Part and Group, gathered by work once: never one read, nor one pass over all Parts, per tile.
+   * Only works whose Parts are tracked get an entry.
+   */
+  function useNextParts(works: W[]): Map<string, Pos | null> {
+    const { parts, groups } = useAllParts();
+    const byWork = useMemo(() => partsByWork(parts, groups), [parts, groups]);
+    return useMemo(() => {
+      const out = new Map<string, Pos | null>();
+      for (const work of works) {
+        const medium = cfg.mediumOf(work);
+        if (!medium || !work.partsTracked) continue;
+        const own = byWork.get(work.id);
+        out.set(work.id, nextPart({ medium, work, parts: own?.parts ?? [], groups: own?.groups ?? [] }));
+      }
+      return out;
+    }, [works, byWork]);
+  }
+
   /** The Daylog: one line per work per day ("Read · One Piece · Chapters 1046–1048"). Days of catch-up never show. */
   function useDaylogItems(date: DateStr, works: W[]): DaylogItem[] {
     const read = useLiveQuery(async () => (await documentsWhere<Part>(partType, "readOn", date)).map(normalizePart), [date], [] as Part[]);
@@ -407,6 +428,7 @@ export function createPartsKit<W extends PartsWork>(cfg: PartsKitConfig<W>) {
     useWorkParts,
     useAllParts,
     nextOf,
+    useNextParts,
     useDaylogItems,
   };
 }
