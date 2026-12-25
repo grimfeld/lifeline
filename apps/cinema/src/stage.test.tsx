@@ -17,9 +17,9 @@ function OnStage() {
 const work = (type: string, title: string, fields: Record<string, unknown> = {}) =>
   putDocument({ type, title, body: "", creator: "", engagement: "IN_PROGRESS", startedOn: "2026-11-01", addedOn: "2026-01-01", ...fields });
 
-async function drawn(name: string) {
-  for (let i = 0; i < 100 && !has(name, "button"); i++) await settle(10);
-  return control(name, "button");
+async function drawn(name: string, role = "button") {
+  for (let i = 0; i < 100 && !has(name, role); i++) await settle(10);
+  return control(name, role);
 }
 
 it("a series' main button watches its next Episode", async () => {
@@ -71,4 +71,21 @@ it("finishing from the stage opens the finish sheet; its stars are kept, and Not
   await click(control("Not done yet", "button"));
   const back = await storedWhen(id, (w) => w.engagement === "IN_PROGRESS");
   expect([back.engagement, back.startedOn, back.finishedOn, back.rating]).toEqual(["IN_PROGRESS", "2026-11-01", "", 3]);
+});
+
+it("the ⋯ menu tracks an untracked series' Episodes", async () => {
+  const { id } = await work("series", "Severance");
+  await show(<OnStage />);
+  await click(await drawn("More actions"));
+  await click(await drawn("Track episodes", "menuitem"));
+  await drawn("Watch Episode 1");
+  expect((await getDocument<{ partsTracked: boolean } & Document>(id))?.partsTracked).toBe(true);
+});
+
+it("a film's ⋯ menu offers no Parts to track", async () => {
+  await work("movie", "Heat");
+  await show(<OnStage />);
+  await click(await drawn("More actions"));
+  await drawn("Delete", "menuitem");
+  expect(has(/^Track /, "menuitem")).toBe(false);
 });

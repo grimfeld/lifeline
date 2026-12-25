@@ -93,6 +93,8 @@ Library, Cinema, Discotheque and Arcade work the same way. A book, film, album o
   moves the shelf.
 - **Parts**: track the chapters, issues, episodes or tracks of a work (not films or games) on its
   Work page.
+  - For a work whose Parts you don't track yet, its **⋯** menu (the stage's too) offers
+    **Track chapters** (issues, episodes, tracks), as the button on its Work page does.
   - Tap a number to mark it read (watched, heard), or switch to **Tap opens** to give a Part its
     own title, Marks and Review.
   - **Caught up to…** marks everything up to a number as done before Lifeline: no days, nothing
@@ -350,7 +352,7 @@ Holdings), it tells you and changes nothing.
 
 ## Tips
 
-- Track Parts on the work's Work page first. **+1** and "Next part of…" offer only works whose Parts
+- Track Parts first (on the work's Work page, or from its ⋯ menu). **+1** and "Next part of…" offer only works whose Parts
   you track, or that are in progress.
 - **Done** is one click from any shelf, and clicking again undoes it. Undoing never takes back a
   freed Nightstand slot, so re-slot it yourself.

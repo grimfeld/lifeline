@@ -165,3 +165,15 @@ it("Not done yet puts a slotted work back in progress with its started day, and 
   expect([back.engagement, back.startedOn, back.finishedOn, back.slot]).toEqual(["IN_PROGRESS", "2026-11-01", "", 0]);
   await drawn("Dune, reading");
 });
+
+it("the ⋯ menu tracks the Parts of a work that doesn't track them, and then drops the offer", async () => {
+  const { id } = await work("Blame!", { startedOn: "2026-11-01", partsTracked: false, size: 10 });
+  await show(<LibraryOnStage />);
+  await click(await drawn("More actions"));
+  await click(await drawn("Track chapters", "menuitem"));
+  await drawn("Read Chapter 1");
+  expect((await getDocument<{ partsTracked: boolean } & Document>(id))?.partsTracked).toBe(true);
+  await click(control("More actions", "button"));
+  await drawn("Delete", "menuitem");
+  expect(has("Track chapters", "menuitem")).toBe(false);
+});
