@@ -1,0 +1,140 @@
+{
+  "reference": "reference.html",
+  "reference_view": "#place={place}&look={look}&theme={theme}",
+  "reference_scope": ".hs",
+  "looks": [
+    "pro",
+    "play"
+  ],
+  "themes": [
+    "dark",
+    "light"
+  ],
+  "viewports": {
+    "window": {
+      "width": 1000,
+      "height": 680
+    },
+    "full": {
+      "width": 1440,
+      "height": 900
+    },
+    "phone": {
+      "width": 400,
+      "height": 800
+    }
+  },
+  "settle_ms": 700,
+  "places": {
+    "home": {
+      "app": "/module/house"
+    },
+    "chores": {
+      "app": "/app/chores"
+    },
+    "pantry": {
+      "app": "/app/pantry"
+    },
+    "shopping": {
+      "app": "/app/shopping"
+    },
+    "calendar": {
+      "app": "/module/house/calendar"
+    },
+    "settings": {},
+    "one-by-one": {},
+    "shop-picker": {},
+    "trip": {},
+    "trip-whole-list": {},
+    "price-sheet": {},
+    "price-unknown": {},
+    "check-price": {},
+    "put-away": {}
+  },
+  "tokens": {
+    "--background": {
+      "pro-dark": "#181c20",
+      "pro-light": "#f4f1e8",
+      "play-dark": "#23211e",
+      "play-light": "#fff7e8"
+    },
+    "--card": {
+      "pro-dark": "#1e2328",
+      "pro-light": "#faf8f2",
+      "play-dark": "#2c2a26",
+      "play-light": "#fffdf8"
+    },
+    "--muted": {
+      "pro-dark": "#282e34",
+      "pro-light": "#ebe6d5",
+      "play-dark": "#3a3731",
+      "play-light": "#ffecc8"
+    },
+    "--accent": {
+      "pro-dark": "#282e34",
+      "pro-light": "#ebe6d5",
+      "play-dark": "#3a3731",
+      "play-light": "#ffecc8"
+    },
+    "--secondary": {
+      "pro-dark": "#2e353b",
+      "pro-light": "#dcd8c8",
+      "play-dark": "#413d36",
+      "play-light": "#f0e2c6"
+    },
+    "--foreground": {
+      "pro-dark": "#cdc9be",
+      "pro-light": "#2a3630",
+      "play-dark": "#d9d2c5",
+      "play-light": "#3a342d"
+    },
+    "--muted-foreground": {
+      "pro-dark": "#969e97",
+      "pro-light": "#56635a",
+      "play-dark": "#aaa193",
+      "play-light": "#6b6257"
+    },
+    "--border": {
+      "pro-dark": "#313940",
+      "pro-light": "#cfd3c8",
+      "play-dark": "#403c35",
+      "play-light": "#ead9b6"
+    },
+    "--primary": {
+      "pro-dark": "#bfab78",
+      "pro-light": "#1f5c43",
+      "play-dark": "#e8c36a",
+      "play-light": "#5a3df0"
+    },
+    "--primary-foreground": {
+      "pro-dark": "#181c20",
+      "pro-light": "#f4f1e8",
+      "play-dark": "#23211e",
+      "play-light": "#fff7e8"
+    },
+    "--success": {
+      "pro-dark": "#74c79a",
+      "pro-light": "#1f5c43",
+      "play-dark": "#7fd1a6",
+      "play-light": "#0c7a4d"
+    },
+    "--destructive": {
+      "pro-dark": "#e58f80",
+      "pro-light": "#a3271a",
+      "play-dark": "#ee9a8b",
+      "play-light": "#b5321b"
+    },
+    "--sidebar": {
+      "pro-dark": "#121518",
+      "pro-light": "#1f5c43",
+      "play-dark": "#3a3731",
+      "play-light": "#ffecc8"
+    },
+    "--sidebar-foreground": {
+      "pro-dark": "#a9b0a9",
+      "pro-light": "#d9e6db",
+      "play-dark": "#d9d2c5",
+      "play-light": "#3a342d"
+    }
+  }
+}
