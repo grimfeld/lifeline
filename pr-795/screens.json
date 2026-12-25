@@ -1,0 +1,50 @@
+[
+  {
+    "url": "https://github.com/grimfeld/lifeline/raw/ship-media/pr-795/01.png",
+    "caption": "1. Open Library and open a book you're reading. Its Work page shows the book's player where the cover was, with the main button under it."
+  },
+  {
+    "url": "https://github.com/grimfeld/lifeline/raw/ship-media/pr-795/02.png",
+    "caption": "2. Mark the next chapter in the player. The Parts section below marks the same chapter at once."
+  },
+  {
+    "url": "https://github.com/grimfeld/lifeline/raw/ship-media/pr-795/03.png",
+    "caption": "3. Mark a chapter in the Parts section. The player moves to match."
+  },
+  {
+    "url": "https://github.com/grimfeld/lifeline/raw/ship-media/pr-795/04.png",
+    "caption": "4. Do the same in Cinema (a series you're watching): its Work page shows the screen player."
+  },
+  {
+    "url": "https://github.com/grimfeld/lifeline/raw/ship-media/pr-795/05.png",
+    "caption": "4. … Discotheque (an album you're listening to): the deck player."
+  },
+  {
+    "url": "https://github.com/grimfeld/lifeline/raw/ship-media/pr-795/06.png",
+    "caption": "4. … Arcade (a game you're playing): the handheld player."
+  },
+  {
+    "url": "https://github.com/grimfeld/lifeline/raw/ship-media/pr-795/07.png",
+    "caption": "5. Finish or drop the work from its Shelf menu. The plain cover comes back."
+  },
+  {
+    "url": "https://github.com/grimfeld/lifeline/raw/ship-media/pr-795/08.png",
+    "caption": "6. Open a work you haven't started. It shows its plain cover, as before."
+  },
+  {
+    "url": "https://github.com/grimfeld/lifeline/raw/ship-media/pr-795/09.png",
+    "caption": "6. … and one you've finished: the plain cover, as before."
+  },
+  {
+    "url": "https://github.com/grimfeld/lifeline/raw/ship-media/pr-795/10.png",
+    "caption": "7. On a phone, open a work in progress. The player sits above the title, the main button is in the Phone dock, and the header stays at the top."
+  },
+  {
+    "url": "https://github.com/grimfeld/lifeline/raw/ship-media/pr-795/11.png",
+    "caption": "8. Open a Work page in a narrow space (captured here at 700px wide, which narrows the page's container like a narrow Window). The page stacks in one column."
+  },
+  {
+    "url": "https://github.com/grimfeld/lifeline/raw/ship-media/pr-795/12.png",
+    "caption": "9. Open a work with a very long title, a 1,150-chapter run and no cover. The page stays readable and nothing scrolls sideways."
+  }
+]
