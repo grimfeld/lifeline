@@ -55,6 +55,21 @@ test("Library: a Gallery tile opens the work's page, where a Field edited in pla
   await expect(page.getByLabel("Synopsis")).toHaveValue("A desert planet.");
 });
 
+test("Library: a book in progress shows the open book on its page, and a Part marked there shows in the Parts section", async ({ page }) => {
+  await page.goto("/app/library");
+  await workLocally(page);
+  const title = `Middlemarch ${Date.now()}`;
+  const id = await putBook(page, title, { engagement: "IN_PROGRESS", acquisition: "OWNED", startedOn: "2026-11-01", partsTracked: true, partCount: 86, caughtUpPart: 3 });
+  await page.goto(`/app/library/works/${id}`);
+  await workLocally(page);
+
+  const player = page.locator("[data-work-player]");
+  await expect(player.getByRole("button", { name: "Read Chapter 4" })).toBeVisible();
+  await player.getByRole("button", { name: "Chapter 5, not read" }).click();
+  await expect(player.getByRole("button", { name: "Chapter 5, read" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "5", exact: true })).toHaveAttribute("aria-pressed", "true");
+});
+
 test("Library: a work's Peek links through to its page", async ({ page }) => {
   await page.goto("/vault");
   await workLocally(page);
