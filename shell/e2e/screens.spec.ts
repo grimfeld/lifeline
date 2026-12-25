@@ -1220,7 +1220,9 @@ function cultureLongest(then: "open" | "folded" | "artwork" | Exclude<keyof type
   return async (page: Page) => {
     await workLocally(page);
     const titleOf = (medium: string) => longText(`A ${medium} in progress`);
-    const title = then === "open" || then === "folded" ? titleOf("manga") : then === "artwork" ? longText("A work in progress") : titleOf(then);
+    const artTitle = longText("A work in progress");
+    // The work on the stage: the manga leads until another is picked.
+    const title = then === "artwork" ? artTitle : titleOf(then === "open" || then === "folded" ? "manga" : then);
     await page.evaluate(
       async ([coreUrl, manga, series, film, album, game, art, track]) => {
         const core = await import(/* @vite-ignore */ coreUrl);
@@ -1236,7 +1238,7 @@ function cultureLongest(then: "open" | "folded" | "artwork" | Exclude<keyof type
         const show = await core.putDocument({ type: "exhibition", title: art, body: "", state: "HANGING", hungOn: "2026-01-01", archivedOn: "" });
         await core.putDocument({ type: "room", title: art, body: "", exhibitionId: show.id, order: 1, artworkIds: [painting.id] });
       },
-      [CORE_URL, titleOf("manga"), titleOf("series"), titleOf("film"), titleOf("album"), titleOf("game"), longText("A work in progress"), longText("A track")] as const,
+      [CORE_URL, titleOf("manga"), titleOf("series"), titleOf("film"), titleOf("album"), titleOf("game"), artTitle, longText("A track")] as const,
     );
     const stage = page.getByRole("region", { name: "In progress" });
     await expect(stage.getByRole("heading", { level: 2, name: titleOf("manga"), exact: true })).toBeVisible();
