@@ -106,3 +106,15 @@ it("a film is a screen with no Episodes; a series whose Episodes aren't tracked 
   await drawn("Finish");
   expect(document.querySelector('[data-player="screen"] [role="group"]')).toBeNull();
 });
+
+it("watching a Season's last Episode keeps keyboard focus in the player, on the next Season's first", async () => {
+  const { id } = await work("series", "Severance", { partsTracked: true, caughtUpGroup: 1, caughtUpPart: 2 });
+  for (const number of [1, 2]) await putDocument({ type: "cinema_group", title: "", body: "", work: id, number, name: "", size: 3, firstPart: 0, liked: false, rating: 0 });
+  await show(<ScreensOnStage />);
+  const last = await drawn("S1E3, not watched");
+  last.focus();
+  await click(last);
+  const next = await drawn("S2E1, not watched");
+  for (let i = 0; i < 50 && document.activeElement !== next; i++) await settle(10);
+  expect(document.activeElement).toBe(next);
+});

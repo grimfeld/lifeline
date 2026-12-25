@@ -91,3 +91,15 @@ it("an album with no cover labels its record with the title's initials, and turn
   expect(record.classList.contains("motion-safe:animate-record-turn")).toBe(true);
   expect(record.classList.contains("animate-record-turn")).toBe(false);
 });
+
+it("hearing a Disc's last Track keeps keyboard focus in the deck, on the next Disc's first", async () => {
+  const { id } = await work("music", "Blue", { partsTracked: true, caughtUpGroup: 1, caughtUpPart: 2 });
+  for (const number of [1, 2]) await putDocument({ type: "discotheque_group", title: "", body: "", work: id, number, name: "", size: 3, firstPart: 0, liked: false, rating: 0 });
+  await show(<DeckOnStage />);
+  const last = await drawn("Disc 1 · Track 3, not heard");
+  last.focus();
+  await click(last);
+  const next = await drawn("Disc 2 · Track 1, not heard");
+  for (let i = 0; i < 50 && document.activeElement !== next; i++) await settle(10);
+  expect(document.activeElement).toBe(next);
+});
