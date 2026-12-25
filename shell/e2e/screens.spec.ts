@@ -1183,7 +1183,6 @@ async function openLinkAlias(page: Page) {
   await expect(menu.getByRole("checkbox")).toBeVisible();
 }
 
-/** Knowledge → Today with every Topic archived: the "Keep what you learn" empty state (#756). */
 /** Every Culture work type (Library, Cinema, Discotheque, Arcade). */
 const CULTURE_WORKS = ["book", "comic", "manga", "movie", "series", "music", "game"];
 
@@ -1242,6 +1241,7 @@ function cultureLongest(then: "open" | "folded" | "artwork") {
   };
 }
 
+/** Knowledge → Today with every Topic archived: the "Keep what you learn" empty state (#756). */
 async function todayWithoutTopics(page: Page) {
   await workLocally(page);
   await page.evaluate(async (coreUrl) => {
