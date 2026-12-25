@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 import { cn, useNarrow } from "@lifeline/ui";
-import { groupName } from "../domain";
+import { partsLabel, posKey } from "../domain";
 import { screenStrip } from "../stage";
 import { CoverArt, type StageEntry } from "./Stage";
 import { usePartPress } from "./usePartPress";
@@ -20,9 +20,9 @@ export function ScreenPlayer({ work }: { work: StageEntry }) {
   const medium = work.run?.medium;
   const part = usePartPress(work);
   const season = strip.parts[0]?.pos.group ?? 0;
-  const stripName = medium ? (season > 0 ? groupName(medium, season) : `${medium.parts[0]?.toUpperCase()}${medium.parts.slice(1)}`) : "";
+  const stripName = medium ? partsLabel(medium, season) : "";
   const row = useRef<HTMLOListElement>(null);
-  const nextKey = strip.next ? `${strip.next.group}:${strip.next.number}` : "";
+  const nextKey = strip.next ? posKey(strip.next) : "";
 
   // The strip opens on the next Episode, at once (no motion), without moving the page.
   useEffect(() => {
@@ -43,7 +43,7 @@ export function ScreenPlayer({ work }: { work: StageEntry }) {
           </span>
           <ol ref={row} data-scroll-x="" className="flex min-w-0 flex-1 gap-1 overflow-x-auto">
             {strip.parts.map((p) => (
-              <li key={`${p.pos.group}:${p.pos.number}`} className="shrink-0">
+              <li key={posKey(p.pos)} className="shrink-0">
                 <button
                   {...part.button(p)}
                   data-next={p.next || undefined}

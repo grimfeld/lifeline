@@ -1,5 +1,5 @@
 import { cn, useNarrow } from "@lifeline/ui";
-import { groupName } from "../domain";
+import { groupName, partsLabel, posKey } from "../domain";
 import { deckTracks } from "../stage";
 import { CoverArt, type StageEntry } from "./Stage";
 import { usePartPress } from "./usePartPress";
@@ -37,7 +37,7 @@ export function DeckPlayer({ work }: { work: StageEntry }) {
         <div className="bg-deck-arm absolute top-2 right-2 h-3/5 w-1 rounded-full shadow-md" />
       </div>
       {medium && hasTracks && (
-        <div role="group" aria-label={disc > 0 ? groupName(medium, disc) : `${medium.parts[0]?.toUpperCase()}${medium.parts.slice(1)}`} className="grid min-w-0 flex-1 gap-1">
+        <div role="group" aria-label={partsLabel(medium, disc)} className="grid min-w-0 flex-1 gap-1">
           {disc > 0 && (
             <p aria-hidden="true" className="text-deck-muted-foreground truncate text-xs">
               {groupName(medium, disc)}
@@ -47,7 +47,7 @@ export function DeckPlayer({ work }: { work: StageEntry }) {
             {list.parts.map((p) => {
               const name = p.name || `${medium.part} ${p.pos.number.toLocaleString("en")}`;
               return (
-                <li key={`${p.pos.group}:${p.pos.number}`} className="min-w-0">
+                <li key={posKey(p.pos)} className="min-w-0">
                   <button
                     {...part.button(p, p.name)}
                     data-next={p.next || undefined}
