@@ -1,0 +1,30 @@
+[
+  {
+    "url": "https://github.com/grimfeld/lifeline/raw/ship-media/pr-830/01.png",
+    "caption": "Step 1: Open the Cinema with nothing filtered. Below the works in progress and above the Gallery, the Playlists stand in a row sorted by title: each shows up to four posters, its title, its number of works, \"ranked\" when it is, and its blurb's first line. **New playlist** is the row's last tile, and there is no Gallery/Playlists tab any more."
+  },
+  {
+    "url": "https://github.com/grimfeld/lifeline/raw/ship-media/pr-830/02.png",
+    "caption": "Step 2: Pick a shelf (say To watch), then clear it and type in the search. The Playlists row hides while a shelf or a search is set and comes back when both are cleared."
+  },
+  {
+    "url": "https://github.com/grimfeld/lifeline/raw/ship-media/pr-830/03.png",
+    "caption": "Step 3: Press a playlist. It shows in place of the page, with **Back**, its title, its blurb and its **⋯** menu (Edit, Delete playlist). Its works show as posters, numbered when ranked, with creator, year and marks, and **Move up**, **Move down** and **Remove**. The address doesn't change."
+  },
+  {
+    "url": "https://github.com/grimfeld/lifeline/raw/ship-media/pr-830/04.png",
+    "caption": "Step 4: Press **Move down** on the first work, then **Move up** on it. The order changes each time; **Move up** is disabled on the first work and **Move down** on the last."
+  },
+  {
+    "url": "https://github.com/grimfeld/lifeline/raw/ship-media/pr-830/05.png",
+    "caption": "Step 5: Press **Back**. The Cinema's page returns with the row."
+  },
+  {
+    "url": "https://github.com/grimfeld/lifeline/raw/ship-media/pr-830/06.png",
+    "caption": "Step 7: Open the Discotheque. Its Playlists stand in the same row, with sleeves in place of posters, and open the same way."
+  },
+  {
+    "url": "https://github.com/grimfeld/lifeline/raw/ship-media/pr-830/07.png",
+    "caption": "Step 8: On a phone (or a narrow window), open the Cinema. The Phone dock has no tab select; the row scrolls sideways by itself and the page never does; every button is at least 44 px."
+  }
+]
