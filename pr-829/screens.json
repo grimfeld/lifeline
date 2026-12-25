@@ -1,0 +1,38 @@
+[
+  {
+    "url": "https://github.com/grimfeld/lifeline/raw/ship-media/pr-829/01.png",
+    "caption": "1. Open the Arcade. Each game is drawn as a case with its cover on it, the cases of a row stand on one line, and under each are its title, its developer and year, and one status line (\"Playing\", \"Done 3 Dec\", \"Dropped\" or the day added)."
+  },
+  {
+    "url": "https://github.com/grimfeld/lifeline/raw/ship-media/pr-829/02.png",
+    "caption": "2. Look at a game with no cover. It shows a dashed outline of the same case with its title on it."
+  },
+  {
+    "url": "https://github.com/grimfeld/lifeline/raw/ship-media/pr-829/03.png",
+    "caption": "3. Look at a dropped game. It is dimmed and its title is struck through."
+  },
+  {
+    "url": "https://github.com/grimfeld/lifeline/raw/ship-media/pr-829/04.png",
+    "caption": "4. Press **⋯** on any tile. The menu its Work page has opens."
+  },
+  {
+    "url": "https://github.com/grimfeld/lifeline/raw/ship-media/pr-829/05.png",
+    "caption": "5. Press a game's case. Its Work page opens."
+  },
+  {
+    "url": "https://github.com/grimfeld/lifeline/raw/ship-media/pr-829/06.png",
+    "caption": "6. Go back to the Arcade. At the top, the games in progress stand in a row, latest started first, each with its case, title, developer and a **Finish** button."
+  },
+  {
+    "url": "https://github.com/grimfeld/lifeline/raw/ship-media/pr-829/07.png",
+    "caption": "7. Press **Finish** on one. A toast says it is done, with Undo, and no finish sheet opens; the game leaves the row and its tile says it is done."
+  },
+  {
+    "url": "https://github.com/grimfeld/lifeline/raw/ship-media/pr-829/08.png",
+    "caption": "8. Pick another shelf, or type in the search. The in-progress row is gone; clear them and it comes back."
+  },
+  {
+    "url": "https://github.com/grimfeld/lifeline/raw/ship-media/pr-829/09.png",
+    "caption": "9. On a phone, open the Arcade. The Gallery has two columns, search, the shelf select, Filters and the adds are in the Phone dock, and the in-progress row scrolls sideways by itself."
+  }
+]
