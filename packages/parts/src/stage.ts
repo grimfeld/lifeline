@@ -81,8 +81,8 @@ export function stageCurrent<W extends StageWork>(ordered: W[], chosenId?: strin
 
 /**
  * Today's artwork as the stage takes it from the Museum: the one the On
- * display Card shows (the same pick), its plain image until its Player comes,
- * and where it hangs.
+ * display Card shows (the same pick), which the stage frames on a wall, and
+ * where it hangs.
  */
 export interface StageArtwork {
   /** The Artwork's Document id. */
@@ -160,9 +160,6 @@ export interface PlayerParts {
   parts: PagePart[];
 }
 
-/** What the book player's right page holds. */
-export type BookPage = PlayerParts;
-
 /** Which Parts a Player shows: at most `size`, `before` of them ahead of the next; `currentGroup` keeps to the Group the next one is in (the last, once every Part is read). */
 export interface PlayerWindow {
   size: number;
@@ -204,7 +201,7 @@ export function playerParts(w: StageWork, { size, before, currentGroup = false }
 export const PAGE_PARTS = 6;
 
 /** The Parts the book player shows: a page's worth around the current one, two read before the next and the rest after it. */
-export const bookPage = (w: StageWork): BookPage => playerParts(w, { size: PAGE_PARTS, before: 2 });
+export const bookPage = (w: StageWork): PlayerParts => playerParts(w, { size: PAGE_PARTS, before: 2 });
 
 /** The most Episodes the screen's strip holds: a long broadcast Season whole (26), however long the run. */
 export const SCREEN_PARTS = 26;
