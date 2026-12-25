@@ -115,13 +115,16 @@ export interface StageAdd {
 
 /**
  * The stage's least height, open and folded: the loading placeholder takes the
- * one the stage will open in, so the Cards below don't jump. Measured on the
- * stage with a plain cover, a title, a maker and progress, the buttons and the
- * strip (533px on a phone, 441px at the desk; folded 257px and 249px). The
- * empty stage takes the open one.
+ * one the stage will resolve to, so the Cards below don't jump. Every Player
+ * draws in one fixed box (below), so the medium doesn't change it. Measured in
+ * a browser on a stage with a one-line title and four short lines (today's
+ * artwork, the tallest: on display, title, maker, place) and the strip: open
+ * 677px on a phone (the open book 653px, a plain cover 653px), 441px at the
+ * desk for every medium; folded 281px and 273px (a book or a cover 257px and
+ * 249px). The empty stage takes the open one.
  */
-const OPEN_HEIGHT = "min-h-136 cq-md:min-h-112";
-const FOLDED_HEIGHT = "min-h-66 cq-md:min-h-64";
+const OPEN_HEIGHT = "min-h-170 cq-md:min-h-112";
+const FOLDED_HEIGHT = "min-h-71 cq-md:min-h-69";
 
 /** The strip's word for today's artwork, after its title. */
 const ON_DISPLAY = "On display today";
@@ -245,11 +248,14 @@ export function Stage({
       {backdrop && <img src={backdrop} alt="" aria-hidden="true" className="absolute inset-0 -z-20 size-full scale-110 object-cover blur-2xl" />}
       <div aria-hidden="true" className="bg-background/90 absolute inset-0 -z-10" />
 
-      <div className={cn(isFolded ? "flex items-center gap-3 p-3 cq-md:gap-4 cq-md:px-6" : "grid flex-1 items-center gap-4 p-4 cq-md:grid-cols-[auto_minmax(0,1fr)] cq-md:gap-6 cq-md:p-6")}>
+      <div className={cn(isFolded ? "flex flex-1 items-center gap-3 p-3 cq-md:gap-4 cq-md:px-6" : "grid flex-1 items-center gap-4 p-4 cq-md:grid-cols-[auto_minmax(0,1fr)] cq-md:gap-6 cq-md:p-6")}>
         {isFolded ? (
           <div className="shrink-0">{picture}</div>
         ) : (
-          <div data-stage="player" className="flex min-w-0 justify-center">
+          // One fixed box for every Player, so the stage keeps its height whatever the
+          // medium: the open book with six Parts at 44px measures 358px on a phone, the
+          // plain cover (and the book's left page) 288px at the desk.
+          <div data-stage="player" className="flex h-90 min-w-0 items-center justify-center cq-md:h-72">
             {picture}
           </div>
         )}

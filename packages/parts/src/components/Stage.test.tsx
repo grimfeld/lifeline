@@ -3,6 +3,7 @@ import "fake-indexeddb/auto";
 import { describe, expect, it, vi } from "vitest";
 import { useState } from "react";
 import { Stage, type StageAdd, type StageArtworkEntry, type StageEntry, type WaitingEntry } from "./Stage";
+import { BookPlayer } from "./BookPlayer";
 import { click, control, has, peekTests, show } from "../testing";
 
 /** The stage's own states (ADR 0140): folding, today's artwork and the empty stage. The Apps' tests cover their works on it. */
@@ -64,6 +65,20 @@ describe("loading the stage", () => {
     const open = height();
     await show(<Stage works={undefined} folded onFold={noop} />);
     expect(height()).not.toEqual(open);
+  });
+});
+
+describe("the player's box", () => {
+  /** The height classes of the box a Player draws in: what keeps the stage one height whatever the medium. */
+  const boxHeight = () => [...(document.querySelector('[data-stage="player"]')?.classList ?? [])].filter((c) => /^(cq-md:)?h-/.test(c));
+
+  it("holds the open book at the same fixed height as a plain cover", async () => {
+    await show(<Stage works={[entry("Hades", "2026-12-01")]} players={{ book: BookPlayer }} />);
+    const cover = boxHeight();
+    await show(<Stage works={[entry("Dune", "2026-12-01", { appId: "library", type: "book", doing: "Reading" })]} players={{ book: BookPlayer }} />);
+    expect(document.querySelector('[data-stage="player"] .bg-paper')).not.toBeNull();
+    expect(cover.length).toBeGreaterThan(0);
+    expect(boxHeight()).toEqual(cover);
   });
 });
 
