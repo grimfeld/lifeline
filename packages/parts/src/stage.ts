@@ -1,5 +1,5 @@
 import { todayStr, type DateStr } from "@lifeline/core";
-import { caughtUpOf, isCaughtUp, isRead, nextPart, partIndex, partName, posKey, progressOf, runOf, sectionPos, type Pos, type RunInput } from "./domain";
+import { caughtUpOf, isCaughtUp, isRead, nextPart, partIndex, partName, posKey, progressOf, runOf, samePos, sectionPos, type Pos, type RunInput } from "./domain";
 
 /**
  * The Stage (CONTEXT.md, ADR 0140): the fixed top of Culture's Now — one work
@@ -173,8 +173,8 @@ export function bookPage(w: StageWork): BookPage {
   if (!run || !tracksParts(w)) return { next: null, parts: [] };
   const next = nextPart(run);
   const all: Pos[] = runOf(run).flatMap((s) => Array.from({ length: Math.max(0, s.last - s.first + 1) }, (_, i) => sectionPos(run.medium, s, s.first + i)));
-  if (next && !all.some((p) => p.group === next.group && p.number === next.number)) all.push(next);
-  const at = next ? all.findIndex((p) => p.group === next.group && p.number === next.number) : all.length;
+  if (next && !all.some((p) => samePos(p, next))) all.push(next);
+  const at = next ? all.findIndex((p) => samePos(p, next)) : all.length;
   const from = Math.max(0, Math.min(at - 2, all.length - PAGE_PARTS));
   const caught = caughtUpOf(run.work);
   const idx = partIndex(run.parts);
@@ -182,7 +182,7 @@ export function bookPage(w: StageWork): BookPage {
     next,
     parts: all.slice(from, from + PAGE_PARTS).map((pos) => {
       const part = idx.get(posKey(pos));
-      return { pos, read: isRead(pos, caught, part), caughtUp: isCaughtUp(pos, caught, part), next: !!next && pos.group === next.group && pos.number === next.number };
+      return { pos, read: isRead(pos, caught, part), caughtUp: isCaughtUp(pos, caught, part), next: !!next && samePos(pos, next) };
     }),
   };
 }
