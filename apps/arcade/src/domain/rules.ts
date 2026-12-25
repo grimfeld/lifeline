@@ -13,6 +13,8 @@ export const acquire = (how: Extract<Acquisition, "OWNED" | "BORROWED">, today =
 export const release = (): Patch => ({ acquisition: "GONE" });
 /** Back to Wanted, the acquired day cleared. */
 export const unacquire = (): Patch => ({ acquisition: "WANTED", acquiredOn: "" });
+/** Playing again after Done, as the stage's Undo does: the started day kept, the finished day cleared. */
+export const resume = (): Patch => ({ engagement: "IN_PROGRESS", finishedOn: "" });
 /** Back to unstarted: every playing day cleared. */
 export const reshelve = (): Patch => ({ engagement: "UNSTARTED", startedOn: "", finishedOn: "" });
 

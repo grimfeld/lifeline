@@ -1,8 +1,9 @@
 import { useMemo } from "react";
 import { documentsOf, useLiveQuery } from "@lifeline/core";
+import { toastWithUndo } from "@lifeline/ui";
 import type { StageAdd, StageEntry, WaitingEntry } from "@lifeline/parts";
-import { normalize } from "./data/repo";
-import { finish, start } from "./domain/rules";
+import { normalize, patchWork } from "./data/repo";
+import { finish, resume, start } from "./domain/rules";
 import { WORK_TYPE_IDS, type Work } from "./domain/types";
 import { workType } from "./domain/workTypes";
 import { actOn, WorkActionsMenu } from "./components/WorkActions";
@@ -12,6 +13,7 @@ import { APP_ID } from "./constants";
 /**
  * The Arcade's works in progress, as Culture's stage takes them (ADR 0140):
  * a game has no Parts, so each comes with the Arcade's own finish and actions menu. Undefined while they load.
+ * A game opens no finish sheet: its toast carries Undo, back to Playing with its started day.
  */
 export function useArcadeStage(): StageEntry[] | undefined {
   const rows = useLiveQuery(async () => (await Promise.all(WORK_TYPE_IDS.map((t) => documentsOf<Work>(t)))).flat().map(normalize), []);
@@ -37,8 +39,11 @@ export function useArcadeStage(): StageEntry[] | undefined {
             // A game has no Parts: its main button is its finish.
             run: null,
             readNext: async () => {},
-            // As the actions menu finishes it.
-            finish: actOn(w)(def.engagement.DONE, finish()),
+            // As the actions menu finishes it, with Undo: this finish is one tap on the stage.
+            finish: () => {
+              void patchWork(w, finish());
+              toastWithUndo(def.engagement.DONE, () => patchWork(w, resume()));
+            },
             menu: (trigger) => <WorkActionsMenu item={w} trigger={trigger} />,
           };
         }),

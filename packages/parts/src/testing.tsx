@@ -25,7 +25,7 @@ export function peekTests(apps: AppManifest[]): void {
   initApps(apps);
   beforeAll(() => {
     (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
-    // What Radix's menus, selects and popovers ask of a browser jsdom is not.
+    // What Radix's menus, selects and popovers, and a toast's button, ask of a browser jsdom is not.
     globalThis.ResizeObserver ??= class {
       observe() {}
       unobserve() {}
@@ -33,6 +33,7 @@ export function peekTests(apps: AppManifest[]): void {
     };
     Element.prototype.scrollIntoView ??= () => {};
     Element.prototype.hasPointerCapture ??= () => false;
+    Element.prototype.setPointerCapture ??= () => {};
     Element.prototype.releasePointerCapture ??= () => {};
     // A desktop-wide window: no media query matches.
     window.matchMedia ??= (query: string) => ({ matches: false, media: query, onchange: null, addListener() {}, removeListener() {}, addEventListener() {}, removeEventListener() {}, dispatchEvent: () => false }) as MediaQueryList;
