@@ -1,7 +1,7 @@
 [
   {
     "url": "https://github.com/grimfeld/lifeline/raw/ship-media/pr-829/01.png",
-    "caption": "1. Open the Arcade. Each game is drawn as a case with its cover on it, the cases of a row stand on one line, and under each are its title, its developer and year, and one status line (\"Playing\", \"Done 3 Dec\", \"Dropped\" or the day added)."
+    "caption": "1. Open the Arcade. Each game is drawn as a case with its cover on it, the cases of a row stand on one line, and under each are its title, its developer and year, and one status line (\"Playing\", \"Played 3 Dec\", \"Dropped\" or \"Added 20 Nov\")."
   },
   {
     "url": "https://github.com/grimfeld/lifeline/raw/ship-media/pr-829/02.png",
@@ -25,7 +25,7 @@
   },
   {
     "url": "https://github.com/grimfeld/lifeline/raw/ship-media/pr-829/07.png",
-    "caption": "7. Press **Finish** on one. A toast says it is done, with Undo, and no finish sheet opens; the game leaves the row and its tile says it is done."
+    "caption": "7. Press **Finish** on one. A toast says \"Played\", with Undo, and no finish sheet opens; the game leaves the row and its tile says it is done."
   },
   {
     "url": "https://github.com/grimfeld/lifeline/raw/ship-media/pr-829/08.png",
