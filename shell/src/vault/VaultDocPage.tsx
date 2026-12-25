@@ -2,7 +2,7 @@ import { useParams } from "react-router";
 import { DocumentEditor } from "@lifeline/editor";
 import { Button, usePhone } from "@lifeline/ui";
 import { Lock } from "lucide-react";
-import { openPrivateDialog, useDocument, useDocumentType, useLinkIndex, usePrivateLockedRefs } from "@lifeline/core";
+import { openPrivateDialog, useDocument, useDocumentType, useLinkIndex, useLinkIndexFresh, usePrivateLockedRefs } from "@lifeline/core";
 
 /** Breadcrumb of a Document's folder path. */
 export function Breadcrumb({ folder }: { folder: string }) {
@@ -26,6 +26,7 @@ export function VaultDocPage() {
   const doc = useDocument(id);
   const def = useDocumentType(doc?.type);
   const index = useLinkIndex();
+  const fresh = useLinkIndexFresh();
   const locked = usePrivateLockedRefs();
   const isMobile = usePhone();
   if (!doc && id && locked.ids.has(id)) {
@@ -40,6 +41,8 @@ export function VaultDocPage() {
       </div>
     );
   }
+  // Not gone while still being read, alone or, until it is known what Private locks, with the rest.
+  if (!doc && (!fresh || (id && index.byId.has(id)))) return null;
   if (!doc) return <div className="text-muted-foreground flex h-full items-center justify-center text-sm">Document not found.</div>;
   return (
     <div className="flex h-full min-h-0 flex-col">

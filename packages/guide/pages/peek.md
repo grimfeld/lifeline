@@ -45,7 +45,8 @@ link them or make something from them.
   - **Link to …** the Document the words already name;
   - **Link to…** — search every Linkable Document. If the words differ from its name, you may
     tick **Also add "…" as an alias**.
-  - The words become a `[[link]]`; you stay where you are.
+  - The words become a `[[link]]`; you stay where you are. If the text has just changed, nothing
+    is linked and a message says so: try again.
 - **Then each Module** — what it can make from the words, the Module you are in first:
   - People: a Person; Notes: a Quote; Projects: a Task; Knowledge: a Word, a Sentence or a
     Fact; House: a Need for the Shopping list; Calendar: an Event.

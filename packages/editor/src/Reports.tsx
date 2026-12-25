@@ -17,6 +17,7 @@ import {
   sourceOf,
   startOfWeek,
   todayStr,
+  useLinkIndexFresh,
   type DateStr,
   type DocumentTypeDef,
   type LinkIndex,
@@ -59,12 +60,13 @@ export function RankingReport({
   const today = todayStr();
   // eslint-disable-next-line react-hooks/exhaustive-deps -- the window is keyed by its dates: callers pass a new object each render
   const rows = useMemo(() => rankingRows(index, typeId, setting, window, today), [index, typeId, setting, window.from, window.to, today]);
+  const fresh = useLinkIndexFresh();
   if (rows.length === 0 && empty === null) return null;
   const kind = reportKind(setting.kind);
   return (
     <section className="min-w-0">
       <h3 className={HEADING}>{title ?? reportLabel(setting.kind, documentType(typeId))}</h3>
-      {rows.length === 0 ? <p className="text-muted-foreground text-xs">{empty ?? `No ${reportWords(kind.source).linker} links to any yet.`}</p> : <RankList index={index} rows={rows} quiet={kind.shape === "quiet"} onOpen={onOpen} />}
+      {rows.length === 0 ? fresh && <p className="text-muted-foreground text-xs">{empty ?? `No ${reportWords(kind.source).linker} links to any yet.`}</p> : <RankList index={index} rows={rows} quiet={kind.shape === "quiet"} onOpen={onOpen} />}
     </section>
   );
 }
@@ -111,7 +113,9 @@ export function DocumentReports({
   const mentioned = useMemo(() => documentFigures(index, docId, today, sourceOf("mentioned", today)), [index, docId, today]);
   const seen = useMemo(() => documentFigures(index, docId, today, sourceOf("seen", today)), [index, docId, today]);
   const talked = useMemo(() => documentFigures(index, docId, today, sourceOf("talked", today)), [index, docId, today]);
-  if (chosen.length === 0) return null;
+  // Before the links are read, "never" and 0 would be said of a Document that has some.
+  const fresh = useLinkIndexFresh();
+  if (!fresh || chosen.length === 0) return null;
   return (
     <section className="grid min-w-0 gap-2 text-sm">
       {heading && <h3 className={cn(HEADING, "mb-0")}>Reports</h3>}

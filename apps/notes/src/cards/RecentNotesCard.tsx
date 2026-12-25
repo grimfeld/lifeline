@@ -3,6 +3,7 @@ import { docHref, documentType, excerpt, formatHuman, matchesTagFilter, useTagFi
 import { TagChips } from "@lifeline/ui";
 import { useNotes } from "../data/repo";
 import { useTypeOptions } from "../data/options";
+import { EmptyCard } from "../components/EmptyCard";
 
 /** Card: most recently edited notes (knobs: type filter, count). */
 export function RecentNotesCard({ settings }: CardProps) {
@@ -16,7 +17,7 @@ export function RecentNotesCard({ settings }: CardProps) {
     .filter((n) => matchesTagFilter(n.tags, filter))
     .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
     .slice(0, count);
-  if (list.length === 0) return <div className="text-muted-foreground flex h-full items-center justify-center text-sm">No notes yet.</div>;
+  if (list.length === 0) return <EmptyCard>No notes yet.</EmptyCard>;
   return (
     <ul className="grid content-start gap-1 overflow-y-auto">
       {list.map((n) => {

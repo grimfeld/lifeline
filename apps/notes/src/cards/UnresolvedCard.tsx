@@ -4,6 +4,7 @@ import { Plus } from "lucide-react";
 import { createDocument, docHref, useLinkIndex, type CardProps } from "@lifeline/core";
 import { unresolvedEntries } from "../domain/mentions";
 import { THOUGHT } from "../domain/types";
+import { EmptyCard } from "../components/EmptyCard";
 
 /** Card: [[links]] that resolve to nothing; "+" creates the note (knobs: count, sort). */
 export function UnresolvedCard({ settings }: CardProps) {
@@ -22,7 +23,7 @@ export function UnresolvedCard({ settings }: CardProps) {
     }
   }
 
-  if (list.length === 0) return <div className="text-muted-foreground flex h-full items-center justify-center text-sm">Every link resolves ✨</div>;
+  if (list.length === 0) return <EmptyCard>Every link resolves ✨</EmptyCard>;
   return (
     <ul className="grid content-start gap-1 overflow-y-auto">
       {list.map((e) => (

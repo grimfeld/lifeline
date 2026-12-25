@@ -6,7 +6,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
  */
 
 type Row = Record<string, unknown> & { id: string };
-type ServerRow = Row & { updated: string };
+type ServerRow = Row & { updated: string; long?: boolean };
 
 const fake = vi.hoisted(() => {
   const state = {
@@ -21,6 +21,19 @@ const fake = vi.hoisted(() => {
     /** Called after each getList, so a test can change the server mid-pull. */
     afterList: null as null | ((name: string, call: number) => void),
     listCalls: 0,
+    /** The most rows the server gives a page, whatever is asked (PocketBase's own cap is 1000). */
+    maxPerPage: 1000,
+    /** List requests, by number, the server never answers: the connection drops. */
+    dropList: new Set<number>(),
+    /** The most rows whose bodies fit in the server's memory: it dies on a page holding more. */
+    fits: Infinity,
+    /** How many list requests go unanswered after such a page, while the server restarts, and how many still will. */
+    afterDeath: 0,
+    restarting: 0,
+    /** The status every list request is refused with; 0 for none. */
+    refuse: 0,
+    /** The page size of every list request, in order. */
+    perPages: [] as number[],
     /** Records whose update the server answers with a 500. */
     failUpdate: new Set<string>(),
     /** Every write request the engine sends, as `method collection/id`. */
@@ -97,6 +110,15 @@ vi.mock("./pb", () => ({
     collection: (name: string) => ({
       getList: async (page: number, perPage: number, opts: { filter?: string; sort?: string }) => {
         const call = ++fake.state.listCalls;
+        fake.state.perPages.push(perPage);
+        if (fake.state.refuse) throw Object.assign(new Error("refused"), { status: fake.state.refuse });
+        if (fake.state.dropList.has(call)) throw Object.assign(new Error("connection lost"), { status: 0 });
+        if (fake.state.restarting > 0) {
+          fake.state.restarting--;
+          throw Object.assign(new Error("connection lost"), { status: 0 });
+        }
+        // PocketBase lowers a page size past its cap, and answers with the one it used.
+        perPage = Math.min(perPage, fake.state.maxPerPage);
         let rows = [...(fake.state.server.get(name) ?? [])];
         if (opts.filter) {
           const { params } = JSON.parse(opts.filter) as { params: Record<string, string> };
@@ -111,8 +133,14 @@ vi.mock("./pb", () => ({
         }
         rows.sort((a, b) => a.updated.localeCompare(b.updated) || a.id.localeCompare(b.id));
         const items = rows.slice((page - 1) * perPage, page * perPage);
+        // Only the rows marked long weigh on the server, or every row when none is.
+        const heavy = fake.state.server.get(name)?.some((r) => r.long) ? items.filter((r) => r.long) : items;
+        if (heavy.length > fake.state.fits) {
+          fake.state.restarting = fake.state.afterDeath;
+          throw Object.assign(new Error("connection lost"), { status: 0 });
+        }
         fake.state.afterList?.(name, call);
-        return { items };
+        return { items, perPage };
       },
       getOne: async (id: string) => {
         fake.state.requests.push(`getOne ${name}/${id}`);
@@ -165,6 +193,13 @@ beforeEach(() => {
   fake.state.boundGate = null;
   fake.state.afterList = null;
   fake.state.listCalls = 0;
+  fake.state.maxPerPage = 1000;
+  fake.state.dropList.clear();
+  fake.state.fits = Infinity;
+  fake.state.afterDeath = 0;
+  fake.state.restarting = 0;
+  fake.state.refuse = 0;
+  fake.state.perPages = [];
   fake.state.failUpdate.clear();
   fake.state.requests = [];
   fake.state.onConflict = null;
@@ -279,7 +314,7 @@ describe("push (#273)", () => {
 
 describe("pull", () => {
   it("does not skip a row when an earlier one is updated between pages (CR-05)", async () => {
-    fake.state.server.set("things", Array.from({ length: 250 }, (_, i) => serverRow(i)));
+    fake.state.server.set("things", Array.from({ length: 1250 }, (_, i) => serverRow(i)));
     // Another device edits the first row while the first page is in hand: it
     // moves to the end of the `updated` order, shifting every row after it.
     fake.state.afterList = (name, call) => {
@@ -289,18 +324,149 @@ describe("pull", () => {
     };
     await syncNow();
     const local = fake.table("things");
-    expect(local.size).toBe(250);
+    expect(local.size).toBe(1250);
     expect(fake.state.meta.get("cursor:things")).toBe(stamp(5000));
   });
 
   it("reads the local rows once per page, not once per row (#282)", async () => {
-    fake.state.server.set("things", Array.from({ length: 250 }, (_, i) => serverRow(i)));
+    fake.state.server.set("things", Array.from({ length: 1250 }, (_, i) => serverRow(i)));
     // One row already stored as the server has it: not written again.
     fake.table("things").set("r0003", { id: "r0003", updatedAt: stamp(3), deleted: 0 });
     await syncNow();
     expect(fake.state.localGets).toBe(0);
     expect(fake.state.localBulkGets).toBe(2);
+    expect(fake.table("things").size).toBe(1250);
+  });
+
+  it("fills an empty device a thousand rows a page: each page re-runs every live query", async () => {
+    fake.state.server.set("things", Array.from({ length: 2500 }, (_, i) => serverRow(i)));
+    await syncNow();
+    expect(fake.table("things").size).toBe(2500);
+    expect(fake.state.listCalls).toBe(3);
+  });
+
+  it("reads on to the last row when the server caps the page lower than asked", async () => {
+    fake.state.maxPerPage = 100;
+    fake.state.server.set("things", Array.from({ length: 250 }, (_, i) => serverRow(i)));
+    await syncNow();
     expect(fake.table("things").size).toBe(250);
+    expect(fake.state.listCalls).toBe(3);
+    expect(fake.state.meta.get("cursor:things")).toBe(stamp(249));
+  });
+
+  it("starts a first pull again when it was interrupted, and ends with every row", async () => {
+    fake.state.server.set("things", Array.from({ length: 2500 }, (_, i) => serverRow(i)));
+    // The second page, and the smaller one asked for in its place.
+    fake.state.dropList.add(2).add(3);
+    await syncNow();
+    // The first page stays; nothing says the collection was pulled, or how far.
+    expect(fake.table("things").size).toBe(1000);
+    expect(fake.state.meta.has("cursor:things")).toBe(false);
+    expect(fake.state.meta.has("pulled:things")).toBe(false);
+
+    await syncNow();
+    expect(fake.table("things").size).toBe(2500);
+    expect(fake.state.meta.get("cursor:things")).toBe(stamp(2499));
+    expect(fake.state.meta.get("pulled:things")).toBe("1");
+  });
+
+  it("asks for a smaller page when one is too much for the server, from where it stopped, with no row lost", async () => {
+    // Several rows share each `updated`, so a page may end between two of them.
+    fake.state.server.set("things", Array.from({ length: 2500 }, (_, i) => serverRow(i, { updated: stamp(Math.floor(i / 7)) })));
+    // The first page goes through; past it the bodies are long.
+    fake.state.afterList = () => void (fake.state.fits = 250);
+    await syncNow();
+    expect(fake.table("things").size).toBe(2500);
+    expect(fake.state.perPages).toEqual([1000, 1000, ...Array<number>(8).fill(200)]);
+    expect(fake.state.meta.get("pulled:things")).toBe("1");
+
+    // A pull that got through puts the full page back.
+    fake.state.perPages = [];
+    await syncNow();
+    expect(fake.state.perPages).toEqual([1000]);
+  });
+
+  it("starts the next pull on smaller pages when the server went down with the page", async () => {
+    fake.state.server.set("things", Array.from({ length: 500 }, (_, i) => serverRow(i)));
+    fake.state.fits = 250;
+    // Still restarting when the smaller page is asked for.
+    fake.state.dropList.add(2);
+    await syncNow();
+    expect(fake.state.perPages).toEqual([1000, 200]);
+    expect(fake.state.meta.has("cursor:things")).toBe(false);
+
+    // A page got through, so the full one is tried once more; it still does not fit.
+    await syncNow();
+    expect(fake.state.perPages.slice(2)).toEqual([200, 1000, 200, 200]);
+    expect(fake.table("things").size).toBe(500);
+  });
+
+  it("goes back to full pages within the pull, after outages that had nothing to do with their size", async () => {
+    fake.state.server.set("things", Array.from({ length: 3000 }, (_, i) => serverRow(i)));
+    // Two cycles while the server is away.
+    fake.state.dropList.add(1).add(2).add(3).add(4);
+    await syncNow();
+    await syncNow();
+    expect(fake.state.perPages).toEqual([1000, 200, 200, 40]);
+
+    await syncNow();
+    expect(fake.table("things").size).toBe(3000);
+    expect(fake.state.perPages.slice(4)).toEqual([40, 200, 1000, 1000, 1000]);
+  });
+
+  it("goes back to full pages after outages at different places, each in the middle of a pull", async () => {
+    fake.state.server.set("things", Array.from({ length: 6000 }, (_, i) => serverRow(i)));
+    fake.state.dropList.add(3).add(4);
+    await syncNow();
+    // Past where the first one struck, after a full page of the same rows got through.
+    fake.state.dropList.add(10).add(11);
+    await syncNow();
+    expect(fake.state.perPages).toEqual([1000, 1000, 1000, 200, 200, 1000, 1000, 1000, 1000, 1000, 200]);
+
+    await syncNow();
+    expect(fake.table("things").size).toBe(6000);
+    expect(fake.state.perPages.slice(11)).toEqual([200, ...Array<number>(6).fill(1000)]);
+  });
+
+  it("stops trying a page that keeps bringing the server down, so the pull ends", async () => {
+    fake.state.server.set("things", Array.from({ length: 1500 }, (_, i) => serverRow(i)));
+    fake.state.fits = 250;
+    // The server is still restarting whenever the smaller page is asked for in place of a full one.
+    fake.state.afterDeath = 1;
+    for (let i = 0; i < 6 && !fake.state.meta.has("pulled:things"); i++) await syncNow();
+    expect(fake.state.meta.get("pulled:things")).toBe("1");
+    expect(fake.table("things").size).toBe(1500);
+    // The first try, which proves nothing, then two that each followed a page that got through.
+    expect(fake.state.perPages.filter((n) => n === 1000)).toHaveLength(3);
+  });
+
+  it("ends too when the page that brings the server down comes after full ones that got through", async () => {
+    fake.state.server.set("things", Array.from({ length: 4000 }, (_, i) => serverRow(i, i >= 3300 && i < 3700 ? { long: true } : {})));
+    fake.state.fits = 250;
+    fake.state.afterDeath = 1;
+    for (let i = 0; i < 10 && !fake.state.meta.has("pulled:things"); i++) await syncNow();
+    expect(fake.state.meta.get("pulled:things")).toBe("1");
+    expect(fake.table("things").size).toBe(4000);
+  });
+
+  it("steps down again on the next pull when the smaller page is too much as well", async () => {
+    fake.state.server.set("things", Array.from({ length: 500 }, (_, i) => serverRow(i)));
+    fake.state.fits = 60;
+    await syncNow();
+    expect(fake.state.perPages).toEqual([1000, 200]);
+
+    await syncNow();
+    expect(fake.state.perPages.slice(2)).toEqual([200, ...Array<number>(13).fill(40)]);
+    expect(fake.table("things").size).toBe(500);
+  });
+
+  it("does not ask again for a page the server refused", async () => {
+    fake.state.refuse = 403;
+    await syncNow();
+    expect(fake.state.perPages).toEqual([1000]);
+    fake.state.refuse = 0;
+    await syncNow();
+    expect(fake.state.perPages).toEqual([1000, 1000]);
   });
 
   it("holds back only the record whose push keeps failing, not the cursor (CR-08)", async () => {
