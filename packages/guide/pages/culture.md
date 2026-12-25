@@ -153,7 +153,11 @@ Books, comics and manga.
 - **Nightstand** tab: the few things claiming your attention now, in progress or next up. It has
   5 slots for books, 3 for comics and 3 for manga. **Slot it** from a work's page or ⋯ menu.
   Finishing or dropping a work frees its slot.
-- **A Gallery tile** shows the cover, the title (two lines at most; hover for all of it), the
+- **A Gallery tile** draws each work as a book with its cover on it: page edges thicker the longer it
+  is (from its size; a standard thickness when none is stored), a manga smaller and a comic taller,
+  all standing on one line. A work with no cover, or one that fails to load, shows a dashed outline
+  of the same book with its title on it. A slotted work shows its slot number on the cover.
+- Under the book: the title (two lines at most; hover for all of it), the
   Authors and year, one status line and the stars you gave it. The status line says where you
   are: the next chapter or issue when you track its Parts (*Next: chapter 12*), else *Reading*;
   *Read 5 Dec* once done (the year too when it isn't this one); *Dropped*; or, not started, the
