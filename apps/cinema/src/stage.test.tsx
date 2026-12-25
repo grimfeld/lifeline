@@ -26,8 +26,10 @@ it("a series' main button watches its next Episode", async () => {
   const { id } = await work("series", "Severance", { partsTracked: true, caughtUpGroup: 2, caughtUpPart: 2 });
   await show(<OnStage />);
   await click(await drawn("Watch S2E3"));
-  const parts = await documentsWhere<Part>("cinema_part", "work", id);
-  expect(parts.map((p) => [p.group, p.number, p.readOn])).toEqual([[2, 3, todayStr()]]);
+  const read = async () => (await documentsWhere<Part>("cinema_part", "work", id)).map((p) => [p.group, p.number, p.readOn]);
+  // The click starts the write; the store answers it later.
+  for (let i = 0; i < 50 && !(await read()).length; i++) await settle(10);
+  expect(await read()).toEqual([[2, 3, todayStr()]]);
 });
 
 it("a film's main button finishes it", async () => {

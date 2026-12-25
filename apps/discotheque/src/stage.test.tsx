@@ -26,8 +26,10 @@ it("an album's main button hears its next Track", async () => {
   const { id } = await work("music", "Blue", { partsTracked: true, size: 10, caughtUpPart: 3 });
   await show(<OnStage />);
   await click(await drawn("Hear Track 4"));
-  const parts = await documentsWhere<Part>("discotheque_part", "work", id);
-  expect(parts.map((p) => [p.number, p.readOn])).toEqual([[4, todayStr()]]);
+  const read = async () => (await documentsWhere<Part>("discotheque_part", "work", id)).map((p) => [p.number, p.readOn]);
+  // The click starts the write; the store answers it later.
+  for (let i = 0; i < 50 && !(await read()).length; i++) await settle(10);
+  expect(await read()).toEqual([[4, todayStr()]]);
 });
 
 /** The stage as Culture draws it, with the deck for albums. */

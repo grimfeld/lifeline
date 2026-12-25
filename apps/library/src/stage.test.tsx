@@ -29,8 +29,10 @@ it("the main button reads the next Part, and the stage moves on to the one after
   const main = await drawn("Read Chapter 12");
   expect(document.body.textContent).toContain("11 of 18 chapters");
   await click(main);
-  const parts = await documentsWhere<Part>("library_part", "work", id);
-  expect(parts.map((p) => [p.number, p.readOn])).toEqual([[12, todayStr()]]);
+  const read = async () => (await documentsWhere<Part>("library_part", "work", id)).map((p) => [p.number, p.readOn]);
+  // The click starts the write; the store answers it later.
+  for (let i = 0; i < 50 && !(await read()).length; i++) await settle(10);
+  expect(await read()).toEqual([[12, todayStr()]]);
   await drawn("Read Chapter 13");
   expect(document.body.textContent).toContain("12 of 18 chapters");
 });
