@@ -1,5 +1,5 @@
 import { useNavigate } from "react-router";
-import { formatHuman, todayStr, type CardProps } from "@lifeline/core";
+import { formatHuman, todayStr, useAllDocumentsFresh, type CardProps } from "@lifeline/core";
 import { cn } from "@lifeline/ui";
 import { Flame } from "lucide-react";
 import { useNotes } from "../data/repo";
@@ -12,12 +12,15 @@ export function StreakCard({ settings }: CardProps) {
   const days = Math.max(1, Number(settings.days ?? 30));
   const today = todayStr();
   const notes = useNotes();
+  const fresh = useAllDocumentsFresh();
   const navigate = useNavigate();
   const written = writtenDates(notes);
   const strip = lastDays(today, days);
   const inStrip = strip.filter((d) => written.has(d)).length;
   const current = currentStreak(written, today);
   const longest = longestStreak(written);
+  // Until the Documents are read, every count would be a zero.
+  if (!fresh) return null;
   return (
     <div className="flex h-full flex-col gap-2 overflow-hidden">
       <div className="flex items-baseline gap-2">

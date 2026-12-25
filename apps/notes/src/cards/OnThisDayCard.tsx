@@ -1,5 +1,6 @@
 import { useNavigate } from "react-router";
 import { addDays, excerpt, formatHuman, todayStr, type CardProps } from "@lifeline/core";
+import { EmptyCard } from "../components/EmptyCard";
 import { useNotes } from "../data/repo";
 import { onThisDay } from "../domain/journalStats";
 import { DAILY, journalHref } from "../domain/types";
@@ -16,7 +17,7 @@ export function OnThisDayCard({ settings }: CardProps) {
   const byDate = new Map(dailies.map((n) => [n.title, n]));
   const hits = onThisDay([...byDate.keys()], today, { years, alsoWeeks });
   if (hits.length === 0) {
-    return <div className="text-muted-foreground flex h-full items-center justify-center p-2 text-center text-sm">Nothing on this day in earlier years yet.</div>;
+    return <EmptyCard className="p-2 text-center">Nothing on this day in earlier years yet.</EmptyCard>;
   }
   return (
     <div className="flex h-full flex-col gap-1 overflow-y-auto">

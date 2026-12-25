@@ -292,15 +292,19 @@ The best a Session ever reached for an Exercise, in that Exercise's measure — 
 _Avoid_: record (a Document), best, max
 
 ### Stat
-A named series the user tracks (push-ups, weight, workouts, countries visited). Defines what is tracked and how values are read — one of four kinds: **Additive** (entries add up), **Measurement** (point-in-time readings), **Boolean** (a day was done), **Collection** (distinct items collected, optionally against a universe size shown as a denominator, or against a preset item list — then logging is ticking items off a checklist and the list's length is the denominator). Holds no totals; kind is fixed after creation. Goals/targets are out of scope.
+A named series the user tracks (push-ups, weight, workouts, countries visited). Defines what is tracked and how values are read — one of four kinds: **Additive** (entries add up), **Measurement** (point-in-time readings), **Boolean** (a day was done), **Collection** (distinct items collected, optionally against a universe size shown as a denominator, or against a preset item list — then logging is ticking items off a checklist and the list's length is the denominator). Holds no totals; kind is fixed after creation. An Additive Stat may carry a **Quota**, an amount to reach each day; no other goal exists on a Stat.
 _Avoid_: metric, counter, habit (a Habit is the Life Level App's XP-bearing track — a Boolean Stat merely tracks days done), goal
 
 ### Entry
 One logged event of a Stat: a value and the moment it happened (user-settable, backdating allowed), plus an item name for Collections. Totals, streaks and distinct counts are always derived from Entries, never stored; duplicates are collapsed at derivation, never rejected.
 _Avoid_: log, record, data point
 
+### Quota
+An Additive Stat's optional amount to reach each day — "100 push-ups a day" — in the Stat's own unit; the UI says "Daily quota". A local day is **met** when its Entries sum to the Quota or more; going over is still met, and the real amount shows. An unmet day costs nothing: nothing decays, no XP moves, no Habit is completed. It holds only its current value, so changing it re-judges every past day. Daily only, and never on another kind of Stat.
+_Avoid_: target (the Ledger's monthly amount), goal, counter, limit
+
 ### Streak
-A Boolean Stat's run of consecutive marked days. The current streak ends today or yesterday — an unmarked today doesn't break it. Derived, period-independent.
+A Stat's run of consecutive days done: a Boolean Stat's marked days, or the days an Additive Stat met its Quota. The current streak ends today or yesterday — a today not yet done doesn't break it. Derived, period-independent.
 
 ### Mood
 How one day felt, on a fixed five-point scale — 😞 Rough, 😕 Meh, 😐 Okay, 🙂 Good, 😄 Great — one colour per step, owned by the Mood App as its only Document type. At most one per day (its title is the date); re-picking replaces it, and a day with none recorded is an absence, never a sixth mood. Settable on today or any past day — never a future one, which hasn't been felt yet. Reported to the Daylog, so the Day still shows the day's mood; deliberately *not* Linkable — a date title would collide with the Day's, and prose points at the day, not at the feeling. The scale is fixed in code so a colour means the same thing in every year of the grid. Was a `mood` field on the Day until ADR 0044.

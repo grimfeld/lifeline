@@ -1,6 +1,6 @@
 import { useEffect, useMemo } from "react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@lifeline/ui";
-import { defaultTemplateFor, templatesFor, useAllDocuments } from "@lifeline/core";
+import { defaultTemplateFor, templatesFor, useAllDocuments, useAllDocumentsFresh } from "@lifeline/core";
 
 const BUILT_IN = "__builtin__";
 
@@ -13,9 +13,11 @@ export function TemplateSelect({ type, value, onChange }: { type: string; value:
   const docs = useAllDocuments();
   const mine = useMemo(() => templatesFor(type, docs), [type, docs]);
   const def = useMemo(() => defaultTemplateFor(type, docs), [type, docs]);
+  // The choice is written once, so it waits for the store to have been read.
+  const fresh = useAllDocumentsFresh();
   useEffect(() => {
-    if (!value && def) onChange(def.id);
-  }, [def, value, onChange]);
+    if (fresh && !value && def) onChange(def.id);
+  }, [fresh, def, value, onChange]);
   if (mine.length < 2) return null;
   return (
     <Select value={value || def?.id || BUILT_IN} onValueChange={(v) => onChange(v === BUILT_IN ? "" : v)}>

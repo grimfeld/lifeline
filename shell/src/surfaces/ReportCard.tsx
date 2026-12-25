@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { REPORT_KINDS, displayTitle, mentionable, reportKind, reportLabel, reportWords, singularOf, todayStr, useAllDocuments, sourceOf, documentFigures, useDocumentType, useDocumentTypes, useLinkIndex, type CardOption, type CardProps, type ReportKind, type ReportWindow } from "@lifeline/core";
+import { REPORT_KINDS, displayTitle, mentionable, reportKind, reportLabel, reportWords, singularOf, todayStr, useAllDocuments, sourceOf, documentFigures, useDocumentType, useDocumentTypes, useLinkIndex, useLinkIndexFresh, type CardOption, type CardProps, type ReportKind, type ReportWindow } from "@lifeline/core";
 import { DocumentReports, RankingReport, useOpenLinkRef } from "@lifeline/editor";
 
 /**
@@ -42,6 +42,7 @@ function windowOf(name: string, today: string): ReportWindow {
 
 export function ReportCard({ settings, configure }: CardProps) {
   const index = useLinkIndex();
+  const fresh = useLinkIndexFresh();
   const onOpen = useOpenLinkRef(index);
   const today = todayStr();
   const kind = (REPORT_KINDS.some((k) => k.kind === settings.kind) ? settings.kind : "top") as ReportKind;
@@ -57,7 +58,7 @@ export function ReportCard({ settings, configure }: CardProps) {
     </button>
   );
   if (reportKind(kind).family === "document") {
-    if (!doc) return choose("a Document");
+    if (!doc) return fresh || !docId ? choose("a Document") : null;
     return (
       <div className="h-full min-w-0 overflow-y-auto p-1">
         <div className="mb-1 truncate text-sm font-medium">{displayTitle(doc, docDef)}</div>

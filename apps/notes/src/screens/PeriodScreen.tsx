@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, Navigate, useNavigate, useParams } from "react-router";
 import { Button, PhoneDock } from "@lifeline/ui";
-import { documentType, excerpt, formatHuman, todayStr, useLinkIndex, useDaylog, type DateStr } from "@lifeline/core";
+import { documentType, excerpt, formatHuman, todayStr, useAllDocumentsFresh, useLinkIndex, useDaylog, type DateStr } from "@lifeline/core";
 import { DocumentEditor } from "@lifeline/editor";
 import { ChevronLeft, ChevronRight, ChevronUp, PenLine } from "lucide-react";
 import { ensurePeriod, useNotes } from "../data/repo";
@@ -59,6 +59,7 @@ export function PeriodScreen() {
   const navigate = useNavigate();
   const today = todayStr();
   const notes = useNotes();
+  const fresh = useAllDocumentsFresh();
   const index = useLinkIndex();
   const current = (PERIOD_KINDS as string[]).includes(raw) ? periodKey(raw as PeriodKind, today) : undefined;
   const key = current ?? raw;
@@ -118,14 +119,16 @@ export function PeriodScreen() {
             <DocumentEditor key={doc.id} doc={doc} def={documentType(kind)} index={index} linksPanel={false} onDeleted={() => navigate(periodHref(key))} />
           </div>
         ) : (
-          <div className="text-muted-foreground flex flex-col items-center justify-center gap-3 py-12 text-sm">
-            <div>
-              No review of <span className="text-foreground font-medium">{periodLabel(key)}</span> yet.
+          fresh && (
+            <div className="text-muted-foreground flex flex-col items-center justify-center gap-3 py-12 text-sm">
+              <div>
+                No review of <span className="text-foreground font-medium">{periodLabel(key)}</span> yet.
+              </div>
+              <Button onClick={() => void ensurePeriod(key)}>
+                <PenLine /> Start the review
+              </Button>
             </div>
-            <Button onClick={() => void ensurePeriod(key)}>
-              <PenLine /> Start the review
-            </Button>
-          </div>
+          )
         )}
         <div className="mx-auto grid w-full max-w-3xl gap-3 p-4">
           {finer.length > 0 && finerKind && (

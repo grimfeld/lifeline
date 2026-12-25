@@ -5,6 +5,7 @@ import {
   CartesianGrid,
   Line,
   LineChart,
+  ReferenceLine,
   ResponsiveContainer,
   Tooltip,
   XAxis,
@@ -50,15 +51,23 @@ function ChartTooltip({
   );
 }
 
-export function AdditiveChart({ stat, entries, period }: { stat: Stat; entries: Entry[]; period: Period }) {
+/** Daily bars, with a Stat's Quota as a line across them (ADR 0139), or the cumulative line, which has none. */
+export function AdditiveChart({ stat, entries, period, now }: { stat: Stat; entries: Entry[]; period: Period; now?: Date }) {
   const [mode, setMode] = useState<"daily" | "cumulative">("daily");
-  const data = useMemo(() => dailySeries(entries, period), [entries, period]);
+  const data = useMemo(() => dailySeries(entries, period, now), [entries, period, now]);
   const color = colorVar(stat.color);
   if (data.length === 0 || data.every((p) => p.sum === 0)) return <Empty>No entries in this period.</Empty>;
   const interval = Math.max(0, Math.ceil(data.length / 8) - 1);
   return (
     <div className="grid gap-2">
-      <div className="flex justify-end gap-1">
+      <div className="flex flex-wrap items-center justify-end gap-1">
+        {/* The Quota line's name, outside the plot, where no bar is drawn over it. */}
+        {mode === "daily" && stat.quota > 0 && (
+          <span className="text-muted-foreground mr-auto flex min-w-0 items-center gap-1.5 text-xs">
+            <span aria-hidden className="border-muted-foreground w-4 shrink-0 border-t border-dashed" />
+            Daily quota {formatValue(stat.quota)}
+          </span>
+        )}
         {(["daily", "cumulative"] as const).map((m) => (
           <Button key={m} size="sm" variant={mode === m ? "default" : "ghost"} className="capitalize" onClick={() => setMode(m)}>
             {m}
@@ -74,6 +83,15 @@ export function AdditiveChart({ stat, entries, period }: { stat: Stat; entries: 
               <YAxis tick={AXIS_TICK} axisLine={false} tickLine={false} width={36} />
               <Tooltip content={<ChartTooltip unit={stat.unit} color={color} />} cursor={{ fill: "var(--chart-grid)", opacity: 0.4 }} />
               <Bar dataKey="sum" fill={color} radius={[4, 4, 0, 0]} maxBarSize={28} isAnimationActive={false} />
+              {/* extendDomain: the scale reaches the Quota, so its line shows even when every bar is below it. */}
+              {stat.quota > 0 && (
+                <ReferenceLine
+                  y={stat.quota}
+                  stroke="var(--muted-foreground)"
+                  strokeDasharray="4 4"
+                  ifOverflow="extendDomain"
+                />
+              )}
             </BarChart>
           ) : (
             <LineChart data={data}>

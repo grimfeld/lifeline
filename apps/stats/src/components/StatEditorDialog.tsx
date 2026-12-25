@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { normalizeTag, useTagVocabulary } from "@lifeline/core";
 import { Button, cn, Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, Input, Label, TagInput, Textarea, toast } from "@lifeline/ui";
 import { STAT_KINDS, type ColorSlot, type Stat, type StatKind } from "../domain/types";
-import { ColorSwatches, KIND_COPY, kindHas } from "./StatFields";
+import { ColorSwatches, KIND_COPY, kindHas, QUOTA_HINT } from "./StatFields";
 import { addStat, updateStat } from "../data/repo";
 import { cleanItemList } from "../domain/aggregate";
 
@@ -12,6 +12,7 @@ export function StatEditorDialog({ open, onOpenChange, stat }: { open: boolean; 
   const [unit, setUnit] = useState("");
   const [color, setColor] = useState<ColorSlot>("blue");
   const [inc, setInc] = useState("1");
+  const [quota, setQuota] = useState("");
   const [universe, setUniverse] = useState("");
   const [itemsText, setItemsText] = useState("");
   const [tags, setTags] = useState<string[]>([]);
@@ -24,6 +25,7 @@ export function StatEditorDialog({ open, onOpenChange, stat }: { open: boolean; 
     setUnit(stat?.unit ?? "");
     setColor(stat?.color ?? "blue");
     setInc(stat ? String(stat.defaultIncrement || "") : "1");
+    setQuota(stat?.quota ? String(stat.quota) : "");
     setUniverse(stat?.universeSize ? String(stat.universeSize) : "");
     setItemsText((stat?.items ?? []).join("\n"));
     setTags(stat?.tags ?? []);
@@ -36,6 +38,7 @@ export function StatEditorDialog({ open, onOpenChange, stat }: { open: boolean; 
       unit,
       color,
       defaultIncrement: Number(inc) || 0,
+      quota: Number(quota) || 0,
       universeSize: Number(universe) || 0,
       items: cleanItemList(itemsText.split("\n")),
       tags,
@@ -94,6 +97,13 @@ export function StatEditorDialog({ open, onOpenChange, stat }: { open: boolean; 
               <Label htmlFor="stat-inc">Quick-add amount</Label>
               <Input id="stat-inc" type="number" step="any" value={inc} onChange={(e) => setInc(e.target.value)} />
               <p className="text-muted-foreground text-xs">The + button logs this amount in one tap. Leave empty to always ask.</p>
+            </div>
+          )}
+          {kindHas(kind).quota && (
+            <div className="grid gap-2">
+              <Label htmlFor="stat-quota">Daily quota (optional)</Label>
+              <Input id="stat-quota" type="number" min={0} step="any" value={quota} placeholder="100" onChange={(e) => setQuota(e.target.value)} />
+              <p className="text-muted-foreground text-xs">{QUOTA_HINT}</p>
             </div>
           )}
           {kind === "collection" && (
