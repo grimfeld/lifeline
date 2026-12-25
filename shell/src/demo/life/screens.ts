@@ -88,15 +88,14 @@ export async function seedOverviews(c: LifeClock): Promise<void> {
       { cardId: "chores.heatmap", settings: { weeks: 6 }, wide: true },
     ],
     culture: [
-      { cardId: "library.in-progress", title: "Reading" },
-      { cardId: "cinema.in-progress", title: "Watching" },
-      { cardId: "discotheque.in-progress", title: "Listening" },
-      { cardId: "arcade.in-progress", title: "Playing" },
+      { cardId: "library.nightstand" },
+      { cardId: "cinema.want" },
+      { cardId: "discotheque.want" },
+      { cardId: "arcade.want" },
       // The year of the last finish, not the calendar's: in early January,
       // "Read in" last year still shows the life rather than nothing.
       { cardId: "library.finished", settings: { year: parts(c.day(FINISHED.book)).y } },
       { cardId: "cinema.finished", settings: { year: parts(c.day(FINISHED.film)).y } },
-      { cardId: "museum.on-display", wide: true },
     ],
     progress: [
       { cardId: "mood.today" },
@@ -108,21 +107,5 @@ export async function seedOverviews(c: LifeClock): Promise<void> {
       { cardId: "workout.recent" },
     ],
   };
-  for (const [moduleId, slots] of Object.entries(arranged)) {
-    const layout = defaultOverview(slots);
-    // A work in progress shows its cover, two lines of "started … ago", the
-    // next Part and its kind: a row taller than the Cards' default, or the
-    // kind is cut off at the bottom.
-    await saveOverview(moduleId, moduleId === "culture" ? taller(layout, (l) => l.cardId.endsWith(".in-progress"), 1) : layout);
-  }
-}
-
-/** Grow every grid row holding a Card that `wants` by `rows`, moving the rows below down. */
-function taller(layout: ScreenLayoutItem[], wants: (l: ScreenLayoutItem) => boolean, rows: number): ScreenLayoutItem[] {
-  const grown = [...new Set(layout.filter(wants).map((l) => l.y))];
-  return layout.map((l) => ({
-    ...l,
-    y: l.y + rows * grown.filter((y) => y < l.y).length,
-    h: grown.includes(l.y) ? l.h + rows : l.h,
-  }));
+  for (const [moduleId, slots] of Object.entries(arranged)) await saveOverview(moduleId, defaultOverview(slots));
 }

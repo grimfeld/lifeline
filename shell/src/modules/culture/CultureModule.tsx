@@ -2,26 +2,20 @@ import { Clapperboard, Disc3, Gamepad2, Landmark, Library, Sparkles } from "luci
 import { overviewPage } from "../Overview";
 import { handModule } from "../handModule";
 import { CultureStage } from "./CultureStage";
+import { NOW_CARDS } from "./nowCards";
 
 /**
- * Culture's Overview, "Now": what is on the go right now — the book, the
- * series, the record, the game — and today's artwork from the Museum. It
- * opens on the stage (ADR 0140), one work in progress and its next act, fixed
- * above the Cards; the page is the whole of the present, which no one shelf
- * could show. The Cards are the default; each Workspace may rearrange them
- * (ADR 0066).
+ * Culture's Overview, "Now": it opens on the stage (ADR 0140), fixed above
+ * the Cards — what is on the go right now and today's artwork from the
+ * Museum, the whole of the present, which no one shelf could show. The Cards
+ * below are what is waiting; they are the default, and each Workspace may
+ * rearrange them (ADR 0066).
  */
 const CultureNow = overviewPage({
   moduleId: "culture",
   title: "Now",
   above: CultureStage,
-  defaults: [
-    { cardId: "library.in-progress", title: "Reading" },
-    { cardId: "cinema.in-progress", title: "Watching" },
-    { cardId: "discotheque.in-progress", title: "Listening" },
-    { cardId: "arcade.in-progress", title: "Playing" },
-    { cardId: "museum.on-display", wide: true },
-  ],
+  defaults: NOW_CARDS,
 });
 
 /**
