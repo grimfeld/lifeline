@@ -97,3 +97,15 @@ describe("the Cinema and the Discotheque", () => {
     expect(tileStatus(work({ engagement: "DONE", finishedOn: "2026-12-05" }), { words: LISTEN, medium: TRACKS, today: TODAY }).text).toBe("Listened 5 Dec");
   });
 });
+
+/** The Arcade's games (#813): no Parts, so the line is the Shelf's word or a day. */
+describe("the Arcade", () => {
+  it.each([
+    ["in progress", { engagement: "IN_PROGRESS" }, "Playing"],
+    ["done", { engagement: "DONE", finishedOn: "2026-12-05" }, "Played 5 Dec"],
+    ["dropped", { engagement: "ABANDONED", finishedOn: "2026-12-05" }, "Dropped"],
+    ["not started", { addedOn: "2026-11-03" }, "Added 3 Nov"],
+  ] as const)("a game %s", (_, fields, text) => {
+    expect(tileStatus(work(fields), { words: PLAY, today: TODAY }).text).toBe(text);
+  });
+});

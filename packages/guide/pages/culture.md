@@ -113,7 +113,7 @@ Library, Cinema, Discotheque and Arcade work the same way. A book, film, album o
 
 - **Gallery**: the page you land on. A grid of tiles for everything in that App, each work drawn
   as its medium's object with its cover on it: a book in the Library, a lit poster in the Cinema,
-  a sleeve with its record in the Discotheque. A work with no cover, or one that fails to load,
+  a sleeve with its record in the Discotheque, a game case in the Arcade. A work with no cover, or one that fails to load,
   shows a dashed outline of the same object with its title on it. The works of a row stand on one
   line.
 - **A tile** shows, under the work, its title (two lines at most; hover for all of it), its
@@ -375,6 +375,10 @@ Cards you can place:
 
 Games: bought, played, finished. There is no Nightstand, no Parts and no Marks.
 
+- **A Gallery tile** draws each game as its case with the cover set in it. Under it: the title, the
+  developer and year, and one status line (*Playing*, *Played 5 Dec*, *Dropped*, or the day you
+  added it). Its **⋯** is always in view (on a phone, beside the title) and opens the menu the
+  game's page has: start, finish, abandon, **Got it (owned)**, **Gone**, delete.
 - A game can be Wanted or Owned. Use **Got it (owned)** or **Gone** in its ⋯ menu.
 - **Every game has its own page**: tap its cover in the Gallery. It shows the cover and developer,
   where it stands, and every field, edited in place: title, developer, year, hours, reason, cover
