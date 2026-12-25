@@ -1,0 +1,30 @@
+[
+  {
+    "url": "https://github.com/grimfeld/lifeline/raw/ship-media/pr-823/01.png",
+    "caption": "Open the Library. The page opens on **All**, newest additions first, and All is the first choice of the shelf control; each shelf shows its count, which follows the medium filter."
+  },
+  {
+    "url": "https://github.com/grimfeld/lifeline/raw/ship-media/pr-823/02.png",
+    "caption": "Open the Cinema, the Discotheque and the Arcade. All is first in each shelf control, and each page opens on it."
+  },
+  {
+    "url": "https://github.com/grimfeld/lifeline/raw/ship-media/pr-823/03.png",
+    "caption": "Back in the Library, look at the works. Each is drawn as a book with its cover on it, a spine and page edges; longer works are thicker, manga smaller, comics taller, and every book in a row stands on one line."
+  },
+  {
+    "url": "https://github.com/grimfeld/lifeline/raw/ship-media/pr-823/04.png",
+    "caption": "Under each book: its title (two lines at most; hover for the full title), creator and year, and one status line: \"Next: chapter 12\" when Parts are tracked, \"Reading\", \"Read 5 Dec\", \"Dropped\" (dimmed, struck through), or the day it was added."
+  },
+  {
+    "url": "https://github.com/grimfeld/lifeline/raw/ship-media/pr-823/05.png",
+    "caption": "Without hovering, see **Read**, **Bought** (absent when Borrowed or Gone), the heart, the stars and **⋯** on each tile. Use each, and open ⋯: every item it had before is there."
+  },
+  {
+    "url": "https://github.com/grimfeld/lifeline/raw/ship-media/pr-823/06.png",
+    "caption": "Press a work. Its Work page opens."
+  },
+  {
+    "url": "https://github.com/grimfeld/lifeline/raw/ship-media/pr-823/07.png",
+    "caption": "On a phone (or a narrow Window on the desk), open the Library. Two columns; search, shelf select, Filters and the adds sit in the Phone dock; where actions don't fit, ⋯ sits beside the title; the page never scrolls sideways."
+  }
+]
