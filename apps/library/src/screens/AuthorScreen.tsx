@@ -344,7 +344,7 @@ export function AuthorScreen() {
           <div key={g.shelf} className="grid gap-1.5">
             <h3 className="text-muted-foreground text-xs uppercase tracking-wide">{SHELF_LABEL[g.shelf]}</h3>
             {g.rows.map((w) => (
-              <WorkRow key={w.id} item={w} all={works} compact />
+              <WorkRow key={w.id} item={w} all={works} />
             ))}
           </div>
         ))}
