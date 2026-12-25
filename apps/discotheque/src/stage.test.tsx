@@ -3,7 +3,7 @@ import "fake-indexeddb/auto";
 import { expect, it } from "vitest";
 import { documentsWhere, putDocument, todayStr } from "@lifeline/core";
 import { DeckPlayer, Stage, type Part } from "@lifeline/parts";
-import { click, control, has, peekTests, settle, show } from "@lifeline/parts/testing";
+import { click, control, has, peekTests, settle, show, until } from "@lifeline/parts/testing";
 import { discothequeApp } from "./index";
 import { useDiscothequeStage } from "./stage";
 
@@ -28,7 +28,7 @@ it("an album's main button hears its next Track", async () => {
   await click(await drawn("Hear Track 4"));
   const read = async () => (await documentsWhere<Part>("discotheque_part", "work", id)).map((p) => [p.number, p.readOn]);
   // The click starts the write; the store answers it later.
-  for (let i = 0; i < 50 && !(await read()).length; i++) await settle(10);
+  await until(async () => (await read()).length > 0);
   expect(await read()).toEqual([[4, todayStr()]]);
 });
 

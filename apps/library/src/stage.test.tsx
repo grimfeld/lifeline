@@ -3,7 +3,7 @@ import "fake-indexeddb/auto";
 import { expect, it } from "vitest";
 import { documentsWhere, getDocument, putDocument, todayStr, type Document } from "@lifeline/core";
 import { BookPlayer, Stage, type Part } from "@lifeline/parts";
-import { click, control, has, peekTests, settle, show } from "@lifeline/parts/testing";
+import { click, control, has, peekTests, settle, show, until } from "@lifeline/parts/testing";
 import { libraryApp } from "./index";
 import { useLibraryStage, useLibraryWaiting } from "./stage";
 
@@ -31,7 +31,7 @@ it("the main button reads the next Part, and the stage moves on to the one after
   await click(main);
   const read = async () => (await documentsWhere<Part>("library_part", "work", id)).map((p) => [p.number, p.readOn]);
   // The click starts the write; the store answers it later.
-  for (let i = 0; i < 50 && !(await read()).length; i++) await settle(10);
+  await until(async () => (await read()).length > 0);
   expect(await read()).toEqual([[12, todayStr()]]);
   await drawn("Read Chapter 13");
   expect(document.body.textContent).toContain("12 of 18 chapters");
