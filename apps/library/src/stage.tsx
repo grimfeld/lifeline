@@ -14,8 +14,9 @@ import { APP_ID } from "./constants";
 /**
  * A Library work in progress as Culture's stage and its Work page take it (ADR 0140): its byline, its run, "+1" from the Parts kit and the Library's own finish and actions menu.
  * The menu needs every Library work (`shelf`, for its free slots); the Work page, which draws no menu, leaves it out.
+ * A Nightstand plank's main button (#808) is this same entry's act. `all` may hold the work's own Parts only.
  */
-function stageEntryOf(w: Work, authors: Map<string, Author>, all: { parts: Part[]; groups: Group[] }, shelf?: Work[]): StageEntry {
+export function stageEntryOf(w: Work, authors: Map<string, Author>, all: { parts: Part[]; groups: Group[] }, shelf?: Work[]): StageEntry {
   const def = workType(w.type);
   return {
     id: w.id,

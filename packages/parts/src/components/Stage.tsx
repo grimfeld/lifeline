@@ -79,17 +79,18 @@ export function PlainCover({ work }: { work: StageEntry }) {
  * The main button (in the Phone dock on a phone): the next Part in the medium's
  * act, exactly as "+1" reads it, or the finish verb when there is none to read.
  * `onFinish` runs in place of the App's own finish (the stage's, which opens the
- * finish sheet).
+ * finish sheet). On a Nightstand plank (`place="plank"`, #808) it names the Part
+ * alone ("Chapter 12"), fills the width under its book and stays there on a
+ * phone; without `onFinish` it finishes as the App's menu does, with no sheet.
  */
-export function MainActButton({ work, size, onFinish }: { work: StageEntry; size: "touch" | "default" | "lg"; onFinish?: (work: StageEntry) => Promise<void> | void }) {
-  const main = mainActOf(work);
-  return (
-    <PhoneDock>
-      <Button size={size} className="min-w-0" onClick={() => void (main.kind === "next" ? attempt(() => work.readNext()) : onFinish ? onFinish(work) : attempt(async () => work.finish()))}>
-        <span className="truncate">{main.label}</span>
-      </Button>
-    </PhoneDock>
+export function MainActButton({ work, size, onFinish, place = "stage" }: { work: StageEntry; size: "touch" | "default" | "lg" | "sm"; onFinish?: (work: StageEntry) => Promise<void> | void; place?: "stage" | "plank" }) {
+  const main = mainActOf(work, { short: place === "plank" });
+  const button = (
+    <Button size={size} className={cn("min-w-0", place === "plank" && "w-full tabular-nums")} onClick={() => void (main.kind === "next" ? attempt(() => work.readNext()) : onFinish ? onFinish(work) : attempt(async () => work.finish()))}>
+      <span className="truncate">{main.label}</span>
+    </Button>
   );
+  return place === "plank" ? button : <PhoneDock>{button}</PhoneDock>;
 }
 
 /** Today's artwork as the Museum hands it in: the On display pick, and the opening of its Exhibition. */

@@ -155,9 +155,20 @@ Books, comics and manga.
   for comics (3) and one for manga (3), each with its count (*Books 4 of 5*). Its works stand on
   their plank in slot order, drawn as books, and each free slot is an empty dashed place. Under
   each work: its title, its Authors (each a link to their page), its slot number and how many days
-  it has held the slot (a warning sign from 60 days), *buy this* while you still want it, and
-  **⋯** with its actions (**Got it**, **Start**, **Finish**, **Abandon**, **Back to backlog**…).
-  Tap the book to open its page. A plank that doesn't fit scrolls sideways by itself.
+  it has held the slot (a warning sign from 60 days), *buy this* while you still want it, **⋯**
+  beside the title, and one main button for its next act:
+  - in progress: the next Part (*Chapter 12*) when its Parts are tracked and one is left, else
+    **Finish**, even while you still have to buy it. Marking a Part here does what **+1** does;
+    finishing here frees its slot and opens no finish sheet (only finishing from the stage does);
+  - not started and still to buy: **Got it**;
+  - not started otherwise: **Start**;
+  - done or dropped but still holding a slot (Claude can leave it there): no button, only its
+    status (*Read 5 Dec*, *Dropped*) and **⋯**.
+
+  **⋯** holds the rest of its actions: **Got it** while you still want it (in progress too),
+  **Start** and **Finish** (on one not started too), **Abandon**, **Back to backlog**, **Track
+  chapters** (until they are tracked), **Gone**, **Delete**. Tap the book to open its page. A plank
+  that doesn't fit scrolls sideways by itself.
 - The Nightstand shows while nothing is filtered: choosing a shelf or searching hides it, and
   choosing a medium keeps only that medium's plank. A book in progress that holds no slot isn't
   on it; it is in the Gallery, on the *In progress* shelf. **Slot it** from a work's page or ⋯

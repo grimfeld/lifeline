@@ -40,11 +40,16 @@ export const tracksParts = (w: StageWork): boolean => !!w.run?.work.partsTracked
 /**
  * The main button: the next Part in the medium's act ("Read Chapter 12",
  * "Watch S2E3"); the finish verb once every known Part is read, for a work
- * whose Parts aren't tracked, and for a medium without Parts.
+ * whose Parts aren't tracked, and for a medium without Parts. `short` names
+ * the Part alone ("Chapter 12"), as a Nightstand plank shows it under a book
+ * (#808): the same act, so the two can't drift apart.
  */
-export function mainActOf(w: StageWork): MainAct {
+export function mainActOf(w: StageWork, { short = false }: { short?: boolean } = {}): MainAct {
   const next = w.run && tracksParts(w) ? nextPart(w.run) : null;
-  if (w.run && next) return { kind: "next", pos: next, label: `${w.run.medium.act} ${partName(w.run.medium, next)}` };
+  if (w.run && next) {
+    const part = partName(w.run.medium, next);
+    return { kind: "next", pos: next, label: short ? part : `${w.run.medium.act} ${part}` };
+  }
   return { kind: "finish", label: w.finishVerb };
 }
 
