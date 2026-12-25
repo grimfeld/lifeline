@@ -87,6 +87,11 @@
     --color-paper: var(--paper);
     --color-paper-foreground: var(--paper-foreground);
     --color-paper-muted-foreground: var(--paper-muted-foreground);
+    /* The screen player's glass, its bezel and the light on it (ADR 0140): bg-screen, text-screen-foreground. */
+    --color-screen: var(--screen);
+    --color-screen-bezel: var(--screen-bezel);
+    --color-screen-foreground: var(--screen-foreground);
+    --color-screen-muted-foreground: var(--screen-muted-foreground);
     /* Colour slots as classes — bg-slot-blue, text-slot-red (ADR 0079). */
     --color-slot-blue: var(--chart-blue);
     --color-slot-orange: var(--chart-orange);
@@ -159,6 +164,16 @@
     --paper: oklch(0.94 0.025 85);
     --paper-foreground: oklch(0.24 0.02 60);
     --paper-muted-foreground: oklch(0.44 0.02 60);
+    /*
+     * The screen player's glass and the light on it (ADR 0140), for series and films:
+     * a dark screen in a darker bezel, in either theme. Both lights are text-safe on
+     * the glass: light 16:1, muted light 7:1 (≥ 4.5:1); a watched Episode inverts
+     * them (the glass on the light, 16:1).
+     */
+    --screen: oklch(0.2 0.005 260);
+    --screen-bezel: oklch(0.1 0.005 260);
+    --screen-foreground: oklch(0.96 0.005 90);
+    --screen-muted-foreground: oklch(0.72 0.01 260);
     --sidebar: oklch(0.985 0 0);
     --sidebar-foreground: oklch(0.145 0 0);
     --sidebar-primary: oklch(0.205 0 0);

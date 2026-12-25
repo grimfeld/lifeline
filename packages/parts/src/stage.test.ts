@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import type { Part, PartsHolder, PartsMedium } from "./domain";
-import { bookPage, finishBeside, mainActOf, progressLine, sinceLine, stageCurrent, stageOrder, stageShows, waitingOnStage, type StageArtwork, type StageWork, type WaitingWork } from "./stage";
+import type { Group, Part, PartsHolder, PartsMedium } from "./domain";
+import { bookPage, finishBeside, screenStrip, SCREEN_PARTS, mainActOf, progressLine, sinceLine, stageCurrent, stageOrder, stageShows, waitingOnStage, type StageArtwork, type StageWork, type WaitingWork } from "./stage";
 
 const CHAPTERS: PartsMedium = { numbering: "runOn", part: "Chapter", parts: "chapters", group: "Volume", groups: "volumes", verb: "Read", act: "Read" };
 const EPISODES: PartsMedium = { numbering: "restart", part: "Episode", parts: "episodes", group: "Season", groups: "seasons", verb: "Watched", act: "Watch", abbrev: (g, n) => `S${g}E${n}` };
@@ -201,5 +201,55 @@ describe("which Parts the book player shows", () => {
   it("shows no Parts when they aren't tracked, or the medium has none", () => {
     expect(bookPage(onStage({}, CHAPTERS, { size: 18, partsTracked: false }))).toEqual({ next: null, parts: [] });
     expect(bookPage(onStage({ type: "game" }, null))).toEqual({ next: null, parts: [] });
+  });
+});
+
+describe("which Episodes the screen player shows", () => {
+  const strip = (work: Partial<PartsHolder>, parts: Part[] = [], groups: Group[] = []) => screenStrip({ ...onStage({ type: "series" }, EPISODES, work, parts), run: { medium: EPISODES, work: holder(work), parts, groups } });
+  const season = (number: number, size: number): Group => ({ id: `g${number}`, type: "group", title: "", tags: [], folder: "", createdAt: "", updatedAt: "", deleted: 0, work: "w", number, name: "", firstPart: 0, size, liked: false, rating: 0 });
+  const at = (s: ReturnType<typeof screenStrip>) => s.parts.map((p) => `${p.pos.group}:${p.pos.number}${p.read ? "+" : ""}${p.next ? "<" : ""}`);
+
+  it("at the start of a Season, all of its Episodes, the first one next", () => {
+    expect(at(strip({}, [], [season(1, 8)]))).toEqual(["1:1<", "1:2", "1:3", "1:4", "1:5", "1:6", "1:7", "1:8"]);
+  });
+
+  it("in the middle and at the end of a Season, still the whole Season", () => {
+    expect(at(strip({ caughtUpGroup: 1, caughtUpPart: 4 }, [], [season(1, 6)]))).toEqual(["1:1+", "1:2+", "1:3+", "1:4+", "1:5<", "1:6"]);
+    expect(at(strip({ caughtUpGroup: 1, caughtUpPart: 5 }, [], [season(1, 6)]))).toEqual(["1:1+", "1:2+", "1:3+", "1:4+", "1:5+", "1:6<"]);
+  });
+
+  it("with several Seasons, the current one: where the next Episode is, or the last once every one is watched", () => {
+    const s = strip({ caughtUpGroup: 2, caughtUpPart: 2 }, [], [season(1, 3), season(2, 4), season(3, 3)]);
+    expect(s.next).toEqual({ group: 2, number: 3 });
+    expect(at(s)).toEqual(["2:1+", "2:2+", "2:3<", "2:4"]);
+    const done = strip({ size: 10, caughtUpGroup: 3, caughtUpPart: 3 }, [], [season(1, 3), season(2, 4), season(3, 3)]);
+    expect(done.next).toBeNull();
+    expect(at(done)).toEqual(["3:1+", "3:2+", "3:3+"]);
+  });
+
+  it("on an ongoing Season, the next Episode past what is known ends the strip; a new Season starts with its first", () => {
+    expect(at(strip({}, [read(1, 2), read(2, 2)]))).toEqual(["2:1+", "2:2+", "2:3<"]);
+    expect(at(strip({ caughtUpGroup: 1, caughtUpPart: 3 }, [], [season(1, 3)]))).toEqual(["2:1<"]);
+  });
+
+  it("past 1,000 Episodes, only the ones around the current one", () => {
+    const s = strip({ size: 1100, caughtUpPart: 1028 });
+    expect(s.parts).toHaveLength(SCREEN_PARTS);
+    expect(s.parts[0]?.pos).toEqual({ group: 0, number: 1027 });
+    expect(s.parts.find((p) => p.next)?.pos).toEqual({ group: 0, number: 1029 });
+  });
+
+  it("tells an Episode watched on a day of its own from one covered by Caught up to", () => {
+    expect(strip({ caughtUpGroup: 1, caughtUpPart: 2 }, [read(3, 1)], [season(1, 4)]).parts.map((p) => [p.pos.number, p.read, p.caughtUp])).toEqual([
+      [1, true, true],
+      [2, true, true],
+      [3, true, false],
+      [4, false, false],
+    ]);
+  });
+
+  it("shows no Episodes when none are tracked, nor for a film", () => {
+    expect(strip({ partsTracked: false }, [], [season(1, 8)])).toEqual({ next: null, parts: [] });
+    expect(screenStrip(onStage({ type: "movie" }, null))).toEqual({ next: null, parts: [] });
   });
 });
