@@ -2,9 +2,10 @@ import { useState, type ComponentType, type ReactElement, type ReactNode } from 
 import { Button, cn, PhoneDock, usePhone } from "@lifeline/ui";
 import { MoreHorizontal } from "lucide-react";
 import { finishBeside, mainActOf, progressLine, sinceLine, stageCurrent, stageOrder, type StageWork } from "../stage";
-import type { Group, Part } from "../domain";
+import type { Group, Part, Pos } from "../domain";
 import type { PartsKit, PartsWork } from "../kit";
 import { announceRead, attempt } from "./announce";
+import { PartDialog } from "./PartDialog";
 
 /**
  * A work as the stage takes it from its App (ADR 0140): what it shows
@@ -18,6 +19,18 @@ export interface StageEntry extends StageWork {
   finish(): void;
   /** The App's actions menu for this work, opened by `trigger`. */
   menu(trigger: ReactElement): ReactNode;
+  /** What a Player does with one Part, as a tap in the Parts section does; none for a medium without Parts. */
+  parts?: StageParts;
+}
+
+/** One Part's acts from a Player: the Parts kit's mark and unmark, and the Part dialog. */
+export interface StageParts {
+  /** Read it today, announced as "+1" announces it (the last known one offers Mark done). */
+  mark(pos: Pos): Promise<void>;
+  /** Untick a Part read on a day of its own. */
+  unmark(pos: Pos): Promise<void>;
+  /** Its Part dialog, closed by `onClose`. */
+  dialog(pos: Pos, onClose: () => void): ReactNode;
 }
 
 /**
@@ -25,12 +38,18 @@ export interface StageEntry extends StageWork {
  * from the App's one shared query, and the next Part read as "+1" reads it.
  * A medium without Parts (a film) gets no run and nothing to read.
  */
-export function partsOnStage<W extends PartsWork>(kit: PartsKit<W>, work: W, all: { parts: Part[]; groups: Group[] }): Pick<StageEntry, "run" | "readNext"> {
+export function partsOnStage<W extends PartsWork>(kit: PartsKit<W>, work: W, all: { parts: Part[]; groups: Group[] }): Pick<StageEntry, "run" | "readNext" | "parts"> {
   const medium = kit.config.mediumOf(work);
   if (!medium) return { run: null, readNext: async () => {} };
+  const parts = all.parts.filter((p) => p.work === work.id);
   return {
-    run: { medium, work, parts: all.parts.filter((p) => p.work === work.id), groups: all.groups.filter((g) => g.work === work.id) },
+    run: { medium, work, parts, groups: all.groups.filter((g) => g.work === work.id) },
     readNext: async () => announceRead(kit, work, medium, await kit.readNext(work)),
+    parts: {
+      mark: async (pos) => announceRead(kit, work, medium, await kit.markRead(work, pos)),
+      unmark: (pos) => kit.markUnread(work, pos),
+      dialog: (pos, onClose) => <PartDialog kit={kit} work={work} medium={medium} pos={pos} parts={parts} onClose={onClose} />,
+    },
   };
 }
 
@@ -45,7 +64,7 @@ export type StagePlayers = Partial<Record<string, StagePlayer>>;
  * (in a Player only: covers elsewhere stay as they are). Drawn for the eye:
  * the title beside it is what a screen reader reads.
  */
-export function CoverArt({ work, size = "player" }: { work: Pick<StageWork, "title" | "coverUrl" | "cover">; size?: "player" | "strip" }) {
+export function CoverArt({ work, size = "player" }: { work: Pick<StageWork, "title" | "coverUrl" | "cover">; size?: "player" | "page" | "strip" }) {
   const [failed, setFailed] = useState<string | null>(null);
   const square = work.cover === "square";
   const shape =
@@ -53,15 +72,19 @@ export function CoverArt({ work, size = "player" }: { work: Pick<StageWork, "tit
       ? square
         ? "size-44 cq-md:size-56"
         : "h-60 w-40 cq-md:h-72 cq-md:w-48"
-      : square
+      : size === "page"
+        ? square
+          ? "size-24 cq-md:size-28"
+          : "h-32 w-22 cq-md:h-40 cq-md:w-28"
+        : square
         ? "size-14"
         : "h-16 w-11";
   if (work.coverUrl && failed !== work.coverUrl) {
     return <img src={work.coverUrl} alt="" aria-hidden="true" onError={() => setFailed(work.coverUrl)} className={cn(shape, "shrink-0 rounded-lg object-cover shadow-lg")} />;
   }
   return (
-    <div aria-hidden="true" className={cn(shape, "bg-muted text-muted-foreground flex shrink-0 items-center justify-center overflow-hidden rounded-lg border text-center shadow-lg", size === "player" ? "p-3 text-sm" : "p-0.5 text-2xs leading-tight")}>
-      <span className={cn("min-w-0", size === "player" ? "line-clamp-5" : "line-clamp-3")}>{work.title}</span>
+    <div aria-hidden="true" className={cn(shape, "bg-muted text-muted-foreground flex shrink-0 items-center justify-center overflow-hidden rounded-lg border text-center shadow-lg", size === "strip" ? "p-0.5 text-2xs leading-tight" : size === "page" ? "p-2 text-xs" : "p-3 text-sm")}>
+      <span className={cn("min-w-0", size === "strip" ? "line-clamp-3" : "line-clamp-5")}>{work.title}</span>
     </div>
   );
 }

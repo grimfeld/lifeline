@@ -2,7 +2,7 @@
 import "fake-indexeddb/auto";
 import { expect, it } from "vitest";
 import { documentsWhere, getDocument, putDocument, todayStr, type Document } from "@lifeline/core";
-import { Stage, type Part } from "@lifeline/parts";
+import { BookPlayer, Stage, type Part } from "@lifeline/parts";
 import { click, control, has, peekTests, settle, show } from "@lifeline/parts/testing";
 import { libraryApp } from "./index";
 import { useLibraryStage } from "./stage";
@@ -55,4 +55,53 @@ it("the strip lists every work in progress, latest started first, and puts the c
   await click(older);
   expect(older.getAttribute("aria-pressed")).toBe("true");
   expect(document.querySelector("h2")?.textContent).toBe("Older");
+});
+
+/** The stage as Culture draws it, with the open-book player for the Library's media. */
+function BooksOnStage() {
+  return <Stage works={useLibraryStage()} players={{ book: BookPlayer, comic: BookPlayer, manga: BookPlayer }} />;
+}
+
+/** Wait until the Parts of `id` read on a day of their own are `numbers`. */
+async function readDays(id: string, numbers: number[]) {
+  const days = async () => (await documentsWhere<Part>("library_part", "work", id)).filter((p) => p.readOn).map((p) => p.number).sort((a, b) => a - b);
+  for (let i = 0; i < 50 && JSON.stringify(await days()) !== JSON.stringify(numbers); i++) await settle(10);
+  return days();
+}
+
+it("a Part in the open book marks it, and unmarks it once marked on a day of its own", async () => {
+  const { id } = await work("Vinland Saga", { startedOn: "2026-11-01", partsTracked: true, size: 18, caughtUpPart: 3 });
+  await show(<BooksOnStage />);
+  await click(await drawn("Chapter 6, not read"));
+  expect(await readDays(id, [6])).toEqual([6]);
+  await click(await drawn("Chapter 6, read"));
+  expect(await readDays(id, [])).toEqual([]);
+  await drawn("Chapter 6, not read");
+});
+
+it("a Part covered by Caught up to opens its Part dialog from the open book", async () => {
+  await work("Vinland Saga", { startedOn: "2026-11-01", partsTracked: true, size: 18, caughtUpPart: 3 });
+  await show(<BooksOnStage />);
+  await click(await drawn("Chapter 3, read"));
+  for (let i = 0; i < 50 && !document.querySelector('[role="dialog"]'); i++) await settle(10);
+  expect(document.querySelector('[role="dialog"]')?.textContent).toContain("Chapter 3");
+});
+
+it("a work whose Parts aren't tracked shows no Part in the open book", async () => {
+  await work("Blame!", { startedOn: "2026-11-01", partsTracked: false, size: 10 });
+  await show(<BooksOnStage />);
+  await drawn("Finish");
+  expect(has(/^Chapter \d+, /)).toBe(false);
+});
+
+it("a manga opens from the right, a book from the left", async () => {
+  await work("Vinland Saga", { startedOn: "2026-12-01", partsTracked: true, size: 18 });
+  await putDocument({ type: "book", title: "Middlemarch", body: "", authors: [], engagement: "IN_PROGRESS", acquisition: "OWNED", slot: 0, addedOn: "2026-01-01", startedOn: "2026-11-01", partsTracked: true, partCount: 86 });
+  await show(<BooksOnStage />);
+  await drawn("Chapter 1, not read");
+  expect(document.querySelector("[data-mirrored]")).not.toBeNull();
+  await click(control("Middlemarch, reading", "button"));
+  await drawn("Chapter 1, not read");
+  expect(document.body.textContent).toContain("Middlemarch");
+  expect(document.querySelector("[data-mirrored]")).toBeNull();
 });

@@ -1,5 +1,5 @@
 import { todayStr, type DateStr } from "@lifeline/core";
-import { nextPart, partName, progressOf, type Pos, type RunInput } from "./domain";
+import { caughtUpOf, isCaughtUp, isRead, nextPart, partIndex, partName, posKey, progressOf, runOf, sectionPos, type Pos, type RunInput } from "./domain";
 
 /**
  * The Stage (CONTEXT.md, ADR 0140): the fixed top of Culture's Now — one work
@@ -77,4 +77,48 @@ export function stageOrder<W extends StageWork>(works: W[]): W[] {
 /** The work on the stage: the one chosen while it is still in progress, else the first of the strip (the latest started). */
 export function stageCurrent<W extends StageWork>(ordered: W[], chosenId?: string | null): W | null {
   return (chosenId ? ordered.find((w) => w.id === chosenId) : undefined) ?? ordered[0] ?? null;
+}
+
+/** A Part as the book player shows it: where it stands, read (on a day of its own, or by Caught up to), and whether it is the next one. */
+export interface PagePart {
+  pos: Pos;
+  read: boolean;
+  /** Read only by Caught up to: pressing it opens its Part dialog, as a tap in the Parts section does. */
+  caughtUp: boolean;
+  next: boolean;
+}
+
+/** What the book player's right page holds: the next Part (null once every known Part is read) and the Parts around it. */
+export interface BookPage {
+  next: Pos | null;
+  parts: PagePart[];
+}
+
+/** How many Parts the open book shows at once: a page's worth, however long the run. */
+export const PAGE_PARTS = 6;
+
+/**
+ * The Parts the book player shows (ADR 0140): a page's worth around the
+ * current one, two read before the next and the rest after it, clamped to the
+ * run's ends; on an ongoing run the next Part past what is known closes it.
+ * Every run shows a window, so a run past 1,000 Parts shows only the Parts
+ * around the current one. No Parts when they aren't tracked.
+ */
+export function bookPage(w: StageWork): BookPage {
+  const run = w.run;
+  if (!run || !tracksParts(w)) return { next: null, parts: [] };
+  const next = nextPart(run);
+  const all: Pos[] = runOf(run).flatMap((s) => Array.from({ length: Math.max(0, s.last - s.first + 1) }, (_, i) => sectionPos(run.medium, s, s.first + i)));
+  if (next && !all.some((p) => p.group === next.group && p.number === next.number)) all.push(next);
+  const at = next ? all.findIndex((p) => p.group === next.group && p.number === next.number) : all.length;
+  const from = Math.max(0, Math.min(at - 2, all.length - PAGE_PARTS));
+  const caught = caughtUpOf(run.work);
+  const idx = partIndex(run.parts);
+  return {
+    next,
+    parts: all.slice(from, from + PAGE_PARTS).map((pos) => {
+      const part = idx.get(posKey(pos));
+      return { pos, read: isRead(pos, caught, part), caughtUp: isCaughtUp(pos, caught, part), next: !!next && pos.group === next.group && pos.number === next.number };
+    }),
+  };
 }

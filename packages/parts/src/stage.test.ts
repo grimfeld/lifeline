@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Part, PartsHolder, PartsMedium } from "./domain";
-import { finishBeside, mainActOf, progressLine, sinceLine, stageCurrent, stageOrder, type StageWork } from "./stage";
+import { bookPage, finishBeside, mainActOf, progressLine, sinceLine, stageCurrent, stageOrder, type StageWork } from "./stage";
 
 const CHAPTERS: PartsMedium = { numbering: "runOn", part: "Chapter", parts: "chapters", group: "Volume", groups: "volumes", verb: "Read", act: "Read" };
 const EPISODES: PartsMedium = { numbering: "restart", part: "Episode", parts: "episodes", group: "Season", groups: "seasons", verb: "Watched", act: "Watch", abbrev: (g, n) => `S${g}E${n}` };
@@ -104,5 +104,62 @@ describe("which work is on the stage", () => {
   });
   it("is nothing when nothing is in progress", () => {
     expect(stageCurrent([], "old")).toBeNull();
+  });
+});
+
+describe("which Parts the book player shows", () => {
+  const numbers = (w: StageWork) => bookPage(w).parts.map((p) => p.pos.number);
+  const unread = (number: number): Part => ({ ...read(number), readOn: "" });
+
+  it("at the start of a run, the first six, the next one first", () => {
+    const page = bookPage(onStage({}, CHAPTERS, { size: 18 }));
+    expect(page.next).toEqual({ group: 0, number: 1 });
+    expect(numbers(onStage({}, CHAPTERS, { size: 18 }))).toEqual([1, 2, 3, 4, 5, 6]);
+  });
+
+  it("in the middle, two read before the next and three after it", () => {
+    const page = bookPage(onStage({}, CHAPTERS, { size: 18, caughtUpPart: 11 }));
+    expect(page.next).toEqual({ group: 0, number: 12 });
+    expect(page.parts.map((p) => [p.pos.number, p.read, p.next])).toEqual([
+      [10, true, false],
+      [11, true, false],
+      [12, false, true],
+      [13, false, false],
+      [14, false, false],
+      [15, false, false],
+    ]);
+  });
+
+  it("near the end, the last six; once every Part is read, the last six with no next", () => {
+    expect(numbers(onStage({}, CHAPTERS, { size: 18, caughtUpPart: 16 }))).toEqual([13, 14, 15, 16, 17, 18]);
+    const done = bookPage(onStage({}, CHAPTERS, { size: 18, caughtUpPart: 18 }));
+    expect(done.next).toBeNull();
+    expect(done.parts.map((p) => p.pos.number)).toEqual([13, 14, 15, 16, 17, 18]);
+    expect(done.parts.every((p) => p.read)).toBe(true);
+  });
+
+  it("on an ongoing run, the next Part past what is known ends the page", () => {
+    const page = bookPage(onStage({}, CHAPTERS, { size: 0, caughtUpPart: 54 }, [read(55)]));
+    expect(page.next).toEqual({ group: 0, number: 56 });
+    expect(page.parts.map((p) => p.pos.number)).toEqual([51, 52, 53, 54, 55, 56]);
+    expect(bookPage(onStage({}, CHAPTERS, { size: 0 })).parts.map((p) => p.pos.number)).toEqual([1]);
+  });
+
+  it("past 1,000 Parts, only the ones around the current one", () => {
+    expect(numbers(onStage({}, CHAPTERS, { size: 1150, caughtUpPart: 1028 }))).toEqual([1027, 1028, 1029, 1030, 1031, 1032]);
+  });
+
+  it("tells a Part read on a day of its own from one covered by Caught up to", () => {
+    const page = bookPage(onStage({}, CHAPTERS, { size: 18, caughtUpPart: 3 }, [read(4), unread(5)]));
+    expect(page.parts.slice(0, 3).map((p) => [p.pos.number, p.read, p.caughtUp])).toEqual([
+      [3, true, true],
+      [4, true, false],
+      [5, false, false],
+    ]);
+  });
+
+  it("shows no Parts when they aren't tracked, or the medium has none", () => {
+    expect(bookPage(onStage({}, CHAPTERS, { size: 18, partsTracked: false }))).toEqual({ next: null, parts: [] });
+    expect(bookPage(onStage({ type: "game" }, null))).toEqual({ next: null, parts: [] });
   });
 });

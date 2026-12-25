@@ -83,6 +83,10 @@
     --color-success-foreground: var(--success-foreground);
     --color-warning: var(--warning);
     --color-warning-foreground: var(--warning-foreground);
+    /* The book player's paper and the ink printed on it (ADR 0140): bg-paper, text-paper-foreground. */
+    --color-paper: var(--paper);
+    --color-paper-foreground: var(--paper-foreground);
+    --color-paper-muted-foreground: var(--paper-muted-foreground);
     /* Colour slots as classes — bg-slot-blue, text-slot-red (ADR 0079). */
     --color-slot-blue: var(--chart-blue);
     --color-slot-orange: var(--chart-orange);
@@ -148,6 +152,13 @@
     --chart-baseline: #c3c2b7;
     --chart-muted: #898781;
     --radius: 0.625rem;
+    /*
+     * The book player's paper and ink (ADR 0140): a warm page in either theme.
+     * Both inks are text-safe on the paper: ink 13:1, muted ink 6:1 (≥ 4.5:1).
+     */
+    --paper: oklch(0.94 0.025 85);
+    --paper-foreground: oklch(0.24 0.02 60);
+    --paper-muted-foreground: oklch(0.44 0.02 60);
     --sidebar: oklch(0.985 0 0);
     --sidebar-foreground: oklch(0.145 0 0);
     --sidebar-primary: oklch(0.205 0 0);
