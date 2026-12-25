@@ -26,8 +26,8 @@ export function CultureStage() {
   const artwork = useMuseumStage();
   const memory = useStageMemory(useCurrentWorkspaceId());
   const loaded = shelves.every(Boolean) && waiting.every(Boolean) && artwork !== undefined;
-  const works: StageEntry[] | undefined = loaded ? shelves.flatMap((s) => s!) : undefined;
-  const waitingWorks: WaitingEntry[] = loaded ? waiting.flatMap((w) => w!) : [];
+  const works: StageEntry[] | undefined = loaded ? shelves.flatMap((s) => s ?? []) : undefined;
+  const waitingWorks: WaitingEntry[] = loaded ? waiting.flatMap((w) => w ?? []) : [];
   return (
     <Stage
       works={works}
