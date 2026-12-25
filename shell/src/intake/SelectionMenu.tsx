@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type RefObject } from "react";
 import { useLocation } from "react-router";
 import {
   aliasWrite,
@@ -21,8 +21,9 @@ import {
   peekStack,
   quickMake,
   removeDocument,
+  rewriteBody,
   singularOf,
-  useDocument,
+  useLinkIndexFresh,
   useDocumentTypes,
   useLinkIndex,
   writeLink,
@@ -30,7 +31,7 @@ import {
   type LinkCandidate,
   type SelectionEntry,
 } from "@lifeline/core";
-import { readBodySelection, SELECTION_EVENT, type BodySelection } from "@lifeline/editor";
+import { LINK_MOVED, readBodySelection, SELECTION_EVENT, type BodySelection } from "@lifeline/editor";
 import {
   Button,
   Checkbox,
@@ -54,8 +55,11 @@ const LINGER_MS = 400;
 
 type Intake = ReturnType<typeof allIntakes>[number];
 
-/** Why an Undo did nothing: the link it would take back has moved or changed since. */
-const UNDO_MOVED = "Couldn’t undo — the text around the link has changed";
+/** The Intake chosen, what it was handed, and the selection it came from. */
+type Handing = { intake: Intake; handoff: Handoff; selection: BodySelection };
+
+/** Why an Undo did nothing: the link it would take back has moved or changed since, or its Document is behind the Private lock. */
+const UNDO_MOVED = "Couldn’t undo — the text has changed, or Private is locked";
 
 /** "Link to…" lists at most this many Documents; typing narrows the rest. */
 const SEARCH_LIMIT = 50;
@@ -73,6 +77,52 @@ type Pane = { kind: "menu" } | { kind: "search" } | { kind: "alias"; target: Lin
 /** The name a link to this Document is written with, as it now stands: a title shared with another Document is written with its Folder. */
 async function canonicalOf(id: string, title: string): Promise<string> {
   return canonicalName(buildLinkIndex(await allDocuments(), allDocumentTypes()), id) ?? title;
+}
+
+/**
+ * Wrap the selection in a link to `canonical` where it was selected — in an
+ * editor as one edit, in a rendered body through the store. Returns what
+ * puts the words back — true when it did, false when the link is no longer
+ * as written (the text moved or changed) and was left alone — or null when
+ * the link could not be placed, saying so if an edit got there first.
+ */
+async function writeLinkAt(s: BodySelection, canonical: string): Promise<(() => Promise<boolean>) | null> {
+  if (!s.placement) return null;
+  const ed = s.editor;
+  if (ed) {
+    const w = writeLink(ed.body(), s.placement, canonical);
+    if (!w) return null;
+    const words = ed.body().slice(w.from, w.to);
+    ed.replace(w.from, w.to, w.insert);
+    return async () => {
+      if (ed.body().slice(w.from, w.from + w.insert.length) !== w.insert) return false;
+      ed.replace(w.from, w.from + w.insert.length, words);
+      return true;
+    };
+  }
+  const id = s.originId;
+  const current = await getDocument(id);
+  const before = typeof current?.body === "string" ? current.body : "";
+  const w = writeLink(before, s.placement, canonical);
+  if (!w) return null;
+  if (!(await rewriteBody(id, before, w.body))) {
+    toast.error(LINK_MOVED);
+    return null;
+  }
+  return () => rewriteBody(id, w.body, before);
+}
+
+/**
+ * An Intake whose Document is what the words name (`IntakeDef.links`): once
+ * its dialog saves, the selection becomes a link to what it made, undone from
+ * the toast while the link stands as written. The Document stays.
+ */
+async function linkMade(s: BodySelection, id: string) {
+  const made = await getDocument(id);
+  if (!made) return;
+  const unlink = await writeLinkAt(s, await canonicalOf(id, made.title));
+  if (!unlink) return;
+  toast.success(`Linked to ${made.title}`, { action: { label: "Undo", onClick: () => void unlink().then((ok) => !ok && toast.error(UNDO_MOVED)) } });
 }
 
 /**
@@ -94,21 +144,20 @@ async function canonicalOf(id: string, title: string): Promise<string> {
  *
  * On the desk the trigger floats just above the selection; on a phone it sits
  * in the dock (ADR 0064), clear of the system's own selection menu.
+ *
+ * Mounted on every page, so it only watches for a selection: what reads the
+ * store is `SelectionOffer`, there while there is something to offer. The link
+ * index held here would make every write anywhere re-read every Document.
  */
 export function SelectionMenu() {
-  const phone = usePhone();
-  const { pathname } = useLocation();
   const [sel, setSel] = useState<BodySelection | null>(null);
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [pane, setPane] = useState<Pane>({ kind: "menu" });
-  const [handing, setHanding] = useState<{ intake: Intake; handoff: Handoff; selection: BodySelection } | null>(null);
+  const [handing, setHanding] = useState<Handing | null>(null);
   // The last selection seen: opening the menu (or a tap on its trigger) may clear the live one.
   const last = useRef<BodySelection | null>(null);
   const shown = sel ?? (open ? last.current : null);
-  const origin = useDocument(shown?.originId);
-  const index = useLinkIndex();
-  const types = useDocumentTypes();
 
   useEffect(() => {
     let linger: ReturnType<typeof setTimeout> | undefined;
@@ -151,28 +200,64 @@ export function SelectionMenu() {
     };
   }, []);
 
+  return (
+    <>
+      {shown && <SelectionOffer shown={shown} last={last} open={open} setOpen={setOpen} query={query} setQuery={setQuery} pane={pane} setPane={setPane} onHandoff={setHanding} />}
+      {handing && (
+        <handing.intake.dialog
+          open
+          onOpenChange={(o) => !o && setHanding(null)}
+          handoff={handing.handoff}
+          onSaved={handing.intake.links ? (id) => void linkMade(handing.selection, id) : undefined}
+        />
+      )}
+    </>
+  );
+}
+
+interface SelectionOfferProps {
+  shown: BodySelection;
+  last: RefObject<BodySelection | null>;
+  open: boolean;
+  setOpen: (open: boolean) => void;
+  query: string;
+  setQuery: (query: string) => void;
+  pane: Pane;
+  setPane: (pane: Pane) => void;
+  onHandoff: (handing: Handing) => void;
+}
+
+/** The trigger and the menu for one selection. Its state is the parent's, which outlives it: an Intake's dialog stays once the menu has gone. */
+function SelectionOffer({ shown, last, open, setOpen, query, setQuery, pane, setPane, onHandoff }: SelectionOfferProps) {
+  const phone = usePhone();
+  const { pathname } = useLocation();
+  const index = useLinkIndex();
+  // From the index, not by a read of its own: arriving after the rows, it would add the Link row above the one already chosen.
+  const origin = index.byId.get(shown.originId);
+  // Rows wait for the index: one arriving late would leave the menu's first choice on the row below it.
+  const fresh = useLinkIndexFresh();
+  const types = useDocumentTypes();
+
   const storedBody = typeof origin?.body === "string" ? origin.body : "";
-  const groups = shown
-    ? buildSelectionMenu<Intake>({
-        text: shown.text,
-        originId: shown.originId,
-        body: shown.editor ? shown.editor.body() : storedBody,
-        placement: shown.placement,
-        index,
-        typeLabel: (id) => {
-          const def = documentTypeSync(id);
-          return def && singularOf(def);
-        },
-        intakes: allIntakes(),
-        userTypes: types
-          .filter((t) => !t.builtIn && !t.internal)
-          .map((t) => ({ id: t.id, title: singularOf(t), homeModule: t.homeModule, linkable: isLinkable(t) })),
-        moduleOf: (appId) => appById(appId)?.module,
-        appTitle: (appId) => appById(appId)?.title,
-        currentModule: moduleOfPath(pathname),
-        query,
-      })
-    : [];
+  const groups = buildSelectionMenu<Intake>({
+    text: shown.text,
+    originId: shown.originId,
+    body: shown.editor ? shown.editor.body() : storedBody,
+    placement: shown.placement,
+    index,
+    typeLabel: (id) => {
+      const def = documentTypeSync(id);
+      return def && singularOf(def);
+    },
+    intakes: allIntakes(),
+    userTypes: types
+      .filter((t) => !t.builtIn && !t.internal)
+      .map((t) => ({ id: t.id, title: singularOf(t), homeModule: t.homeModule, linkable: isLinkable(t) })),
+    moduleOf: (appId) => appById(appId)?.module,
+    appTitle: (appId) => appById(appId)?.title,
+    currentModule: moduleOfPath(pathname),
+    query,
+  });
 
   function openChange(next: boolean) {
     if (next) {
@@ -180,40 +265,6 @@ export function SelectionMenu() {
       setPane({ kind: "menu" });
     }
     setOpen(next);
-  }
-
-  /**
-   * Wrap the selection in a link to `canonical` where it was selected — in an
-   * editor as one edit, in a rendered body through the store. Returns what
-   * puts the words back — true when it did, false when the link is no longer
-   * as written (the text moved or changed) and was left alone — or null when
-   * the link could not be placed.
-   */
-  async function writeLinkAt(s: BodySelection, canonical: string): Promise<(() => Promise<boolean>) | null> {
-    if (!s.placement) return null;
-    const ed = s.editor;
-    if (ed) {
-      const w = writeLink(ed.body(), s.placement, canonical);
-      if (!w) return null;
-      const words = ed.body().slice(w.from, w.to);
-      ed.replace(w.from, w.to, w.insert);
-      return async () => {
-        if (ed.body().slice(w.from, w.from + w.insert.length) !== w.insert) return false;
-        ed.replace(w.from, w.from + w.insert.length, words);
-        return true;
-      };
-    }
-    const id = s.originId;
-    const current = await getDocument(id);
-    const before = typeof current?.body === "string" ? current.body : "";
-    const w = writeLink(before, s.placement, canonical);
-    if (!w) return null;
-    await patchDocument(id, { body: w.body });
-    return async () => {
-      if ((await getDocument(id))?.body !== w.body) return false;
-      await patchDocument(id, { body: before });
-      return true;
-    };
   }
 
   /** Add the selected words as the target's alias; returns how to take it back while it still stands as written. */
@@ -281,19 +332,6 @@ export function SelectionMenu() {
     });
   }
 
-  /**
-   * An Intake whose Document is what the words name (`IntakeDef.links`): once
-   * its dialog saves, the selection becomes a link to what it made, undone from
-   * the toast while the link stands as written. The Document stays.
-   */
-  async function linkMade(s: BodySelection, id: string) {
-    const made = await getDocument(id);
-    if (!made) return;
-    const unlink = await writeLinkAt(s, await canonicalOf(id, made.title));
-    if (!unlink) return;
-    toast.success(`Linked to ${made.title}`, { action: { label: "Undo", onClick: () => void unlink().then((ok) => !ok && toast.error(UNDO_MOVED)) } });
-  }
-
   /** A Document picked from "Link to…": linked at once, unless the words could become its alias — then that is offered first. */
   function pick(target: LinkCandidate) {
     const s = last.current;
@@ -323,13 +361,13 @@ export function SelectionMenu() {
       setOpen(true);
       return;
     }
-    setHanding({ intake: entry.intake, handoff: { title: origin?.title || s.text.slice(0, 80), text: s.text, originId: s.originId }, selection: s });
+    onHandoff({ intake: entry.intake, handoff: { title: origin?.title || s.text.slice(0, 80), text: s.text, originId: s.originId }, selection: s });
   }
 
   // Keep the selection while pressing the trigger: its focus stays where it was.
   const keep = (e: { preventDefault: () => void }) => e.preventDefault();
-  const targets = shown && pane.kind === "search" ? linkTargets(index, shown.originId, query).slice(0, SEARCH_LIMIT) : [];
-  const offer = shown && (groups.length > 0 || query || pane.kind !== "menu") && (
+  const targets = pane.kind === "search" ? linkTargets(index, shown.originId, query).slice(0, SEARCH_LIMIT) : [];
+  const offer = (groups.length > 0 || query || pane.kind !== "menu") && (
     <Popover open={open} onOpenChange={openChange}>
       <PopoverTrigger asChild>
         <Button size="sm" variant={phone ? "outline" : "secondary"} className="shadow-sm" onMouseDown={keep} aria-label="Selection menu">
@@ -356,8 +394,8 @@ export function SelectionMenu() {
           <Command key="search" shouldFilter={false}>
             <CommandInput value={query} onValueChange={setQuery} placeholder="Link to…" aria-label="Search Documents" autoFocus />
             <CommandList>
-              <CommandEmpty>No Document matches.</CommandEmpty>
-              {targets.map((t) => (
+              {fresh && <CommandEmpty>No Document matches.</CommandEmpty>}
+              {fresh && targets.map((t) => (
                 <CommandItem key={t.id} value={t.id} onSelect={() => pick(t)} className="min-w-0">
                   <Link2 className="size-4 shrink-0" />
                   <span className="min-w-0 flex-1 truncate">{t.title}</span>
@@ -370,8 +408,8 @@ export function SelectionMenu() {
           <Command key="menu" shouldFilter={false}>
             <CommandInput value={query} onValueChange={setQuery} placeholder="Link or make…" aria-label="Filter" />
             <CommandList>
-              <CommandEmpty>Nothing matches.</CommandEmpty>
-              {groups.map((g) => (
+              {fresh && <CommandEmpty>Nothing matches.</CommandEmpty>}
+              {fresh && groups.map((g) => (
                 <CommandGroup key={g.id} heading={g.title}>
                   {g.entries.map((e) => (
                     <CommandItem key={e.key} value={e.key} onSelect={() => choose(e)} className="min-w-0">
@@ -394,21 +432,14 @@ export function SelectionMenu() {
     </Popover>
   );
 
-  const top = shown ? (shown.rect.top > 56 ? shown.rect.top - 40 : shown.rect.bottom + 8) : 0;
-  const left = shown ? Math.min(Math.max(8, shown.rect.left), window.innerWidth - 140) : 0;
-
+  if (!offer) return null;
+  if (phone) return <PhoneDock>{offer}</PhoneDock>;
+  const top = shown.rect.top > 56 ? shown.rect.top - 40 : shown.rect.bottom + 8;
+  const left = Math.min(Math.max(8, shown.rect.left), window.innerWidth - 140);
   return (
-    <>
-      {offer && (phone ? <PhoneDock>{offer}</PhoneDock> : <div className="fixed z-50" style={{ top, left }}>{offer}</div>)}
-      {handing && (
-        <handing.intake.dialog
-          open
-          onOpenChange={(o) => !o && setHanding(null)}
-          handoff={handing.handoff}
-          onSaved={handing.intake.links ? (id) => void linkMade(handing.selection, id) : undefined}
-        />
-      )}
-    </>
+    <div className="fixed z-50" style={{ top, left }}>
+      {offer}
+    </div>
   );
 }
 

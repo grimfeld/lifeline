@@ -125,7 +125,7 @@ _Retired_ — it was where a Module's slot landed: a Screen that claimed the Mod
 _Avoid_: Screen (a Module screen may *be* one, and is otherwise generated), App screen (what the index lists), home, launcher, folder
 
 ### Overview
-The page a Module lands on when that Module declares one: Card instances on a grid, which the user can rearrange. The Module writes the **default** arrangement by hand, so it never opens blank. The user may move, resize, add and remove Cards. Each **Workspace** has its own arrangement of a Module's Overview. An Overview nobody has edited follows the Module's default, including later changes to it. The first edit makes the arrangement the user's own, and from then on it never changes by itself until the user chooses **Reset to default**. An Overview is not a Screen: it is never named, created or deleted, and it is not listed among Screens. It exists exactly when its Module is in the Workspace. If the Module leaves the Workspace, the user's arrangement is kept and comes back when the Module returns. Deleting the Workspace deletes its Overviews' arrangements; unlike Screens, they are not moved to another Workspace. The user may empty an Overview completely; it is never *created* empty. Its Cards behave exactly as they would on a Screen, and the Module does not scope them. The card picker offers every Card and lists the Module's own Apps' Cards first. Only some Modules declare an Overview (Money, House, Culture, Progress). The Vault and the other Modules that land straight on one page have none. A Module may give its Overview its own label in its navigation ("Now", "Today"); it is still the Overview.
+The page a Module lands on when that Module declares one: Card instances on a grid, which the user can rearrange. The Module writes the **default** arrangement by hand, so it never opens blank. The user may move, resize, add and remove Cards. Each **Workspace** has its own arrangement of a Module's Overview. An Overview nobody has edited follows the Module's default, including later changes to it. The first edit makes the arrangement the user's own, and from then on it never changes by itself until the user chooses **Reset to default**. An Overview is not a Screen: it is never named, created or deleted, and it is not listed among Screens. It exists exactly when its Module is in the Workspace. If the Module leaves the Workspace, the user's arrangement is kept and comes back when the Module returns. Deleting the Workspace deletes its Overviews' arrangements; unlike Screens, they are not moved to another Workspace. The user may empty an Overview completely; it is never *created* empty. Its Cards behave exactly as they would on a Screen, and the Module does not scope them. The card picker offers every Card and lists the Module's own Apps' Cards first. Only some Modules declare an Overview (Money, House, Culture, Progress). The Vault and the other Modules that land straight on one page have none. A Module may give its Overview its own label in its navigation ("Now", "Today"); it is still the Overview. An Overview may have a fixed part above its Cards that is not a Card: only Culture's does, its **Stage** (ADR 0140).
 _Avoid_: home, home page, Module home (confused with Home Module), dashboard, Module screen (retired), Screen (an Overview belongs to its Module)
 
 ### Rail
@@ -292,15 +292,19 @@ The best a Session ever reached for an Exercise, in that Exercise's measure — 
 _Avoid_: record (a Document), best, max
 
 ### Stat
-A named series the user tracks (push-ups, weight, workouts, countries visited). Defines what is tracked and how values are read — one of four kinds: **Additive** (entries add up), **Measurement** (point-in-time readings), **Boolean** (a day was done), **Collection** (distinct items collected, optionally against a universe size shown as a denominator, or against a preset item list — then logging is ticking items off a checklist and the list's length is the denominator). Holds no totals; kind is fixed after creation. Goals/targets are out of scope.
+A named series the user tracks (push-ups, weight, workouts, countries visited). Defines what is tracked and how values are read — one of four kinds: **Additive** (entries add up), **Measurement** (point-in-time readings), **Boolean** (a day was done), **Collection** (distinct items collected, optionally against a universe size shown as a denominator, or against a preset item list — then logging is ticking items off a checklist and the list's length is the denominator). Holds no totals; kind is fixed after creation. An Additive Stat may carry a **Quota**, an amount to reach each day; no other goal exists on a Stat.
 _Avoid_: metric, counter, habit (a Habit is the Life Level App's XP-bearing track — a Boolean Stat merely tracks days done), goal
 
 ### Entry
 One logged event of a Stat: a value and the moment it happened (user-settable, backdating allowed), plus an item name for Collections. Totals, streaks and distinct counts are always derived from Entries, never stored; duplicates are collapsed at derivation, never rejected.
 _Avoid_: log, record, data point
 
+### Quota
+An Additive Stat's optional amount to reach each day — "100 push-ups a day" — in the Stat's own unit; the UI says "Daily quota". A local day is **met** when its Entries sum to the Quota or more; going over is still met, and the real amount shows. An unmet day costs nothing: nothing decays, no XP moves, no Habit is completed. It holds only its current value, so changing it re-judges every past day. Daily only, and never on another kind of Stat.
+_Avoid_: target (the Ledger's monthly amount), goal, counter, limit
+
 ### Streak
-A Boolean Stat's run of consecutive marked days. The current streak ends today or yesterday — an unmarked today doesn't break it. Derived, period-independent.
+A Stat's run of consecutive days done: a Boolean Stat's marked days, or the days an Additive Stat met its Quota. The current streak ends today or yesterday — a today not yet done doesn't break it. Derived, period-independent.
 
 ### Mood
 How one day felt, on a fixed five-point scale — 😞 Rough, 😕 Meh, 😐 Okay, 🙂 Good, 😄 Great — one colour per step, owned by the Mood App as its only Document type. At most one per day (its title is the date); re-picking replaces it, and a day with none recorded is an absence, never a sixth mood. Settable on today or any past day — never a future one, which hasn't been felt yet. Reported to the Daylog, so the Day still shows the day's mood; deliberately *not* Linkable — a date title would collide with the Day's, and prose points at the day, not at the feeling. The scale is fixed in code so a colour means the same thing in every year of the grid. Was a `mood` field on the Day until ADR 0044.
@@ -420,8 +424,16 @@ The plain text on a Library work naming the series it belongs to, with its **num
 _Avoid_: collection, saga, universe
 
 ### Work page
-A Library, Cinema, Discotheque or Arcade work's own page (a book, comic or manga; a film or series; an album; a game): its cover and byline, where it stands, every plain Field edited in place as its Peek edits them, its Parts, Marks and Review, its history (added, acquired, slotted, started, finished), the other works of its **Series** on the shelf in series order, and what mentions it. Guarded Fields move only through the owning App's transitions. It replaces the detail and edit dialogs (ADR 0110); a Gallery tile opens it, and a link or chip elsewhere still opens the Peek, which leads to it. Its frame is the Parts kit's, which the four family Apps all draw from.
+A Library, Cinema, Discotheque or Arcade work's own page (a book, comic or manga; a film or series; an album; a game): its cover and byline, where it stands, every plain Field edited in place as its Peek edits them, its Parts, Marks and Review, its history (added, acquired, slotted, started, finished), the other works of its **Series** on the shelf in series order, and what mentions it. Guarded Fields move only through the owning App's transitions. It replaces the detail and edit dialogs (ADR 0110); a Gallery tile opens it, and a link or chip elsewhere still opens the Peek, which leads to it. Its frame is the Parts kit's, which the four family Apps all draw from. While the work is in progress, its **Player** takes the cover's place (ADR 0140).
 _Avoid_: detail, detail dialog, edit dialog, work view
+
+### Player
+How a work in progress is drawn, as its medium's own object: an open book, a screen, a deck, a handheld. It shows where I am in the work's Parts and marks them; it owns no rule and stores nothing. A work that is not in progress has a cover, never a player. A medium without a player yet shows its plain cover (ADR 0140).
+_Avoid_: instrument, widget, viewer
+
+### Stage
+The fixed top of Culture's Now: one work in its **Player**, its next act, and the strip that switches between everything in progress and today's artwork. It is not a Card and can be folded, never removed (ADR 0140).
+_Avoid_: hero, header, now playing
 
 ### Shelf
 Where a work stands with me, in its family's own verbs: **To read / watch / listen / play** (not started), **In progress**, **Done**, **Dropped**. One shelf per work; every family App's Gallery is browsed by shelf. In the Cinema, the Discotheque and the Library, **Done** is one click from any shelf — a film watched, an album heard, a book read — and clicking again undoes it; Marks and the Review survive either way, and in the Library finishing frees the Nightstand Slot, which undoing never takes back (re-slotting is deliberate).

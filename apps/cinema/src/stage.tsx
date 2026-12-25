@@ -1,0 +1,79 @@
+import { useMemo } from "react";
+import { documentsOf, useLiveQuery } from "@lifeline/core";
+import { partsOnStage, type StageAdd, type StageEntry, type WaitingEntry } from "@lifeline/parts";
+import { normalize } from "./data/repo";
+import { finish, start } from "./domain/rules";
+import { WORK_TYPE_IDS, type Work } from "./domain/types";
+import { workType } from "./domain/workTypes";
+import { actOn, WorkActionsMenu } from "./components/WorkActions";
+import { AddWorkDialog } from "./components/AddWorkDialog";
+import { cinemaParts } from "./parts";
+import { APP_ID } from "./constants";
+
+/**
+ * The Cinema's works in progress, as Culture's stage takes them (ADR 0140):
+ * each with its run, "+1" from the Parts kit and the Cinema's own finish and actions menu. Undefined while they load.
+ */
+export function useCinemaStage(): StageEntry[] | undefined {
+  const rows = useLiveQuery(async () => (await Promise.all(WORK_TYPE_IDS.map((t) => documentsOf<Work>(t)))).flat().map(normalize), []);
+  const { parts, groups } = cinemaParts.useAllParts();
+  return useMemo(
+    () =>
+      rows
+        ?.filter((w) => w.engagement === "IN_PROGRESS")
+        .map((w): StageEntry => {
+          const def = workType(w.type);
+          return {
+            id: w.id,
+            appId: APP_ID,
+            type: w.type,
+            title: w.title,
+            maker: w.creator,
+            year: w.year,
+            startedOn: w.startedOn,
+            coverUrl: w.coverUrl,
+            cover: def.cover,
+            doing: def.engagement.IN_PROGRESS,
+            finishVerb: def.finishVerb,
+            ...partsOnStage(cinemaParts, w, { parts, groups }),
+            // As the actions menu finishes it.
+            finish: actOn(w)(def.engagement.DONE, finish()),
+            menu: (trigger) => <WorkActionsMenu item={w} trigger={trigger} />,
+          };
+        }),
+    [rows, parts, groups],
+  );
+}
+
+/**
+ * The Cinema's works waiting to be started, for the empty stage to offer (ADR 0140):
+ * each with the Cinema's own start, as its waiting Card starts it. Undefined while they load.
+ */
+export function useCinemaWaiting(): WaitingEntry[] | undefined {
+  const rows = useLiveQuery(async () => (await Promise.all(WORK_TYPE_IDS.map((t) => documentsOf<Work>(t)))).flat().map(normalize), []);
+  return useMemo(
+    () =>
+      rows
+        ?.filter((w) => w.engagement === "UNSTARTED")
+        .map((w): WaitingEntry => {
+          const def = workType(w.type);
+          return {
+            id: w.id,
+            appId: APP_ID,
+            type: w.type,
+            title: w.title,
+            maker: w.creator,
+            coverUrl: w.coverUrl,
+            cover: def.cover,
+            addedOn: w.addedOn,
+            slottedOn: "",
+            startVerb: def.startVerb,
+            start: actOn(w)(`${def.engagement.IN_PROGRESS}…`, start()),
+          };
+        }),
+    [rows],
+  );
+}
+
+/** The Cinema's add, which the empty stage offers when nothing waits anywhere. */
+export const cinemaStageAdd: StageAdd = { label: "Add to Cinema", dialog: AddWorkDialog };

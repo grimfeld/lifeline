@@ -28,6 +28,7 @@ Open it with the links-panel button on a Document's toolbar. It holds:
 - **Unlinked names** — names of other Documents in this body that could be links. **Link** one,
   or **Link all** (or **Link N unambiguous** when some spots could mean two things).
 - Nothing is linked unless you ask; each bulk link offers **Undo**.
+- A Document whose text has just changed is left alone, and a message says so: try again to link it.
 - Where two names overlap ("Pour Alix" and "Alix"), every Document named there is offered, and a
   bulk link leaves that spot alone.
 

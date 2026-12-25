@@ -2,9 +2,9 @@ import { useMemo } from "react";
 import { extractLinks, isImageEmbed, normalizeName, type WikiLink } from "../markdown";
 import { docPath, normalizeFolder } from "../folders";
 import { aliasesOf, displayTitle, isLinkKind, membersOnDay, singularOf, spanCovers, type Document, type DocumentTypeDef, type MemberSpan } from "./types";
-import { useAllDocuments } from "./store";
+import { useAllDocuments, useAllDocumentsFresh } from "./store";
 import { fieldsOfDocument } from "./roles";
-import { usePrivateLockedRefs, type PrivateLockedRefs } from "../private";
+import { usePrivateLockedRefs, usePrivateLockedRefsFresh, type PrivateLockedRefs } from "../private";
 import type { DateStr } from "../dates";
 import { sourceDays } from "./sourceDays";
 
@@ -589,12 +589,26 @@ export function linkIndexFor(docs: Document[], types: DocumentTypeDef[], locked:
   return last.index;
 }
 
-/** The live link index over every Document (ADR 0018). A React hook; every mount shares one build per change. */
+/**
+ * React hook: whether `useLinkIndex` holds the store as it is now: the Documents and what Private locks have both been
+ * read. Until then the index is empty, and no name in it can be told from one that does not exist.
+ */
+export function useLinkIndexFresh(): boolean {
+  const docs = useAllDocumentsFresh();
+  const locked = usePrivateLockedRefsFresh();
+  return docs && locked;
+}
+
+/**
+ * The live link index over every Document (ADR 0018), empty until `useLinkIndexFresh`. A React hook; every mount shares
+ * one build per change, and the empty index is not that build: it would put out the one a page opening next can use.
+ */
 export function useLinkIndex(): LinkIndex {
   const docs = useAllDocuments();
   const types = useDocumentTypes();
   const locked = usePrivateLockedRefs();
-  return useMemo(() => linkIndexFor(docs, types, locked), [docs, types, locked]);
+  const fresh = useLinkIndexFresh();
+  return useMemo(() => (fresh ? linkIndexFor(docs, types, locked) : buildLinkIndex([], types)), [fresh, docs, types, locked]);
 }
 
 /** Backlinks ("mentioned in") of one Document. A React hook. */

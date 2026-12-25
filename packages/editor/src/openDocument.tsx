@@ -1,6 +1,6 @@
 import { useCallback, type ReactNode } from "react";
 import { Link, useLocation, useNavigate } from "react-router";
-import { docHref, openDocument, openPrivateDialog, putDocument, useInPeek, useOpenPeek, type Document, type LinkIndex, type LinkRef } from "@lifeline/core";
+import { allDocuments, allDocumentTypes, buildLinkIndex, docHref, openDocument, openPrivateDialog, privateLockedRefs, putDocument, useInPeek, useOpenPeek, type Document, type LinkIndex, type LinkRef } from "@lifeline/core";
 import { toast } from "@lifeline/ui";
 
 /**
@@ -35,27 +35,34 @@ export function usePeekLinkRef(index: LinkIndex): (ref: LinkRef, name: string) =
 /**
  * Follows a link the way the editor does: a Document opens (or peeks), a link
  * behind the Private lock asks to unlock, and an unresolved name is created —
- * as a Thought unless the caller says otherwise — and opened.
+ * as a Thought unless the caller says otherwise — and opened. The index may not
+ * have heard of a name yet, or of its lock, so an unresolved one is looked up
+ * in the store before anything is made.
  */
 export function useOpenLinkRef(index: LinkIndex, onCreateUnresolved?: (name: string) => void): (ref: LinkRef, name: string) => void {
   const navigate = useNavigate();
   const openDoc = useOpenDocument();
   return useCallback(
     (ref: LinkRef, name: string) => {
-      if (ref.kind === "doc") {
-        const d = index.byId.get(ref.id);
-        if (d) openDoc(d);
-        return;
-      }
-      if (ref.kind === "locked") return openPrivateDialog("unlock");
-      if (onCreateUnresolved) return onCreateUnresolved(name);
-      putDocument({ type: "thought", title: name, body: "" }).then(
-        (n) => {
+      const failed = (doing: string) => (err: unknown) => void toast.error(`Couldn’t ${doing} “${name}” — ${err instanceof Error ? err.message : String(err)}`);
+      const follow = (index: LinkIndex, ref: LinkRef) => {
+        if (ref.kind === "doc") {
+          const d = index.byId.get(ref.id);
+          if (d) openDoc(d);
+          return;
+        }
+        if (ref.kind === "locked") return openPrivateDialog("unlock");
+        if (onCreateUnresolved) return onCreateUnresolved(name);
+        putDocument({ type: "thought", title: name, body: "" }).then((n) => {
           toast.success(`Created “${name}”`);
           navigate(docHref(n));
-        },
-        (err: unknown) => toast.error(`Couldn’t create “${name}” — ${err instanceof Error ? err.message : String(err)}`),
-      );
+        }, failed("create"));
+      };
+      if (ref.kind !== "unresolved") return follow(index, ref);
+      Promise.all([allDocuments(), privateLockedRefs()]).then(([docs, locked]) => {
+        const read = buildLinkIndex(docs, allDocumentTypes(), locked);
+        follow(read, read.resolve(name));
+      }, failed("open"));
     },
     [index, navigate, openDoc, onCreateUnresolved],
   );

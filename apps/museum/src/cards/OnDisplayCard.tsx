@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { useNavigate } from "react-router";
 import { todayStr, type CardProps, type CardSettings } from "@lifeline/core";
 import { CardUnavailable } from "@lifeline/ui";
-import { dailyPick, hanging, hungArtworks } from "../domain/rules";
+import { hanging, onDisplayPick } from "../domain/rules";
 import type { Artwork } from "../domain/types";
 import { useArtists, useArtworks, useExhibitions, useRooms } from "../data/repo";
 import { ArtworkImage } from "../components/ArtworkImage";
@@ -37,8 +37,7 @@ export function OnDisplayCard({ settings, configure }: CardProps) {
   const chosenId = typeof settings.exhibition === "string" ? settings.exhibition : "";
   const chosen = chosenId ? shows.find((e) => e.id === chosenId) : undefined;
   if (chosenId && !chosen) return <CardUnavailable message="That exhibition is gone." onConfigure={configure} />;
-  const pool = hungArtworks(chosen ? (chosen.state === "HANGING" ? [chosen] : []) : hanging(shows), rooms, artworks);
-  const pick = dailyPick(pool, todayStr());
+  const pick = onDisplayPick(shows, rooms, artworks, todayStr(), chosen);
   if (!pick) {
     return <div className="text-muted-foreground flex h-full items-center justify-center px-3 text-center text-sm">{chosen && chosen.state !== "HANGING" ? `“${chosen.title}” is not hanging.` : "Nothing is hanging. Curate an exhibition and hang it."}</div>;
   }

@@ -48,6 +48,7 @@
     "@lifeline/editor": "workspace:*",
     "@lifeline/guide": "workspace:*",
     "@lifeline/handoff": "workspace:^",
+    "@lifeline/parts": "workspace:*",
     "@lifeline/ui": "workspace:*",
     "lucide-react": "catalog:",
     "react": "catalog:",

@@ -28,11 +28,11 @@ function normalizeArtist(a: Artist): Artist {
   return { ...a, aliases: a.aliases ?? [], years: a.years ?? "", imageUrl: a.imageUrl ?? "", externalKey: a.externalKey ?? "", tags: a.tags ?? [] };
 }
 
-function normalizeExhibition(e: Exhibition): Exhibition {
+export function normalizeExhibition(e: Exhibition): Exhibition {
   return { ...e, state: e.state || "PREP", hungOn: e.hungOn ?? "", archivedOn: e.archivedOn ?? "", tags: e.tags ?? [] };
 }
 
-function normalizeRoom(r: Room): Room {
+export function normalizeRoom(r: Room): Room {
   return { ...r, exhibitionId: r.exhibitionId ?? "", order: r.order || 0, artworkIds: Array.isArray(r.artworkIds) ? r.artworkIds : [], tags: r.tags ?? [] };
 }
 

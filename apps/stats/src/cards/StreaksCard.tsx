@@ -4,27 +4,29 @@ import { cn } from "@lifeline/ui";
 import { matchesTagFilter, useTagFilter, type CardProps, type CardSettings } from "@lifeline/core";
 import { entriesByStat, useEntries, useStats } from "../data/repo";
 import { QuickLogButton } from "../components/StatCard";
+import { useToday } from "../components/useToday";
 import { rankByStreak } from "../domain/rank";
 
 export function streaksInstanceTitle(settings: CardSettings): string {
   return settings.show === "active" ? "Active streaks" : "Streaks";
 }
 
-/** Card: boolean stats ranked by current streak, longest-ever muted, mark today inline. */
+/** Card: boolean stats and Daily quotas ranked by current streak, longest-ever muted, log today inline. */
 export function StreaksCard({ settings }: CardProps) {
   const activeOnly = settings.show === "active";
   const filter = useTagFilter();
   const stats = useStats();
   const entries = useEntries();
+  const now = useToday();
   // Filter inside the memo: a filtered array is new every render and would never hit.
   const rows = useMemo(
-    () => rankByStreak(stats.filter((s) => matchesTagFilter(s.tags, filter)), entriesByStat(entries), activeOnly),
-    [stats, filter, entries, activeOnly],
+    () => rankByStreak(stats.filter((s) => matchesTagFilter(s.tags, filter)), entriesByStat(entries), activeOnly, now),
+    [stats, filter, entries, activeOnly, now],
   );
   if (rows.length === 0) {
     return (
       <div className="text-muted-foreground flex h-full items-center justify-center text-sm">
-        {activeOnly ? "No active streaks." : "No boolean stats yet."}
+        {activeOnly ? "No active streaks." : "No boolean stats or daily quotas yet."}
       </div>
     );
   }

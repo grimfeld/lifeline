@@ -37,7 +37,8 @@ function sameLayout(a: ScreenLayoutItem[], b: ScreenLayoutItem[]): boolean {
 /**
  * A Module's Overview (ADR 0066): the page it lands on, Card instances the user
  * may rearrange. The Module hands in its default; the Workspace keeps the
- * user's arrangement once there is one, and Reset to default drops it.
+ * user's arrangement once there is one, and Reset to default drops it. A
+ * Module may put a fixed part above the Cards (`above`, ADR 0140).
  */
 export function overviewPage(opts: {
   moduleId: string;
@@ -46,7 +47,10 @@ export function overviewPage(opts: {
   /** A line beside the heading, worked out when the page renders (today's date). */
   subtitle?: () => string;
   defaults: OverviewSlot[];
+  /** A fixed part above the Cards, never one of them (ADR 0140): only Culture's stage. The rest pass none. */
+  above?: ComponentType;
 }): ComponentType {
+  const Above = opts.above;
   return function Overview() {
     const ws = useCurrentWorkspace();
     const [editing, setEditing] = useState(false);
@@ -101,6 +105,8 @@ export function overviewPage(opts: {
             </div>
           </PhoneDock>
         </div>
+
+        {Above && <Above />}
 
         {items.length === 0 && (
           <div className="text-muted-foreground flex h-40 flex-col items-center justify-center gap-3 text-sm">

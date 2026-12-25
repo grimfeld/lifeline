@@ -30,6 +30,8 @@ const statType: DocumentTypeDef = {
     { key: "unit", label: "Unit", kind: "text", column: true },
     { key: "color", label: "Colour", kind: "select", options: COLOR_SLOTS.map((c) => ({ value: c, label: c })) },
     { key: "defaultIncrement", label: "Quick-log amount", kind: "number" },
+    // Additive only (ADR 0139); the App ignores it on another kind and drops it on save.
+    { key: "quota", label: "Daily quota", kind: "number" },
     { key: "universeSize", label: "Universe size", kind: "number" },
     { key: "items", label: "Items", kind: "list" },
   ],
@@ -78,7 +80,7 @@ export const statsApp: AppManifest = {
   ],
   cards: [
     { id: "stats.overview", title: "Stats", description: "Every stat's headline with one-tap logging", component: StatsOverviewCard, tagFilterable: true, defaultSize: { w: 3, h: 6 }, minSize: { w: 2, h: 3 } },
-    { id: "stats.habits", title: "Daily marks", description: "Boolean stats: last two weeks and streaks, mark today inline", component: HabitsCard, tagFilterable: true, defaultSize: { w: 3, h: 6 }, minSize: { w: 2, h: 3 } },
+    { id: "stats.habits", title: "Daily marks", description: "Boolean stats and daily quotas: last two weeks and streaks, log today inline", component: HabitsCard, tagFilterable: true, defaultSize: { w: 3, h: 6 }, minSize: { w: 2, h: 3 } },
     {
       id: "stats.single",
       title: "Single stat",
@@ -95,7 +97,7 @@ export const statsApp: AppManifest = {
     {
       id: "stats.streaks",
       title: "Streak leaderboard",
-      description: "Boolean stats ranked by current streak",
+      description: "Boolean stats and daily quotas ranked by current streak",
       component: StreaksCard,
       tagFilterable: true,
       defaultSize: { w: 3, h: 5 },
@@ -106,7 +108,7 @@ export const statsApp: AppManifest = {
           label: "Show",
           default: "all",
           options: [
-            { value: "all", label: "All boolean stats" },
+            { value: "all", label: "All streaks" },
             { value: "active", label: "Active streaks only" },
           ],
         },

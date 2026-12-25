@@ -107,3 +107,5 @@ export const cinemaApp: AppManifest = {
 };
 
 export type { Work } from "./domain/types";
+/** Its works in progress, for Culture's stage (ADR 0140). */
+export { useCinemaStage, useCinemaWaiting, cinemaStageAdd } from "./stage";

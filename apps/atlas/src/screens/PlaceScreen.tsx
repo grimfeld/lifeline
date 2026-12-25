@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
-import { PLACE_TYPE, TitleTaken, appById, documentFigures, documentType, patchDocument, reportsIn, seenSummary, sourceOf, todayStr, useDocument, useLinkIndex, type Document, type LinkIndex } from "@lifeline/core";
+import { PLACE_TYPE, TitleTaken, appById, documentFigures, documentType, patchDocument, reportsIn, seenSummary, sourceOf, todayStr, useDocument, useLinkIndex, useLinkIndexFresh, type Document, type LinkIndex } from "@lifeline/core";
 import { BacklinksSection, DocumentEditor, DocumentReports, UnlinkedMentionsSection, useOpenLinkRef } from "@lifeline/editor";
 import { Field, Input, MiniMap, Page, PageHeader, useCommitDraft } from "@lifeline/ui";
 import { ArrowLeft } from "lucide-react";
@@ -65,7 +65,9 @@ function NameField({ place }: { place: Document }) {
 function Visited({ place, index }: { place: Document; index: LinkIndex }) {
   const today = todayStr();
   const line = useMemo(() => seenSummary(documentFigures(index, place.id, today, sourceOf("seen", today)), documentType(PLACE_TYPE)), [index, place.id, today]);
-  return <p className="text-muted-foreground min-w-0 text-sm break-words">{line}</p>;
+  // Its line is kept while the links are read, so nothing below it moves.
+  const fresh = useLinkIndexFresh();
+  return <p className="text-muted-foreground min-w-0 text-sm break-words">{fresh ? line : "\u00a0"}</p>;
 }
 
 /** The Place's Reports, as its type chooses them: Visited and Mentioned side by side, never added together. */

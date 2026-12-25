@@ -2,6 +2,7 @@ import { useNavigate } from "react-router";
 import { addDays, displayTitle, docHref, documentType, formatHuman, todayStr, useDocumentTypes, useLinkIndex, type CardProps, type CardSettings } from "@lifeline/core";
 import { rankMentions } from "../domain/mentions";
 import { DAILY, TEMPLATE } from "../domain/types";
+import { EmptyCard } from "../components/EmptyCard";
 
 /** Card: Documents of a type ranked by how many recent daily notes mention them (knobs: days, count, type). */
 export function PeopleCard({ settings }: CardProps) {
@@ -13,7 +14,7 @@ export function PeopleCard({ settings }: CardProps) {
   const since = addDays(todayStr(), -days);
   const list = rankMentions(index, index.docs, { type: type || undefined, since }).slice(0, count);
   if (list.length === 0) {
-    return <div className="text-muted-foreground flex h-full items-center justify-center text-sm">No one mentioned in the last {days} days.</div>;
+    return <EmptyCard>No one mentioned in the last {days} days.</EmptyCard>;
   }
   return (
     <ul className="grid content-start gap-1 overflow-y-auto">

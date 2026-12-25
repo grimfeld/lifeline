@@ -1,13 +1,14 @@
 import { useMemo, useState } from "react";
 import { useNavigate } from "react-router";
 import { Input } from "@lifeline/ui";
-import { aliasesOf, displayTitle, docHref, docPath, documentType, formatHuman, singularOf } from "@lifeline/core";
+import { aliasesOf, displayTitle, docHref, docPath, documentType, formatHuman, singularOf, useAllDocumentsFresh } from "@lifeline/core";
 import { Search } from "lucide-react";
 import { useVaultDocs } from "./useVaultDocs";
 
 /** Full-text search over titles, aliases and bodies of every Vault Document, with a match snippet. Client-side. */
 export function SearchPane() {
   const notes = useVaultDocs();
+  const fresh = useAllDocumentsFresh();
   const navigate = useNavigate();
   const [q, setQ] = useState("");
   const results = useMemo(() => {
@@ -35,7 +36,7 @@ export function SearchPane() {
         <Input aria-label="Search the Vault" className="pl-8" placeholder="Search the Vault…" value={q} onChange={(e) => setQ(e.target.value)} autoFocus />
       </div>
       <ul className="min-h-0 flex-1 overflow-y-auto px-1 pb-4">
-        {q && results.length === 0 && <li className="text-muted-foreground px-2 py-3 text-xs">No matches.</li>}
+        {fresh && q && results.length === 0 && <li className="text-muted-foreground px-2 py-3 text-xs">No matches.</li>}
         {results.map((r) => {
           const n = notes.find((x) => x.id === r.id)!;
           return (

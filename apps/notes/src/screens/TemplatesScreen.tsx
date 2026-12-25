@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router";
 import { Badge, Button, Input, toast } from "@lifeline/ui";
-import { createDocument, templatesFor, defaultTemplateFor, useAllDocuments, useDocumentTypes, isVaultType, type DocumentTypeDef } from "@lifeline/core";
+import { createDocument, documentsOf, templatesFor, defaultTemplateFor, useAllDocuments, useDocumentTypes, isVaultType, type DocumentTypeDef } from "@lifeline/core";
 import { Plus } from "lucide-react";
 import { TEMPLATE } from "../domain/types";
 import { journalDocHref } from "./TypesScreen";
@@ -25,9 +25,10 @@ export function TemplatesScreen() {
   const bodied = useMemo(() => types.filter((t) => !t.internal && t.id !== TEMPLATE && t.titleRule !== "derived" && (isVaultType(t) || t.body !== "none")), [types]);
 
   async function add(t: DocumentTypeDef) {
-    const title = (names[t.id] ?? "").trim() || (templatesFor(t.id, docs).length === 0 ? t.id : "");
-    if (!title) return void toast.error("Name the template");
     try {
+      // Asked of the store, not of `docs`, which is empty until the store has been read: a second default would replace the first.
+      const title = (names[t.id] ?? "").trim() || (templatesFor(t.id, await documentsOf(TEMPLATE)).length === 0 ? t.id : "");
+      if (!title) return void toast.error("Name the template");
       const d = await createDocument({ type: TEMPLATE, title, body: t.builtIn ? (t.template ?? "") : "", fields: { forType: t.id } });
       setNames((n) => ({ ...n, [t.id]: "" }));
       navigate(journalDocHref(d.id));
