@@ -1,0 +1,80 @@
+import { todayStr, type DateStr } from "@lifeline/core";
+import { nextPart, partName, progressOf, type Pos, type RunInput } from "./domain";
+
+/**
+ * The Stage (CONTEXT.md, ADR 0140): the fixed top of Culture's Now — one work
+ * in progress in its Player, its next act, and the strip that switches between
+ * everything in progress. Each App hands in its works in this one shape; what
+ * the stage says and does is derived here, and owns no rule: the next act is
+ * the Parts kit's next Part, the finish the App's own.
+ */
+export interface StageWork {
+  /** The work's Document id. */
+  id: string;
+  /** The App that owns it: "library", "cinema", "discotheque", "arcade". */
+  appId: string;
+  /** Its medium, the Document type ("book", "manga", "series", "movie", "music", "game"): which Player draws it. */
+  type: string;
+  title: string;
+  /** Who made it, as its byline reads ("" = nobody known). */
+  maker: string;
+  /** 0 = not known. */
+  year: number;
+  startedOn: DateStr;
+  coverUrl: string;
+  cover: "portrait" | "square";
+  /** The App's word for being in progress: "Reading", "Watching", "Listening", "Playing". */
+  doing: string;
+  /** The medium's finish verb: the main button when there is no next Part. */
+  finishVerb: string;
+  /** Its run, for a medium with Parts (`work.partsTracked` says whether they are tracked); null for a film or a game. */
+  run: RunInput | null;
+}
+
+/** What the main button does: read the next Part (exactly the "+1"), or finish the work. */
+export type MainAct = { kind: "next"; pos: Pos; label: string } | { kind: "finish"; label: string };
+
+/** Whether the work's Parts are tracked (a tap never starts tracking by itself, ADR 0074). */
+export const tracksParts = (w: StageWork): boolean => !!w.run?.work.partsTracked;
+
+/**
+ * The main button: the next Part in the medium's act ("Read Chapter 12",
+ * "Watch S2E3"); the finish verb once every known Part is read, for a work
+ * whose Parts aren't tracked, and for a medium without Parts.
+ */
+export function mainActOf(w: StageWork): MainAct {
+  const next = w.run && tracksParts(w) ? nextPart(w.run) : null;
+  if (w.run && next) return { kind: "next", pos: next, label: `${w.run.medium.act} ${partName(w.run.medium, next)}` };
+  return { kind: "finish", label: w.finishVerb };
+}
+
+/** Finish sits beside the main button while that button reads the next Part (with no Part to read, the main button finishes already). */
+export const finishBeside = (w: StageWork): boolean => mainActOf(w).kind === "next";
+
+const count = (n: number) => n.toLocaleString("en");
+
+/** "11 of 18 chapters", or "1,028 chapters" while the run is ongoing; null when there are no tracked Parts to count. */
+export function progressLine(w: StageWork): string | null {
+  if (!w.run || !tracksParts(w)) return null;
+  const { read, total } = progressOf(w.run);
+  return total ? `${count(read)} of ${count(total)} ${w.run.medium.parts}` : `${count(read)} ${w.run.medium.parts}`;
+}
+
+/** "Reading, since 3 May" (the year only when it isn't this one); the App's word alone without a start day. */
+export function sinceLine(w: StageWork, today: DateStr = todayStr()): string {
+  if (!w.startedOn) return w.doing;
+  const [y, m, d] = w.startedOn.split("-").map(Number) as [number, number, number];
+  const sameYear = today.slice(0, 4) === w.startedOn.slice(0, 4);
+  const day = new Date(Date.UTC(y, m - 1, d)).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: sameYear ? undefined : "numeric", timeZone: "UTC" });
+  return `${w.doing}, since ${day}`;
+}
+
+/** The strip's order: every App's works in progress together, latest started first; no start day last; ties by title. */
+export function stageOrder<W extends StageWork>(works: W[]): W[] {
+  return [...works].sort((a, b) => Number(!a.startedOn) - Number(!b.startedOn) || b.startedOn.localeCompare(a.startedOn) || a.title.localeCompare(b.title));
+}
+
+/** The work on the stage: the one chosen while it is still in progress, else the first of the strip (the latest started). */
+export function stageCurrent<W extends StageWork>(ordered: W[], chosenId?: string | null): W | null {
+  return (chosenId ? ordered.find((w) => w.id === chosenId) : undefined) ?? ordered[0] ?? null;
+}

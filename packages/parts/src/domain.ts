@@ -24,6 +24,8 @@ export interface PartsMedium {
   groups: string;
   /** Past tense of the act, for the Daylog and toasts: "Read", "Watched", "Heard". */
   verb: string;
+  /** The next act, as the stage's main button names it: "Read", "Watch", "Hear" (the past tense stays with the Daylog and toasts). */
+  act: string;
   /** The work field holding the run's length: its `size` when that counts Parts, else a field of its own (a book's size is pages). */
   sizeKey?: "size" | "partCount";
   /** A short name for a restarting position ("S2E4"); default "Disc 2 · Track 4". */

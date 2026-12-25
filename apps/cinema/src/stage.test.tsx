@@ -1,0 +1,39 @@
+// @vitest-environment jsdom
+import "fake-indexeddb/auto";
+import { expect, it } from "vitest";
+import { documentsWhere, getDocument, putDocument, todayStr, type Document } from "@lifeline/core";
+import { Stage, type Part } from "@lifeline/parts";
+import { click, control, has, peekTests, settle, show } from "@lifeline/parts/testing";
+import { cinemaApp } from "./index";
+import { useCinemaStage } from "./stage";
+
+/** The Cinema hands its works in progress to Culture's stage (ADR 0140). */
+peekTests([cinemaApp]);
+
+function OnStage() {
+  return <Stage works={useCinemaStage()} />;
+}
+
+const work = (type: string, title: string, fields: Record<string, unknown> = {}) =>
+  putDocument({ type, title, body: "", creator: "", engagement: "IN_PROGRESS", startedOn: "2026-11-01", addedOn: "2026-01-01", ...fields });
+
+async function drawn(name: string) {
+  for (let i = 0; i < 100 && !has(name, "button"); i++) await settle(10);
+  return control(name, "button");
+}
+
+it("a series' main button watches its next Episode", async () => {
+  const { id } = await work("series", "Severance", { partsTracked: true, caughtUpGroup: 2, caughtUpPart: 2 });
+  await show(<OnStage />);
+  await click(await drawn("Watch S2E3"));
+  const parts = await documentsWhere<Part>("cinema_part", "work", id);
+  expect(parts.map((p) => [p.group, p.number, p.readOn])).toEqual([[2, 3, todayStr()]]);
+});
+
+it("a film's main button finishes it", async () => {
+  const { id } = await work("movie", "Heat");
+  await show(<OnStage />);
+  await click(await drawn("Finish"));
+  for (let i = 0; i < 50 && (await getDocument<{ engagement: string } & Document>(id))?.engagement !== "DONE"; i++) await settle(10);
+  expect((await getDocument<{ engagement: string } & Document>(id))?.engagement).toBe("DONE");
+});
