@@ -17,7 +17,7 @@ async function workLocally(page: Page) {
 const partsRead = (page: Page, id: string) =>
   inCore(page, async (core, workId: string) => (await core.documentsWhere<import("@lifeline/parts").Part>("library_part", "work", workId)).filter((p) => p.readOn).map((p) => p.number), id);
 
-test("Library: the next chapter is marked from the Nightstand", async ({ page }) => {
+test("Library: the next chapter is marked from the Nightstand", { tag: "@also-phone" }, async ({ page }) => {
   await page.goto("/app/library");
   await workLocally(page);
   const title = `Vinland Saga ${Date.now()}`;
