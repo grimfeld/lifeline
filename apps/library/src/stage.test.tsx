@@ -130,3 +130,38 @@ it("a manga opens from the right, a book from the left", async () => {
   expect(document.body.textContent).toContain("Middlemarch");
   expect(document.querySelector("[data-mirrored]")).toBeNull();
 });
+
+type Stored = { engagement: string; startedOn: string; finishedOn: string; slot: number; rating: number; liked: boolean } & Document;
+
+/** Wait until the work `id` as stored passes `ok`. */
+async function storedWhen(id: string, ok: (w: Stored) => boolean) {
+  for (let i = 0; i < 50 && !ok((await getDocument<Stored>(id))!); i++) await settle(10);
+  return (await getDocument<Stored>(id))!;
+}
+
+it("finishing from the stage opens the finish sheet, whose heart and stars are kept on the work", async () => {
+  const { id } = await work("Blame!", { startedOn: "2026-11-01", partsTracked: false, size: 10 });
+  await show(<LibraryOnStage />);
+  await click(await drawn("Finish"));
+  expect((await storedWhen(id, (w) => w.engagement === "DONE")).finishedOn).toBe(todayStr());
+  const sheet = document.querySelector('[role="dialog"]');
+  expect(sheet?.textContent).toContain("Blame!");
+  expect(sheet?.textContent).toContain("Read today");
+  await click(control("Like", "button"));
+  await click(control("5 stars", "radio"));
+  const marked = await storedWhen(id, (w) => w.rating === 5 && w.liked);
+  expect([marked.liked, marked.rating]).toEqual([true, 5]);
+  await click(control("Close", "button"));
+  expect(document.querySelector('[role="dialog"]')).toBeNull();
+});
+
+it("Not done yet puts a slotted work back in progress with its started day, and leaves its slot free", async () => {
+  const { id } = await work("Dune", { type: "book", startedOn: "2026-11-01", partsTracked: false, slot: 1, slottedOn: "2026-10-01" });
+  await show(<LibraryOnStage />);
+  await click(await drawn("Finish"));
+  await storedWhen(id, (w) => w.engagement === "DONE");
+  await click(control("Not done yet", "button"));
+  const back = await storedWhen(id, (w) => w.engagement === "IN_PROGRESS");
+  expect([back.engagement, back.startedOn, back.finishedOn, back.slot]).toEqual(["IN_PROGRESS", "2026-11-01", "", 0]);
+  await drawn("Dune, reading");
+});

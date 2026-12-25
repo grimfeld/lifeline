@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import "fake-indexeddb/auto";
 import { expect, it } from "vitest";
-import { documentsWhere, putDocument, todayStr } from "@lifeline/core";
+import { documentsWhere, getDocument, putDocument, todayStr, type Document } from "@lifeline/core";
 import { Stage, type Part } from "@lifeline/parts";
 import { click, control, has, peekTests, settle, show } from "@lifeline/parts/testing";
 import { discothequeApp } from "./index";
@@ -28,4 +28,25 @@ it("an album's main button hears its next Track", async () => {
   await click(await drawn("Hear Track 4"));
   const parts = await documentsWhere<Part>("discotheque_part", "work", id);
   expect(parts.map((p) => [p.number, p.readOn])).toEqual([[4, todayStr()]]);
+});
+
+type Stored = { engagement: string; startedOn: string; finishedOn: string; rating: number } & Document;
+
+/** Wait until the work `id` as stored passes `ok`. */
+async function storedWhen(id: string, ok: (w: Stored) => boolean) {
+  for (let i = 0; i < 50 && !ok((await getDocument<Stored>(id))!); i++) await settle(10);
+  return (await getDocument<Stored>(id))!;
+}
+
+it("finishing from the stage opens the finish sheet; its stars are kept, and Not done yet puts it back in progress with its started day", async () => {
+  const { id } = await work("music", "Blue");
+  await show(<OnStage />);
+  await click(await drawn("Finish"));
+  await storedWhen(id, (w) => w.engagement === "DONE");
+  expect(document.querySelector('[role="dialog"]')?.textContent).toContain("Listened today");
+  await click(control("3 stars", "radio"));
+  expect((await storedWhen(id, (w) => w.rating === 3)).rating).toBe(3);
+  await click(control("Not done yet", "button"));
+  const back = await storedWhen(id, (w) => w.engagement === "IN_PROGRESS");
+  expect([back.engagement, back.startedOn, back.finishedOn, back.rating]).toEqual(["IN_PROGRESS", "2026-11-01", "", 3]);
 });

@@ -153,3 +153,86 @@ describe("the empty stage", () => {
     expect(document.body.textContent).toContain("Adding a book");
   });
 });
+
+describe("finishing from the stage", () => {
+  /** A shelf as an App keeps it: finishing takes the work out of what is in progress, Not done yet puts it back. */
+  function Shelf({ titles, sheet = true, log = [] }: { titles: string[]; sheet?: boolean; log?: string[] }) {
+    const [doing, setDoing] = useState(titles);
+    const works = doing.map((t) =>
+      entry(t, `2026-12-${String(20 - titles.indexOf(t)).padStart(2, "0")}`, {
+        appId: "library",
+        type: "book",
+        doing: "Reading",
+        finish: () => {
+          log.push(`toast ${t}`);
+          setDoing((d) => d.filter((x) => x !== t));
+        },
+        sheet: sheet
+          ? {
+              done: "Read",
+              liked: false,
+              rating: 0,
+              review: "",
+              finish: async () => {
+                log.push(`finish ${t}`);
+                setDoing((d) => d.filter((x) => x !== t));
+              },
+              undo: async () => {
+                log.push(`undo ${t}`);
+                setDoing((d) => [...d, t]);
+              },
+              patch: async (p) => void log.push(`patch ${t} ${JSON.stringify(p)}`),
+            }
+          : undefined,
+      }),
+    );
+    return <Held works={works} />;
+  }
+  const dialog = () => document.querySelector('[role="dialog"]');
+
+  it("opens the finish sheet, keeps the work on the stage until it closes, then moves to the next in the strip", async () => {
+    const log: string[] = [];
+    await show(<Shelf titles={["Dune", "Emma", "Ulysses"]} log={log} />);
+    await click(control("Emma, reading", "button"));
+    await click(control("Finish", "button"));
+    expect(log).toEqual(["finish Emma"]);
+    expect(dialog()?.textContent).toContain("Emma");
+    expect(heading()).toBe("Emma");
+    await click(control("Close", "button"));
+    expect(dialog()).toBeNull();
+    expect(heading()).toBe("Ulysses");
+    expect(has("Emma, reading", "button")).toBe(false);
+  });
+
+  it("keeps the heart and the stars set in the sheet", async () => {
+    const log: string[] = [];
+    await show(<Shelf titles={["Dune"]} log={log} />);
+    await click(control("Finish", "button"));
+    await click(control("Like", "button"));
+    await click(control("4 stars", "radio"));
+    expect(log).toEqual(["finish Dune", 'patch Dune {"liked":true}', 'patch Dune {"rating":4}']);
+    expect(control("Liked", "button").getAttribute("aria-pressed")).toBe("true");
+    // The star set is the one that clears it.
+    expect(control("Clear rating", "radio").getAttribute("aria-checked")).toBe("true");
+  });
+
+  it("Not done yet undoes the finish and keeps the work on the stage", async () => {
+    const log: string[] = [];
+    await show(<Shelf titles={["Dune", "Emma"]} log={log} />);
+    await click(control("Finish", "button"));
+    await click(control("Not done yet", "button"));
+    expect(log).toEqual(["finish Dune", "undo Dune"]);
+    expect(dialog()).toBeNull();
+    expect(heading()).toBe("Dune");
+    expect(has("Dune, reading", "button")).toBe(true);
+  });
+
+  it("a medium without a sheet finishes as its App does, with no sheet", async () => {
+    const log: string[] = [];
+    await show(<Shelf titles={["Hades", "Celeste"]} sheet={false} log={log} />);
+    await click(control("Finish", "button"));
+    expect(log).toEqual(["toast Hades"]);
+    expect(dialog()).toBeNull();
+    expect(heading()).toBe("Celeste");
+  });
+});

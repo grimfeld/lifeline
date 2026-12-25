@@ -1,11 +1,16 @@
-import { useState, type ComponentType, type ReactElement, type ReactNode } from "react";
-import { Button, cn, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, PhoneDock, useNarrow } from "@lifeline/ui";
+import { useEffect, useState, type ComponentType, type ReactElement, type ReactNode } from "react";
+import { Button, cn, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, PhoneDock, toast, useNarrow } from "@lifeline/ui";
 import { ChevronDown, ChevronUp, MoreHorizontal, Plus } from "lucide-react";
 import { finishBeside, mainActOf, progressLine, sinceLine, stageOrder, stageShows, waitingOnStage, type StageArtwork, type StageWork, type WaitingWork } from "../stage";
 import type { Group, Part, Pos } from "../domain";
 import type { PartsKit, PartsWork } from "../kit";
 import { announceRead, attempt } from "./announce";
 import { PartDialog } from "./PartDialog";
+import { CoverArt } from "./CoverArt";
+import { FinishSheet, type StageFinish } from "./FinishSheet";
+
+export { CoverArt } from "./CoverArt";
+export { FinishSheet, type StageFinish } from "./FinishSheet";
 
 /**
  * A work as the stage takes it from its App (ADR 0140): what it shows
@@ -15,8 +20,14 @@ import { PartDialog } from "./PartDialog";
 export interface StageEntry extends StageWork {
   /** Read the next Part today, exactly as "+1" does — its toast offers Mark done after the last known one. */
   readNext(): Promise<void>;
-  /** The App's finish, as its actions menu runs it (a toast, no sheet). */
+  /** The App's finish, as its actions menu runs it (a toast, no sheet): what the stage's Finish runs for a medium without `sheet`. */
   finish(): void;
+  /**
+   * The finish sheet's half (ADR 0140): with it, finishing from the stage runs
+   * `sheet.finish` and opens the finish sheet instead of `finish`'s toast. A
+   * medium leaves it out to finish without the sheet (a game).
+   */
+  sheet?: StageFinish;
   /** The App's actions menu for this work, opened by `trigger`. */
   menu(trigger: ReactElement): ReactNode;
   /** What a Player does with one Part, as a tap in the Parts section does; none for a medium without Parts. */
@@ -58,36 +69,6 @@ export type StagePlayer = ComponentType<{ work: StageEntry }>;
 
 /** Media → Players, by Document type ("book", "manga"…). The stage falls back to `PlainCover` for the rest. */
 export type StagePlayers = Partial<Record<string, StagePlayer>>;
-
-/**
- * A work's cover with its titled tile when there is none or it fails to load
- * (in a Player only: covers elsewhere stay as they are). Drawn for the eye:
- * the title beside it is what a screen reader reads.
- */
-export function CoverArt({ work, size = "player" }: { work: Pick<StageWork, "title" | "coverUrl" | "cover">; size?: "player" | "page" | "strip" }) {
-  const [failed, setFailed] = useState<string | null>(null);
-  const square = work.cover === "square";
-  const shape =
-    size === "player"
-      ? square
-        ? "size-44 cq-md:size-56"
-        : "h-60 w-40 cq-md:h-72 cq-md:w-48"
-      : size === "page"
-        ? square
-          ? "size-24 cq-md:size-28"
-          : "h-32 w-22 cq-md:h-40 cq-md:w-28"
-        : square
-        ? "size-14"
-        : "h-16 w-11";
-  if (work.coverUrl && failed !== work.coverUrl) {
-    return <img src={work.coverUrl} alt="" aria-hidden="true" onError={() => setFailed(work.coverUrl)} className={cn(shape, "shrink-0 rounded-lg object-cover shadow-lg")} />;
-  }
-  return (
-    <div aria-hidden="true" className={cn(shape, "bg-muted text-muted-foreground flex shrink-0 items-center justify-center overflow-hidden rounded-lg border text-center shadow-lg", size === "strip" ? "p-0.5 text-2xs leading-tight" : size === "page" ? "p-2 text-xs" : "p-3 text-sm")}>
-      <span className={cn("min-w-0", size === "strip" ? "line-clamp-3" : "line-clamp-5")}>{work.title}</span>
-    </div>
-  );
-}
 
 /** The Player of a medium that has none yet: its plain cover (ADR 0140: "a new medium needs a player, or falls back to its plain cover"). */
 export function PlainCover({ work }: { work: StageEntry }) {
@@ -170,10 +151,18 @@ export function Stage({
   const choose = onChoose ?? setOwnChoice;
   const isFolded = onFold ? !!folded : ownFold;
   const fold = onFold ?? setOwnFold;
+  // A work finished from the stage stays on it until its sheet closes, though its App no longer hands it in.
+  const [held, setHeld] = useState<Held | null>(null);
+  const back = !!held && !held.open && !!works?.some((w) => w.id === held.entry.id);
+  // Not done yet: held until its App hands it in again, so the stage doesn't jump away and back.
+  useEffect(() => {
+    if (back) setHeld(null);
+  }, [back]);
 
   if (!works) return <div aria-busy="true" aria-label="In progress" role="region" className={cn("bg-card rounded-lg border", isFolded ? FOLDED_HEIGHT : OPEN_HEIGHT)} />;
-  const ordered = stageOrder(works);
-  const shows = stageShows(ordered, artwork, chosen);
+  const holding = held && !works.some((w) => w.id === held.entry.id) ? [...works, held.entry] : works;
+  const ordered = stageOrder(holding);
+  const shows = stageShows(ordered, artwork, held ? held.entry.id : chosen);
   if (shows.kind === "empty") return <EmptyStage waiting={waitingOnStage(waiting)} adds={adds} folded={isFolded} />;
 
   const size = narrow ? "touch" : "lg";
@@ -183,6 +172,24 @@ export function Stage({
       {isFolded ? <ChevronDown /> : <ChevronUp />}
     </Button>
   );
+
+  /**
+   * Finish from the stage: a medium with a sheet finishes and opens it, held
+   * on the stage; the one after it in the strip comes on when the sheet
+   * closes. Without a sheet, the App's own finish (a toast).
+   */
+  async function finishOnStage(work: StageEntry) {
+    if (!work.sheet) return work.finish();
+    const at = ordered.findIndex((w) => w.id === work.id);
+    const next = ordered[at + 1]?.id ?? artwork?.id ?? ordered[at - 1]?.id ?? null;
+    setHeld({ entry: work, next, open: true });
+    try {
+      await work.sheet.finish();
+    } catch (e) {
+      setHeld(null);
+      toast.error((e as Error).message || "That didn't work");
+    }
+  }
 
   let picture: ReactNode;
   let lines: ReactNode;
@@ -205,12 +212,12 @@ export function Stage({
     buttons = (
       <>
         <PhoneDock>
-          <Button size={size} className="min-w-0" onClick={() => void attempt(async () => (main.kind === "next" ? current.readNext() : current.finish()))}>
+          <Button size={size} className="min-w-0" onClick={() => void (main.kind === "next" ? attempt(() => current.readNext()) : finishOnStage(current))}>
             <span className="truncate">{main.label}</span>
           </Button>
         </PhoneDock>
         {finishBeside(current) && (
-          <Button size={size} variant="outline" onClick={() => current.finish()}>
+          <Button size={size} variant="outline" onClick={() => void finishOnStage(current)}>
             {current.finishVerb}
           </Button>
         )}
@@ -268,9 +275,33 @@ export function Stage({
         </div>
       </div>
 
+      {held?.entry.sheet && (
+        <FinishSheet
+          key={held.entry.id}
+          work={{ ...held.entry, sheet: held.entry.sheet }}
+          open={held.open}
+          onClose={() => {
+            if (held.next) choose(held.next);
+            setHeld(null);
+          }}
+          onNotDone={() => {
+            choose(held.entry.id);
+            setHeld({ ...held, open: false });
+            void attempt(() => held.entry.sheet!.undo()).catch(() => {});
+          }}
+        />
+      )}
+
       <StageStrip works={ordered} artwork={artwork} currentId={shows.kind === "work" ? shows.work.id : shows.artwork.id} onChoose={choose} />
     </section>
   );
+}
+
+/** A work finished from the stage, held there while its sheet is open: the one to move on to once it closes, and whether it is open (closed after Not done yet, until the work is back). */
+interface Held {
+  entry: StageEntry;
+  next: string | null;
+  open: boolean;
 }
 
 /** Today's artwork as its plain image (its Player comes later), whole, never cropped, in a box of fixed height; the titled tile when it has none or it fails to load. */

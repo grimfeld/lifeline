@@ -1,0 +1,78 @@
+import { useState } from "react";
+import { Button, Sheet, SheetContent, SheetTitle, useNarrow, usePhone } from "@lifeline/ui";
+import { attempt } from "./announce";
+import { MarksControls, ReviewEditor } from "./Marks";
+import { CoverArt } from "./CoverArt";
+
+/**
+ * What an App hands the stage for a medium whose finish opens the finish
+ * sheet (a book, a comic, a manga, a film, a series, an album). A medium
+ * without one (a game) finishes from the stage as its App does, toast and all.
+ */
+export interface StageFinish {
+  /** The App's word for finished: "Read", "Watched", "Listened". */
+  done: string;
+  /** The Marks and the Review as they stand when it is finished. */
+  liked: boolean;
+  rating: number;
+  review: string;
+  /** The App's finish, as its actions menu runs it, without the toast: the sheet says it. A slotted work frees its slot. */
+  finish(): Promise<void>;
+  /** The App's undo of Done: in progress again with its started day kept; a freed Nightstand slot stays free. */
+  undo(): Promise<void>;
+  /** Set the heart, the stars or the Review (`body`), on the work as its Peek does. */
+  patch(p: { liked?: boolean; rating?: number; body?: string }): Promise<void>;
+}
+
+/**
+ * The finish sheet (ADR 0140): opened only by finishing a work from the
+ * stage. The heart, the stars and the Review, then **Not done yet**, which
+ * runs the App's undo of Done, and Close, which keeps whatever was set. It
+ * rises from the bottom on a phone, at the phone's width; with reduced motion
+ * it appears without sliding (globals.css).
+ */
+export function FinishSheet({
+  work,
+  open,
+  onClose,
+  onNotDone,
+}: {
+  work: { title: string; coverUrl: string; cover: "portrait" | "square"; sheet: StageFinish };
+  open: boolean;
+  onClose: () => void;
+  onNotDone: () => void;
+}) {
+  const phone = usePhone();
+  const narrow = useNarrow();
+  const { sheet } = work;
+  // The work has left what the App hands the stage, so the sheet keeps what was set itself.
+  const [marks, setMarks] = useState({ liked: sheet.liked, rating: sheet.rating, body: sheet.review });
+  const set = (p: { liked?: boolean; rating?: number; body?: string }) => {
+    setMarks((m) => ({ ...m, ...p }));
+    return attempt(() => sheet.patch(p));
+  };
+  const size = narrow ? "touch" : "default";
+  return (
+    <Sheet open={open} onOpenChange={(o) => !o && onClose()}>
+      <SheetContent side={phone ? "bottom" : "right"} aria-describedby={undefined} className="gap-4 p-4 sm:max-w-md">
+        <div className="flex min-w-0 items-center gap-3">
+          <CoverArt work={work} size="strip" />
+          <div className="min-w-0 flex-1">
+            <SheetTitle className="line-clamp-3 p-0 text-base font-semibold">{work.title}</SheetTitle>
+            <p className="text-muted-foreground text-sm">{sheet.done} today</p>
+          </div>
+        </div>
+        <MarksControls liked={marks.liked} rating={marks.rating} touch={narrow} onChange={(p) => void set(p)} />
+        <ReviewEditor body={marks.body} touch={narrow} onSave={(body) => set({ body })} />
+        <div className="flex flex-wrap justify-end gap-2">
+          <Button size={size} variant="outline" onClick={onNotDone}>
+            Not done yet
+          </Button>
+          <Button size={size} onClick={onClose}>
+            Close
+          </Button>
+        </div>
+      </SheetContent>
+    </Sheet>
+  );
+}
