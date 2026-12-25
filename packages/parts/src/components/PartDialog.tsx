@@ -18,7 +18,7 @@ import {
 } from "../domain";
 import type { PartsKit, PartsWork } from "../kit";
 import { AverageNote, MarksControls, ReviewEditor } from "./Marks";
-import { announceRead, attempt } from "./announce";
+import { announceRead, attempt, attemptOrReject } from "./announce";
 
 /** A title typed by hand, saved on blur or Enter. */
 function NameField({ value, onSave, placeholder }: { value: string; onSave: (v: string) => void; placeholder: string }) {
@@ -87,7 +87,7 @@ export function PartDialog<W extends PartsWork>({ kit, work, medium, pos, parts,
           </div>
           <MarksControls liked={part?.liked ?? false} rating={part?.rating ?? 0} onChange={(p) => void attempt(() => kit.patchPart(work, pos, p))} />
           <NameField value={part?.name ?? ""} placeholder={`What ${name} is called`} onSave={(v) => void attempt(() => kit.patchPart(work, pos, { name: v }))} />
-          <ReviewEditor body={part?.body ?? ""} onSave={(body) => attempt(() => kit.patchPart(work, pos, { body }))} />
+          <ReviewEditor body={part?.body ?? ""} onSave={(body) => attemptOrReject(() => kit.patchPart(work, pos, { body }))} />
         </div>
       </DialogContent>
     </Dialog>
@@ -178,7 +178,7 @@ export function GroupDialog<W extends PartsWork>({
                 <AverageNote average={averageRating(mine)} of={medium.parts} />
               </div>
               <NameField value={group.name} placeholder={`What ${groupName(medium, number)} is called`} onSave={(v) => void attempt(() => kit.patchGroup(work, number, { name: v }))} />
-              <ReviewEditor body={group.body ?? ""} onSave={(body) => attempt(() => kit.patchGroup(work, number, { body }))} />
+              <ReviewEditor body={group.body ?? ""} onSave={(body) => attemptOrReject(() => kit.patchGroup(work, number, { body }))} />
               <div className="flex justify-end border-t pt-3">
                 <Button
                   size="sm"
