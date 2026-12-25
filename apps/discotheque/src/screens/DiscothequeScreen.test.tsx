@@ -27,6 +27,17 @@ describe("DiscothequeScreen playlists", () => {
     expect(has(/^(Gallery|Playlists)/, "tab")).toBe(false);
   });
 
+  it("stand by title, their coverless drawings left untitled", async () => {
+    await seed();
+    await putDocument({ type: "discotheque_playlist", title: "Autumn", body: "", ranked: false, workIds: [] });
+    await show(<DiscothequeScreen />);
+    const cards = () => [...row()!.querySelectorAll("[data-playlist]")].map((c) => c.getAttribute("data-playlist"));
+    expect(await until(() => cards().length === 2)).toBe(true);
+    expect(cards()).toEqual(["Autumn", "Rainy Sunday"]);
+    const drawings = [...row()!.querySelectorAll("[data-drawn-sleeve]")];
+    expect(drawings.map((d) => d.textContent)).toEqual(["", ""]);
+  });
+
   it("are hidden while a search is set", async () => {
     await seed();
     await fill("Search albums", "heat");
@@ -96,6 +107,7 @@ describe("DiscothequeScreen opened playlist", () => {
   it("moves a work up and down and removes it, patching the playlist", async () => {
     const { ids: [a, b, c], workIds } = await open(false);
     expect(order()).toEqual(["Alien", "Brazil", "Cube"]);
+    expect(document.querySelector("ol [data-rank]")).toBeNull();
     expect([0, 1, 2].map((i) => nth("Move up", i).disabled)).toEqual([true, false, false]);
     expect([0, 1, 2].map((i) => nth("Move down", i).disabled)).toEqual([false, false, true]);
 
@@ -110,6 +122,25 @@ describe("DiscothequeScreen opened playlist", () => {
     await click(nth("Remove", 1));
     expect(await until(() => order().length === 2)).toBe(true);
     expect(await workIds()).toEqual([b, a]);
+  });
+
+  it("is renamed from its menu, without making a second playlist", async () => {
+    await open(false);
+    await click(control("Playlist actions", "button"));
+    await click(control("Edit", "menuitem"));
+    await fill("Name", "Stormy Monday");
+    await click(control("Save", "button"));
+    expect(await until(() => document.querySelector("h1")!.textContent === "Stormy Monday")).toBe(true);
+    await click(control("Back", "button"));
+    expect([...document.querySelectorAll("[data-playlist]")].map((c) => c.getAttribute("data-playlist"))).toEqual(["Stormy Monday"]);
+  });
+
+  it("is deleted from its menu, back to the row without it", async () => {
+    await open(false);
+    await click(control("Playlist actions", "button"));
+    await click(control("Delete playlist", "menuitem"));
+    expect(await until(() => row() !== null && !has("Open the playlist Rainy Sunday", "button"))).toBe(true);
+    expect(has("New playlist", "button")).toBe(true);
   });
 
   it("keeps an empty message once its last work is removed", async () => {

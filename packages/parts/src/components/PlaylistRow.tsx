@@ -1,5 +1,6 @@
 import { useId, type ReactNode } from "react";
 import { ListPlus, Plus } from "lucide-react";
+import { playlistSummary } from "../playlist";
 
 /** A work as the row draws it. */
 export interface PlaylistCardWork {
@@ -18,7 +19,7 @@ export interface PlaylistCard {
 }
 
 /**
- * An App's Playlists on its page (#811, spec #802): by title, each one button with
+ * An App's Playlists on its page (#811, spec #802): in the order given, each one button with
  * up to four of its works drawn as the medium's object (`object`, the App's own),
  * its title, its number of works, whether it is ranked and its blurb's first line;
  * after them **New playlist**, so the row is there with no playlists too. The row
@@ -31,13 +32,11 @@ export function PlaylistRow({ playlists, object, onOpen, onNew }: { playlists: P
       <div data-scroll-x className="overflow-x-auto">
         {/* p-1: room for a focus ring, which the scroller would clip. */}
         <ul className="flex w-max min-w-full items-stretch gap-3 p-1">
-          {[...playlists]
-            .sort((a, b) => a.title.localeCompare(b.title))
-            .map((p) => (
-              <li key={p.id} className="flex w-44 shrink-0">
-                <Card playlist={p} object={object} onOpen={() => onOpen(p.id)} />
-              </li>
-            ))}
+          {playlists.map((p) => (
+            <li key={p.id} className="flex w-44 shrink-0">
+              <PlaylistButton playlist={p} object={object} onOpen={() => onOpen(p.id)} />
+            </li>
+          ))}
           <li className="flex w-44 shrink-0">
             <button
               type="button"
@@ -53,7 +52,7 @@ export function PlaylistRow({ playlists, object, onOpen, onNew }: { playlists: P
   );
 }
 
-function Card({ playlist, object, onOpen }: { playlist: PlaylistCard; object: (work: PlaylistCardWork) => ReactNode; onOpen: () => void }) {
+function PlaylistButton({ playlist, object, onOpen }: { playlist: PlaylistCard; object: (work: PlaylistCardWork) => ReactNode; onOpen: () => void }) {
   const details = useId();
   const count = playlist.works.length;
   const blurb = playlist.blurb.split("\n")[0];
@@ -85,10 +84,7 @@ function Card({ playlist, object, onOpen }: { playlist: PlaylistCard; object: (w
       </span>
       <span className="mt-2 line-clamp-2 text-sm font-medium wrap-anywhere">{playlist.title}</span>
       <span id={details} className="text-muted-foreground block text-xs">
-        <span className="block tabular-nums">
-          {count} {count === 1 ? "work" : "works"}
-          {playlist.ranked ? " · ranked" : ""}
-        </span>
+        <span className="block tabular-nums">{playlistSummary(count, playlist.ranked)}</span>
         {blurb && <span className="line-clamp-1 wrap-anywhere">{blurb}</span>}
       </span>
     </button>

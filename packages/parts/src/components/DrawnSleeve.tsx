@@ -5,7 +5,8 @@ import { cn } from "@lifeline/ui";
  * A work of the Discotheque's Gallery drawn as a sleeve with its record showing
  * (#809): its real cover on a square sleeve, the black record peeking out on the
  * right; `out` (a work in progress) slides it further out. With no cover, or one
- * that fails to load, the same sleeve in a dashed outline with its title on it.
+ * that fails to load, the same sleeve in a dashed outline with its title on it,
+ * or with none when `untitled` (a drawing too small to hold it, named beside it).
  *
  * Every sleeve stands at the foot of a box of one shape (wider than tall: a
  * Gallery holds only sleeves), so the works of a row
@@ -13,7 +14,7 @@ import { cn } from "@lifeline/ui";
  * (`aria-hidden`): the tile's Open button names the work. Nothing slides or
  * turns: the record's place is drawn, not animated. No rule lives here.
  */
-export function DrawnSleeve({ title, coverUrl, out = false, children }: { title: string; coverUrl: string; out?: boolean; children?: ReactNode }) {
+export function DrawnSleeve({ title, coverUrl, untitled = false, out = false, children }: { title: string; coverUrl: string; untitled?: boolean; out?: boolean; children?: ReactNode }) {
   const [failed, setFailed] = useState<string | null>(null);
   const shown = !!coverUrl && failed !== coverUrl;
   return (
@@ -30,7 +31,7 @@ export function DrawnSleeve({ title, coverUrl, out = false, children }: { title:
           </span>
         ) : (
           <span className="border-muted-foreground text-muted-foreground bg-background relative flex aspect-square h-full min-w-0 items-center justify-center overflow-hidden rounded-xs border border-dashed p-2 text-center text-xs">
-            <span className="line-clamp-4 min-w-0 wrap-anywhere">{title}</span>
+            {!untitled && <span className="line-clamp-4 min-w-0 wrap-anywhere">{title}</span>}
           </span>
         )}
         {children}

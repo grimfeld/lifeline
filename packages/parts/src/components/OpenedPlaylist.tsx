@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
-import { Button, Card, CardContent, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, PageHeader, useNarrow } from "@lifeline/ui";
+import { Button, Card, CardContent, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, PageHeader, cn, useNarrow } from "@lifeline/ui";
 import { ArrowDown, ArrowLeft, ArrowUp, MoreHorizontal, Pencil, Trash2, X } from "lucide-react";
+import { playlistSummary } from "../playlist";
 import type { PlaylistCardWork } from "./PlaylistRow";
 import { TileAction, TileMoreButton } from "./WorkTileFrame";
 
@@ -17,7 +18,7 @@ export interface OpenedPlaylistWork extends PlaylistCardWork {
  * works in order, each drawn as the medium's object (`object`, the App's own) with
  * its title, creator, year and marks, numbered when ranked. A playlist is a guarded
  * list: its works move only through **Move up**, **Move down** and **Remove**, 44 px
- * each way, which drop under the text in a narrow container. The App writes what
+ * each way, which drop to a row of their own in a narrow container. The App writes what
  * they ask for. The playlist's Peek draws its own, plainer list.
  */
 export function OpenedPlaylist<W extends OpenedPlaylistWork>({
@@ -73,10 +74,7 @@ export function OpenedPlaylist<W extends OpenedPlaylistWork>({
             </DropdownMenuContent>
           </DropdownMenu>
         </PageHeader>
-        <p className="text-muted-foreground text-xs tabular-nums">
-          {works.length} {works.length === 1 ? "work" : "works"}
-          {ranked ? " · ranked" : ""}
-        </p>
+        <p className="text-muted-foreground text-xs tabular-nums">{playlistSummary(works.length, ranked)}</p>
         {blurb && <p className="text-muted-foreground text-sm whitespace-pre-wrap wrap-anywhere">{blurb}</p>}
       </div>
 
@@ -89,7 +87,7 @@ export function OpenedPlaylist<W extends OpenedPlaylistWork>({
           {works.map((w, i) => {
             const meta = [w.creator, w.year || ""].filter(Boolean).join(" · ");
             const actions = (
-              <div className="flex shrink-0 items-center">
+              <div className={cn("flex shrink-0 items-center", narrow && "w-full justify-end")}>
                 <TileAction label="Move up" disabled={i === 0} onPress={() => onMove(w, -1)}>
                   <ArrowUp className="size-4" />
                 </TileAction>
@@ -102,7 +100,7 @@ export function OpenedPlaylist<W extends OpenedPlaylistWork>({
               </div>
             );
             return (
-              <li key={w.id} data-playlist-work={w.title} className="flex min-w-0 items-center gap-3 rounded-lg border p-2">
+              <li key={w.id} data-playlist-work={w.title} className={cn("flex min-w-0 items-center gap-3 rounded-lg border p-2", narrow && "flex-wrap")}>
                 {ranked && (
                   <span data-rank className="text-muted-foreground w-6 shrink-0 text-right text-sm tabular-nums">
                     {i + 1}
@@ -112,14 +110,13 @@ export function OpenedPlaylist<W extends OpenedPlaylistWork>({
                   {object(w)}
                 </button>
                 <div className="grid min-w-0 flex-1 gap-0.5">
-                  <button type="button" title={w.title} onClick={() => onOpenWork(w)} className="focus-visible:ring-ring min-w-0 rounded-sm text-left focus-visible:ring-2 focus-visible:outline-none">
+                  <button type="button" data-open-title title={w.title} onClick={() => onOpenWork(w)} className="focus-visible:ring-ring min-h-11 min-w-0 rounded-sm text-left focus-visible:ring-2 focus-visible:outline-none">
                     <span className="line-clamp-2 text-sm font-medium wrap-anywhere">{w.title}</span>
                     {meta && <span className="text-muted-foreground line-clamp-1 text-xs wrap-anywhere">{meta}</span>}
                   </button>
                   <div className="text-muted-foreground text-xs">{marks(w)}</div>
-                  {narrow && actions}
                 </div>
-                {!narrow && actions}
+                {actions}
               </li>
             );
           })}

@@ -657,6 +657,10 @@ function openedPlaylist(type: "movie" | "music") {
     const works = page.locator("[data-playlist-work]");
     await expect(works).toHaveCount(4);
     if ((page.viewportSize()?.width ?? 0) >= 768) return;
+    for (const work of await works.all()) {
+      const box = await work.locator("[data-open-title]").boundingBox();
+      expect(box!.height, "a work's title is at least 44 px high").toBeGreaterThanOrEqual(44);
+    }
     for (const name of ["Move up", "Move down", "Remove"]) {
       const box = await works.first().getByRole("button", { name, exact: true }).boundingBox();
       expect(Math.min(box!.width, box!.height), `${name} is at least 44 px each way`).toBeGreaterThanOrEqual(44);

@@ -306,7 +306,8 @@ Movies and series, streamed rather than owned.
   playlist, delete).
 - **Playlists**: your own ordered lists ("Films for a rainy Sunday"), with an optional blurb and
   an option to show them ranked. They stand in a row above the Gallery, sorted by title: each
-  shows the posters of its first four works, its title, how many works it holds, whether it is
+  shows the posters of its first four works (a plain outline for one with no cover), its title,
+  how many works it holds, whether it is
   ranked and the first line of its blurb. **New playlist** ends the row. Tap a playlist and it
   takes the page's place: **Back** returns, and **⋯** beside its title edits or deletes it.
   Its works are drawn as their posters, numbered when ranked, with the director, year, stars and

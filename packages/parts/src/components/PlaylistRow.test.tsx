@@ -15,11 +15,11 @@ const cards = () => [...row().querySelectorAll<HTMLElement>("[data-playlist]")];
 const described = (el: HTMLElement) => document.getElementById(el.getAttribute("aria-describedby")!)!.textContent;
 
 describe("PlaylistRow", () => {
-  it("sorts the playlists by title, New playlist after them, in a row that scrolls by itself", async () => {
+  it("keeps the playlists in the order given, New playlist after them, in a row that scrolls by itself", async () => {
     await show(<PlaylistRow playlists={[playlist("Winter"), playlist("Autumn")]} object={object} onOpen={() => {}} onNew={() => {}} />);
-    expect(cards().map((c) => c.dataset.playlist)).toEqual(["Autumn", "Winter"]);
+    expect(cards().map((c) => c.dataset.playlist)).toEqual(["Winter", "Autumn"]);
     const scroller = row().querySelector("[data-scroll-x]")!;
-    expect([...scroller.querySelectorAll("button")].map((b) => b.getAttribute("aria-label") ?? b.textContent!.trim())).toEqual(["Open the playlist Autumn", "Open the playlist Winter", "New playlist"]);
+    expect([...scroller.querySelectorAll("button")].map((b) => b.getAttribute("aria-label") ?? b.textContent!.trim())).toEqual(["Open the playlist Winter", "Open the playlist Autumn", "New playlist"]);
   });
 
   it("a playlist shows up to four covers, its title, its number of works, ranked, and its blurb's first line", async () => {

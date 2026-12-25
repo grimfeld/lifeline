@@ -3,7 +3,7 @@ import { DrawnSleeve, OpenedPlaylist, PlaylistRow } from "@lifeline/parts";
 import { Button, Card, CardContent, cn, toast } from "@lifeline/ui";
 import { ArrowDown, ArrowUp, X } from "lucide-react";
 import type { Playlist, Work } from "../domain/types";
-import { moveInPlaylist, removeFromPlaylist, worksOf } from "../domain/playlist";
+import { byTitle, moveInPlaylist, removeFromPlaylist, worksOf } from "../domain/playlist";
 import { deletePlaylist, patchPlaylist, usePlaylists } from "../data/repo";
 import { Cover } from "./Cover";
 import { MarksGlance } from "./Marks";
@@ -18,10 +18,10 @@ export function Playlists({ items, onOpen }: { items: Work[]; onOpen: (id: strin
   const playlists = usePlaylists();
   const byId = useMemo(() => new Map(items.map((w) => [w.id, w])), [items]);
   const [dialogOpen, setDialogOpen] = useState(false);
-  const cards = playlists.map((p) => ({ id: p.id, title: p.title, blurb: p.body ?? "", ranked: p.ranked, works: worksOf(p, byId) }));
+  const cards = [...playlists].sort(byTitle).map((p) => ({ id: p.id, title: p.title, blurb: p.body ?? "", ranked: p.ranked, works: worksOf(p, byId) }));
   return (
     <>
-      <PlaylistRow playlists={cards} object={(w) => <DrawnSleeve title={w.title} coverUrl={w.coverUrl} />} onOpen={onOpen} onNew={() => setDialogOpen(true)} />
+      <PlaylistRow playlists={cards} object={(w) => <DrawnSleeve title={w.title} coverUrl={w.coverUrl} untitled />} onOpen={onOpen} onNew={() => setDialogOpen(true)} />
       <PlaylistDialog open={dialogOpen} onOpenChange={setDialogOpen} onCreated={onOpen} />
     </>
   );
