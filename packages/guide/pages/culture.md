@@ -153,8 +153,15 @@ Books, comics and manga.
 - **Nightstand** tab: the few things claiming your attention now, in progress or next up. It has
   5 slots for books, 3 for comics and 3 for manga. **Slot it** from a work's page or ⋯ menu.
   Finishing or dropping a work frees its slot.
-- Each tile has quick toggles: **Read**, **Bought** (Wanted ⇄ Owned) and the heart.
-  **Gone (sold / returned / given away)** is in the ⋯ menu.
+- **A Gallery tile** shows the cover, the title (two lines at most; hover for all of it), the
+  Authors and year, one status line and the stars you gave it. The status line says where you
+  are: the next chapter or issue when you track its Parts (*Next: chapter 12*), else *Reading*;
+  *Read 5 Dec* once done (the year too when it isn't this one); *Dropped*; or, not started, the
+  day you added it. In progress, done and dropped each carry their own small icon, and a
+  dropped work is dimmed with its title struck through.
+- Under each tile, always in view: **Read**, **Bought** (Wanted ⇄ Owned; not shown for a
+  borrowed or gone copy), the heart and **⋯**. On a phone, where the tiles stand two by two,
+  **⋯** sits beside the title. **Gone (sold / returned / given away)** is in the ⋯ menu.
 - A book, comic or manga also has a **synopsis**, a **series** with its **number** (1.5 is fine),
   an **original title** and an **original language**. Edit them on its page, in its Peek or in
   **Add book with details** (under *More details*). Lookup fills them only where they are empty,
