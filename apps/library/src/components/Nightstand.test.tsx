@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
 import "fake-indexeddb/auto";
 import { expect, it } from "vitest";
-import { addDays, putDocument, todayStr } from "@lifeline/core";
-import { click, control, fill, has, peekTests, show, until } from "@lifeline/parts/testing";
+import { addDays, documentsWhere, getDocument, putDocument, todayStr, type Document } from "@lifeline/core";
+import type { Part } from "@lifeline/parts";
+import { click, control, fill, has, peekTests, settle, show, until } from "@lifeline/parts/testing";
 import { libraryApp } from "../index";
 import { LibraryScreen } from "../screens/LibraryScreen";
 
@@ -84,4 +85,108 @@ it("an empty Library shows its message and no planks", async () => {
   await show(<LibraryScreen />);
   expect(await until(() => document.body.textContent!.includes("The Library is empty"))).toBe(true);
   expect(planks()).toEqual([]);
+});
+
+// --- The main button under each work (#808), copying the Library's stage tests ---
+
+/** The work on a plank whose title is `title`. */
+const onPlank = (title: string) => document.querySelector<HTMLElement>(`[data-plank-work="${title}"]`);
+
+/** The buttons under the work `title`, by name, its book ("Open …") and ⋯ left out: its main button, when it has one. */
+const mainButtons = (title: string) =>
+  [...(onPlank(title)?.querySelectorAll<HTMLElement>("button") ?? [])].filter((b) => {
+    const name = b.getAttribute("aria-label") ?? b.textContent!.trim();
+    return !name.startsWith("Open ") && name !== "More";
+  });
+
+/** Wait until the work `title` has one main button named `name`, and give it. */
+async function mainButton(title: string, name: string) {
+  await until(() => mainButtons(title).some((b) => b.textContent!.trim() === name));
+  const found = mainButtons(title);
+  expect(found.map((b) => b.textContent!.trim())).toEqual([name]);
+  return found[0]!;
+}
+
+type Stored = { engagement: string; acquisition: string; startedOn: string; slot: number } & Document;
+
+/** Wait until the work `id` as stored passes `ok`. */
+async function storedWhen(id: string, ok: (w: Stored) => boolean) {
+  for (let i = 0; i < 50 && !ok((await getDocument<Stored>(id))!); i++) await settle(10);
+  return (await getDocument<Stored>(id))!;
+}
+
+it("a work in progress reads its next Part from the plank, as +1 does, and the button moves on to the one after", async () => {
+  const { id } = await work("Vinland Saga", { type: "manga", slot: 1, engagement: "IN_PROGRESS", startedOn: "2026-11-01", partsTracked: true, size: 18, caughtUpPart: 11 });
+  await library();
+  await click(await mainButton("Vinland Saga", "Chapter 12"));
+  const read = async () => (await documentsWhere<Part>("library_part", "work", id)).map((p) => [p.number, p.readOn]);
+  await until(async () => (await read()).length > 0);
+  expect(await read()).toEqual([[12, todayStr()]]);
+  await mainButton("Vinland Saga", "Chapter 13");
+});
+
+it("a work in progress still to be bought reads its next Part too, not Got it", async () => {
+  await work("Berserk", { type: "manga", slot: 1, engagement: "IN_PROGRESS", acquisition: "WANTED", partsTracked: true, size: 40, caughtUpPart: 2 });
+  await library();
+  await mainButton("Berserk", "Chapter 3");
+});
+
+it("a work in progress whose Parts aren't tracked finishes from the plank, with no finish sheet, and frees its slot", async () => {
+  const { id } = await work("Dune", { slot: 1, engagement: "IN_PROGRESS", acquisition: "WANTED", startedOn: "2026-11-01", partsTracked: false });
+  await library();
+  await click(await mainButton("Dune", "Finish"));
+  const done = await storedWhen(id, (w) => w.engagement === "DONE");
+  expect([done.engagement, done.slot]).toEqual(["DONE", 0]);
+  await settle(50);
+  expect(document.querySelector('[role="dialog"]')).toBeNull();
+});
+
+it("a work whose every known Part is read finishes from the plank", async () => {
+  await work("Blame!", { type: "manga", slot: 1, engagement: "IN_PROGRESS", partsTracked: true, size: 10, caughtUpPart: 10 });
+  await library();
+  await mainButton("Blame!", "Finish");
+});
+
+it("a work not started and still to be bought offers Got it, which owns it", async () => {
+  const { id } = await work("Wanted one", { slot: 1, acquisition: "WANTED", partsTracked: true, partCount: 20 });
+  await library();
+  await click(await mainButton("Wanted one", "Got it"));
+  expect((await storedWhen(id, (w) => w.acquisition === "OWNED")).acquisition).toBe("OWNED");
+  await mainButton("Wanted one", "Start");
+});
+
+it("a work not started offers Start, whether or not its Parts are tracked, which starts it", async () => {
+  const { id } = await work("Tracked", { slot: 1, partsTracked: true, partCount: 20 });
+  await work("Untracked", { slot: 2 });
+  await library();
+  await mainButton("Untracked", "Start");
+  await click(await mainButton("Tracked", "Start"));
+  const started = await storedWhen(id, (w) => w.engagement === "IN_PROGRESS");
+  expect(started.startedOn).toBe(todayStr());
+  await mainButton("Tracked", "Chapter 1");
+});
+
+it("a work done or dropped but still slotted has no main button, only its status and ⋯", async () => {
+  await work("Read one", { slot: 1, engagement: "DONE" });
+  await work("Dropped one", { slot: 2, engagement: "ABANDONED" });
+  await library();
+  await until(() => !!onPlank("Dropped one"));
+  expect(mainButtons("Read one")).toEqual([]);
+  expect(mainButtons("Dropped one")).toEqual([]);
+  expect(onPlank("Read one")!.textContent).toContain("Read");
+  expect(onPlank("Dropped one")!.textContent).toContain("Dropped");
+  expect(onPlank("Read one")!.querySelector('[aria-label="More"]')).not.toBeNull();
+});
+
+it("⋯ holds Got it for a work in progress and Finish for one not started", async () => {
+  await work("Reading", { slot: 1, engagement: "IN_PROGRESS", acquisition: "WANTED" });
+  await work("Waiting", { slot: 2 });
+  await library();
+  await click(onPlank("Reading")!.querySelector<HTMLElement>('[aria-label="More"]')!);
+  await until(() => has(/^Got it/, "menuitem"));
+  expect(has(/^Got it/, "menuitem")).toBe(true);
+  await click(control(/^Got it/, "menuitem"));
+  await click(onPlank("Waiting")!.querySelector<HTMLElement>('[aria-label="More"]')!);
+  await until(() => has("Finish", "menuitem"));
+  expect(has("Finish", "menuitem")).toBe(true);
 });

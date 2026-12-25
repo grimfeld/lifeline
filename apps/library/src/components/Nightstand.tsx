@@ -1,12 +1,23 @@
+import { useMemo } from "react";
 import type { DateStr } from "@lifeline/core";
-import { Badge, cn } from "@lifeline/ui";
-import { DrawnBook, TileMoreButton } from "@lifeline/parts";
+import { Badge, Button, cn, useNarrow } from "@lifeline/ui";
+import { DrawnBook, MainActButton, partsByWork, tileStatus, TileMoreButton, type Group, type Part } from "@lifeline/parts";
 import { AlertTriangle, MoreHorizontal, ShoppingCart } from "lucide-react";
 import { workType, type WorkTypeId } from "../domain/workTypes";
 import type { Work } from "../domain/types";
-import { isBuySignal, isStale, plank, slotAge } from "../domain/rules";
+import type { Author } from "../domain/types";
+import { acquire, isBuySignal, isStale, plank, slotAge, start } from "../domain/rules";
+import { useAuthorIndex } from "../data/repo";
+import { libraryParts } from "../parts";
+import { stageEntryOf } from "../stage";
 import { AuthorNames } from "./AuthorNames";
-import { WorkActionsMenu } from "./WorkActions";
+import { actOn, WorkActionsMenu } from "./WorkActions";
+
+/** What every plank shares: the Library's one read of Parts, gathered by work once (never one read per work), and its Authors. */
+interface PlankReads {
+  partsOf: Map<string, { parts: Part[]; groups: Group[] }>;
+  authors: Map<string, Author>;
+}
 
 /**
  * The Nightstand on the Library's page (#807, ADR 0141): one plank per medium in
@@ -14,6 +25,10 @@ import { WorkActionsMenu } from "./WorkActions";
  * empty dashed place per free slot. The page decides which media show (`plankMedia`).
  */
 export function Nightstand({ items, media, today, onOpen }: { items: Work[]; media: WorkTypeId[]; today: DateStr; onOpen: (m: Work) => void }) {
+  const authors = useAuthorIndex();
+  // The same shared read the Gallery's status lines take (`useNextParts`): one for the page.
+  const { parts, groups } = libraryParts.useAllParts();
+  const partsOf = useMemo(() => partsByWork(parts, groups), [parts, groups]);
   if (media.length === 0) return null;
   return (
     <section aria-labelledby="nightstand-heading" className="grid gap-2">
@@ -22,7 +37,7 @@ export function Nightstand({ items, media, today, onOpen }: { items: Work[]; med
       </h2>
       <div className="flex flex-wrap gap-x-6 gap-y-4">
         {media.map((t) => (
-          <PlankOf key={t} items={items} type={t} today={today} onOpen={onOpen} />
+          <PlankOf key={t} items={items} type={t} today={today} onOpen={onOpen} reads={{ partsOf, authors }} />
         ))}
       </div>
     </section>
@@ -30,7 +45,7 @@ export function Nightstand({ items, media, today, onOpen }: { items: Work[]; med
 }
 
 /** One medium's plank: its name and count ("Books 4 of 5"), then its row of books on the wood, scrolling sideways by itself. */
-function PlankOf({ items, type, today, onOpen }: { items: Work[]; type: WorkTypeId; today: DateStr; onOpen: (m: Work) => void }) {
+function PlankOf({ items, type, today, onOpen, reads }: { items: Work[]; type: WorkTypeId; today: DateStr; onOpen: (m: Work) => void; reads: PlankReads }) {
   const def = workType(type);
   const { works, free, slotCount } = plank(items, type);
   return (
@@ -45,7 +60,7 @@ function PlankOf({ items, type, today, onOpen }: { items: Work[]; type: WorkType
         {/* px-1.5: room for the wood's overhang at both ends. */}
         <ul className="flex w-max min-w-full items-start gap-3 px-1.5 pb-1">
           {works.map((w) => (
-            <PlankWork key={w.id} item={w} all={items} today={today} onOpen={onOpen} />
+            <PlankWork key={w.id} item={w} all={items} today={today} onOpen={onOpen} reads={reads} />
           ))}
           {free.map((s) => (
             <li key={`free-${s}`} data-free-slot={s} className="flex w-28 shrink-0 flex-col">
@@ -80,9 +95,11 @@ function PlankBoard() {
  * A work on a plank: its book (the button that opens its Work page, named
  * "Open <title>" as in the Gallery), then its title, its Authors (links), its slot
  * number and days in the slot (a warning from 60), "buy this" while it is still
- * wanted, and ⋯ with today's items.
+ * wanted, ⋯ with today's items, and its main button (`PlankAct`). ⋯ stays
+ * beside the title at every width: under a 112px book a 44px main button and ⋯
+ * never fit side by side.
  */
-function PlankWork({ item, all, today, onOpen }: { item: Work; all: Work[]; today: DateStr; onOpen: (m: Work) => void }) {
+function PlankWork({ item, all, today, onOpen, reads }: { item: Work; all: Work[]; today: DateStr; onOpen: (m: Work) => void; reads: PlankReads }) {
   const age = slotAge(item, today);
   const stale = isStale(item, today);
   return (
@@ -118,6 +135,40 @@ function PlankWork({ item, all, today, onOpen }: { item: Work; all: Work[]; toda
           <ShoppingCart className="size-3" /> buy this
         </Badge>
       )}
+      <div className="mt-2">
+        <PlankAct item={item} all={all} today={today} reads={reads} />
+      </div>
     </li>
   );
+}
+
+/**
+ * The one main button under a work on a plank (#808, spec #800). In progress,
+ * the stage's own act (`MainActButton`, its short label): the next Part as "+1"
+ * reads it ("Chapter 12"), else Finish, with no finish sheet, even while it is
+ * still to be bought. Not started, the Library's own: Got it while still to be
+ * bought, else Start (as today's ⋯ items do them). Done or dropped but still slotted: its status alone.
+ */
+function PlankAct({ item, all, today, reads }: { item: Work; all: Work[]; today: DateStr; reads: PlankReads }) {
+  const size = useNarrow() ? "touch" : "sm";
+  const def = workType(item.type);
+  const act = actOn(item);
+  switch (item.engagement) {
+    case "IN_PROGRESS": {
+      const own = reads.partsOf.get(item.id) ?? { parts: [], groups: [] };
+      return <MainActButton work={stageEntryOf(item, reads.authors, own, all)} size={size} place="plank" />;
+    }
+    case "UNSTARTED":
+      return item.acquisition === "WANTED" ? (
+        <Button size={size} className="w-full" onClick={act("Got it", acquire("OWNED"))}>
+          Got it
+        </Button>
+      ) : (
+        <Button size={size} className="w-full" onClick={act(`${def.engagement.IN_PROGRESS}…`, start())}>
+          {def.startVerb}
+        </Button>
+      );
+    default:
+      return <p className="text-muted-foreground text-xs">{tileStatus(item, { words: def.engagement, medium: def.parts, today }).text}</p>;
+  }
 }
