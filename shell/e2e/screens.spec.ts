@@ -619,7 +619,9 @@ function mediaGallery(type: "movie" | "music") {
  * The Arcade's Gallery at its longest (#813): 500 games drawn as cases, among
  * them the longest title by the longest developer, with no cover, with one that
  * fails to load, and in progress; then its Shelf switch, as `openShelf` leaves
- * it, on the To play shelf the others are on.
+ * it, on the To play shelf the others are on. Unfiltered, the page opens with
+ * the In progress row (#814): the long one first, its main button whole, and
+ * the row too wide for the page, so it scrolls sideways by itself.
  */
 async function arcadeGallery(page: Page) {
   await workLocally(page);
@@ -631,11 +633,21 @@ async function arcadeGallery(page: Page) {
       const works: Record<string, unknown>[] = Array.from({ length: 497 }, (_, i) => ({ ...base, title: `Work ${i + 1}` }));
       // A same-origin path that is no image: the cover fails to load, as a dead lookup link does.
       works.push({ ...base, title: long, creator: long }, { ...base, title: long, creator: long, coverUrl: "/e2e-no-such-cover.jpg" }, { ...base, title: long, creator: long, engagement: "IN_PROGRESS", startedOn: "2026-01-02" });
+      // Six more in progress, so the row at the top is too wide for the page and scrolls by itself (#814).
+      for (const w of works.slice(0, 6)) Object.assign(w, { engagement: "IN_PROGRESS", startedOn: "2026-01-01" });
       await core.putDocuments(works);
     },
     [CORE_URL, long] as const,
   );
   await expect(page.locator("[data-work-tile]").getByRole("button", { name: `Open ${long}`, exact: true })).toHaveCount(3);
+  const row = page.getByRole("region", { name: "In progress" });
+  await expect(row.locator("[data-in-progress]")).toHaveCount(7);
+  await expect(row.locator("[data-in-progress]").first().getByRole("button", { name: `Open ${long}`, exact: true })).toBeVisible();
+  const label = row.locator("[data-in-progress]").first().getByRole("button", { name: "Finish", exact: true }).locator("span");
+  await expect(label).toBeVisible();
+  expect(await label.evaluate((el) => el.scrollWidth - el.clientWidth), "the row's main button label is cut off").toBeLessThanOrEqual(0);
+  const scroller = row.locator("[data-scroll-x]");
+  expect(await scroller.evaluate((el) => el.scrollWidth > el.clientWidth), "the row scrolls sideways by itself").toBe(true);
   await openShelf(page);
   await expect(page.locator('[data-drawn-case][data-cover="outline"]')).not.toHaveCount(0);
 }

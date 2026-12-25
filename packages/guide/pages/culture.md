@@ -122,15 +122,15 @@ Library, Cinema, Discotheque and Arcade work the same way. A book, film, album o
   the stars you gave it. Its actions are always in view, not only on hover. In progress, done and
   dropped each carry their own small icon, and a dropped work is dimmed with its title struck
   through. On a phone the tiles stand two by two, with **⋯** beside the title.
-- **In progress**: the Cinema and the Discotheque open with what you're watching or listening to,
-  in a row above the Gallery, the latest started first. Each work shows its poster or sleeve, its
-  title, its creator, how far you are (*7 of 10 tracks*; else *Watching, since 3 May*) and one
-  main button: the next Part when you track them (*S2E3*, *Track 4*), else **Finish**. It does
-  exactly what the main button on the work's page does, and finishing from here opens no finish
-  sheet. Tap the poster or sleeve to open the work's page. The row shows while nothing is
-  filtered, follows the medium filter (*Series* shows only the series), and is gone under a shelf,
-  a search or **Liked**, or when nothing is in progress; those works stay in the Gallery below too.
-  When it doesn't fit, the row scrolls sideways by itself.
+- **In progress**: the Cinema, the Discotheque and the Arcade open with what you're watching,
+  listening to or playing, in a row above the Gallery, the latest started first. Each work shows its
+  poster, sleeve or game case, its title, its creator, how far you are (*7 of 10 tracks*; else
+  *Watching, since 3 May*) and one main button: the next Part when you track them (*S2E3*,
+  *Track 4*), else **Finish**. It does exactly what the main button on the work's page does, and
+  finishing from here opens no finish sheet. Tap the poster, sleeve or case to open the work's page.
+  The row shows while nothing is filtered, follows the medium filter (*Series* shows only the
+  series), and is gone under a shelf, a search or **Liked**, or when nothing is in progress; those
+  works stay in the Gallery below too. When it doesn't fit, the row scrolls sideways by itself.
 - **Shelf**: where a work stands with you: *To read / watch / listen / play*, *In progress*,
   *Done* or *Dropped*. Pick a shelf above the Gallery: *All* comes first and is the one the page
   opens on, newest additions first, then the four shelves in that order (in the Library, the first
@@ -379,6 +379,8 @@ Games: bought, played, finished. There is no Nightstand, no Parts and no Marks.
   developer and year, and one status line (*Playing*, *Played 5 Dec*, *Dropped*, or the day you
   added it). Its **⋯** is always in view (on a phone, beside the title) and opens the menu the
   game's page has: start, finish, abandon, **Got it (owned)**, **Gone**, delete.
+- **What you're playing** is in the **In progress** row at the top of the page, each game with
+  **Finish**. Its toast has **Undo**, back to *Playing*.
 - A game can be Wanted or Owned. Use **Got it (owned)** or **Gone** in its ⋯ menu.
 - **Every game has its own page**: tap its cover in the Gallery. It shows the cover and developer,
   where it stands, and every field, edited in place: title, developer, year, hours, reason, cover
