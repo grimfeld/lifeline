@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { useNavigate } from "react-router";
 import { Button, Card, CardContent, cn, Input, PhoneDock, PhoneFilters, usePhone, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Tabs, TabsContent, TabsList, TabsTrigger } from "@lifeline/ui";
 import { ShelfControl } from "@lifeline/parts";
+import { todayStr } from "@lifeline/core";
 import { Heart, Plus, SlidersHorizontal, Sparkles } from "lucide-react";
 import { useWorks } from "../data/repo";
 import { GALLERY_SORTS, isLiked, matchesSearch, onShelf, SHELVES, shelfLabel, sortGallery, type GallerySort, type Shelf } from "../domain/browse";
@@ -9,9 +10,11 @@ import { PlaylistsTab } from "../components/PlaylistsTab";
 import { usePlaylists } from "../data/repo";
 import { AddWorkDialog } from "../components/AddWorkDialog";
 import { WorkTile } from "../components/WorkTile";
+import { InProgress } from "../components/InProgress";
 import { QuickAdd } from "../components/QuickAdd";
 import { EnrichDialog } from "../components/EnrichDialog";
 import { workHref } from "../constants";
+import { discothequeParts } from "../parts";
 
 /** The ♥ chip (ADR 0035): only what I liked. */
 function LikedChip({ value, onChange, count }: { value: boolean; onChange: (v: boolean) => void; count: number }) {
@@ -63,6 +66,11 @@ export function DiscothequeScreen() {
     () => sortGallery(items.filter((m) => onShelf(m, shelf) && (!likedOnly || isLiked(m)) && matchesSearch(m, q)), sort),
     [items, shelf, likedOnly, q, sort],
   );
+  // One shared read of Parts for every tile's status line, never one per tile.
+  const runs = discothequeParts.useTileRuns(gallery);
+  // What is in progress: only while nothing is filtered (the Gallery is then every album).
+  const inProgress = useMemo(() => (shelf === "ALL" && !likedOnly && !q.trim() ? gallery.filter((m) => m.engagement === "IN_PROGRESS") : []), [gallery, shelf, likedOnly, q]);
+  const today = todayStr();
 
   return (
     <div className="mx-auto grid w-full max-w-4xl gap-5 p-6">
@@ -83,6 +91,8 @@ export function DiscothequeScreen() {
         </div>
         <QuickAdd />
       </div>
+
+      <InProgress works={inProgress} onOpen={(id) => navigate(workHref(id))} />
 
       <Tabs defaultValue="gallery">
         <PhoneDock order={1}>
@@ -128,9 +138,10 @@ export function DiscothequeScreen() {
               <CardContent className="text-muted-foreground p-8 text-center text-sm">{q.trim() ? "Nothing matches that search." : likedOnly ? "Nothing liked here yet." : emptyMessage(shelf)}</CardContent>
             </Card>
           ) : (
-            <div className="grid grid-cols-[repeat(auto-fill,minmax(7.5rem,1fr))] gap-x-3 gap-y-4">
+            // 11rem: three 44 px actions side by side and room for the sleeve; a narrow container keeps two columns, its ⋯ beside the title.
+            <div className="cq-max-md:grid-cols-2 grid grid-cols-[repeat(auto-fill,minmax(11rem,1fr))] gap-x-3 gap-y-5">
               {gallery.map((m) => (
-                <WorkTile key={m.id} item={m} onOpen={(it) => navigate(workHref(it.id))} />
+                <WorkTile key={m.id} item={m} run={runs.get(m.id)} today={today} onOpen={(it) => navigate(workHref(it.id))} />
               ))}
             </div>
           )}
