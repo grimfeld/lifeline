@@ -38,6 +38,7 @@ import {
   type Pos,
   type RunInput,
 } from "./domain";
+import { partsByWork, runStrip, type TileRun } from "./tile";
 
 /** A work as the Parts see it: the Parts fields plus where it stands on the Shelf. */
 export interface PartsWork extends PartsHolder {
@@ -339,6 +340,33 @@ export function createPartsKit<W extends PartsWork>(cfg: PartsKitConfig<W>) {
     return nextPart({ medium, work, parts: parts.filter((p) => p.work === work.id), groups: groups.filter((g) => g.work === work.id) });
   }
 
+  /**
+   * React: each work's next Part and, in progress, its strip (`runStrip`), for a Gallery's tiles (#799, #809),
+   * from the one shared read of every Part and Group, gathered by work once: never one read, nor one pass over
+   * all Parts, per tile. Only works whose Parts are tracked get an entry; only one in progress gets a strip.
+   */
+  function useTileRuns(works: W[]): Map<string, TileRun> {
+    const { parts, groups } = useAllParts();
+    const byWork = useMemo(() => partsByWork(parts, groups), [parts, groups]);
+    return useMemo(() => {
+      const out = new Map<string, TileRun>();
+      for (const work of works) {
+        const medium = cfg.mediumOf(work);
+        if (!medium || !work.partsTracked) continue;
+        const own = byWork.get(work.id);
+        const run = { medium, work, parts: own?.parts ?? [], groups: own?.groups ?? [] };
+        out.set(work.id, { next: nextPart(run), strip: work.engagement === "IN_PROGRESS" ? runStrip(run) : [] });
+      }
+      return out;
+    }, [works, byWork]);
+  }
+
+  /** React: each work's next Part alone, from `useTileRuns`'s one shared read. */
+  function useNextParts(works: W[]): Map<string, Pos | null> {
+    const runs = useTileRuns(works);
+    return useMemo(() => new Map([...runs].map(([id, r]) => [id, r.next])), [runs]);
+  }
+
   /** The Daylog: one line per work per day ("Read · One Piece · Chapters 1046–1048"). Days of catch-up never show. */
   function useDaylogItems(date: DateStr, works: W[]): DaylogItem[] {
     const read = useLiveQuery(async () => (await documentsWhere<Part>(partType, "readOn", date)).map(normalizePart), [date], [] as Part[]);
@@ -407,6 +435,8 @@ export function createPartsKit<W extends PartsWork>(cfg: PartsKitConfig<W>) {
     useWorkParts,
     useAllParts,
     nextOf,
+    useNextParts,
+    useTileRuns,
     useDaylogItems,
   };
 }

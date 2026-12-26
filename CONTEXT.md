@@ -448,11 +448,11 @@ An optional numbered collection of a work's Parts, one level only — a series' 
 _Avoid_: season, volume, disc (each fine as the medium's label, not as the term), arc (a story's, not a structure's), set
 
 ### Gallery
-A family App's main screen and the view you land on: the wall-to-wall cover grid of everything the App owns, narrowed by Shelf, search and — where the App owns several types (Books|Comics|Manga, Movies|Series) — a medium chip. Landing is always on All, never pre-filtered.
+A family App's main screen and the view you land on: the wall-to-wall cover grid of everything the App owns, narrowed by Shelf, search and — where the App owns several types (Books|Comics|Manga, Movies|Series) — a medium chip. Landing is always on All, never pre-filtered. What is current (the Nightstand, or the works in progress) and the Playlists stand above it while nothing is filtered.
 _Avoid_: library (an App), grid (a rendering), backlog
 
 ### Nightstand
-Library only, for books, comics and manga: the small capped set of items currently claiming attention — in progress and next up. A Slot is held for the whole time an item is in progress and freed only by finishing or dropping. Caps are fixed in code (books 5, comics 3, manga 3); no other family has slots. A Nightstand item that isn't owned yet is the instruction to buy it *now* — it heads the Wanted list. Lives in its own tab, never on the Gallery.
+Library only, for books, comics and manga: the small capped set of items currently claiming attention — in progress and next up. A Slot is held for the whole time an item is in progress and freed only by finishing or dropping. Caps are fixed in code (books 5, comics 3, manga 3); no other family has slots. A Nightstand item that isn't owned yet is the instruction to buy it *now* — it heads the Wanted list. Stands at the top of the Library's page, above the Gallery.
 _Avoid_: queue, TBR, wishlist, priority
 
 ### Wanted list
@@ -468,7 +468,7 @@ Cinema, the Discotheque and the Library: my own words about a work — its Docum
 _Avoid_: comment, notes (a Note is a Document), diary entry (there is no diary — one Shelf, one Review per work)
 
 ### Playlist
-Cinema and Discotheque only: a named, ordered selection of works I curate by hand — "Films for a rainy Sunday", "Albums of 2025" — with an optional blurb (its body) and optionally **ranked**, which shows the order as numbers. Membership belongs to the Playlist, never to the work: a work sits in any number of Playlists, a deleted work simply leaves them. Each App owns its own Playlists over its own works (movies and series together in one; albums in another) — no Playlist crosses families. Lives in its own tab beside the Gallery, like the Nightstand does. Not a View (a View filters; a Playlist is chosen and ordered by me), not a Tag (unordered, no blurb), not the Shelf (a Playlist says nothing about whether I've seen it).
+Cinema and Discotheque only: a named, ordered selection of works I curate by hand — "Films for a rainy Sunday", "Albums of 2025" — with an optional blurb (its body) and optionally **ranked**, which shows the order as numbers. Membership belongs to the Playlist, never to the work: a work sits in any number of Playlists, a deleted work simply leaves them. Each App owns its own Playlists over its own works (movies and series together in one; albums in another) — no Playlist crosses families. Lives in its own tab beside the Gallery. Not a View (a View filters; a Playlist is chosen and ordered by me), not a Tag (unordered, no blurb), not the Shelf (a Playlist says nothing about whether I've seen it).
 _Avoid_: list (a Base word and a layout), collection (a Stat kind), watchlist (that is the To watch shelf), queue, exhibition (the Museum's word)
 
 ### Note

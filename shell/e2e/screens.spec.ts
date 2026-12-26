@@ -534,10 +534,123 @@ async function openShelf(page: Page) {
   const shelf = page.getByRole("radiogroup", { name: "Shelf" });
   await shelf.getByRole("radio", { checked: true }).focus();
   await page.keyboard.press("ArrowRight");
-  const first = shelf.getByRole("radio").first();
-  await expect(first).toBeFocused(); // "All" is last: the arrow wraps round to the first Shelf
+  const next = shelf.getByRole("radio").nth(1); // the page opens on All, which leads: the arrow reaches the next Shelf
+  await expect(next).toBeFocused();
   await page.keyboard.press("Enter");
-  await expect(first).toHaveAttribute("aria-checked", "true");
+  await expect(next).toHaveAttribute("aria-checked", "true");
+}
+
+/**
+ * The Library's Gallery at its longest (#806): 500 works drawn as books, among
+ * them the longest title, as a book with no cover, a comic whose cover fails to
+ * load and a 1,150-chapter manga (the thickest book); then its Shelf switch, as
+ * `openShelf` leaves it. All are on the To do shelf it picks.
+ */
+async function libraryGallery(page: Page) {
+  await workLocally(page);
+  const long = longText("A work on the shelf");
+  await page.evaluate(
+    async ([coreUrl, long]) => {
+      const core = await import(/* @vite-ignore */ coreUrl);
+      const types = ["book", "comic", "manga"];
+      const base = { body: "", authors: [], engagement: "UNSTARTED", acquisition: "WANTED", slot: 0, addedOn: "2026-01-01", coverUrl: "" };
+      const works = Array.from({ length: 497 }, (_, i) => ({ ...base, type: types[i % 3], title: `Work ${i + 1}`, size: (i * 37) % 900 }));
+      // A same-origin path that is no image: the cover fails to load, as a dead lookup link does.
+      works.push({ ...base, type: "book", title: long, size: 0 }, { ...base, type: "comic", title: long, size: 12, coverUrl: "/e2e-no-such-cover.jpg" }, { ...base, type: "manga", title: long, size: 1150 });
+      await core.putDocuments(works);
+    },
+    [CORE_URL, long] as const,
+  );
+  await expect(page.getByRole("button", { name: `Open ${long}`, exact: true })).toHaveCount(3);
+  await openShelf(page);
+  await expect(page.locator('[data-drawn-book][data-type="comic"][data-cover="outline"]')).not.toHaveCount(0);
+}
+
+/**
+ * The Cinema's or the Discotheque's Gallery at its longest (#809): 500 works
+ * drawn as posters or sleeves, among them the longest title by the longest
+ * creator with no cover, one whose cover fails to load, and one in progress
+ * with its Parts tracked over a 1,150-part run (the series in Seasons, so its
+ * poster carries a strip), and six more in progress, started before it; then
+ * its Shelf switch, as `openShelf` leaves it, on the To do shelf the others are
+ * on. Unfiltered, the page opens with the In progress row (#810): the long one
+ * first, its main button showing its widest run number whole, and the row
+ * too wide for the page, so it scrolls sideways by itself.
+ */
+function mediaGallery(type: "movie" | "music") {
+  return async (page: Page) => {
+    await workLocally(page);
+    const long = longText("A work on the shelf");
+    await page.evaluate(
+      async ([coreUrl, type, long]) => {
+        const core = await import(/* @vite-ignore */ coreUrl);
+        const base = { body: "", engagement: "UNSTARTED", addedOn: "2026-01-01", coverUrl: "", creator: "", year: 1979 };
+        const works: Record<string, unknown>[] = Array.from({ length: 497 }, (_, i) => ({ ...base, type: type === "movie" && i % 2 ? "series" : type, title: `Work ${i + 1}`, ...(i < 6 && { engagement: "IN_PROGRESS", startedOn: "2026-01-01" }) }));
+        // A same-origin path that is no image: the cover fails to load, as a dead lookup link does.
+        works.push({ ...base, type, title: long, creator: long }, { ...base, type, title: long, creator: long, coverUrl: "/e2e-no-such-cover.jpg" });
+        const running = type === "movie" ? { type: "series", caughtUpGroup: 1, caughtUpPart: 1028 } : { type, caughtUpPart: 1028 };
+        works.push({ ...base, ...running, title: long, creator: long, engagement: "IN_PROGRESS", startedOn: "2026-01-02", partsTracked: true, size: 1150 });
+        await core.putDocuments(works);
+        if (type === "movie") {
+          const series = (await core.documentsOf("series")).find((w: { title: string; engagement: string }) => w.title === long && w.engagement === "IN_PROGRESS");
+          await core.putDocuments([1, 2].map((number) => ({ type: "cinema_group", title: "", body: "", work: series.id, number, name: "", size: number === 1 ? 1100 : 50, firstPart: 0 })));
+        }
+      },
+      [CORE_URL, type, long] as const,
+    );
+    await expect(page.locator("[data-work-tile]").getByRole("button", { name: `Open ${long}`, exact: true })).toHaveCount(3);
+    if (type === "movie") await expect(page.locator("[data-work-tile] [data-drawn-poster] [data-strip]")).toHaveCount(1);
+    else await expect(page.locator("[data-work-tile]", { has: page.getByRole("button", { name: `Open ${long}`, exact: true }) }).locator('[data-drawn-sleeve][data-record="out"]')).toHaveCount(1);
+    const row = page.getByRole("region", { name: "In progress" });
+    await expect(row.locator("[data-in-progress]")).toHaveCount(7);
+    await expect(row.locator("[data-in-progress]").first().getByRole("button", { name: `Open ${long}`, exact: true })).toBeVisible();
+    if (type === "movie") await expect(row.locator("[data-drawn-poster] [data-strip]")).toHaveCount(1);
+    const label = row.getByRole("button", { name: type === "movie" ? "S1E1029" : "Track 1029", exact: true }).locator("span");
+    await expect(label).toBeVisible();
+    expect(await label.evaluate((el) => el.scrollWidth - el.clientWidth), "the row's main button label is cut off").toBeLessThanOrEqual(0);
+    const scroller = row.locator("[data-scroll-x]");
+    expect(await scroller.evaluate((el) => el.scrollWidth > el.clientWidth), "the row scrolls sideways by itself").toBe(true);
+    await openShelf(page);
+    await expect(page.locator('[data-cover="outline"]')).not.toHaveCount(0);
+  };
+}
+
+/**
+ * The Library's Nightstand at its longest (#807): an overfull plank of books
+ * (two sharing slot 1, six on five slots) with the longest title and a
+ * long-named Author, one long held past 60 days and still to buy; a comic with
+ * a cover that fails to load; a 1,150-chapter manga one chapter from its end,
+ * so its button is the widest it gets and shows it whole. The page unfiltered,
+ * so the planks show above the Gallery. On a phone each plank's Author link is
+ * at least 44 px each way.
+ */
+async function libraryNightstand(page: Page) {
+  await workLocally(page);
+  const long = longText("A work on the Nightstand");
+  await page.evaluate(
+    async ([coreUrl, long, author]) => {
+      const core = await import(/* @vite-ignore */ coreUrl);
+      const writer = await core.createDocument({ type: "author", title: author });
+      const base = { body: "", authors: [writer.id], engagement: "UNSTARTED", acquisition: "OWNED", addedOn: "2026-01-01", slottedOn: "2026-01-01", coverUrl: "", size: 0 };
+      await core.putDocuments([
+        { ...base, type: "book", title: long, slot: 1, acquisition: "WANTED" },
+        ...[1, 2, 3, 4, 5].map((slot) => ({ ...base, type: "book", title: `Book ${slot}`, slot })),
+        { ...base, type: "comic", title: long, slot: 2, size: 12, coverUrl: "/e2e-no-such-cover.jpg" },
+        { ...base, type: "manga", title: long, slot: 1, size: 1150, engagement: "IN_PROGRESS", startedOn: "2026-01-01", partsTracked: true, partCount: 1150, caughtUpPart: 1148 },
+      ]);
+    },
+    [CORE_URL, long, longText("An Author")] as const,
+  );
+  await expect(page.locator("[data-plank]").getByRole("button", { name: `Open ${long}`, exact: true })).toHaveCount(3);
+  const label = page.locator('[data-plank="manga"]').getByRole("button", { name: "Chapter 1149", exact: true }).locator("span");
+  await expect(label).toBeVisible();
+  expect(await label.evaluate((el) => el.scrollWidth - el.clientWidth), "the plank button's label is cut off").toBeLessThanOrEqual(0);
+  if (page.viewportSize()!.width < 768) {
+    for (const link of await page.locator("[data-plank-work]").getByRole("link").all()) {
+      const box = (await link.boundingBox())!;
+      expect(Math.min(box.width, box.height), "a plank's Author link is under 44 px").toBeGreaterThanOrEqual(44);
+    }
+  }
 }
 
 /** The longest Handoff the Lifeline extension could send (ADR 0080), to the Quote Intake — the dialog that shows it all. */
@@ -1654,7 +1767,8 @@ const SCREENS: ScreenCase[] = [
   { name: "Stat · seven-digit Daily quota", path: "/app/stats/:id", type: "stat", afterOpen: sevenDigitQuota(false) },
   { name: "Life Level", path: "/app/lifelevel" },
   { name: "Habit", path: "/app/lifelevel/:id", type: "habit" },
-  { name: "Library", path: "/app/library", afterOpen: openShelf },
+  { name: "Library", path: "/app/library", afterOpen: libraryGallery },
+  { name: "Library · Nightstand", path: "/app/library", afterOpen: libraryNightstand },
   { name: "Author", path: "/app/library/authors/:id", type: "author" },
   // The Work rows: a work in progress, its Player in place of the cover (the Library's a 1,150-chapter run).
   { name: "Library · Work", path: "/app/library/works/:id", type: "book", afterOpen: workInProgress({ partsTracked: true, partCount: 1150, caughtUpPart: 1028 }, longBook(false)) },
@@ -1679,11 +1793,11 @@ const SCREENS: ScreenCase[] = [
       await expect(page.getByRole("option", { name: /^Looked-up title/ })).toBeVisible();
     },
   },
-  { name: "Cinema", path: "/app/cinema", afterOpen: openShelf },
+  { name: "Cinema", path: "/app/cinema", afterOpen: mediaGallery("movie") },
   // No TMDB key in the seed: the list holds the "Add …" row alone.
   { name: "Cinema · Work", path: "/app/cinema/works/:id", type: "movie", afterOpen: workInProgress() },
   { name: "Cinema · Quick add", path: "/app/cinema", afterOpen: openQuickAdd },
-  { name: "Discotheque", path: "/app/discotheque", afterOpen: openShelf },
+  { name: "Discotheque", path: "/app/discotheque", afterOpen: mediaGallery("music") },
   { name: "Discotheque · Work", path: "/app/discotheque/works/:id", type: "music", afterOpen: workInProgress({ partsTracked: true, size: 1100, caughtUpPart: 1028 }) },
   {
     // A stubbed MusicBrainz hit under the "Add …" row.

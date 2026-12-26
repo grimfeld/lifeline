@@ -21,6 +21,24 @@
 @utility content-container {
     container: content / inline-size;
 }
+/* A drawn book's page edges (#806): one page line every 2px. */
+@utility book-page-edges {
+    background: repeating-linear-gradient(90deg, var(--color-book-page) 0 1px, var(--color-book-page-line) 1px 2px);
+}
+/* The fold down a drawn book's spine (#806), laid over its cover's left edge (its right for a manga, with -scale-x-100). */
+@utility book-spine {
+    background: linear-gradient(90deg, transparent 0, var(--color-book-spine-shade) 70%, var(--color-book-spine-light) 80%, transparent);
+}
+/* A drawn poster's light (#809): a thin rim round its dark frame, and the glow it casts. */
+@utility poster-lit {
+    box-shadow: 0 0 0 1px var(--color-poster-rim), 0 0 1.25rem var(--color-poster-glow);
+}
+/* A drawn record (#809): its label at the middle round a spindle hole, then the grooves, one every 3px. */
+@utility record-grooves {
+    background:
+        radial-gradient(circle, var(--color-background) 0 3%, var(--color-record-label) 3.5% 17%, var(--color-deck-record) 17.5% 19%, transparent 19.5%),
+        repeating-radial-gradient(circle, var(--color-deck-record) 0 2px, var(--color-deck-groove) 2px 3px);
+}
 @layer base {
     body {
         container: content / inline-size;
@@ -113,6 +131,22 @@
     --color-wall: var(--wall);
     --color-frame: var(--frame);
     --color-frame-mat: var(--frame-mat);
+    /* A Gallery's drawn book (#806): its page edges, their lines, and the light and shade on its spine. Drawn by book-page-edges and book-spine. */
+    --color-book-page: var(--book-page);
+    --color-book-page-line: var(--book-page-line);
+    --color-book-spine-shade: var(--book-spine-shade);
+    --color-book-spine-light: var(--book-spine-light);
+    /* The Library's Nightstand plank (#807): the wood the books stand on, and its lit front edge. bg-plank, border-plank-edge. */
+    --color-plank: var(--plank);
+    --color-plank-edge: var(--plank-edge);
+    /* The Cinema's drawn poster (#809): its dark frame, the rim and glow of its light, and the strip of how far I am. border-poster-frame, poster-lit, bg-poster-strip(-fill). */
+    --color-poster-frame: var(--poster-frame);
+    --color-poster-rim: var(--poster-rim);
+    --color-poster-glow: var(--poster-glow);
+    --color-poster-strip: var(--poster-strip);
+    --color-poster-strip-fill: var(--poster-strip-fill);
+    /* The Discotheque's drawn record's label (#809); its black and grooves are the deck's. Drawn by record-grooves. */
+    --color-record-label: var(--record-label);
     /* Colour slots as classes — bg-slot-blue, text-slot-red (ADR 0079). */
     --color-slot-blue: var(--chart-blue);
     --color-slot-orange: var(--chart-orange);
@@ -223,6 +257,33 @@
     --wall: oklch(0.3 0.015 60);
     --frame: oklch(0.62 0.09 80);
     --frame-mat: oklch(0.93 0.01 85);
+    /*
+     * A Gallery's drawn book (#806): cream page edges ruled with a darker line, and
+     * a shade then a glint down the spine, laid over the cover. No text on them:
+     * a missing cover's title sits on the background in muted ink.
+     */
+    --book-page: oklch(0.94 0.02 85);
+    --book-page-line: oklch(0.79 0.03 80);
+    --book-spine-shade: oklch(0 0 0 / 0.2);
+    --book-spine-light: oklch(1 0 0 / 0.2);
+    /*
+     * The Library's Nightstand plank (#807): a dark wood under the books, its top
+     * edge a shade lighter. No text on it: the captions sit on the background.
+     */
+    --plank: oklch(0.4 0.06 60);
+    --plank-edge: oklch(0.52 0.07 65);
+    /*
+     * The Cinema's drawn poster (#809): a near-black frame with a grey rim, a warm
+     * light round it, and the strip along its foot (a grey track, filled amber). No
+     * text on them: a missing cover's title sits on the background in muted ink.
+     */
+    --poster-frame: oklch(0.21 0.008 270);
+    --poster-rim: oklch(0.52 0.015 265);
+    --poster-glow: oklch(0.85 0.1 85 / 0.25);
+    --poster-strip: oklch(0.52 0.015 265);
+    --poster-strip-fill: oklch(0.86 0.16 90);
+    /* The Discotheque's drawn record (#809): a warm label at its middle. No text on it. */
+    --record-label: oklch(0.62 0.12 40);
     --sidebar: oklch(0.985 0 0);
     --sidebar-foreground: oklch(0.145 0 0);
     --sidebar-primary: oklch(0.205 0 0);

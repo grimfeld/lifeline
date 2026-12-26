@@ -53,6 +53,18 @@ describe("the stage's main button", () => {
   });
 });
 
+describe("the main button on a plank", () => {
+  it("names the next Part alone, the act left out, so it fits under a book", () => {
+    expect(mainActOf(onStage({}, CHAPTERS, { size: 18, caughtUpPart: 11 }), { short: true })).toEqual({ kind: "next", pos: { group: 0, number: 12 }, label: "Chapter 12" });
+    expect(mainActOf(onStage({ type: "series" }, EPISODES, { size: 0 }, [read(1, 2), read(2, 2)]), { short: true })).toMatchObject({ kind: "next", label: "S2E3" });
+  });
+
+  it("is the same finish verb as on the stage when there is no Part to read", () => {
+    expect(mainActOf(onStage({}, CHAPTERS, { size: 18, caughtUpPart: 18 }), { short: true })).toEqual({ kind: "finish", label: "Finish" });
+    expect(mainActOf(onStage({}, CHAPTERS, { size: 18, partsTracked: false }), { short: true })).toEqual({ kind: "finish", label: "Finish" });
+  });
+});
+
 describe("Finish beside the main button", () => {
   it("sits there while the main button reads the next Part", () => {
     expect(finishBeside(onStage({}, CHAPTERS, { size: 18, caughtUpPart: 3 }))).toBe(true);

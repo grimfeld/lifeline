@@ -11,7 +11,7 @@ import { cinemaParts } from "./parts";
 import { APP_ID } from "./constants";
 
 /** A Cinema work in progress as Culture's stage and its Work page take it (ADR 0140): its run, "+1" from the Parts kit and the Cinema's own finish and actions menu. */
-function stageEntryOf(w: Work, all: { parts: Part[]; groups: Group[] }): StageEntry {
+export function stageEntryOf(w: Work, all: { parts: Part[]; groups: Group[] }): StageEntry {
   const def = workType(w.type);
   return {
     id: w.id,

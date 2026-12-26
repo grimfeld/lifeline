@@ -3,7 +3,7 @@ import { onShelf, shelfLabel } from "./browse";
 import { hasSlots, SLOTTED_TYPES } from "./workTypes";
 import { parseQuickTitle } from "../data/repo";
 import type { Work } from "./types";
-import { abandon, finish, freeSlots, freeSlotsOf, isBuySignal, isFull, isStale, nightstand, promote, shelfOfShame, wantedList, slotAge, toggleDone, toggleOwned, shelfMove, acquisitionPatch } from "./rules";
+import { abandon, finish, freeSlots, freeSlotsOf, isBuySignal, isFull, isStale, nightstand, plank, promote, shelfOfShame, wantedList, slotAge, toggleDone, toggleOwned, shelfMove, acquisitionPatch } from "./rules";
 
 function item(p: Partial<Work>): Work {
   return {
@@ -63,6 +63,23 @@ describe("slots per medium", () => {
     expect(freeSlotsOf(items, "book")).toBe(first);
     expect(freeSlotsOf(items, "comic")).toEqual([1, 2, 3]);
     expect(freeSlotsOf([...items, item({ id: "b", slot: 2 })], "book")).toEqual([3, 4, 5]);
+  });
+  it("a plank holds its medium's works in slot order and an empty place per free slot (#807)", () => {
+    const items = [item({ id: "c", slot: 4 }), item({ id: "a", slot: 1 }), item({ id: "m", type: "manga", slot: 2 })];
+    const books = plank(items, "book");
+    expect(books.works.map((m) => m.id)).toEqual(["a", "c"]);
+    expect(books.free).toEqual([2, 3, 5]);
+    expect(books.slotCount).toBe(5);
+    expect(plank(items, "comic")).toEqual({ type: "comic", works: [], free: [1, 2, 3], slotCount: 3 });
+  });
+  it("two works sharing a slot both stand on the plank, and the free places never go below none", () => {
+    const share = [item({ id: "a", slot: 1 }), item({ id: "b", slot: 1 })];
+    expect(plank(share, "book").works.map((m) => m.id)).toEqual(["a", "b"]);
+    // Two works, five slots: three free places, the lowest free slots named.
+    expect(plank(share, "book").free).toEqual([2, 3, 4]);
+    const over = [1, 1, 2, 3].map((s, i) => item({ id: `c${i}`, type: "comic", slot: s }));
+    expect(plank(over, "comic").works).toHaveLength(4);
+    expect(plank(over, "comic").free).toEqual([]);
   });
 });
 
