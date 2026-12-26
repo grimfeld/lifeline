@@ -27,6 +27,7 @@
   "knowledge-puzzle-tally.spec.ts": 14,
   "knowledge-sentence-hint-notes.spec.ts": 11,
   "library-barcode.spec.ts": 6,
+  "library-nightstand.spec.ts": 8,
   "library-work-page.spec.ts": 30,
   "macros.spec.ts": 68,
   "money-dialogs.spec.ts": 24,

@@ -1,5 +1,7 @@
 import { GALLERY_SORTS as ALL_SORTS, matchesWorkSearch } from "@lifeline/parts";
+import type { Shelf } from "@lifeline/parts";
 import type { Work } from "./types";
+import { SLOTTED_TYPES, type WorkTypeId } from "./workTypes";
 
 export { onShelf, SHELVES, sortGallery, type GallerySort, type Shelf } from "@lifeline/parts";
 export { shelfLabel } from "./cardQueries";
@@ -33,4 +35,14 @@ export function sameSeries(work: Work, all: Work[]): Work[] {
   if (!key) return [];
   const rank = (w: Work) => (w.seriesNumber > 0 ? w.seriesNumber : Infinity);
   return all.filter((w) => seriesKey(w.series) === key).sort((a, b) => rank(a) - rank(b) || a.title.localeCompare(b.title));
+}
+
+/**
+ * Which media's planks the Nightstand shows on the Library's page (#807, ADR 0141):
+ * every slotted medium while nothing is filtered; only the chosen medium's when
+ * one is; none under a shelf or a search, nor in an empty Library.
+ */
+export function plankMedia({ medium, shelf, q, empty }: { medium: WorkTypeId | "all"; shelf: Shelf; q: string; empty: boolean }): WorkTypeId[] {
+  if (empty || shelf !== "ALL" || q.trim()) return [];
+  return SLOTTED_TYPES.filter((t) => medium === "all" || medium === t);
 }
