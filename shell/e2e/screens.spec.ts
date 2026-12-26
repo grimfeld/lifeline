@@ -534,10 +534,36 @@ async function openShelf(page: Page) {
   const shelf = page.getByRole("radiogroup", { name: "Shelf" });
   await shelf.getByRole("radio", { checked: true }).focus();
   await page.keyboard.press("ArrowRight");
-  const first = shelf.getByRole("radio").first();
-  await expect(first).toBeFocused(); // "All" is last: the arrow wraps round to the first Shelf
+  const next = shelf.getByRole("radio").nth(1); // the page opens on All, which leads: the arrow reaches the next Shelf
+  await expect(next).toBeFocused();
   await page.keyboard.press("Enter");
-  await expect(first).toHaveAttribute("aria-checked", "true");
+  await expect(next).toHaveAttribute("aria-checked", "true");
+}
+
+/**
+ * The Library's Gallery at its longest (#806): 500 works drawn as books, among
+ * them the longest title, as a book with no cover, a comic whose cover fails to
+ * load and a 1,150-chapter manga (the thickest book); then its Shelf switch, as
+ * `openShelf` leaves it. All are on the To do shelf it picks.
+ */
+async function libraryGallery(page: Page) {
+  await workLocally(page);
+  const long = longText("A work on the shelf");
+  await page.evaluate(
+    async ([coreUrl, long]) => {
+      const core = await import(/* @vite-ignore */ coreUrl);
+      const types = ["book", "comic", "manga"];
+      const base = { body: "", authors: [], engagement: "UNSTARTED", acquisition: "WANTED", slot: 0, addedOn: "2026-01-01", coverUrl: "" };
+      const works = Array.from({ length: 497 }, (_, i) => ({ ...base, type: types[i % 3], title: `Work ${i + 1}`, size: (i * 37) % 900 }));
+      // A same-origin path that is no image: the cover fails to load, as a dead lookup link does.
+      works.push({ ...base, type: "book", title: long, size: 0 }, { ...base, type: "comic", title: long, size: 12, coverUrl: "/e2e-no-such-cover.jpg" }, { ...base, type: "manga", title: long, size: 1150 });
+      await core.putDocuments(works);
+    },
+    [CORE_URL, long] as const,
+  );
+  await expect(page.getByRole("button", { name: `Open ${long}`, exact: true })).toHaveCount(3);
+  await openShelf(page);
+  await expect(page.locator('[data-drawn-book][data-type="comic"][data-cover="outline"]')).not.toHaveCount(0);
 }
 
 /** The longest Handoff the Lifeline extension could send (ADR 0080), to the Quote Intake — the dialog that shows it all. */
@@ -1654,7 +1680,7 @@ const SCREENS: ScreenCase[] = [
   { name: "Stat · seven-digit Daily quota", path: "/app/stats/:id", type: "stat", afterOpen: sevenDigitQuota(false) },
   { name: "Life Level", path: "/app/lifelevel" },
   { name: "Habit", path: "/app/lifelevel/:id", type: "habit" },
-  { name: "Library", path: "/app/library", afterOpen: openShelf },
+  { name: "Library", path: "/app/library", afterOpen: libraryGallery },
   { name: "Author", path: "/app/library/authors/:id", type: "author" },
   // The Work rows: a work in progress, its Player in place of the cover (the Library's a 1,150-chapter run).
   { name: "Library · Work", path: "/app/library/works/:id", type: "book", afterOpen: workInProgress({ partsTracked: true, partCount: 1150, caughtUpPart: 1028 }, longBook(false)) },

@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { useNavigate } from "react-router";
 import { Button, Card, CardContent, cn, Input, PhoneDock, PhoneFilters, usePhone, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Tabs, TabsContent, TabsList, TabsTrigger } from "@lifeline/ui";
 import { ShelfControl } from "@lifeline/parts";
+import { todayStr } from "@lifeline/core";
 import { Plus, Settings2, SlidersHorizontal } from "lucide-react";
 import { SLOTTED_TYPES, WORK_TYPES, workType, type WorkTypeId } from "../domain/workTypes";
 import type { Work } from "../domain/types";
@@ -15,6 +16,7 @@ import { QuickAdd } from "../components/QuickAdd";
 import { LookupSettingsDialog } from "../components/LookupSettingsDialog";
 import { useAuthorNames } from "../components/AuthorNames";
 import { workHref } from "../constants";
+import { libraryParts } from "../parts";
 
 export type Medium = WorkTypeId | "all";
 
@@ -107,6 +109,9 @@ export function LibraryScreen() {
   const shelfCounts = useMemo(() => new Map<Shelf, number>(SHELVES.map((s) => [s, ofMedium.filter((m) => onShelf(m, s)).length])), [ofMedium]);
   const gallery = useMemo(() => sortGallery(ofMedium.filter((m) => onShelf(m, shelf)).filter((m) => matchesSearch(m, q, authorNames)), sort), [ofMedium, shelf, q, sort, authorNames]);
   const slottedCount = items.filter((m) => m.slot > 0).length;
+  // One shared read of Parts for every tile's status line, never one per tile.
+  const nextParts = libraryParts.useNextParts(gallery);
+  const today = todayStr();
 
   return (
     <div className="mx-auto grid w-full max-w-4xl gap-5 p-6">
@@ -171,9 +176,10 @@ export function LibraryScreen() {
               <CardContent className="text-muted-foreground p-8 text-center text-sm">{q.trim() ? "Nothing matches that search." : emptyMessage(shelf)}</CardContent>
             </Card>
           ) : (
-            <div className="grid grid-cols-[repeat(auto-fill,minmax(7.5rem,1fr))] gap-x-3 gap-y-4">
+            // 11rem: four 44 px actions side by side; a narrow container keeps two columns, its ⋯ beside the title.
+            <div className="cq-max-md:grid-cols-2 grid grid-cols-[repeat(auto-fill,minmax(11rem,1fr))] gap-x-3 gap-y-5">
               {gallery.map((m) => (
-                <WorkTile key={m.id} item={m} all={items} onOpen={(it) => navigate(workHref(it.id))} />
+                <WorkTile key={m.id} item={m} all={items} next={nextParts.get(m.id) ?? null} today={today} onOpen={(it) => navigate(workHref(it.id))} />
               ))}
             </div>
           )}

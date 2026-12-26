@@ -113,7 +113,9 @@ Library, Cinema, Discotheque and Arcade work the same way. A book, film, album o
 
 - **Gallery**: the page you land on. A grid of covers for everything in that App.
 - **Shelf**: where a work stands with you: *To read / watch / listen / play*, *In progress*,
-  *Done* or *Dropped*. Pick a shelf above the Gallery. On a phone it is a select in the Phone dock.
+  *Done* or *Dropped*. Pick a shelf above the Gallery: *All* comes first and is the one the page
+  opens on, newest additions first, then the four shelves in that order (in the Library, the first
+  reads *To do* until you pick a medium). On a phone it is a select in the Phone dock.
 - **Search** looks at the title, the creator, the reason you added it and tags. Start with `#` to
   search tags only.
 - **Filters**: pick a medium (Books, Comics, Manga…) and a sort (title, recently added, recently
@@ -151,8 +153,19 @@ Books, comics and manga.
 - **Nightstand** tab: the few things claiming your attention now, in progress or next up. It has
   5 slots for books, 3 for comics and 3 for manga. **Slot it** from a work's page or ⋯ menu.
   Finishing or dropping a work frees its slot.
-- Each tile has quick toggles: **Read**, **Bought** (Wanted ⇄ Owned) and the heart.
-  **Gone (sold / returned / given away)** is in the ⋯ menu.
+- **A Gallery tile** draws each work as a book with its cover on it: page edges thicker the longer it
+  is (from its size; a standard thickness when none is stored), a manga smaller and a comic taller,
+  all standing on one line. A work with no cover, or one that fails to load, shows a dashed outline
+  of the same book with its title on it. A slotted work shows its slot number on the cover.
+- Under the book: the title (two lines at most; hover for all of it), the
+  Authors and year, one status line and the stars you gave it. The status line says where you
+  are: the next chapter or issue when you track its Parts (*Next: chapter 12*), else *Reading*;
+  *Read 5 Dec* once done (the year too when it isn't this one); *Dropped*; or, not started, the
+  day you added it. In progress, done and dropped each carry their own small icon, and a
+  dropped work is dimmed with its title struck through.
+- Under each tile, always in view: **Read**, **Bought** (Wanted ⇄ Owned; not shown for a
+  borrowed or gone copy), the heart and **⋯**. On a phone, where the tiles stand two by two,
+  **⋯** sits beside the title. **Gone (sold / returned / given away)** is in the ⋯ menu.
 - A book, comic or manga also has a **synopsis**, a **series** with its **number** (1.5 is fine),
   an **original title** and an **original language**. Edit them on its page, in its Peek or in
   **Add book with details** (under *More details*). Lookup fills them only where they are empty,
