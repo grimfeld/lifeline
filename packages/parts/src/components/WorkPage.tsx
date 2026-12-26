@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { useBacklinkRows, useOpenPeek } from "@lifeline/core";
 import { cn, CommitField, Page, PageHeader } from "@lifeline/ui";
+import { attemptOrReject } from "./announce";
 import { ReviewEditor } from "./Marks";
 import { PEEK_WRITE_DELAY } from "./WorkPeekFields";
 import type { StageEntry } from "./Stage";
@@ -67,7 +68,7 @@ export function WorkPage({
   children,
 }: {
   work: { id: string; title: string; body?: string };
-  /** The App's write, for the title and the Review; a refusal (throw) shows under the field. */
+  /** The App's write, for the title and the Review; a refusal (throw) shows under the title, or as a toast for the Review. */
   onPatch: (patch: { title?: string; body?: string }) => unknown;
   /** The way back to the App. */
   back: ReactNode;
@@ -128,7 +129,7 @@ export function WorkPage({
       {parts}
       {children}
 
-      {review && <ReviewEditor body={work.body ?? ""} onSave={async (body) => void (await onPatch({ body }))} />}
+      {review && <ReviewEditor body={work.body ?? ""} onSave={(body) => attemptOrReject(async () => onPatch({ body }))} />}
 
       {history.length > 0 && (
         <Section title="History">

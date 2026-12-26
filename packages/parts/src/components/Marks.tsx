@@ -88,7 +88,7 @@ export function AverageNote({ average, of }: { average: number; of: string }) {
 
 /**
  * The Review: the body, read as written; "Write" / "Edit" opens it in place (`touch`: 44 px buttons, for a phone).
- * A save that rejects leaves the editor open with its text. `onDraft` hears the text being written, undefined once
+ * A save that rejects leaves the editor open with its text; `onSave` says why itself. `onDraft` hears the text being written, undefined once
  * the editor is closed, for a holder that can close over it (the finish sheet).
  */
 export function ReviewEditor({ body, onSave, onDraft, label = "Review", touch = false }: { body: string; onSave: (body: string) => Promise<void> | void; onDraft?: (draft: string | undefined) => void; label?: string; touch?: boolean }) {
