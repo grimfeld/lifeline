@@ -17,9 +17,15 @@ export function announceRead<W extends PartsWork>(kit: PartsKit<W>, work: W, med
 
 /** Run a Parts action, showing its refusal as an error toast. */
 export async function attempt(fn: () => Promise<unknown>): Promise<void> {
+  await attemptOrReject(fn).catch(() => {});
+}
+
+/** As `attempt`, but still rejects once the refusal is shown, for a caller that must know (the Review's editor keeps its text). */
+export async function attemptOrReject(fn: () => Promise<unknown>): Promise<void> {
   try {
     await fn();
   } catch (e) {
     toast.error((e as Error).message || "That didn't work");
+    throw e;
   }
 }
