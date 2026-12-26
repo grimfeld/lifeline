@@ -33,6 +33,7 @@ export * from "./book";
 export * from "./components/DrawnBook";
 export * from "./components/DrawnPoster";
 export * from "./components/DrawnSleeve";
+export * from "./components/DrawnCase";
 export * from "./components/InProgressRow";
 export * from "./components/PlaylistRow";
 export * from "./components/OpenedPlaylist";

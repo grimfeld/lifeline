@@ -11,7 +11,7 @@ import { AddWorkDialog } from "./components/AddWorkDialog";
 import { APP_ID } from "./constants";
 
 /** An Arcade work in progress as Culture's stage and its Work page take it (ADR 0140): a game has no Parts, so the Arcade's own finish and actions menu. */
-function stageEntryOf(w: Work): StageEntry {
+export function stageEntryOf(w: Work): StageEntry {
   const def = workType(w.type);
   return {
     id: w.id,

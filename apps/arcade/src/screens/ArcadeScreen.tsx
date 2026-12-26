@@ -2,11 +2,13 @@ import { useMemo, useState } from "react";
 import { useNavigate } from "react-router";
 import { Button, Card, CardContent, Input, PhoneDock, PhoneFilters, usePhone, Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@lifeline/ui";
 import { ShelfControl } from "@lifeline/parts";
+import { todayStr } from "@lifeline/core";
 import { Plus, Settings2, SlidersHorizontal } from "lucide-react";
 import { useWorks } from "../data/repo";
 import { GALLERY_SORTS, matchesSearch, onShelf, SHELVES, shelfLabel, sortGallery, type GallerySort, type Shelf } from "../domain/browse";
 import { AddWorkDialog } from "../components/AddWorkDialog";
 import { WorkTile } from "../components/WorkTile";
+import { InProgress } from "../components/InProgress";
 import { QuickAdd } from "../components/QuickAdd";
 import { LookupSettingsDialog } from "../components/LookupSettingsDialog";
 import { workHref } from "../constants";
@@ -26,7 +28,7 @@ function emptyMessage(shelf: Shelf): string {
   }
 }
 
-/** The Arcade (ADR 0024): the Gallery of games you land on. */
+/** The Arcade (ADR 0024): the Gallery of games you land on, under what is in progress (#814). */
 export function ArcadeScreen() {
   const items = useWorks();
   const [addOpen, setAddOpen] = useState(false);
@@ -39,6 +41,10 @@ export function ArcadeScreen() {
 
   const shelfCounts = useMemo(() => new Map<Shelf, number>(SHELVES.map((s) => [s, items.filter((m) => onShelf(m, s)).length])), [items]);
   const gallery = useMemo(() => sortGallery(items.filter((m) => onShelf(m, shelf)).filter((m) => matchesSearch(m, q)), sort), [items, shelf, q, sort]);
+
+  // What is in progress: only while nothing is filtered (the Gallery is then every game).
+  const inProgress = useMemo(() => (shelf === "ALL" && !q.trim() ? gallery.filter((m) => m.engagement === "IN_PROGRESS") : []), [gallery, shelf, q]);
+  const today = todayStr();
 
   return (
     <div className="mx-auto grid w-full max-w-4xl gap-5 p-6">
@@ -59,6 +65,8 @@ export function ArcadeScreen() {
         </div>
         <QuickAdd />
       </div>
+
+      <InProgress works={inProgress} onOpen={(id) => navigate(workHref(id))} />
 
       {/* The Shelf: above the search on the desk, a select in the Phone dock on a phone. */}
       <PhoneDock order={1}>
@@ -90,9 +98,10 @@ export function ArcadeScreen() {
           <CardContent className="text-muted-foreground p-8 text-center text-sm">{q.trim() ? "Nothing matches that search." : emptyMessage(shelf)}</CardContent>
         </Card>
       ) : (
-        <div className="grid grid-cols-[repeat(auto-fill,minmax(7.5rem,1fr))] gap-x-3 gap-y-4">
+        // The Cinema's grid: room for the case; a narrow container keeps two columns.
+        <div className="cq-max-md:grid-cols-2 grid grid-cols-[repeat(auto-fill,minmax(11rem,1fr))] gap-x-3 gap-y-5">
           {gallery.map((m) => (
-            <WorkTile key={m.id} item={m} onOpen={(it) => navigate(workHref(it.id))} />
+            <WorkTile key={m.id} item={m} today={today} onOpen={(it) => navigate(workHref(it.id))} />
           ))}
         </div>
       )}
