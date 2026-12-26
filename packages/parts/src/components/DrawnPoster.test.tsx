@@ -38,6 +38,13 @@ describe("DrawnPoster", () => {
     expect(stretches.map((s) => s.querySelector<HTMLElement>("i")!.style.width)).toEqual(["100%", "50%"]);
   });
 
+  it("untitled (a small drawing), the outline is opaque and carries no title", async () => {
+    await show(<DrawnPoster title="Stalker" coverUrl="" untitled />);
+    expect(poster().dataset.cover).toBe("outline");
+    expect(poster().textContent).toBe("");
+    expect(poster().querySelector(".border-dashed")!.classList).toContain("bg-background");
+  });
+
   it("no strip without one", async () => {
     await show(<DrawnPoster title="Stalker" coverUrl="" strip={[]} />);
     expect(poster().querySelector("[data-strip]")).toBeNull();
@@ -65,5 +72,11 @@ describe("DrawnSleeve", () => {
     });
     expect(sleeve().dataset.cover).toBe("outline");
     expect(sleeve().textContent).toContain("Blue");
+  });
+
+  it("untitled, the outline carries no title", async () => {
+    await show(<DrawnSleeve title="Blue" coverUrl="" untitled />);
+    expect(sleeve().dataset.cover).toBe("outline");
+    expect(sleeve().textContent).toBe("");
   });
 });

@@ -616,6 +616,63 @@ function mediaGallery(type: "movie" | "music") {
 }
 
 /**
+ * The Cinema's or the Discotheque's Playlists row at its longest (#811): four
+ * ranked playlists of the longest title and a long blurb, the first with four
+ * works, one with none. The page unfiltered, so the row shows above the Gallery
+ * and is too wide for a phone, where it scrolls sideways by itself.
+ */
+function mediaPlaylists(type: "movie" | "music") {
+  return async (page: Page) => {
+    await workLocally(page);
+    const long = longText("A playlist");
+    await page.evaluate(
+      async ([coreUrl, type, long]) => {
+        const core = await import(/* @vite-ignore */ coreUrl);
+        const ids: string[] = [];
+        for (let i = 0; i < 4; i++) ids.push((await core.putDocument({ type, title: long, body: "", creator: long, coverUrl: "", engagement: "UNSTARTED", addedOn: "2026-01-01" })).id);
+        const playlist = type === "movie" ? "cinema_playlist" : "discotheque_playlist";
+        for (let i = 0; i < 4; i++) await core.putDocument({ type: playlist, title: `${long} ${i + 1}`, body: `${long}\nand a second line`, ranked: true, workIds: i === 3 ? [] : ids });
+      },
+      [CORE_URL, type, long] as const,
+    );
+    const row = page.getByRole("region", { name: "Playlists" });
+    await expect(row.getByRole("button", { name: `Open the playlist ${long} 4`, exact: true })).toBeVisible();
+    await expect(row.getByRole("button", { name: "New playlist" })).toBeVisible();
+    const scroller = row.locator("[data-scroll-x]");
+    expect(await scroller.evaluate((el) => el.scrollWidth > el.clientWidth), "the row scrolls sideways by itself").toBe(true);
+  };
+}
+
+/**
+ * An opened playlist (#812), reached by pressing its card: the longest title,
+ * blurb, work titles and makers, ranked. It has no address of its own. On a
+ * phone every control of a work is at least 44 px each way.
+ */
+function openedPlaylist(type: "movie" | "music") {
+  return async (page: Page) => {
+    await mediaPlaylists(type)(page);
+    const long = longText("A playlist");
+    await page.getByRole("button", { name: `Open the playlist ${long} 1`, exact: true }).click();
+    await expect(page.getByRole("heading", { level: 1, name: `${long} 1`, exact: true })).toBeVisible();
+    const works = page.locator("[data-playlist-work]");
+    await expect(works).toHaveCount(4);
+    if ((page.viewportSize()?.width ?? 0) >= 768) return;
+    for (const work of await works.all()) {
+      const box = await work.locator("[data-open-title]").boundingBox();
+      expect(box!.height, "a work's title is at least 44 px high").toBeGreaterThanOrEqual(44);
+    }
+    for (const name of ["Move up", "Move down", "Remove"]) {
+      const box = await works.first().getByRole("button", { name, exact: true }).boundingBox();
+      expect(Math.min(box!.width, box!.height), `${name} is at least 44 px each way`).toBeGreaterThanOrEqual(44);
+    }
+    for (const name of ["Back", "Playlist actions"]) {
+      const box = await page.getByRole("button", { name, exact: true }).boundingBox();
+      expect(box!.height, `${name} is at least 44 px high`).toBeGreaterThanOrEqual(44);
+    }
+  };
+}
+
+/**
  * The Arcade's Gallery at its longest (#813): 500 games drawn as cases, among
  * them the longest title by the longest developer, with no cover, with one that
  * fails to load, and in progress; then its Shelf switch, as `openShelf` leaves
@@ -1831,10 +1888,14 @@ const SCREENS: ScreenCase[] = [
     },
   },
   { name: "Cinema", path: "/app/cinema", afterOpen: mediaGallery("movie") },
+  { name: "Cinema · Playlists row", path: "/app/cinema", afterOpen: mediaPlaylists("movie") },
+  { name: "Cinema · Opened playlist", path: "/app/cinema", afterOpen: openedPlaylist("movie") },
   // No TMDB key in the seed: the list holds the "Add …" row alone.
   { name: "Cinema · Work", path: "/app/cinema/works/:id", type: "movie", afterOpen: workInProgress() },
   { name: "Cinema · Quick add", path: "/app/cinema", afterOpen: openQuickAdd },
   { name: "Discotheque", path: "/app/discotheque", afterOpen: mediaGallery("music") },
+  { name: "Discotheque · Playlists row", path: "/app/discotheque", afterOpen: mediaPlaylists("music") },
+  { name: "Discotheque · Opened playlist", path: "/app/discotheque", afterOpen: openedPlaylist("music") },
   { name: "Discotheque · Work", path: "/app/discotheque/works/:id", type: "music", afterOpen: workInProgress({ partsTracked: true, size: 1100, caughtUpPart: 1028 }) },
   {
     // A stubbed MusicBrainz hit under the "Add …" row.

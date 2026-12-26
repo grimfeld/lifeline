@@ -4,7 +4,8 @@ import type { StripSegment } from "../tile";
 /**
  * A work of the Cinema's Gallery drawn as a lit poster (#809): its real cover in a
  * dark frame with a thin rim, light spilling round it. With no cover, or one that
- * fails to load, the same poster in a dashed outline with its title on it.
+ * fails to load, the same poster in a dashed outline with its title on it, or
+ * with none when `untitled` (a drawing too small to hold it, named beside it).
  *
  * `strip`, for a work in progress, runs along the poster's foot: one stretch per
  * Season (or the whole run), as long as it is and filled as far as watched
@@ -13,7 +14,7 @@ import type { StripSegment } from "../tile";
  * the eye only (`aria-hidden`): the tile's Open button names the work. No motion.
  * The App hands in the work; no Shelf or Parts rule lives here.
  */
-export function DrawnPoster({ title, coverUrl, strip = [], children }: { title: string; coverUrl: string; strip?: StripSegment[]; children?: ReactNode }) {
+export function DrawnPoster({ title, coverUrl, untitled = false, strip = [], children }: { title: string; coverUrl: string; untitled?: boolean; strip?: StripSegment[]; children?: ReactNode }) {
   const [failed, setFailed] = useState<string | null>(null);
   const shown = !!coverUrl && failed !== coverUrl;
   return (
@@ -24,8 +25,8 @@ export function DrawnPoster({ title, coverUrl, strip = [], children }: { title: 
             <img src={coverUrl} alt="" loading="lazy" onError={() => setFailed(coverUrl)} className="size-full object-cover" />
           </span>
         ) : (
-          <span className="border-muted-foreground text-muted-foreground flex size-full min-w-0 items-center justify-center overflow-hidden rounded-xs border border-dashed p-2 text-center text-xs">
-            <span className="line-clamp-6 min-w-0 wrap-anywhere">{title}</span>
+          <span className="border-muted-foreground text-muted-foreground bg-background flex size-full min-w-0 items-center justify-center overflow-hidden rounded-xs border border-dashed p-2 text-center text-xs">
+            {!untitled && <span className="line-clamp-6 min-w-0 wrap-anywhere">{title}</span>}
           </span>
         )}
         {strip.length > 0 && (

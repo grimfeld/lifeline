@@ -304,8 +304,15 @@ Movies and series, streamed rather than owned.
   watched, and its status line names the next episode (*Next: S2E4*). Under each tile, always in
   view: **Watched**, the heart and **⋯** (start, finish, abandon, **Track episodes**, add to a
   playlist, delete).
-- **Playlists** tab: your own ordered lists ("Films for a rainy Sunday"), with an optional blurb
-  and an option to show them ranked. Add a work from its ⋯ menu. A Gallery filter shows only the
+- **Playlists**: your own ordered lists ("Films for a rainy Sunday"), with an optional blurb and
+  an option to show them ranked. They stand in a row above the Gallery, sorted by title: each
+  shows the posters of its first four works (a plain outline for one with no cover), its title,
+  how many works it holds, whether it is
+  ranked and the first line of its blurb. **New playlist** ends the row. Tap a playlist and it
+  takes the page's place: **Back** returns, and **⋯** beside its title edits or deletes it.
+  Its works are drawn as their posters, numbered when ranked, with the director, year, stars and
+  heart; **Move up**, **Move down** and **Remove** change the list. The row hides
+  while a shelf or a search is set. Add a work from its ⋯ menu. A Gallery filter shows only the
   works you've Liked.
 
 Commands (Ctrl+K):
@@ -333,7 +340,8 @@ Cards you can place:
 
 Albums, streamed rather than owned. Lookup comes from MusicBrainz and needs no key.
 
-- **Playlists** tab: works as in the Cinema, for albums.
+- **Playlists**: a row above the Gallery, working as in the Cinema, for albums, each showing
+  the sleeves of its first four; an opened one draws each album as its sleeve, with its artist.
 - **A Gallery tile** draws each album as a sleeve with its record showing; while you're listening,
   the record stands further out, and the status line names the next track (*Next: track 5*) when
   you track them. Under each tile, always in view: **Listened**, the heart and **⋯** (start,
