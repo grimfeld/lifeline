@@ -11,6 +11,7 @@ import { useLanes, useMilestones, useProjects } from "../data/repo";
 import { Board } from "../components/Board";
 import { Material } from "../components/Material";
 import { Milestones } from "../components/Milestones";
+import { ProjectDays } from "../components/ProjectDays";
 import { ProjectDialog } from "../components/ProjectDialog";
 import { StageControl } from "../components/StageControl";
 import { Deadline, Face, formatMinutes, Progress } from "../components/parts";
@@ -67,11 +68,11 @@ export function ProjectScreen() {
         {project.outcome && <p className="text-base">{project.outcome}</p>}
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
           {project.stage !== "done" && project.stage !== "dropped" && <Deadline deadline={project.deadline} className="text-sm" />}
-          {project.start && <span className="text-muted-foreground text-xs">Starts {project.start}</span>}
-          {project.endedOn && <span className="text-muted-foreground text-xs">{project.stage === "done" ? "Finished" : "Dropped"} {project.endedOn}</span>}
+          {project.start && <span className="text-muted-foreground text-xs">Planned start {project.start}</span>}
           {left > 0 && <span className="text-muted-foreground text-xs">{formatMinutes(left)} estimated left</span>}
           <Progress {...p} className="w-48" />
         </div>
+        <ProjectDays project={project} />
       </header>
 
       <Tabs defaultValue="work">

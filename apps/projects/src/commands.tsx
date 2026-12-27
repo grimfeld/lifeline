@@ -5,7 +5,8 @@ import { ProjectDialog } from "./components/ProjectDialog";
 import { milestoneLaneCommands } from "./milestoneLaneCommands";
 import { clearArg, readClear } from "./commandParts";
 import { placeTaskCommand } from "./placeTaskCommand";
-import { addProject, getProject, moveProject, updateProject, type OpenTasks } from "./data/repo";
+import { addProject, correctProjectDays, getProject, moveProject, updateProject, type OpenTasks } from "./data/repo";
+import type { ProjectDayChanges } from "./domain/days";
 import { PROJECT, PROJECTS_HOME, STAGES, stageLabel, type Stage } from "./domain/types";
 
 function NewProjectCommandDialog(props: CommandDialogProps) {
@@ -17,7 +18,7 @@ const stageOptions = STAGES.map((s) => ({ value: s.value, label: s.label }));
 /** The fields a Project is made and edited by, as an agent supplies them. */
 const projectFields: CommandArg[] = [
   { key: "outcome", label: "Outcome", kind: "text", hint: "One line: what finished looks like." },
-  { key: "start", label: "Start", kind: "date" },
+  { key: "start", label: "Planned start", kind: "date", hint: "The day it is meant to start; not the day it did." },
   { key: "deadline", label: "Deadline", kind: "date" },
   { key: "emoji", label: "Emoji", kind: "text", hint: "The Project's face; one emoji." },
   { key: "color", label: "Colour", kind: "select", options: COLOR_SLOTS.map((c) => ({ value: c, label: c })) },
@@ -70,6 +71,8 @@ export const projectCommands: CommandDef[] = [
       { key: "project", label: "Project", kind: "link", linkType: PROJECT, required: true },
       { key: "title", label: "Title", kind: "text" },
       ...projectFields,
+      { key: "started", label: "Started", kind: "date", hint: "Correct the day it actually started. Never a day to come, never after Ended. Changes no stage." },
+      { key: "ended", label: "Ended", kind: "date", hint: "Correct the day a done or dropped Project ended. Never a day to come, never before Started. Changes no stage." },
       clearArg(["outcome", "start", "deadline", "emoji", "color"]),
     ],
     returnsDocument: true,
@@ -78,7 +81,12 @@ export const projectCommands: CommandDef[] = [
       const p = await projectOf(a.project);
       checkDates(fields.start === undefined ? p.start : fields.start, fields.deadline === undefined ? p.deadline : fields.deadline);
       const title = (a.title as string | undefined) ?? p.title;
-      await updateProject(p, { title, ...fields });
+      // The days first: their refusal writes nothing, and the fields are then written over them.
+      const days: ProjectDayChanges = {};
+      if (a.started !== undefined) days.startedOn = a.started as DateStr;
+      if (a.ended !== undefined) days.endedOn = a.ended as DateStr;
+      if (Object.keys(days).length) await correctProjectDays(p.id, days);
+      await updateProject(await projectOf(p.id), { title, ...fields });
       return { id: p.id, message: `Edited project “${title}”` };
     },
   },

@@ -520,6 +520,23 @@ function sevenDigitQuota(peek: boolean) {
   };
 }
 
+/** A Stat's page with a long-named item logged, its date tapped: the "Change when" dialog (ADR 0142). */
+async function changeEntryWhen(page: Page) {
+  await workLocally(page);
+  await page.evaluate(
+    async ([coreUrl, item]) => {
+      const core = await import(/* @vite-ignore */ coreUrl);
+      const id = location.pathname.split("/").pop();
+      await core.patchDocument(id, { kind: "collection" });
+      // Dated past every seeded Entry, so it is the first row.
+      await core.putDocument({ type: "stat_entry", statId: id, value: 1, item, ts: new Date(Date.now() + 60_000).toISOString(), tags: [] });
+    },
+    [CORE_URL, longText("item")] as const,
+  );
+  await page.getByRole("button", { name: /^Change when, / }).first().click();
+  await page.getByRole("dialog", { name: "Change when" }).waitFor();
+}
+
 /**
  * A family App's Shelf switch (ToggleGroup): on the desk the arrow keys move
  * between choices and Enter picks one; on a phone it is a select, left open.
@@ -874,6 +891,42 @@ function donePeekOfTask(recurring: boolean) {
     const peek = page.getByRole("dialog").first();
     await (recurring ? peek.getByRole("region", { name: "Completed" }).getByRole("button", { name: /^Show more/ }) : peek.getByLabel(/^Done, /)).waitFor();
   };
+}
+
+/** The Project of the page done, with no started day, so both days show and one reads "No date"; `peek` opens its Peek over the page. */
+function finishedProject(peek = false) {
+  return async (page: Page) => {
+    await workLocally(page);
+    const id = page.url().split("/").pop()!;
+    await page.evaluate(
+      async ({ coreUrl, id, peek }) => {
+        const core = await import(/* @vite-ignore */ coreUrl);
+        await core.patchDocument(id, { stage: "done", startedOn: null, endedOn: "2026-09-30" });
+        if (peek) core.openPeek(id);
+      },
+      { coreUrl: CORE_URL, id, peek },
+    );
+    const scope = peek ? page.getByRole("dialog") : page;
+    await expect(scope.getByRole("button", { name: "Started, No date" })).toBeVisible();
+    await expect(scope.getByRole("button", { name: /^Ended, / })).toBeVisible();
+  };
+}
+
+/** The edit dialog of a reached Milestone of the page's Project, with its Reached day. */
+async function reachedMilestoneDialog(page: Page) {
+  await workLocally(page);
+  const id = page.url().split("/").pop()!;
+  await page.evaluate(
+    async ({ coreUrl, id, title }) => {
+      const core = await import(/* @vite-ignore */ coreUrl);
+      await core.putDocument({ type: "project_milestone", title, body: "", project: id, rank: -1, reachedOn: "2026-09-30" });
+    },
+    { coreUrl: CORE_URL, id, title: longText("Milestone") },
+  );
+  // Ranked first, so its menu is the page's first.
+  await page.getByRole("button", { name: "Milestone options" }).first().click();
+  await page.getByRole("menuitem", { name: "Edit" }).click();
+  await expect(page.getByRole("dialog").getByRole("button", { name: /^Reached, / })).toBeVisible();
 }
 
 /** A Peek of a Document of `type` with a People field (`key`) holding the seed's long-named Person (its chip, #446, #447). */
@@ -1624,6 +1677,24 @@ async function todayAtItsLongest(page: Page) {
 /** A work's correctable days (ADR 0142), each a September day: the widest a month is written. */
 const HISTORY_DAYS = { acquiredOn: "2026-09-30", finishedOn: "2026-09-30" };
 
+/** Log a Completion for every Habit and a slip for every Negative, long notes, then tap a row's date and time: the dialog that corrects it (ADR 0142). */
+async function openRowMoment(page: Page) {
+  await workLocally(page);
+  await page.evaluate(
+    async ([coreUrl, note]) => {
+      const core = await import(/* @vite-ignore */ coreUrl);
+      const occurredAt = new Date().toISOString();
+      const habits = await core.documentsOf("habit");
+      for (const h of habits) await core.putDocument({ type: "habit_completion", title: "Done", habitId: h.id, occurredAt, note });
+      for (const n of await core.documentsOf("negative"))
+        await core.putDocument({ type: "negative_completion", title: "Logged", negativeId: n.id, affectedHabitId: habits[0].id, occurredAt, note });
+    },
+    [CORE_URL, longText("A note on the log")] as const,
+  );
+  await page.getByRole("button", { name: /^Change when, / }).first().click();
+  await expect(page.getByRole("dialog", { name: "Change when" })).toBeVisible();
+}
+
 const SCREENS: ScreenCase[] = [
   // Core destinations.
   { name: "Calendar · Upcoming", path: "/calendar?view=upcoming" },
@@ -1858,6 +1929,10 @@ const SCREENS: ScreenCase[] = [
   },
   { name: "Projects · Timeline", path: "/app/projects/timeline" },
   { name: "Project", path: "/app/projects/p/:id", type: "project" },
+  // A finished Project's Started and Ended days (ADR 0142), one of them "No date".
+  { name: "Project · finished, its days", path: "/app/projects/p/:id", type: "project", afterOpen: finishedProject() },
+  { name: "Project · finished, its days in the Peek", path: "/app/projects/p/:id", type: "project", afterOpen: finishedProject(true) },
+  { name: "Project · reached Milestone's dialog", path: "/app/projects/p/:id", type: "project", afterOpen: reachedMilestoneDialog },
   { name: "Events", path: "/app/events", afterOpen: workLocally },
   { name: "Events · Time blocker · time list open", path: "/app/events?tab=blockers", afterOpen: timeListOpen },
   {
@@ -1909,8 +1984,20 @@ const SCREENS: ScreenCase[] = [
   { name: "Stats · seven-digit Daily quota", path: "/app/stats", afterOpen: sevenDigitQuota(false) },
   { name: "Stat", path: "/app/stats/:id", type: "stat" },
   { name: "Stat · seven-digit Daily quota", path: "/app/stats/:id", type: "stat", afterOpen: sevenDigitQuota(false) },
+  { name: "Stat · an Entry's date and time", path: "/app/stats/:id", type: "stat", afterOpen: changeEntryWhen },
   { name: "Life Level", path: "/app/lifelevel" },
   { name: "Habit", path: "/app/lifelevel/:id", type: "habit" },
+  // A logged row's date and time open in a dialog, in the Habit's ledger and in a Negative's dialog (ADR 0142).
+  { name: "Habit · a row's date and time", path: "/app/lifelevel/:id", type: "habit", afterOpen: openRowMoment },
+  {
+    name: "Life Level · a Negative's dialog, a Completion's date and time",
+    path: "/app/lifelevel",
+    afterOpen: async (page) => {
+      await workLocally(page);
+      await page.getByRole("button", { name: "Edit or delete" }).first().click();
+      await openRowMoment(page);
+    },
+  },
   { name: "Library", path: "/app/library", afterOpen: libraryGallery },
   { name: "Library · Nightstand", path: "/app/library", afterOpen: libraryNightstand },
   { name: "Author", path: "/app/library/authors/:id", type: "author" },

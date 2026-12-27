@@ -14,7 +14,7 @@ const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "
 /**
  * The Projects across months (ADR 0060): each a bar from its start to its
  * Deadline, its Milestones' Deadlines flagged along it, today a line. A
- * Project the timeline cannot place — no start and no Deadline — is listed
+ * Project the timeline cannot place — no planned start and no Deadline — is listed
  * beside it, counted, never silently left out.
  */
 export function TimelineScreen() {
@@ -63,7 +63,7 @@ export function TimelineScreen() {
           </div>
           <div className="relative">
             {today >= from && today <= to && <div className="bg-destructive/60 pointer-events-none absolute top-0 bottom-0 z-10 w-px" style={{ left: `calc(12rem + (100% - 12rem) * ${x(today) / 100})` }} />}
-            {placed.length === 0 && <p className="text-muted-foreground py-6 pl-48 text-sm">No project has a start or a deadline yet.</p>}
+            {placed.length === 0 && <p className="text-muted-foreground py-6 pl-48 text-sm">No project has a planned start or a deadline yet.</p>}
             {placed.map((p) => (
               <TimelineRow key={p.id} project={p} milestones={milestones} from={from} to={to} x={x} today={today} />
             ))}
@@ -73,7 +73,7 @@ export function TimelineScreen() {
 
       {unplaced.length > 0 && (
         <section className="flex flex-col gap-1">
-          <h2 className="text-muted-foreground text-sm font-medium">Not on the timeline ({unplaced.length}) — no start, no deadline</h2>
+          <h2 className="text-muted-foreground text-sm font-medium">Not on the timeline ({unplaced.length}) — no planned start, no deadline</h2>
           <div className="flex flex-wrap gap-2">
             {unplaced.map((p) => (
               <Link key={p.id} to={projectHref(p.id)} className="hover:bg-accent/40 flex items-center gap-2 rounded-md border px-2 py-1 text-sm">

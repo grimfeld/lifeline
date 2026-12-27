@@ -30,6 +30,7 @@ import {
 import { DoneTodayBadge, formatTimeUntil, XpBar } from "../components/HabitCard";
 import { HabitEditorDialog } from "../components/HabitEditorDialog";
 import { CompleteHabitDialog } from "../components/LogDialogs";
+import { WhenField } from "../components/WhenField";
 
 type LedgerRow = {
   id: string;
@@ -166,7 +167,7 @@ export function HabitDetailScreen() {
                     {r.delta < 0 ? "−" : "+"}
                     {Math.round(Math.abs(r.delta))} XP
                   </span>
-                  <span className="text-muted-foreground">{new Date(r.occurredAt).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}</span>
+                  <WhenField id={r.id} name={r.label} occurredAt={r.occurredAt} />
                 </span>
               </div>
               <Tip label={r.kind === "completion" ? "Delete this completion" : "Delete this negative log"}>
