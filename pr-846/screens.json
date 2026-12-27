@@ -1,0 +1,56 @@
+[
+  {
+    "url": "https://github.com/grimfeld/lifeline/raw/ship-media/pr-846/01.png",
+    "caption": "In the Cinema, open a film or show you finished today and look under History. Started and Finished are buttons showing their days; Added is plain text."
+  },
+  {
+    "url": "https://github.com/grimfeld/lifeline/raw/ship-media/pr-846/02.png",
+    "caption": "Tap Finished and pick a day last week. The page shows the new day at once, with no Save button."
+  },
+  {
+    "url": "https://github.com/grimfeld/lifeline/raw/ship-media/pr-846/03.png",
+    "caption": "Open today's Day. The work's \"Watched\" line is gone; open the day you picked and it is there. Tap the line: it opens the work's page, not the Cinema's front page."
+  },
+  {
+    "url": "https://github.com/grimfeld/lifeline/raw/ship-media/pr-846/04.png",
+    "caption": "Back on the work's page, tap Finished and pick a day before its Started day. A message under the field names the Started day, and the field still shows the stored Finished day. Picking the Started day itself is accepted."
+  },
+  {
+    "url": "https://github.com/grimfeld/lifeline/raw/ship-media/pr-846/05.png",
+    "caption": "Open the calendar again: days after today can't be picked."
+  },
+  {
+    "url": "https://github.com/grimfeld/lifeline/raw/ship-media/pr-846/06.png",
+    "caption": "Tap Finished and choose Clear. It reads \"No date\", the work is still on the Done shelf with its Marks and Review, and its line has left the Daylog."
+  },
+  {
+    "url": "https://github.com/grimfeld/lifeline/raw/ship-media/pr-846/07.png",
+    "caption": "In the Library and the Arcade, open an owned work's page: Acquired can be set, changed and cleared the same way; Slotted (Library) and Added stay plain text."
+  },
+  {
+    "url": "https://github.com/grimfeld/lifeline/raw/ship-media/pr-846/08.png",
+    "caption": "Open a work's Peek from a link or Card in each of the four Apps. Started and Finished (and Acquired in the Library and the Arcade) are shown under the Shelf button and can be changed there, saving at once, with the same refusals."
+  },
+  {
+    "url": "https://github.com/grimfeld/lifeline/raw/ship-media/pr-846/09.png",
+    "caption": "In a book's, show's or album's Parts, open a Part marked on a day of its own. The date picker shows its day; pick another and the Part keeps its Marks, title and Review, now on the new day."
+  },
+  {
+    "url": "https://github.com/grimfeld/lifeline/raw/ship-media/pr-846/10.png",
+    "caption": "Open a Part covered by \"Caught up to…\" and pick a day. It gets a day of its own, as before."
+  },
+  {
+    "url": "https://github.com/grimfeld/lifeline/raw/ship-media/pr-846/11.png",
+    "caption": "Repeat steps 2, 8 and 9 at phone width: nothing scrolls sideways."
+  },
+  {
+    "url": "https://github.com/grimfeld/lifeline/raw/ship-media/pr-846/demo.gif",
+    "caption": "Try it steps 1–11 in one run",
+    "kind": "gif"
+  },
+  {
+    "url": "https://github.com/grimfeld/lifeline/raw/ship-media/pr-846/demo.mp4",
+    "caption": "Try it steps 1–11 in one run",
+    "kind": "video"
+  }
+]
