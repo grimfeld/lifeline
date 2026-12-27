@@ -3,7 +3,7 @@ import { onShelf, shelfLabel } from "./browse";
 import { hasSlots, SLOTTED_TYPES } from "./workTypes";
 import { parseQuickTitle } from "../data/repo";
 import type { Work } from "./types";
-import { abandon, finish, freeSlots, freeSlotsOf, isBuySignal, isFull, isStale, nightstand, plank, promote, shelfOfShame, wantedList, slotAge, toggleDone, toggleOwned, shelfMove, acquisitionPatch } from "./rules";
+import { abandon, finish, freeSlots, freeSlotsOf, isBuySignal, isFull, isStale, nightstand, plank, promote, shelfOfShame, wantedList, slotAge, toggleDone, toggleOwned, shelfMove, acquisitionPatch, correctDay } from "./rules";
 
 function item(p: Partial<Work>): Work {
   return {
@@ -172,5 +172,26 @@ describe("shelves and slots (ADR 0006 amendment)", () => {
     expect(parseQuickTitle("Heat by Michael Mann")).toEqual({ title: "Heat", author: "Michael Mann" });
     expect(parseQuickTitle("Spider-Man")).toEqual({ title: "Spider-Man", author: "" });
     expect(parseQuickTitle("Kind of Blue - Miles Davis")).toEqual({ title: "Kind of Blue", author: "Miles Davis" });
+  });
+});
+
+describe("correcting a day (ADR 0142)", () => {
+  const done = item({ engagement: "DONE", acquisition: "OWNED", slot: 2, slottedOn: "2026-10-01", acquiredOn: "2026-09-01", startedOn: "2026-11-01", finishedOn: "2026-12-20" });
+  const today = "2026-12-20";
+
+  it("sets only the day: never the Shelf, the Nightstand slot or the Acquisition", () => {
+    expect(correctDay(done, "finishedOn", "2026-12-10", today)).toEqual({ finishedOn: "2026-12-10" });
+    expect(correctDay(done, "startedOn", "2026-10-15", today)).toEqual({ startedOn: "2026-10-15" });
+    expect(correctDay(done, "acquiredOn", "2026-12-15", today)).toEqual({ acquiredOn: "2026-12-15" });
+  });
+
+  it("clears any of the three days, and only that day", () => {
+    for (const field of ["startedOn", "finishedOn", "acquiredOn"] as const) expect(correctDay(done, field, "", today)).toEqual({ [field]: "" });
+  });
+
+  it("refuses what the shared rule refuses", () => {
+    expect(() => correctDay(done, "acquiredOn", "2026-12-21", today)).toThrow("still to come");
+    expect(() => correctDay(done, "finishedOn", "2026-10-31", today)).toThrow("Finished can't be before Started");
+    expect(() => correctDay(done, "startedOn", "2026-12-21", "2026-12-31")).toThrow("Started can't be after Finished");
   });
 });

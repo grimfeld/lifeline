@@ -2,13 +2,13 @@ import { useMemo } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { useDocument } from "@lifeline/core";
 import { Button, cn, Page, Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@lifeline/ui";
-import { LookupActions, PartsSection, Section, WorkPage } from "@lifeline/parts";
+import { LookupActions, PartsSection, Section, WORK_DAY_LABEL, WorkPage, workDayApplies, type WorkDay } from "@lifeline/parts";
 import { ArrowLeft, ChevronDown } from "lucide-react";
 import { workType } from "../domain/workTypes";
 import { ACQ_LABEL, ACQUISITION, WORK_TYPE_IDS, type Acquisition, type Work } from "../domain/types";
 import { acquisitionPatch, slotAge } from "../domain/rules";
 import { sameSeries } from "../domain/browse";
-import { normalize, patchWork, useWorks, useLookupSettings } from "../data/repo";
+import { correctDay, normalize, patchWork, useWorks, useLookupSettings } from "../data/repo";
 import { APP_HREF, workHref } from "../constants";
 import { libraryParts } from "../parts";
 import { Cover } from "../components/Cover";
@@ -83,6 +83,9 @@ export function WorkScreen() {
 
   const def = workType(item.type);
   const age = slotAge(item);
+  // Acquired, Started and Finished can be corrected where they apply (ADR 0142), through the Library's operation.
+  const correctable = (field: WorkDay) =>
+    workDayApplies(item, field, item.acquisition) ? [{ label: WORK_DAY_LABEL[field], value: item[field], correct: (day: string) => correctDay(item, field, day) }] : [];
   const status = [def.label, def.engagement[item.engagement], item.slot > 0 ? `Nightstand #${item.slot}${age !== null ? `, ${age}d` : ""}` : ""].filter(Boolean).join(" · ");
 
   return (
@@ -136,10 +139,10 @@ export function WorkScreen() {
       parts={<PartsSection kit={libraryParts} work={item} />}
       dates={[
         { label: "Added", value: item.addedOn },
-        { label: "Acquired", value: item.acquiredOn },
+        ...correctable("acquiredOn"),
         { label: "Slotted", value: item.slottedOn },
-        { label: "Started", value: item.startedOn },
-        { label: "Finished", value: item.finishedOn },
+        ...correctable("startedOn"),
+        ...correctable("finishedOn"),
       ]}
     >
       <SeriesList work={item} all={all} />

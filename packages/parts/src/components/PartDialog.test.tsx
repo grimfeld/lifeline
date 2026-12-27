@@ -93,3 +93,12 @@ it("gives a Part covered by Caught up to… a day of its own", async () => {
   expect(await partsOf(work)).toMatchObject([{ group: 1, number: 2, readOn: "2026-03-05" }]);
   expect(await getDocument(work.id)).toMatchObject({ caughtUpPart: 5 });
 });
+
+it("refuses a Part's day still to come, whoever asks; the stored day stays (ADR 0142)", async () => {
+  const work = await series();
+  await kit.patchPart(work, POS, { readOn: "2026-03-10" });
+
+  await expect(kit.patchPart(work, POS, { readOn: "2026-03-16" })).rejects.toThrow("A day still to come can't be picked.");
+  await expect(kit.markRead(work, POS, "2026-03-16")).rejects.toThrow("A day still to come can't be picked.");
+  expect(await partsOf(work)).toMatchObject([{ readOn: "2026-03-10" }]);
+});

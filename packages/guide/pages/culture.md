@@ -165,6 +165,17 @@ Library, Cinema, Discotheque and Arcade work the same way. A book, film, album o
   - The run's length can be left blank while it is still going.
   - The first Part you read starts the work. The last one *offers* to mark it done but never does
     it for you.
+- **History**, on a work's page, shows when you added, started and finished it, when you acquired
+  it in the Library and the Arcade, and in the Library when you slotted it. Marked it finished days
+  late? Tap **Started**, **Finished** or **Acquired** and pick the right day from the calendar: it
+  saves at once, and the Daylog, the year it counts in, "Recently finished" and the tile all
+  follow. Days after today can't be picked, and a Finished day before the Started day (or a
+  Started day after the Finished one) is refused with a note under the field; the same day for both
+  is fine. **Clear** empties a day you don't remember: it reads *No date* and leaves the Daylog,
+  while the Shelf, the Nightstand slot, what you own, Marks and Review stay. A day that applies but
+  was never stamped reads *No date* too, ready to set: Started on a work in progress, done or
+  dropped; Finished on a done one; Acquired on one that is owned, borrowed or gone. Correcting a
+  day never moves the Shelf. *Added* and *Slotted* can't be changed.
 - A work *In progress* is on the stage on **Now**, where you can do its next Part or finish it.
   Its Work page shows the same player in place of its cover.
 - Starting, finishing, buying and Parts read show up in that day's Daylog. Tap such a line to open
@@ -229,10 +240,10 @@ Books, comics and manga.
   and stars, synopsis, series, original title and language, reason, cover and tags. **Shelf**
   moves it (start, finish, drop, slot it on the Nightstand, delete), **Acquisition** sets *Wanted*,
   *Owned*, *Borrowed* or *Gone*, and **Find metadata** / **Refresh from source** look it up. Below
-  are its Parts, the other works of its **series** on your shelf in order, your **Review**, when
-  you added, acquired, slotted, started and finished it, and the notes and quotes that mention it
-  (tap one to peek it). Shelf, Acquisition and the slot change only through those buttons. A work
-  opened from anywhere else (a Card, a link) opens in a Peek; its **Open** button leads to the page.
+  are its Parts, the other works of its **series** on your shelf in order, your **Review**, its
+  **History**, and the notes and quotes that mention it (tap one to peek it). Shelf, Acquisition
+  and the slot change only through those buttons. A work opened from anywhere else (a Card, a link)
+  opens in a Peek; its **Open** button leads to the page.
 - **A book, comic or manga you're reading** shows its open book on its page in place of the cover
   (the book player, under Now), with the main button under it ("Read Chapter 12", or
   **Finish**; in the Phone dock on a phone). A Part you tap in the book and one you tap in the Parts
@@ -299,15 +310,6 @@ Movies and series, streamed rather than owned.
   it is in, and the notes and quotes that mention it (tap one to peek it). The Shelf changes only
   through the Shelf button. A film opened from anywhere else (a Card, a link) opens in a Peek; its
   **Open** button leads to the page.
-- **History** shows when you added, started and finished it. Marked it finished days late? Tap
-  **Started** or **Finished** and pick the right day from the calendar: it saves at once, and the
-  Daylog, the year it counts in, "Recently finished" and the tile all follow. Days after today
-  can't be picked, and a Finished day before the Started day (or a Started day after the Finished
-  one) is refused with a note under the field; the same day for both is fine. **Clear** empties a
-  day you don't remember: it reads *No date* and leaves the Daylog, while the Shelf, Marks and
-  Review stay. A day that applies but was never stamped (Started on a work in progress, done or
-  dropped; Finished on a done one) reads *No date* too, ready to set. Correcting a day never moves
-  the Shelf. *Added* can't be changed.
 - **A film or series you're watching** shows its screen on its page in place of the poster (the
   screen player, under Now), with the main button under it ("Watch S2E3", or **Finish**;
   in the Phone dock on a phone). An Episode you tap on the screen's strip and one you tap in the
@@ -365,8 +367,8 @@ Albums, streamed rather than owned. Lookup comes from MusicBrainz and needs no k
   year, tracks, the heart and stars, reason, cover and tags. **Shelf** moves it (start, mark
   listened, drop, add to a playlist, delete), and **Find metadata** / **Refresh from source** look
   it up on MusicBrainz. Below are its Tracks and Discs, the Playlists it sits in, your **Review**,
-  when you added, started and finished it, and the notes and quotes that mention it (tap one to
-  peek it). The Shelf changes only through its menu. An album opened from anywhere else (a Card, a
+  its **History**, and the notes and quotes that mention it (tap one to peek it). The Shelf changes
+  only through its menu. An album opened from anywhere else (a Card, a
   link) opens in a Peek; its **Open** button leads to the page.
 - **An album you're listening to** shows its record on its page in place of the cover (the
   deck, under Now), with the main button under it ("Hear Track 4", or **Finish**; in the Phone
@@ -407,9 +409,8 @@ Games: bought, played, finished. There is no Nightstand, no Parts and no Marks.
 - **Every game has its own page**: tap its cover in the Gallery. It shows the cover and developer,
   where it stands, and every field, edited in place: title, developer, year, hours, reason, cover
   and tags. **Shelf** moves it (start, finish, drop, delete), **Owned** sets *Wanted*, *Owned*,
-  *Borrowed* or *Gone*, and **Find metadata** / **Refresh from source** look it up. Below are when
-  you added, acquired, started and finished it, and the notes and quotes that mention it (tap one
-  to peek it). Shelf and Owned change only through those buttons. A game opened from anywhere else
+  *Borrowed* or *Gone*, and **Find metadata** / **Refresh from source** look it up. Below are its
+  **History** and the notes and quotes that mention it (tap one to peek it). Shelf and Owned change only through those buttons. A game opened from anywhere else
   (a Card, a link) opens in a Peek; its **Open** button leads to the page.
 - **A game you're playing** shows its handheld (under Now) on its page in place of the cover,
   with **Finish** under it (in the Phone dock on a phone). Finish or drop it and the plain cover

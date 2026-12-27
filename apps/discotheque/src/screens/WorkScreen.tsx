@@ -2,12 +2,13 @@ import { useMemo } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { useDocument } from "@lifeline/core";
 import { Button, Page } from "@lifeline/ui";
-import { LookupActions, PartsSection, PlaylistsSection, WorkPage } from "@lifeline/parts";
+import { LookupActions, PartsSection, PlaylistsSection, WORK_DAY_LABEL, WorkPage, workDayApplies } from "@lifeline/parts";
 import { ArrowLeft, ChevronDown } from "lucide-react";
 import { workType } from "../domain/workTypes";
 import { WORK_TYPE_IDS, type Work } from "../domain/types";
+import type { DiscothequeDay } from "../domain/rules";
 import { playlistsWith } from "../domain/playlist";
-import { normalize, patchWork, usePlaylists } from "../data/repo";
+import { correctDay, normalize, patchWork, usePlaylists } from "../data/repo";
 import { APP_HREF } from "../constants";
 import { discothequeParts } from "../parts";
 import { Cover } from "../components/Cover";
@@ -21,6 +22,9 @@ import { useDiscothequeWorkPlayer } from "../stage";
 
 /** MusicBrainz is keyless — one stable empty-keys object. */
 const NO_KEYS = {};
+
+/** The days of an album History lets be corrected: no Acquisition in the Discotheque. */
+const DISCOTHEQUE_DAYS: DiscothequeDay[] = ["startedOn", "finishedOn"];
 
 const back = (
   <Link to={APP_HREF} className="text-muted-foreground inline-flex items-center gap-1 text-sm hover:underline">
@@ -91,8 +95,12 @@ export function WorkScreen() {
       parts={<PartsSection kit={discothequeParts} work={item} />}
       dates={[
         { label: "Added", value: item.addedOn },
-        { label: "Started", value: item.startedOn },
-        { label: "Finished", value: item.finishedOn },
+        // Started and Finished can be corrected where they apply (ADR 0142), through the Discotheque's operation.
+        ...DISCOTHEQUE_DAYS.filter((field) => workDayApplies(item, field)).map((field) => ({
+          label: WORK_DAY_LABEL[field],
+          value: item[field],
+          correct: (day: string) => correctDay(item, field, day),
+        })),
       ]}
     >
       <PlaylistsSection titles={inLists.map((p) => p.title)} addDialog={(open, onOpenChange) => <AddToPlaylistDialog item={item} open={open} onOpenChange={onOpenChange} />} />
