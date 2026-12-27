@@ -64,10 +64,6 @@ function useDeviceDark(follow: boolean): boolean {
 const noSubscription = () => () => {};
 
 /** The Workspace's light or dark, as worn: `device` follows the device. Dark until it chooses. */
-export function useWornScheme(): ThemeScheme {
-  return useSchemeOf(useCurrentWorkspace());
-}
-
 function useSchemeOf(ws: ReturnType<typeof useCurrentWorkspace>): ThemeScheme {
   const scheme = schemeOf(ws);
   const deviceDark = useDeviceDark(scheme === "device");
@@ -130,7 +126,7 @@ function useSetPeekThemeReader() {
  */
 export function PeekTheme({ children }: { children: ReactNode }) {
   useSetPeekThemeReader();
-  const scheme = useWornScheme();
+  const scheme = useSchemeOf(useCurrentWorkspace());
   const theme = themeById(usePeekOrigin().theme) ?? LIFELINE_THEME;
   useThemeFonts(theme);
   return (
