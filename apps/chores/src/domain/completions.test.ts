@@ -52,6 +52,9 @@ describe("checkTickMove", () => {
   it("passes a move to a free day, today at the latest", () => {
     expect(() => checkTickMove(days, "2026-08-12", "2026-08-11", "2026-08-12")).not.toThrow();
   });
+  it("passes a move onto the tick's own day", () => {
+    expect(() => checkTickMove(days, "2026-08-10", "2026-08-10", "2026-08-12")).not.toThrow();
+  });
   it("refuses a day the Chore already has a tick on, naming it", () => {
     expect(() => checkTickMove(days, "2026-08-12", "2026-08-10", "2026-08-12")).toThrow(`Already done on ${formatHuman("2026-08-10")}`);
   });
