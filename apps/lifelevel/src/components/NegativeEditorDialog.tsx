@@ -93,7 +93,7 @@ export function NegativeEditorDialog({ open, onOpenChange, negative }: { open: b
                 <ul className="grid max-h-40 gap-1 overflow-y-auto">
                   {logs.slice(0, 50).map((c) => (
                     <li key={c.id} className="bg-muted/40 flex items-center gap-2 rounded-md px-2 py-1 text-xs">
-                      <WhenField id={c.id} occurredAt={c.occurredAt} />
+                      <WhenField id={c.id} name={negative.title} occurredAt={c.occurredAt} />
                       <span className="text-muted-foreground min-w-0 flex-1 truncate">
                         · hit {habitById.get(c.affectedHabitId)?.title ?? "a deleted habit"}
                         {c.note && ` · ${c.note}`}

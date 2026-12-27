@@ -167,7 +167,7 @@ export function HabitDetailScreen() {
                     {r.delta < 0 ? "−" : "+"}
                     {Math.round(Math.abs(r.delta))} XP
                   </span>
-                  <WhenField id={r.id} occurredAt={r.occurredAt} className="text-muted-foreground" />
+                  <WhenField id={r.id} name={r.label} occurredAt={r.occurredAt} />
                 </span>
               </div>
               <Tip label={r.kind === "completion" ? "Delete this completion" : "Delete this negative log"}>

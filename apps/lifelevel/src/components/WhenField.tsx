@@ -1,44 +1,71 @@
 import { useState } from "react";
-import { Button, DateTimeField, Field, Popover, PopoverContent, PopoverTrigger, cn, nowMoment } from "@lifeline/ui";
+import { Button, DateTimeField, Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, Field, cn, nowMoment } from "@lifeline/ui";
 import { setCompletionWhen } from "../data/repo";
 import { momentValueOf, occurredAtOf } from "../domain/when";
 
 /**
- * When a ledger row happened, corrected where it is shown (ADR 0142): the date
- * and time are a button that opens both over the row, so the row keeps its
- * room. A picked day or time is written at once through the App's operation;
- * a refusal shows under the field, which keeps the stored moment.
+ * When a ledger row happened, as the row shows it, and where it is corrected
+ * (ADR 0142): tapping it opens a dialog with the day and time, so the row keeps
+ * its room. `name` says which row that is. A refusal shows under the field; the
+ * stored moment stays.
  */
-export function WhenField({ id, occurredAt, className }: { id: string; occurredAt: string; className?: string }) {
-  // A refusal holds only while the moment it was about is still the stored one.
-  const [refusal, setRefusal] = useState<{ message: string; occurredAt: string } | null>(null);
-  const error = refusal?.occurredAt === occurredAt ? refusal.message : "";
+export function WhenField({ id, name, occurredAt, className }: { id: string; name: string; occurredAt: string; className?: string }) {
+  const [open, setOpen] = useState(false);
   const shown = new Date(occurredAt).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
+  return (
+    <>
+      <Button type="button" variant="ghost" size="xs" className={cn("text-muted-foreground shrink-0 tabular-nums", className)} aria-label={`Change when, ${shown}`} onClick={() => setOpen(true)}>
+        {shown}
+      </Button>
+      {/* Mounted while open, so it starts from the stored moment and no refusal outlives it. */}
+      {open && <WhenDialog id={id} name={name} occurredAt={occurredAt} onClose={() => setOpen(false)} />}
+    </>
+  );
+}
 
-  async function correct(value: string) {
-    const next = occurredAtOf(value);
-    if (!next) return;
+function WhenDialog({ id, name, occurredAt, onClose }: { id: string; name: string; occurredAt: string; onClose: () => void }) {
+  const stored = momentValueOf(occurredAt);
+  const [draft, setDraft] = useState(stored);
+  const [refusal, setRefusal] = useState("");
+
+  async function save() {
+    const next = occurredAtOf(draft);
+    // Unchanged: nothing to write (the stored instant keeps its seconds).
+    if (!next || draft === stored) return onClose();
     try {
       await setCompletionWhen(id, next);
-      setRefusal(null);
+      onClose();
     } catch (err) {
-      setRefusal({ message: err instanceof Error ? err.message : String(err), occurredAt });
+      setRefusal(err instanceof Error ? err.message : String(err));
     }
   }
 
   return (
-    <Popover onOpenChange={(open) => !open && setRefusal(null)}>
-      <PopoverTrigger asChild>
-        <Button type="button" size="xs" variant="ghost" className={cn("shrink-0 px-1 font-normal tabular-nums underline decoration-dotted underline-offset-4", className)} aria-label={`When, ${shown}`}>
-          {shown}
-        </Button>
-      </PopoverTrigger>
-      {/* Escape closes these, not the dialog under them. */}
-      <PopoverContent className="w-[min(22rem,calc(100vw-1rem))]" align="end" aria-label="When it happened" onEscapeKeyDown={(e) => e.stopPropagation()}>
-        <Field label="When it happened" error={error && <span role="alert">{error}</span>}>
-          <DateTimeField aria-label="Day" required value={momentValueOf(occurredAt)} max={nowMoment()} onChange={(value) => void correct(value)} />
+    <Dialog open onOpenChange={(open) => !open && onClose()}>
+      <DialogContent className="sm:max-w-sm">
+        <DialogHeader>
+          <DialogTitle>Change when</DialogTitle>
+          <DialogDescription className="min-w-0 truncate">{name}</DialogDescription>
+        </DialogHeader>
+        <Field label="When" error={refusal && <span role="alert">{refusal}</span>}>
+          <DateTimeField
+            aria-label="When"
+            required
+            value={draft}
+            max={nowMoment()}
+            onChange={(value) => {
+              setDraft(value);
+              setRefusal("");
+            }}
+          />
         </Field>
-      </PopoverContent>
-    </Popover>
+        <DialogFooter>
+          <Button variant="outline" onClick={onClose}>
+            Cancel
+          </Button>
+          <Button onClick={() => void save()}>Save</Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 }

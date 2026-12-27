@@ -520,6 +520,23 @@ function sevenDigitQuota(peek: boolean) {
   };
 }
 
+/** A Stat's page with a long-named item logged, its date tapped: the "Change when" dialog (ADR 0142). */
+async function changeEntryWhen(page: Page) {
+  await workLocally(page);
+  await page.evaluate(
+    async ([coreUrl, item]) => {
+      const core = await import(/* @vite-ignore */ coreUrl);
+      const id = location.pathname.split("/").pop();
+      await core.patchDocument(id, { kind: "collection" });
+      // Dated past every seeded Entry, so it is the first row.
+      await core.putDocument({ type: "stat_entry", statId: id, value: 1, item, ts: new Date(Date.now() + 60_000).toISOString(), tags: [] });
+    },
+    [CORE_URL, longText("item")] as const,
+  );
+  await page.getByRole("button", { name: /^Change when, / }).first().click();
+  await page.getByRole("dialog", { name: "Change when" }).waitFor();
+}
+
 /**
  * A family App's Shelf switch (ToggleGroup): on the desk the arrow keys move
  * between choices and Enter picks one; on a phone it is a select, left open.
@@ -1582,7 +1599,7 @@ async function todayAtItsLongest(page: Page) {
 /** A work's correctable days (ADR 0142), each a September day: the widest a month is written. */
 const HISTORY_DAYS = { acquiredOn: "2026-09-30", finishedOn: "2026-09-30" };
 
-/** Log a Completion for every Habit and a slip for every Negative, long notes, then tap a row's date and time: the popover that corrects it (ADR 0142). */
+/** Log a Completion for every Habit and a slip for every Negative, long notes, then tap a row's date and time: the dialog that corrects it (ADR 0142). */
 async function openRowMoment(page: Page) {
   await workLocally(page);
   await page.evaluate(
@@ -1596,8 +1613,8 @@ async function openRowMoment(page: Page) {
     },
     [CORE_URL, longText("A note on the log")] as const,
   );
-  await page.getByRole("button", { name: /^When, / }).first().click();
-  await expect(page.getByRole("dialog", { name: "When it happened" })).toBeVisible();
+  await page.getByRole("button", { name: /^Change when, / }).first().click();
+  await expect(page.getByRole("dialog", { name: "Change when" })).toBeVisible();
 }
 
 const SCREENS: ScreenCase[] = [
@@ -1882,9 +1899,10 @@ const SCREENS: ScreenCase[] = [
   { name: "Stats · seven-digit Daily quota", path: "/app/stats", afterOpen: sevenDigitQuota(false) },
   { name: "Stat", path: "/app/stats/:id", type: "stat" },
   { name: "Stat · seven-digit Daily quota", path: "/app/stats/:id", type: "stat", afterOpen: sevenDigitQuota(false) },
+  { name: "Stat · an Entry's date and time", path: "/app/stats/:id", type: "stat", afterOpen: changeEntryWhen },
   { name: "Life Level", path: "/app/lifelevel" },
   { name: "Habit", path: "/app/lifelevel/:id", type: "habit" },
-  // A logged row's date and time open over it, in the Habit's ledger and in a Negative's dialog (ADR 0142).
+  // A logged row's date and time open in a dialog, in the Habit's ledger and in a Negative's dialog (ADR 0142).
   { name: "Habit · a row's date and time", path: "/app/lifelevel/:id", type: "habit", afterOpen: openRowMoment },
   {
     name: "Life Level · a Negative's dialog, a log's date and time",

@@ -1,5 +1,5 @@
 import { documentsOf, documentsWhere, editQueue, getDocument, normalizeTags, putDocument, removeDocument, useLiveQuery } from "@lifeline/core";
-import { cleanItemList, dayAmount, dayKey, formatValue, isMet, normalizeItem, quotaOf } from "../domain/aggregate";
+import { cleanItemList, dayAmount, dayKey, formatValue, isMet, noonOf, normalizeItem, quotaOf } from "../domain/aggregate";
 import { STAT, STAT_ENTRY, type ColorSlot, type Entry, type Stat, type StatKind } from "../domain/types";
 
 /**
@@ -146,6 +146,24 @@ export function logAmount(stat: Stat, value: number, ts: string): Promise<string
     if (isMet(dayAmount(before, today), stat.quota) || !isMet(after, stat.quota)) return null;
     return `${stat.title}: daily quota met, ${formatValue(after)} / ${formatValue(stat.quota)}`;
   });
+}
+
+/**
+ * Correct when an Entry happened (ADR 0142), from its Stat's page; `ts` is an
+ * ISO instant. Refuses (throws, the stored moment staying) a time later than
+ * now; a yes/no Entry is a day, kept at noon as when logged, so only a day
+ * after today is refused. The plain "When" Field is not guarded: the connector
+ * still writes it.
+ */
+export async function changeEntryWhen(entryId: string, ts: string): Promise<void> {
+  const entry = await getDocument<Entry>(entryId);
+  if (!entry || entry.type !== STAT_ENTRY) throw new Error("That entry is gone");
+  const when = new Date(ts);
+  if (Number.isNaN(when.getTime())) throw new Error("Pick a day");
+  const day = (await getDocument<Stat>(entry.statId))?.kind === "boolean" ? dayKey(when) : null;
+  if (day !== null && day > dayKey(new Date())) throw new Error("That day is still to come");
+  if (day === null && when.getTime() > Date.now()) throw new Error("That time is still to come");
+  await putDocument<Entry>({ ...entry, ts: day === null ? when.toISOString() : noonOf(day) });
 }
 
 export async function deleteEntry(id: string): Promise<void> {

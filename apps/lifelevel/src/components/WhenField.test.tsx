@@ -19,36 +19,48 @@ afterEach(() => {
 
 function Live({ id }: { id: string }) {
   const row = useDocument(id) as HabitCompletion | undefined;
-  return row ? <WhenField id={id} occurredAt={row.occurredAt} /> : null;
+  return row ? <WhenField id={id} name="Read" occurredAt={row.occurredAt} /> : null;
 }
 
 async function logged(occurredAt: string) {
   const habit = await putDocument({ type: "habit", title: "Read", difficulty: "normal" });
   const row = await putDocument<HabitCompletion>({ type: "habit_completion", title: "Done", habitId: habit.id, occurredAt, note: "" });
   await show(<Live id={row.id} />);
-  await until(() => has(/^When, /, "button"));
+  await until(() => has(/^Change when, /, "button"));
   return row.id;
 }
 
 const occurredAt = async (id: string) => (await getDocument<HabitCompletion>(id))?.occurredAt;
 
-it("tapping the date and time opens them, and a new time is saved", async () => {
+it("tapping the date and time opens a dialog, and a new time is saved", async () => {
   const id = await logged(new Date(2026, 7, 18, 9, 0).toISOString());
-  await click(control("When, Aug 18, 2026, 9:00 AM", "button"));
+  await click(control("Change when, Aug 18, 2026, 9:00 AM", "button"));
   await fill("Time", "1030");
   await leave("Time");
+  await click(control("Save", "button"));
   expect(await until(async () => (await occurredAt(id)) === new Date(2026, 7, 18, 10, 30).toISOString())).toBe(true);
+  expect(await until(() => !has("Save", "button"))).toBe(true);
+});
+
+it("Cancel leaves the stored moment", async () => {
+  const stored = new Date(2026, 7, 18, 9, 0).toISOString();
+  const id = await logged(stored);
+  await click(control(/^Change when, /, "button"));
+  await fill("Time", "1030");
+  await leave("Time");
+  await click(control("Cancel", "button"));
+  expect(await occurredAt(id)).toBe(stored);
 });
 
 it("a time later than now is refused under the field, and the stored one stays", async () => {
   const stored = new Date(2026, 7, 20, 9, 0).toISOString();
   const id = await logged(stored);
-  await click(control(/^When, /, "button"));
+  await click(control(/^Change when, /, "button"));
   await fill("Time", "2300");
   await leave("Time");
+  await click(control("Save", "button"));
   await until(() => !!document.querySelector('[role="alert"]'));
   expect(document.querySelector('[role="alert"]')?.textContent).toBe("A time still to come can't be picked.");
   await settle();
   expect(await occurredAt(id)).toBe(stored);
-  expect((control("Time") as HTMLInputElement).value).toBe("9:00 AM");
 });
