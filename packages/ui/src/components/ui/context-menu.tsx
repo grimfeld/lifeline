@@ -2,6 +2,7 @@ import * as React from "react"
 import { ContextMenu as ContextMenuPrimitive } from "radix-ui"
 
 import { cn } from "../../lib/utils"
+import { ThemeScopeSlot } from "./theme-scope"
 
 function ContextMenu({ ...props }: React.ComponentProps<typeof ContextMenuPrimitive.Root>) {
   return <ContextMenuPrimitive.Root data-slot="context-menu" {...props} />
@@ -14,14 +15,16 @@ function ContextMenuTrigger({ ...props }: React.ComponentProps<typeof ContextMen
 function ContextMenuContent({ className, ...props }: React.ComponentProps<typeof ContextMenuPrimitive.Content>) {
   return (
     <ContextMenuPrimitive.Portal>
-      <ContextMenuPrimitive.Content
-        data-slot="context-menu-content"
-        className={cn(
-          "data-open:animate-in data-closed:animate-out data-closed:fade-out-0 data-open:fade-in-0 data-closed:zoom-out-95 data-open:zoom-in-95 ring-foreground/10 bg-popover text-popover-foreground z-50 min-w-36 overflow-hidden rounded-none shadow-md ring-1 duration-100 py-1",
-          className,
-        )}
-        {...props}
-      />
+      <ThemeScopeSlot>
+        <ContextMenuPrimitive.Content
+          data-slot="context-menu-content"
+          className={cn(
+            "data-open:animate-in data-closed:animate-out data-closed:fade-out-0 data-open:fade-in-0 data-closed:zoom-out-95 data-open:zoom-in-95 ring-foreground/10 bg-popover text-popover-foreground z-50 min-w-36 overflow-hidden rounded-none shadow-md ring-1 duration-100 py-1",
+            className,
+          )}
+          {...props}
+        />
+      </ThemeScopeSlot>
     </ContextMenuPrimitive.Portal>
   )
 }

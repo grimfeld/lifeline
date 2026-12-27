@@ -7,6 +7,7 @@ import { cn } from "../../lib/utils"
 import { useReturnFocus } from "../../lib/useReturnFocus"
 import { Button } from "./button"
 import { useNarrow } from "./content-container"
+import { ThemeScopeSlot } from "./theme-scope"
 
 /**
  * The one confirmation (ADR 0079): only for what Undo can't bring back — an empty
@@ -65,19 +66,23 @@ function AlertDialogContent({
   const narrow = useNarrow()
   return (
     <AlertDialogPortal>
-      <AlertDialogOverlay />
-      <AlertDialogPrimitive.Content
-        data-slot="alert-dialog-content"
-        className={cn(
-          "fixed top-1/2 left-1/2 z-50 grid w-full max-w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 gap-4 rounded-lg bg-popover p-4 text-sm text-popover-foreground ring-1 ring-foreground/10 duration-100 outline-none data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95",
-          narrow
-            ? "top-auto bottom-0 left-0 max-h-dvh max-w-none translate-x-0 translate-y-0 overflow-y-auto rounded-b-none pb-[max(1rem,env(safe-area-inset-bottom))]"
-            : "max-w-sm",
-          className
-        )}
-        {...props}
-        {...returnFocus}
-      />
+      <ThemeScopeSlot>
+        <AlertDialogOverlay />
+      </ThemeScopeSlot>
+      <ThemeScopeSlot>
+        <AlertDialogPrimitive.Content
+          data-slot="alert-dialog-content"
+          className={cn(
+            "fixed top-1/2 left-1/2 z-50 grid w-full max-w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 gap-4 rounded-lg bg-popover p-4 text-sm text-popover-foreground ring-1 ring-foreground/10 duration-100 outline-none data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95",
+            narrow
+              ? "top-auto bottom-0 left-0 max-h-dvh max-w-none translate-x-0 translate-y-0 overflow-y-auto rounded-b-none pb-[max(1rem,env(safe-area-inset-bottom))]"
+              : "max-w-sm",
+            className
+          )}
+          {...props}
+          {...returnFocus}
+        />
+      </ThemeScopeSlot>
     </AlertDialogPortal>
   )
 }

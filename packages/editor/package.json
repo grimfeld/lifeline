@@ -21,8 +21,8 @@
     "@lifeline/core": "workspace:*",
     "@lifeline/ui": "workspace:*",
     "lucide-react": "catalog:",
-    "react-router": "catalog:",
     "react-markdown": "^10.1.0",
+    "react-router": "catalog:",
     "remark-gfm": "catalog:"
   },
   "peerDependencies": {
@@ -32,6 +32,7 @@
   "devDependencies": {
     "@types/react": "catalog:",
     "@types/react-dom": "catalog:",
+    "jsdom": "catalog:",
     "react": "catalog:",
     "react-dom": "catalog:",
     "typescript": "catalog:",
