@@ -214,6 +214,13 @@ export function usePeekedId(): string | null {
   );
 }
 
+const NO_ORIGIN: PeekOrigin = {};
+
+/** Where the Peek was opened from, re-read each time it opens: the same Document peeked again from elsewhere has a new one. */
+export function usePeekOrigin(): PeekOrigin {
+  return useSyncExternalStore(subscribe, peekOrigin, () => NO_ORIGIN);
+}
+
 /**
  * Whether this part of the page is inside the Peek: the Peek's host provides
  * `true`, so a link followed in there replaces what the Peek shows rather than

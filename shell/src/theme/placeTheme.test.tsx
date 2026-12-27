@@ -194,6 +194,14 @@ describe("PlaceTheme", () => {
       expect(wears(opened("peek"))).toEqual({ theme: "paper", background: "sepia" });
     });
 
+    it("takes the new place's theme when the same document is peeked again from elsewhere while open", async () => {
+      await render(app);
+      peekFrom("culture");
+      expect(wears(opened("peek")).theme).toBe("paper");
+      peekFrom("hub");
+      expect(wears(opened("peek"))).toEqual({ theme: "lifeline", background: "" });
+    });
+
     it("wears Lifeline's when opened from the Hub", async () => {
       await render(app);
       peekFrom("culture");

@@ -7,14 +7,13 @@ import {
   loadThemeFonts,
   moduleById,
   moduleOfPath,
-  peekOrigin,
   readPeekOpenedIn,
   resolveTheme,
   schemeOf,
   type Theme,
   themeById,
   useCurrentWorkspace,
-  usePeekedId,
+  usePeekOrigin,
 } from "@lifeline/core";
 
 /** Where a theme is chosen for a place (ADR 0143): its Module, and on an App's own page its App. Neither: Lifeline's. */
@@ -131,10 +130,8 @@ function useReadPeekOpenedIn() {
  */
 export function PeekTheme({ children }: { children: ReactNode }) {
   useReadPeekOpenedIn();
-  // Read again whenever the Peek opens or moves: its origin is set with it.
-  usePeekedId();
   const scheme = useWornScheme();
-  const theme = themeById(peekOrigin().theme) ?? LIFELINE_THEME;
+  const theme = themeById(usePeekOrigin().theme) ?? LIFELINE_THEME;
   useThemeFonts(theme);
   return (
     <ThemeScope theme={theme} scheme={scheme} className="contents">
