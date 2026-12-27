@@ -174,10 +174,8 @@ describe("Culture's theme draws", () => {
       "handheld-pad": "#14161d",
       "handheld-key": "#e0563f",
       "handheld-key-2": "#f0b33c",
-      // The planks of each place, a missing cover, what is current.
+      // The Nightstand's plank, a missing cover, what is current.
       "plank-nightstand": "#6b4c30",
-      "plank-library": "#5a4027",
-      plank: "#2a2d34",
       "cover-missing": "#26292f",
       "stage-current": "#d9f253",
     });

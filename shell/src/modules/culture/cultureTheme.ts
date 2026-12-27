@@ -73,10 +73,8 @@ export const CULTURE_THEME: Theme = {
     "count-opacity": "85%",
     // A missing cover's tile.
     "cover-missing": "#26292f",
-    // The planks: the Nightstand's, the Library's shelves', and any other shelf's.
+    // The Nightstand's plank.
     "plank-nightstand": "#6b4c30",
-    "plank-library": "#5a4027",
-    plank: "#2a2d34",
     // The drawn objects (the spec's second table, the same in dark and light). Where
     // the design takes a colour from the cover (the record's label, the poster's and
     // the screen's glow), Lifeline's value stays: the app reads no colour from a cover.

@@ -212,12 +212,10 @@
     --color-deck: var(--deck);
     --color-deck-foreground: var(--deck-foreground);
     --color-deck-muted-foreground: var(--deck-muted-foreground);
-    --color-deck-platter: var(--deck-platter);
     --color-deck-record: var(--deck-record);
     --color-deck-groove: var(--deck-groove);
     --color-deck-arm: var(--deck-arm);
     /* The handheld's shell (handheld-body), the bezel round its screen, its d-pad and its two keys (ADR 0140): bg-handheld-bezel, bg-handheld-pad, bg-handheld-key(-2). */
-    --color-handheld: var(--handheld);
     --color-handheld-bezel: var(--handheld-bezel);
     --color-handheld-pad: var(--handheld-pad);
     --color-handheld-key: var(--handheld-key);
@@ -232,13 +230,10 @@
     --color-book-spine-shade: var(--book-spine-shade);
     --color-book-spine-light: var(--book-spine-light);
     /*
-     * The planks works stand on, one per place (#807, #861): the Nightstand's, the
-     * Library's shelves', and any other shelf's (bg-plank), with a lit front edge
-     * (border-plank-edge). A place draws with its own, so a theme can wood each.
+     * The Nightstand's plank, which its works stand on (#807, #861), with a lit
+     * front edge: bg-plank-nightstand, border-plank-edge.
      */
-    --color-plank: var(--plank);
     --color-plank-nightstand: var(--plank-nightstand);
-    --color-plank-library: var(--plank-library);
     --color-plank-edge: var(--plank-edge);
     /* The Cinema's drawn poster (#809): its dark frame, the rim and glow of its light, and the strip of how far I am. border-poster-frame, poster-lit, bg-poster-strip(-fill). */
     --color-poster-frame: var(--poster-frame);
@@ -426,12 +421,10 @@
     --book-spine-shade: oklch(0 0 0 / 0.2);
     --book-spine-light: oklch(1 0 0 / 0.2);
     /*
-     * The planks (#807): a dark wood under the books, its top edge a shade lighter,
-     * the same in every place in Lifeline's theme (the Nightstand's, the Library's, others'). No text on it: the captions sit on the background.
+     * The plank (#807): a dark wood under the books, its top edge a shade lighter.
+     * No text on it: the captions sit on the background.
      */
-    --plank: oklch(0.4 0.06 60);
     --plank-nightstand: oklch(0.4 0.06 60);
-    --plank-library: oklch(0.4 0.06 60);
     --plank-edge: oklch(0.52 0.07 65);
     /*
      * The Cinema's drawn poster (#809): a near-black frame with a grey rim, a warm
