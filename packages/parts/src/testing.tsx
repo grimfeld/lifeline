@@ -207,20 +207,29 @@ export function pickerShows(label: string, day: DateStr): boolean {
 }
 
 /**
+ * The kit's calendar inside `scope` (a selector and a space, or "" for the
+ * page), stepped to `day`'s month with its arrows: `day`'s button, or null
+ * when the calendar can't reach it (an arrow disabled on the way).
+ */
+async function calendarDay(scope: string, day: DateStr): Promise<HTMLElement | null> {
+  const cell = () => document.querySelector<HTMLElement>(`${scope}[role="gridcell"][data-day="${day}"]:not([data-outside]) button`);
+  for (let i = 0; !cell() && i < 24; i++) {
+    const shown = document.querySelector<HTMLElement>(`${scope}[role="gridcell"]:not([data-outside])`)?.dataset.day ?? "";
+    const name = day < shown ? "Go to the Previous Month" : "Go to the Next Month";
+    const arrow = [...document.querySelectorAll<HTMLButtonElement>(`${scope}button`)].find((b) => b.getAttribute("aria-label") === name);
+    if (!arrow || arrow.disabled || arrow.getAttribute("aria-disabled") === "true") break;
+    await click(arrow);
+  }
+  return cell();
+}
+
+/**
  * Pick `day` (`YYYY-MM-DD`, or "" for Clear) with the Date picker named
  * `label`: open its calendar, step to `day`'s month with its arrows, click the day.
  */
 export async function pickDay(label: string, day: string): Promise<void> {
   await click(datePicker(label));
-  const cell = () => document.querySelector<HTMLElement>(`[role="gridcell"][data-day="${day}"]:not([data-outside]) button`);
-  // Another month: step to it with the calendar's arrows.
-  for (let i = 0; day && !cell() && i < 24; i++) {
-    const shown = document.querySelector<HTMLElement>('[role="gridcell"]:not([data-outside])')?.dataset.day ?? "";
-    const arrow = control(day < shown ? "Go to the Previous Month" : "Go to the Next Month", "button");
-    if ((arrow as HTMLButtonElement).disabled || arrow.getAttribute("aria-disabled") === "true") break;
-    await click(arrow);
-  }
-  const target = day ? cell() : [...document.querySelectorAll<HTMLElement>('[data-slot="date-picker-panel"] button')].find((b) => b.textContent === "Clear");
+  const target = day ? await calendarDay("", day) : [...document.querySelectorAll<HTMLElement>('[data-slot="date-picker-panel"] button')].find((b) => b.textContent === "Clear");
   if (!target) throw new Error(`The calendar of ${label} doesn't offer ${day || "Clear"}`);
   await click(target);
   await settle();
@@ -266,19 +275,15 @@ export const offersAnotherDay = (): boolean => has("Another day", "button");
 /**
  * Correct what a toast just reported through its Another day (ADR 0142):
  * press it (the latest, when several toasts offer one), then pick `day` in its
- * dialog's calendar, which opens on the stamped day's month; a `day` in the
- * month before is reached with its Previous month button.
+ * dialog's calendar, which opens on the stamped day's month and steps to
+ * `day`'s with its arrows.
  */
 export async function anotherDay(day: DateStr): Promise<void> {
   if (!(await until(offersAnotherDay))) throw new Error("No toast offers Another day");
   await click(controls("Another day", "button").at(-1)!);
-  const cell = () => document.querySelector<HTMLElement>(`[role="dialog"] [role="gridcell"][data-day="${day}"]:not([data-outside]) button`);
   await until(() => !!document.querySelector('[role="dialog"] [role="grid"]'));
-  if (!cell()) {
-    const previous = [...document.querySelectorAll<HTMLElement>('[role="dialog"] button')].find((b) => /previous/i.test(b.getAttribute("aria-label") ?? ""));
-    if (previous) await click(previous);
-  }
-  if (!cell()) throw new Error(`The Another day calendar doesn't offer ${day}`);
-  await click(cell()!);
+  const cell = await calendarDay('[role="dialog"] ', day);
+  if (!cell) throw new Error(`The Another day calendar doesn't offer ${day}`);
+  await click(cell);
   await settle();
 }
