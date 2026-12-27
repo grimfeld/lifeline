@@ -14,6 +14,7 @@ import { ChevronLeft, LayoutGrid, Plus } from "lucide-react";
 import { SURFACE_ICONS, slotIcon } from "../navIcons";
 import { PHONE_HUB_PATH } from "../nav/phoneHub";
 import { CaptureCell, SectionHeading, foldMembers, useTogglePin } from "../capture/captureParts";
+import { PlaceTheme, placeOfPath } from "../theme/placeTheme";
 
 type FoldEntry = Extract<CaptureEntry, { kind: "fold" }>;
 
@@ -150,8 +151,10 @@ export function MobileNav() {
         // ends above it.
         style={inset > 0 ? { marginBottom: inset } : undefined}
       >
-        {/* The page's controls and the Module's tabs, under the thumb. */}
-        <PhoneDockHost />
+        {/* The page's controls and the Module's tabs, under the thumb, in the page's theme, the strip behind them included (ADR 0143). */}
+        <PlaceTheme place={placeOfPath(location.pathname)} className="text-foreground contents">
+          <PhoneDockHost />
+        </PlaceTheme>
         <nav
           className="bg-background flex border-t pb-[env(safe-area-inset-bottom)]"
           // With the keyboard up the home indicator is behind it, so its

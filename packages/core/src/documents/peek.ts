@@ -47,6 +47,27 @@ export interface PeekOrigin {
   tapped?: HoursTapped;
   /** The element the Peek was opened from: closing hands the focus back to it (#284). */
   anchor?: HTMLElement | null;
+  /**
+   * The id of the theme worn where it was opened (ADR 0143): the Peek is drawn
+   * once for the whole app, so it wears this one. None is Lifeline's (the Hub,
+   * an app-wide part). Read from `readPeekOpenedIn`'s reader when not given.
+   */
+  theme?: string;
+}
+
+/** Where the press that opens a Peek landed, as a theme id: the shell's, which knows the page. */
+let openedIn: () => string | undefined = () => undefined;
+
+/**
+ * How the store learns the theme a Peek is opened in, without its opener
+ * saying: the shell hands in a reader of where the last press or key landed.
+ * Returns its removal.
+ */
+export function readPeekOpenedIn(read: () => string | undefined): () => void {
+  openedIn = read;
+  return () => {
+    if (openedIn === read) openedIn = () => undefined;
+  };
 }
 
 /**
@@ -71,14 +92,14 @@ function set(next: readonly string[]) {
  */
 export function openPeek(docId: string, from: PeekOrigin = {}): void {
   if (stack.length) endTiming();
-  origin = from;
+  origin = { ...from, theme: from.theme ?? openedIn() };
   set([docId]);
 }
 
 /** Follow a link inside a Peek: it shows `docId` instead, and back returns. Starts a Peek when none is open. */
 export function pushPeek(docId: string): void {
   if (stack[stack.length - 1] === docId) return;
-  if (!stack.length) origin = {};
+  if (!stack.length) origin = { theme: openedIn() };
   set([...stack, docId]);
 }
 

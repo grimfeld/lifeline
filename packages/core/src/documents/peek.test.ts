@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { initApps } from "../registry";
 import type { AppManifest } from "../manifest";
 import type { Document, DocumentTypeDef } from "./types";
-import { backPeek, closePeek, forgetTiming, homeModuleOf, noteTiming, onPeekClosed, openDocument, openPeek, opensInPlace, peekOrigin, peekStack, peekTapped, pushPeek, type TimingChange } from "./peek";
+import { backPeek, closePeek, forgetTiming, homeModuleOf, noteTiming, onPeekClosed, openDocument, openPeek, opensInPlace, peekOrigin, peekStack, peekTapped, pushPeek, readPeekOpenedIn, type TimingChange } from "./peek";
 
 const type = (id: string): DocumentTypeDef => ({ id, label: id, titleRule: "name", body: "optional", fields: [], builtIn: true });
 
@@ -96,6 +96,56 @@ describe("the Peek's back stack (ADR 0085)", () => {
   it("a link followed with no Peek open starts one", () => {
     pushPeek("a");
     expect(peekStack()).toEqual(["a"]);
+  });
+});
+
+describe("the theme a Peek was opened in (ADR 0143)", () => {
+  let here: string | undefined;
+  let stop: () => void = () => {};
+  beforeEach(() => {
+    closePeek();
+    here = undefined;
+    stop = readPeekOpenedIn(() => here);
+    return () => stop();
+  });
+
+  it("records the theme of where it was opened, and keeps it when that place changes later", () => {
+    here = "paper";
+    openPeek("a");
+    here = "ink";
+    expect(peekOrigin().theme).toBe("paper");
+  });
+
+  it("records none when opened from Lifeline's (the Hub, an app-wide part)", () => {
+    openPeek("a");
+    expect(peekOrigin().theme).toBeUndefined();
+  });
+
+  it("keeps the theme it opened in while a link inside it is followed", () => {
+    here = "paper";
+    openPeek("a");
+    here = undefined;
+    pushPeek("b");
+    expect(peekOrigin().theme).toBe("paper");
+  });
+
+  it("records it too for a Peek started by a link followed with none open", () => {
+    here = "ink";
+    pushPeek("a");
+    expect(peekOrigin().theme).toBe("ink");
+  });
+
+  it("takes the theme its opener names over where the press was", () => {
+    here = "paper";
+    openPeek("a", { theme: "ink" });
+    expect(peekOrigin().theme).toBe("ink");
+  });
+
+  it("records none once the reader is gone", () => {
+    stop();
+    here = "paper";
+    openPeek("a");
+    expect(peekOrigin().theme).toBeUndefined();
   });
 });
 
