@@ -12,7 +12,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 // checked against a small DOM: jsdom matches selectors but resolves no `var()`, so
 // `computedVars` below does the custom-property cascade itself.
 
-const kit = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../packages/ui");
+const kit = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const globals = path.join(kit, "src/styles/globals.css");
 const mapCss = readFileSync(path.join(kit, "src/components/map/map.css"), "utf8");
 const requireFromKit = createRequire(path.join(kit, "package.json"));

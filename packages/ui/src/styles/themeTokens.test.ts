@@ -3,9 +3,8 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
 // The kit's light and dark token sets (globals.css), which a ThemeScope switches
-// between with its `light` / `dark` class (ADR 0143); the kit has no Node types to
-// read its own CSS, so the shell does.
-const css = readFileSync(fileURLToPath(new URL("../../packages/ui/src/styles/globals.css", import.meta.url)), "utf8");
+// between with its `light` / `dark` class (ADR 0143).
+const css = readFileSync(fileURLToPath(new URL("./globals.css", import.meta.url)), "utf8");
 
 describe("the kit's token sets", () => {
   /** The declarations of the first rule whose selector list is exactly `selector`. */
