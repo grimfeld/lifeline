@@ -34,7 +34,7 @@ function Calendar({
       showOutsideDays={showOutsideDays}
       weekStartsOn={1}
       className={cn(
-        "group/calendar bg-background p-2 [--cell-radius:var(--radius-md)] [--cell-size:--spacing(8)] in-data-[slot=card-content]:bg-transparent in-data-[slot=popover-content]:bg-transparent",
+        "group/calendar bg-background p-2 [--cell-radius:var(--radius-md)] [--cell-size:--spacing(8)] in-data-[slot=card-content]:bg-transparent in-data-[slot=popover-content]:bg-transparent in-data-[slot=dialog-content]:bg-transparent",
         className,
       )}
       captionLayout={captionLayout}
