@@ -1,17 +1,18 @@
 "use client"
 
-import { useTheme } from "next-themes"
 import { Toaster as Sonner, type ToasterProps } from "sonner"
 import { AnotherDayHost } from "../../lib/anotherDay"
+import { usePageScheme } from "../../lib/pageScheme"
 import { CircleCheckIcon, InfoIcon, TriangleAlertIcon, OctagonXIcon, Loader2Icon } from "lucide-react"
 
 const Toaster = ({ ...props }: ToasterProps) => {
-  const { theme = "system" } = useTheme()
+  // Lifeline's light or dark, not the device's: toasts belong to the whole app (ADR 0143).
+  const scheme = usePageScheme()
 
   return (
     <>
       <Sonner
-        theme={theme as ToasterProps["theme"]}
+        theme={scheme}
         className="toaster group"
         icons={{
           success: (

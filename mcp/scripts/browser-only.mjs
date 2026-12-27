@@ -4,4 +4,4 @@
 // `window` the moment they load; the rest (icons, UI kits) would only cost
 // memory. Both builds swap them for the same inert stand-in, inert.cjs: being
 // CommonJS, it hands out any named import, to esbuild and Rolldown alike.
-export const BROWSER_ONLY = /^(leaflet|react-leaflet|@react-leaflet\/.*|recharts|@codemirror\/.*|@lezer\/.*|react-grid-layout|d3-force|d3-quadtree|lucide-react|radix-ui|@radix-ui\/.*|cmdk|sonner|next-themes|@dnd-kit\/.*|@fontsource-variable\/.*)(\/.*)?$/;
+export const BROWSER_ONLY = /^(leaflet|react-leaflet|@react-leaflet\/.*|recharts|@codemirror\/.*|@lezer\/.*|react-grid-layout|d3-force|d3-quadtree|lucide-react|radix-ui|@radix-ui\/.*|cmdk|sonner|@dnd-kit\/.*|@fontsource-variable\/.*)(\/.*)?$/;

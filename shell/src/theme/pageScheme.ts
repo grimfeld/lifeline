@@ -11,7 +11,12 @@ import type { ThemeScheme } from "@lifeline/ui";
  * loads. Keep the two in step: the key, its values and the colours below.
  */
 
-/** The browser's theme colour in each: dark is today's, light the light page colour. */
+/**
+ * The browser's theme colour in each: dark is today's, light the light page
+ * colour. The web manifest (`public/manifest.webmanifest`) holds one value for
+ * every Workspace and is read before any, so its colours stay dark: they only
+ * paint the installed app's splash. The meta tag, set here, is the live colour.
+ */
 const THEME_COLOUR: Record<ThemeScheme, string> = { dark: "#18181b", light: "#ffffff" };
 
 /**

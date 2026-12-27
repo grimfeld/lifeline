@@ -1,5 +1,7 @@
 import { useEffect, useRef } from "react";
 import { cn } from "../../lib/utils";
+import { usePageScheme } from "../../lib/pageScheme";
+import { useThemeScope } from "../ui/theme-scope";
 import { createSimulation, type GraphSimulation, type SimNode } from "./simulation";
 
 /**
@@ -73,6 +75,10 @@ export function GraphView({ nodes, edges, onSelect, storageKey, highlight, class
   const saveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const onSelectRef = useRef(onSelect);
   onSelectRef.current = onSelect;
+  // The light or dark it stands in: its area's, else the page's (the desk Hub's Card has no area).
+  const pageScheme = usePageScheme();
+  const scope = useThemeScope();
+  const scheme = scope?.scheme ?? pageScheme;
 
   const persistNow = () => {
     if (!storageKey) return;
@@ -329,6 +335,11 @@ export function GraphView({ nodes, edges, onSelect, storageKey, highlight, class
     highlightRef.current = highlight;
     draw();
   }, [highlight]);
+
+  // The canvas reads its colours as it draws, so new ones need a draw; no relayout.
+  useEffect(() => {
+    draw();
+  }, [scheme, scope?.theme]);
 
   // Resize, wheel-zoom (native: needs passive: false), teardown.
   useEffect(() => {
