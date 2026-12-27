@@ -1,5 +1,5 @@
 import { useEffect, useSyncExternalStore, type ComponentProps, type ReactNode } from "react";
-import { ThemeScope, type ThemeScheme } from "@lifeline/ui";
+import { LIFELINE_THEME_ID, ThemeScope, type ThemeScheme } from "@lifeline/ui";
 import {
   appById,
   appOfPath,
@@ -99,7 +99,7 @@ export function PlaceTheme({ place, ...props }: { place: ThemePlace } & Omit<Com
 /** The theme worn where an element stands, by the nearest area carrying one; none for Lifeline's. */
 function themeAt(el: Element | null): string | undefined {
   const id = el?.closest("[data-theme]")?.getAttribute("data-theme") ?? undefined;
-  return id === LIFELINE_THEME.id ? undefined : id;
+  return id === LIFELINE_THEME_ID ? undefined : id;
 }
 
 /**

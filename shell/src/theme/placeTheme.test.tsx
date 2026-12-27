@@ -3,8 +3,8 @@ import "fake-indexeddb/auto";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { act, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
-import { closePeek, createWorkspace, initApps, openPeek, openDb, registerTheme, saveAppTheme, saveModuleTheme, type AppManifest, type Theme } from "@lifeline/core";
-import { Popover, PopoverAnchor, PopoverContent } from "@lifeline/ui";
+import { closePeek, createWorkspace, initApps, LIFELINE_THEME, openPeek, openDb, registerTheme, saveAppTheme, saveModuleTheme, type AppManifest, type Theme } from "@lifeline/core";
+import { LIFELINE_THEME_ID, Popover, PopoverAnchor, PopoverContent } from "@lifeline/ui";
 import { PeekTheme, PlaceTheme, placeOfPath, windowPlace } from "./placeTheme";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -47,6 +47,10 @@ describe("placeOfPath", () => {
     for (const path of ["/settings", "/base/book", "/vault/d/x", "/guide/capture", "/calendar", "/map", "/screen/s1", "/hub", "/"])
       expect(placeOfPath(path)).toEqual({});
   });
+});
+
+it("names Lifeline's theme alike in the kit, which writes it into data-theme, and in Core", () => {
+  expect(LIFELINE_THEME_ID).toBe(LIFELINE_THEME.id);
 });
 
 describe("windowPlace", () => {
