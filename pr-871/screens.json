@@ -1,0 +1,48 @@
+[
+  {
+    "url": "https://github.com/grimfeld/lifeline/raw/ship-media/pr-871/01.png",
+    "caption": "Open Settings. A **Theme** section sits after Account and sync, with Dark, Light and Match my device; Dark is chosen and the page is dark as today."
+  },
+  {
+    "url": "https://github.com/grimfeld/lifeline/raw/ship-media/pr-871/02.png",
+    "caption": "Choose **Light**. The Settings page, the Phone bar and everything around it turn light at once."
+  },
+  {
+    "url": "https://github.com/grimfeld/lifeline/raw/ship-media/pr-871/03.png",
+    "caption": "Reload the page. It opens light, with no dark frame first."
+  },
+  {
+    "url": "https://github.com/grimfeld/lifeline/raw/ship-media/pr-871/04.png",
+    "caption": "Open Ledger. It opens light."
+  },
+  {
+    "url": "https://github.com/grimfeld/lifeline/raw/ship-media/pr-871/05.png",
+    "caption": "Open Life Level. It opens light, its buttons and empty states readable."
+  },
+  {
+    "url": "https://github.com/grimfeld/lifeline/raw/ship-media/pr-871/06.png",
+    "caption": "Open the Graph. It draws in light colours."
+  },
+  {
+    "url": "https://github.com/grimfeld/lifeline/raw/ship-media/pr-871/07.png",
+    "caption": "Open the Library (Culture). With no theme of its own chosen in Culture's settings, it wears Lifeline's light too."
+  },
+  {
+    "url": "https://github.com/grimfeld/lifeline/raw/ship-media/pr-871/08.png",
+    "caption": "Back in Settings, open **New workspace**. The dialog is light."
+  },
+  {
+    "url": "https://github.com/grimfeld/lifeline/raw/ship-media/pr-871/09.png",
+    "caption": "Choose **Match my device**, then switch the device to dark. Lifeline turns dark without a reload."
+  },
+  {
+    "url": "https://github.com/grimfeld/lifeline/raw/ship-media/pr-871/demo.gif",
+    "caption": "Try it steps 1–9 in one run",
+    "kind": "gif"
+  },
+  {
+    "url": "https://github.com/grimfeld/lifeline/raw/ship-media/pr-871/demo.mp4",
+    "caption": "Try it steps 1–9 in one run",
+    "kind": "video"
+  }
+]
