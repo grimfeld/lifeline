@@ -36,6 +36,9 @@ const Toaster = ({ ...props }: ToasterProps) => {
             "--normal-text": "var(--popover-foreground)",
             "--normal-border": "var(--border)",
             "--border-radius": "var(--radius)",
+            // A modal Dialog or Sheet (the Peek) turns pointer events off on <body>, and the toasts inherit it:
+            // a toast's action (Undo, Another day) stays pressable over one. Kit Dialogs and Sheets ignore the press (`keepToastsInside`).
+            pointerEvents: "auto",
           } as React.CSSProperties
         }
         toastOptions={{

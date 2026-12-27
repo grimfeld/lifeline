@@ -21,6 +21,18 @@ Housework that comes back: each chore has a schedule and is due again once done.
 - **The Chores page** — your chores grouped as Overdue, Due today, Upcoming, Paused and Archived.
   Tick the round button to mark one done today. The **…** menu edits, pauses or resumes,
   archives or restores, and deletes.
+- **Another day** — a tick is stamped today, and its toast has **Another day**: it opens a
+  calendar named for the chore, and the day you tap becomes the day it was done, at once. Its next
+  due day, the heatmap, the Daylog and the Calendar follow. Days after today can't be picked, and a
+  day the chore was already done on is refused with a note naming it ("Already done on…"), today's
+  tick staying. It is offered wherever Chores ticks: the Chores page, the **Chores due today**
+  Card, **Complete a chore** and **Mark done** in the Peek; ticking from the Calendar or the Today
+  Card has no **Another day**.
+- **The days it was done** — a chore's Peek lists them under **Done**, newest first, ten at a
+  time with **Show more**. Tap a day to move that tick to another (today at the latest; a day
+  already ticked is refused under it), or **×** to remove the tick, with **Undo** in its toast. A
+  chore never done shows no list. An "every N days" chore counts from the corrected day: made
+  today, ticked, then moved to yesterday, it is next due N days after yesterday.
 - **New chore** — name, Tags and schedule. Where: the Chores page (Phone dock on a phone).
 - **Add chore** — the same form from the palette (Ctrl+K).
 - **Complete a chore** — lists what is overdue or due today; tap each one you did. Where: the
@@ -29,8 +41,11 @@ Housework that comes back: each chore has a schedule and is due again once done.
   days late. Where: a Card you can place; on House's Home by default.
 - **Chore heatmap** — a Card: completions per day over the last weeks (4–52, 12 by default), for
   all chores or one you pick. Where: a Card you can place.
-- **Peek** — open a chore from a link or a Base to see when it is due, mark it done, pause,
-  archive, or change its schedule in place. Tapping a chore's Time block or untimed chip on any
+- **Move a chore's tick** — moves a chore's tick from one day to another, with the same
+  refusals as the Peek. For Claude and Macros; not in the palette.
+- **Peek** — open a chore from a link or a Base to see when it is due, mark it done (with
+  **Another day**), pause, archive, change its schedule in place, and move or remove the days it
+  was done. Tapping a chore's Time block or untimed chip on any
   Calendar view (or the Agenda Card) opens its Peek too, with a **Time block** section above its
   fields: the block's day, start and length, **Remove block** (the chore stays), or a start to
   give an untimed chip a block, and **Complete** and the chip's own actions (**Unpin** for a chore
@@ -112,6 +127,9 @@ Through the Lifeline connector, Claude can:
 - Add to the shopping list — "Put milk on the shopping list", `shopping_add`. A thing already on
   the list is reported, not repeated.
 - See what is due and tick it off — "What chores are due today?", `agenda` then `complete_item`.
+  A day after today is refused.
+- Move a chore's tick to the day you really did it — "I watered the plants yesterday, not today",
+  `chores_move_tick`. A day after today, or one the chore was already done on, is refused.
 
 ## Tips
 

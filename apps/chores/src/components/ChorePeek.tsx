@@ -1,12 +1,14 @@
 import { useEffect, useState } from "react";
-import { Button, toast } from "@lifeline/ui";
+import { Button } from "@lifeline/ui";
 import { todayStr, type PeekProps } from "@lifeline/core";
 import { Archive, ArchiveRestore, Check, Pause, Play } from "lucide-react";
 import type { Chore } from "../domain/types";
-import { isDoneOn } from "../domain/completions";
+import { isDoneOn, ticksOf } from "../domain/completions";
 import { dueState } from "../domain/schedule";
 import { draftOf, scheduleOf, type ScheduleDraft } from "../domain/scheduleDraft";
-import { completeChore, lastDoneMap, rescheduleChore, setStatus, useCompletions } from "../data/repo";
+import { lastDoneMap, rescheduleChore, setStatus, useCompletions } from "../data/repo";
+import { tickWithAnotherDay } from "../tick";
+import { ChoreTicks } from "./ChoreTicks";
 import { DueBadge } from "./DueBadge";
 import { ScheduleFields } from "./ScheduleFields";
 
@@ -15,8 +17,9 @@ const STATUS_LABEL: Record<Chore["status"], string> = { active: "Active", paused
 /**
  * Chores' editable Peek (ADR 0085): a Chore peeked from anywhere — a Day's
  * mention, a Base — with when it is due, its Schedule edited in place (saved
- * as soon as it reads as one), and its operations: done today, pause or
- * resume, archive or restore. Status and the interval anchor are guarded, so
+ * as soon as it reads as one), and its operations: done today (with Another
+ * day in its toast), pause or resume, archive or restore; then the days it
+ * was done, each moved or removed (ADR 0142). Status and the interval anchor are guarded, so
  * they change only through those operations, never through a raw control.
  */
 export function ChorePeek({ doc }: PeekProps) {
@@ -56,12 +59,7 @@ export function ChorePeek({ doc }: PeekProps) {
             size="sm"
             variant={doneToday ? "secondary" : "default"}
             disabled={doneToday}
-            onClick={() =>
-              void completeChore(chore.id, today).then((recorded) => {
-                if (recorded) toast.success(`${chore.title} done`);
-                else toast.info(`${chore.title} was already done today`);
-              })
-            }
+            onClick={() => void tickWithAnotherDay(chore)}
           >
             <Check /> {doneToday ? "Done today" : "Mark done"}
           </Button>
@@ -89,6 +87,7 @@ export function ChorePeek({ doc }: PeekProps) {
       <div className="grid gap-3">
         <ScheduleFields value={draft} onChange={edit} idPrefix="peek-chore-" error={read.ok ? undefined : read.error} />
       </div>
+      <ChoreTicks key={chore.id} choreId={chore.id} choreTitle={chore.title} ticks={ticksOf(completions, chore.id)} />
     </div>
   );
 }
