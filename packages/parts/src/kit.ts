@@ -284,6 +284,27 @@ export function createPartsKit<W extends PartsWork>(cfg: PartsKitConfig<W>) {
     if (!work.partsTracked) await patchFresh(work, { partsTracked: true } as Partial<W>);
   }
 
+  /**
+   * The day of one named Part (ADR 0142), as the Part's dialog and a Command
+   * set it: a Part already read on a day moves to this one, keeping its title,
+   * Marks and Review; any other is marked read that day, and that read is what
+   * it returns (null for a moved day). On a work that counts by Group, a Part
+   * with no Group would be one the run never shows: refused.
+   */
+  async function setPartDay(stale: W, pos: Pos, day: DateStr): Promise<ReadOutcome | null> {
+    refuseDayToCome(day);
+    const input = await inputFor(stale);
+    const { medium, work, parts, groups } = input;
+    if (medium.numbering === "restart") {
+      if (pos.group > 0) await adoptIntoFirstGroup(work, input);
+      else if (usesGroups(medium, groups, parts, caughtUpOf(work))) throw new Error(`“${work.title}” numbers its ${medium.parts} by ${medium.group.toLowerCase()}: say which in group.`);
+    }
+    const cur = (await partsOf(work.id)).find((p) => samePos(posOf(p), pos));
+    if (!cur?.readOn) return markRead(work, pos, day);
+    await patchPart(work, pos, { readOn: day });
+    return null;
+  }
+
   /** Declare, mark, review or rename a Group. A restarting work's first Group takes the Parts that had none. */
   async function patchGroup(stale: W, number: number, patch: GroupPatch): Promise<void> {
     const input = await inputFor(stale);
@@ -441,6 +462,7 @@ export function createPartsKit<W extends PartsWork>(cfg: PartsKitConfig<W>) {
     inputFor,
     markRead,
     markUnread,
+    setPartDay,
     readNext,
     catchUp,
     clearCatchUp,

@@ -50,6 +50,21 @@ export function correctWorkDay(work: WorkDays, field: WorkDay, day: DateStr, tod
   return { [field]: day };
 }
 
+/** Several days changed at once: each set to its day, or cleared with "". */
+export type WorkDayChanges = Partial<Record<WorkDay, DateStr>>;
+
+/**
+ * The patch that sets and clears several days at once (a Command's call), or
+ * a refusal (throw) of the whole change: each day is judged by
+ * `correctWorkDay` against the other days as they will stand once the change
+ * is made, so Started and Finished can move past where the other stood.
+ */
+export function correctWorkDays(work: WorkDays, changes: WorkDayChanges, today: DateStr = todayStr()): WorkDayChanges {
+  const after = { ...work, ...changes };
+  for (const [field, day] of Object.entries(changes) as [WorkDay, DateStr][]) correctWorkDay(after, field, day, today);
+  return { ...changes };
+}
+
 /**
  * Every App's operation for correcting a day (ADR 0142), what the Work page and
  * the Peek go through: inside the work's patch queue, the day is judged
@@ -86,4 +101,18 @@ export function workDayApplies(work: WorkDaysShown, field: WorkDay): boolean {
   if (field === "startedOn") return work.engagement !== "UNSTARTED";
   if (field === "finishedOn") return work.engagement === "DONE";
   return work.acquisition !== undefined && HELD.includes(work.acquisition);
+}
+
+/**
+ * `correctStoredWorkDay` for several days at once (a Command's call): judged
+ * together (`correctWorkDays`) inside the work's patch queue, on the work as
+ * stored now, after `check` (which throws to refuse, say a day that doesn't
+ * apply to the work's Shelf). A refusal writes nothing.
+ */
+export function correctStoredWorkDays<W extends WorkDays>(id: string, normalize: (work: W) => W, changes: WorkDayChanges, check?: (work: W) => void, today: DateStr = todayStr()): Promise<void> {
+  return patchDocument(id, (current) => {
+    const work = normalize(current as unknown as W);
+    check?.(work);
+    return correctWorkDays(work, changes, today);
+  });
 }
