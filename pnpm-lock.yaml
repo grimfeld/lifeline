@@ -1636,6 +1636,12 @@ importers:
       '@dnd-kit/core':
         specifier: 'catalog:'
         version: 6.3.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@fontsource-variable/bricolage-grotesque':
+        specifier: ^6.0.1
+        version: 6.0.1
+      '@fontsource-variable/instrument-sans':
+        specifier: ^6.0.0
+        version: 6.0.0
       '@lifeline/app-arcade':
         specifier: workspace:*
         version: link:../apps/arcade
@@ -2293,8 +2299,14 @@ packages:
   '@floating-ui/utils@0.2.12':
     resolution: {integrity: sha512-HpCo8tmWzLVad5s2d19EhAz5zqrrQ6s69qd6moPMQvkOuSwDT1YgRfWSVuc4ennqrgv3OHppiOGMQ7oC13yIww==}
 
+  '@fontsource-variable/bricolage-grotesque@6.0.1':
+    resolution: {integrity: sha512-329Nr6FZzTYvsL07LhjmZIGAgT+ep3sDwHl1OAIyYPZ8HN7SAWDSIJili++NNrrNRYxFGKhnTHHq5lbvlOvYRA==}
+
   '@fontsource-variable/geist@5.3.0':
     resolution: {integrity: sha512-j0m+vLQuG5XAYoHtGCVu0spvlGreR3EzpECUVzkFmI1mTVnAO38l/NEPDCFgZ177JxzYJCLSmTQibIiYPilGrA==}
+
+  '@fontsource-variable/instrument-sans@6.0.0':
+    resolution: {integrity: sha512-UJWJYFz3JCywONO20dGkJZKIUUgQqQ0RmjMrI57pbz+YbujPUWU1bwyvLo+/mNy/e0Hi6H7qJwVdtkD0zrQn2A==}
 
   '@hono/node-server@2.1.13':
     resolution: {integrity: sha512-/GunSCimhJKMmv3jREzs5qk1DlWxjETtyxlqsQBSEsG7LUUeVpD2VEwrDsCqU4jdedRodnhJpOHW/64iugnQiw==}
@@ -6736,7 +6748,11 @@ snapshots:
 
   '@floating-ui/utils@0.2.12': {}
 
+  '@fontsource-variable/bricolage-grotesque@6.0.1': {}
+
   '@fontsource-variable/geist@5.3.0': {}
+
+  '@fontsource-variable/instrument-sans@6.0.0': {}
 
   '@hono/node-server@2.1.13(hono@4.13.27)':
     dependencies:

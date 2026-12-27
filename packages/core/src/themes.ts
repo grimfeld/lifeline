@@ -13,7 +13,8 @@ export type ThemeTokens = Readonly<Record<string, string>>;
 export interface Theme {
   id: string;
   name: string;
-  light: ThemeTokens;
+  /** None until the theme has a light version: then it is worn dark whatever the Workspace's light or dark. */
+  light?: ThemeTokens;
   dark: ThemeTokens;
   /**
    * Loads the theme's own fonts, from the app's own files: a dynamic import of

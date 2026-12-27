@@ -1,6 +1,7 @@
-import { Clapperboard, Disc3, Gamepad2, Landmark, Library, Sparkles } from "lucide-react";
+import { Clapperboard, Disc3, Gamepad2, Landmark, Library, Settings, Sparkles } from "lucide-react";
 import { overviewPage } from "../Overview";
 import { handModule } from "../handModule";
+import { CultureSettings } from "./CultureSettings";
 import { CultureStage } from "./CultureStage";
 import { NOW_CARDS } from "./nowCards";
 
@@ -19,9 +20,9 @@ const CultureNow = overviewPage({
 });
 
 /**
- * Culture (ADR 0057): Now first, then each shelf. Library, Cinema,
- * Discotheque, Arcade and Museum keep their screens and their ownership;
- * Culture decides the arrangement.
+ * Culture (ADR 0057): Now first, then each shelf, then its Settings (#849:
+ * which theme it wears). Library, Cinema, Discotheque, Arcade and Museum keep
+ * their screens and their ownership; Culture decides the arrangement.
  */
 export const cultureShell = handModule({
   id: "culture",
@@ -33,6 +34,10 @@ export const cultureShell = handModule({
     { key: "discotheque", title: "Discotheque", icon: Disc3, screen: "discotheque.main" },
     { key: "arcade", title: "Arcade", icon: Gamepad2, screen: "arcade.main" },
     { key: "museum", title: "Museum", icon: Landmark, screen: "museum.main" },
+    { key: "settings", title: "Settings", icon: Settings, page: "settings" },
   ],
-  pages: [{ path: "", component: CultureNow }],
+  pages: [
+    { path: "", component: CultureNow },
+    { path: "settings", component: CultureSettings },
+  ],
 });

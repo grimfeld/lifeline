@@ -15,6 +15,8 @@
   },
   "dependencies": {
     "@dnd-kit/core": "catalog:",
+    "@fontsource-variable/bricolage-grotesque": "^6.0.1",
+    "@fontsource-variable/instrument-sans": "^6.0.0",
     "@lifeline/app-arcade": "workspace:*",
     "@lifeline/app-calendar": "workspace:*",
     "@lifeline/app-chores": "workspace:*",
