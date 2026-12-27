@@ -1,4 +1,5 @@
 import { todayStr } from "@lifeline/core";
+import type { WorkDay } from "@lifeline/parts";
 import type { Acquisition, Work } from "./types";
 
 /** A partial change to an item. Transitions return patches, never whole records. */
@@ -17,6 +18,9 @@ export const unacquire = (): Patch => ({ acquisition: "WANTED", acquiredOn: "" }
 export const resume = (): Patch => ({ engagement: "IN_PROGRESS", finishedOn: "" });
 /** Back to unstarted: every playing day cleared. */
 export const reshelve = (): Patch => ({ engagement: "UNSTARTED", startedOn: "", finishedOn: "" });
+
+/** The days a game can have corrected (ADR 0142). */
+export const ARCADE_DAYS: WorkDay[] = ["acquiredOn", "startedOn", "finishedOn"];
 
 /** Owned moves through the Arcade's own transitions (ADR 0019): acquiring stamps the day, Wanted clears it. */
 export function acquisitionPatch(to: Acquisition, today = todayStr()): Patch {

@@ -3,7 +3,7 @@ import "fake-indexeddb/auto";
 import { expect, it } from "vitest";
 import { documentsWhere, putDocument, todayStr } from "@lifeline/core";
 import type { Part } from "@lifeline/parts";
-import { click, control, fill, has, peekTests, settle, show, stored, until } from "@lifeline/parts/testing";
+import { click, control, fill, has, offersAnotherDay, peekTests, settle, show, showWithToasts, stored, until } from "@lifeline/parts/testing";
 import { cinemaApp } from "../index";
 import { CinemaScreen } from "../screens/CinemaScreen";
 
@@ -52,6 +52,14 @@ it("a film's main button finishes it, and no finish sheet opens", async () => {
   await settle(50);
   expect(document.querySelector('[role="dialog"]')).toBeNull();
   expect(await until(() => row() === null)).toBe(true);
+});
+
+it("a film finished from the row offers Another day in its toast", async () => {
+  await work("movie", "Heat");
+  await showWithToasts(<CinemaScreen />);
+  expect(await until(() => inRow().length === 1)).toBe(true);
+  await click(control("Finish", "button"));
+  expect(await until(offersAnotherDay)).toBe(true);
 });
 
 it("absent when nothing is in progress", async () => {

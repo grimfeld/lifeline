@@ -39,6 +39,8 @@ import {
   type RunInput,
 } from "./domain";
 import { partsByWork, runStrip, type TileRun } from "./tile";
+import { refuseDayToCome } from "./days";
+import { finishWithAnotherDay } from "./finishWithAnotherDay";
 
 /** A work as the Parts see it: the Parts fields plus where it stands on the Shelf. */
 export interface PartsWork extends PartsHolder {
@@ -63,8 +65,10 @@ export interface PartsKitConfig<W extends PartsWork> {
   patchWork(work: W, patch: Partial<W>): Promise<void>;
   /** The App's Start: the first Part read on an unstarted work starts it, exactly like Start. */
   start(work: W): Promise<void>;
-  /** The App's Done, offered when the last known Part is read — never run by itself. */
-  finish(work: W): Promise<void>;
+  /** The App's Done, stamped `today`, offered when the last known Part is read — never run by itself. */
+  finish(work: W, today: DateStr): Promise<void>;
+  /** The App's operation for correcting the work's Finished day (ADR 0142), what the finish's Another day runs; it throws to refuse a day. */
+  correctFinished(work: W, day: DateStr): Promise<void>;
   /** Where the work opens, for the Daylog. */
   href(work: W): string;
   order: number;
@@ -225,6 +229,7 @@ export function createPartsKit<W extends PartsWork>(cfg: PartsKitConfig<W>) {
 
   /** Mark one Part read on a day (today by default). */
   async function markRead(stale: W, pos: Pos, day: DateStr = todayStr()): Promise<ReadOutcome> {
+    refuseDayToCome(day);
     const input = await inputFor(stale);
     const work = input.work;
     await writePart(work, input.medium, input.parts, pos, { readOn: day });
@@ -272,10 +277,32 @@ export function createPartsKit<W extends PartsWork>(cfg: PartsKitConfig<W>) {
   }
 
   async function patchPart(stale: W, pos: Pos, patch: PartPatch): Promise<void> {
+    if (patch.readOn) refuseDayToCome(patch.readOn);
     const input = await inputFor(stale);
     const work = input.work;
     await writePart(work, input.medium, input.parts, pos, patch);
     if (!work.partsTracked) await patchFresh(work, { partsTracked: true } as Partial<W>);
+  }
+
+  /**
+   * The day of one named Part (ADR 0142), as the Part's dialog and a Command
+   * set it: a Part already read on a day moves to this one, keeping its title,
+   * Marks and Review; any other is marked read that day, and that read is what
+   * it returns (null for a moved day). On a work that counts by Group, a Part
+   * with no Group would be one the run never shows: refused.
+   */
+  async function setPartDay(stale: W, pos: Pos, day: DateStr): Promise<ReadOutcome | null> {
+    refuseDayToCome(day);
+    const input = await inputFor(stale);
+    const { medium, work, parts, groups } = input;
+    if (medium.numbering === "restart") {
+      if (pos.group > 0) await adoptIntoFirstGroup(work, input);
+      else if (usesGroups(medium, groups, parts, caughtUpOf(work))) throw new Error(`“${work.title}” numbers its ${medium.parts} by ${medium.group.toLowerCase()}: say which in group.`);
+    }
+    const cur = (await partsOf(work.id)).find((p) => samePos(posOf(p), pos));
+    if (!cur?.readOn) return markRead(work, pos, day);
+    await patchPart(work, pos, { readOn: day });
+    return null;
   }
 
   /** Declare, mark, review or rename a Group. A restarting work's first Group takes the Parts that had none. */
@@ -406,9 +433,19 @@ export function createPartsKit<W extends PartsWork>(cfg: PartsKitConfig<W>) {
     await patchFresh(work, { partsTracked: true } as Partial<W>);
   }
 
-  /** The App's Done, on the work as stored now. */
+  /**
+   * The App's Done, on the work as stored now, stamped today: its toast offers
+   * Another day, as every finish outside the finish sheet does (ADR 0142).
+   */
   async function finish(work: W): Promise<void> {
-    await cfg.finish(await fresh(work));
+    const current = await fresh(work);
+    const verb = cfg.mediumOf(current)?.verb.toLowerCase() ?? "done";
+    await finishWithAnotherDay({
+      title: current.title,
+      label: `${current.title} — ${verb}.`,
+      finish: (today) => cfg.finish(current, today),
+      correct: (day) => cfg.correctFinished(current, day),
+    });
   }
 
   return {
@@ -425,6 +462,7 @@ export function createPartsKit<W extends PartsWork>(cfg: PartsKitConfig<W>) {
     inputFor,
     markRead,
     markUnread,
+    setPartDay,
     readNext,
     catchUp,
     clearCatchUp,

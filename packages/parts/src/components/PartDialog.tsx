@@ -6,7 +6,6 @@ import {
   averageRating,
   caughtUpOf,
   groupName,
-  isCaughtUp,
   isRead,
   partName,
   posOf,
@@ -42,7 +41,6 @@ export function PartDialog<W extends PartsWork>({ kit, work, medium, pos, parts,
   const part = parts.find((p) => samePos(posOf(p), pos));
   const caught = caughtUpOf(work);
   const read = isRead(pos, caught, part);
-  const byCatchUp = isCaughtUp(pos, caught, part);
   const name = partName(medium, pos);
 
   return (
@@ -74,16 +72,15 @@ export function PartDialog<W extends PartsWork>({ kit, work, medium, pos, parts,
                 <Check /> {medium.verb} today
               </Button>
             )}
-            {(!read || byCatchUp) && (
-              <DatePickerButton
-                aria-label="Read on another day"
-                size="icon-sm"
-                value={part?.readOn ?? ""}
-                max={todayStr()}
-                align="start"
-                onPick={(day) => void attempt(() => kit.markRead(work, pos, day))}
-              />
-            )}
+            {/* A Part read on its own day only has its day corrected (ADR 0142): that starts nothing. */}
+            <DatePickerButton
+              aria-label="Read on another day"
+              size="icon-sm"
+              value={part?.readOn ?? ""}
+              max={todayStr()}
+              align="start"
+              onPick={(day) => void attempt(() => kit.setPartDay(work, pos, day))}
+            />
           </div>
           <MarksControls liked={part?.liked ?? false} rating={part?.rating ?? 0} onChange={(p) => void attempt(() => kit.patchPart(work, pos, p))} />
           <NameField value={part?.name ?? ""} placeholder={`What ${name} is called`} onSave={(v) => void attempt(() => kit.patchPart(work, pos, { name: v }))} />

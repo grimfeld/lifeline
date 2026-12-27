@@ -1,9 +1,9 @@
 import { createPartsKit } from "@lifeline/parts";
-import { normalize, patchWork } from "./data/repo";
+import { correctDay, normalize, patchWork } from "./data/repo";
 import { finish, start } from "./domain/rules";
 import type { Work } from "./domain/types";
 import { workType } from "./domain/workTypes";
-import { APP_HREF, APP_ID } from "./constants";
+import { APP_ID, workHref } from "./constants";
 
 /**
  * The Discotheque's Parts (ADR 0074): an album's Tracks and Discs — its own two types.
@@ -19,7 +19,8 @@ export const discothequeParts = createPartsKit<Work>({
   normalize,
   patchWork: (w, patch) => patchWork(w, patch),
   start: (w) => patchWork(w, start()),
-  finish: (w) => patchWork(w, finish()),
-  href: () => APP_HREF,
+  finish: (w, today) => patchWork(w, finish(today)),
+  correctFinished: (w, day) => correctDay(w, "finishedOn", day),
+  href: (w) => workHref(w.id),
   order: 49,
 });

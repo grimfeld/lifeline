@@ -45,6 +45,12 @@ describe("DatePicker's trigger", () => {
     expect(named("", { placeholder: "Unassigned" })).toBe("From, Unassigned");
   });
 
+  it("can show the day without its weekday, where room is short, its name keeping the whole day", () => {
+    const html = renderToStaticMarkup(<DatePicker value="2026-10-20" onChange={noop} locale="en-GB" aria-label="From" weekday={false} />);
+    expect(/<span[^>]*>([^<]*)<\/span>/.exec(html)?.[1]).toBe("20 Oct 2026");
+    expect(html).toContain('aria-label="From, Tue 20 Oct 2026"');
+  });
+
   it("matches its neighbours' height through size", () => {
     expect(renderToStaticMarkup(<DatePicker value="" onChange={noop} size="sm" />)).toMatch(/<button[^>]*data-size="sm"/);
   });

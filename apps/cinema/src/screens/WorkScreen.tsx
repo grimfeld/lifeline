@@ -2,13 +2,13 @@ import { useMemo } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { useDocument } from "@lifeline/core";
 import { Button, Page } from "@lifeline/ui";
-import { LookupActions, PartsSection, PlaylistsSection, WorkPage } from "@lifeline/parts";
+import { LookupActions, PartsSection, PlaylistsSection, WorkPage, workHistoryDays } from "@lifeline/parts";
 import { ArrowLeft, ChevronDown } from "lucide-react";
 import { workType } from "../domain/workTypes";
 import { WORK_TYPE_IDS, type Work } from "../domain/types";
-import { setReview } from "../domain/rules";
+import { CINEMA_DAYS, setReview } from "../domain/rules";
 import { playlistsWith } from "../domain/playlist";
-import { normalize, patchWork, usePlaylists, useLookupSettings } from "../data/repo";
+import { correctDay, normalize, patchWork, usePlaylists, useLookupSettings } from "../data/repo";
 import { APP_HREF } from "../constants";
 import { cinemaParts } from "../parts";
 import { Cover } from "../components/Cover";
@@ -89,8 +89,8 @@ export function WorkScreen() {
       parts={<PartsSection kit={cinemaParts} work={item} />}
       dates={[
         { label: "Added", value: item.addedOn },
-        { label: "Started", value: item.startedOn },
-        { label: "Finished", value: item.finishedOn },
+        // Started and Finished can be corrected where they apply (ADR 0142), through the Cinema's operation.
+        ...workHistoryDays(item, CINEMA_DAYS, (field, day) => correctDay(item, field, day)),
       ]}
     >
       <PlaylistsSection titles={inLists.map((p) => p.title)} addDialog={(open, onOpenChange) => <AddToPlaylistDialog item={item} open={open} onOpenChange={onOpenChange} />} />

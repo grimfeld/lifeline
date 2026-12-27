@@ -1,9 +1,9 @@
 import { createPartsKit } from "@lifeline/parts";
-import { normalize, patchWork } from "./data/repo";
+import { correctDay, normalize, patchWork } from "./data/repo";
 import { finish, start } from "./domain/rules";
 import type { Work } from "./domain/types";
 import { workType } from "./domain/workTypes";
-import { APP_HREF, APP_ID } from "./constants";
+import { APP_ID, workHref } from "./constants";
 
 /**
  * The Library's Parts (ADR 0074): a book's Chapters, a comic's Issues, a
@@ -20,7 +20,8 @@ export const libraryParts = createPartsKit<Work>({
   normalize,
   patchWork: (w, patch) => patchWork(w, patch),
   start: (w) => patchWork(w, start()),
-  finish: (w) => patchWork(w, finish()),
-  href: () => APP_HREF,
+  finish: (w, today) => patchWork(w, finish(today)),
+  correctFinished: (w, day) => correctDay(w, "finishedOn", day),
+  href: (w) => workHref(w.id),
   order: 44,
 });
