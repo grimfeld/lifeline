@@ -69,7 +69,7 @@ export function WorkTileFrame({
         )}
         {status.text && <StatusLine status={status} />}
         {rating > 0 && (
-          <span role="img" aria-label={`${rating} star${rating > 1 ? "s" : ""}`} className="text-slot-yellow flex items-center gap-0.5">
+          <span role="img" aria-label={`${rating} star${rating > 1 ? "s" : ""}`} className="text-star-tile flex items-center gap-0.5">
             {Array.from({ length: rating }, (_, i) => (
               <Star key={i} className="size-3 fill-current" aria-hidden />
             ))}

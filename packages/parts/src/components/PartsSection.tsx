@@ -304,7 +304,7 @@ export function PartsSection<W extends PartsWork>({ kit, work }: { kit: PartsKit
                         onClick={() => onTap(pos)}
                       >
                         {n}
-                        {said && <span className="absolute -top-0.5 -right-0.5 size-1.5 rounded-full bg-amber-500" aria-label="has marks or a review" />}
+                        {said && <span className="absolute -top-0.5 -right-0.5 size-1.5 rounded-full bg-star-glance" aria-label="has marks or a review" />}
                       </button>
                     );
                   })}

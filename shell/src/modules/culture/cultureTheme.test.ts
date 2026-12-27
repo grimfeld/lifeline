@@ -196,6 +196,68 @@ describe("Culture's theme draws", () => {
   });
 });
 
+// The heart and the stars (ADR 0035), and the chips that filter by the heart (#849).
+describe("the Marks", () => {
+  const lifeline = { light: wornTokens("light"), dark: wornTokens("dark") };
+  const culture = wornTokens("dark", CULTURE_THEME.dark);
+
+  it("keep today's colours in Lifeline's theme", () => {
+    const same = {
+      love: "oklch(64.5% 0.246 16.439)",
+      "love-soft": "oklch(71.2% 0.194 13.428)",
+      "love-foreground": "#ffffff",
+      "love-muted-foreground": "#ffffffb3",
+      star: "oklch(82.8% 0.189 84.429)",
+      "star-hover": "oklch(87.9% 0.169 91.605)",
+      "star-glance": "oklch(76.9% 0.188 70.08)",
+    };
+    // On a Gallery's tile they are the red and yellow slots.
+    expect(lifeline.light).toMatchObject({ ...same, "love-tile": lifeline.light["chart-red"], "star-tile": lifeline.light["chart-yellow"] });
+    expect(lifeline.dark).toMatchObject({ ...same, "love-tile": lifeline.dark["chart-red"], "star-tile": lifeline.dark["chart-yellow"] });
+  });
+
+  it("take the spec's love and star colours in Culture's theme", () => {
+    expect(CULTURE_THEME.dark).toMatchObject({
+      love: "#ff6b6b",
+      "love-soft": "#ff6b6b",
+      "love-tile": "#ff6b6b",
+      star: "#ffc53d",
+      "star-hover": "#ffc53d",
+      "star-glance": "#ffc53d",
+      "star-tile": "#ffc53d",
+    });
+  });
+
+  it.each(["love", "love-soft", "love-tile", "star", "star-glance", "star-tile"])("read at 4.5:1 or more in Culture's theme: %s on each fill", (mark) => {
+    for (const fill of ["background", "card", "popover", "muted"]) expect(contrast(culture[mark]!, culture[fill]!), fill).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it("keep a pressed Liked chip's words and count, and the Liked button's, at 4.5:1 or more on the love fill in Culture's theme", () => {
+    // The chips of Cinema and Discotheque, then the kit's LikeButton (the primary button's text).
+    for (const text of ["love-foreground", "love-muted-foreground", "primary-foreground"]) expect(contrast(culture[text]!, culture.love!), text).toBeGreaterThanOrEqual(4.5);
+    // The button under the pointer: the love fill at 90% over the card.
+    expect(contrast(culture["primary-foreground"]!, over(culture.love!, 0.9, parse(culture.card!)))).toBeGreaterThanOrEqual(4.5);
+  });
+});
+
+describe("Culture's status words and Part squares", () => {
+  const worn = wornTokens("dark", CULTURE_THEME.dark);
+
+  it.each(["success", "warning"])("keep %s, left as Lifeline's, at 4.5:1 or more on the page and on a card", (tone) => {
+    for (const fill of ["background", "card"]) expect(contrast(worn[tone]!, worn[fill]!), fill).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it("keep a shelf tab's count, set back from its label, at 4.5:1 or more on the tabs' fill (today's 60% in Lifeline's theme)", () => {
+    expect(wornTokens("dark")["count-opacity"]).toBe("60%");
+    const share = parseFloat(worn["count-opacity"]!) / 100;
+    expect(contrast(over(worn["muted-foreground"]!, share, parse(worn.muted!)), worn.muted!)).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it("keep the number of a Part read with no date, on the primary at 60%, at 4.5:1 or more", () => {
+    for (const under of ["background", "card", "popover"]) expect(contrast(worn["primary-foreground"]!, over(worn.primary!, 0.6, parse(worn[under]!))), under).toBeGreaterThanOrEqual(4.5);
+  });
+});
+
 /** The kit's tokens (globals.css): what Lifeline's theme sets in either scheme, then its light and its dark set. */
 const kitCss = readFileSync(fileURLToPath(new URL("../../../../packages/ui/src/styles/globals.css", import.meta.url)), "utf8");
 function kitBlock(selector: RegExp): Record<string, string> {

@@ -27,6 +27,8 @@ interface ScreenCase {
   params?: Record<string, string>;
   /** What to do once the screen is open, before it is checked — open a dialog. */
   afterOpen?: (page: Page) => Promise<void>;
+  /** Keep Lifeline's theme on a page of Culture's, which is otherwise checked in its own (`CULTURE_PAGE`). */
+  lifelineTheme?: boolean;
 }
 
 /** Dismisses the "You're signed out" notice a fresh store greets with, so the page under it is checked. */
@@ -1461,12 +1463,21 @@ async function cultureNothingInProgress(page: Page) {
   await expect(page.getByRole("heading", { level: 2, name: "Nothing in progress" })).toBeVisible();
 }
 
-/** Culture in its own theme (#849): chosen in its Settings, its fonts loaded, so a page is checked in them. */
+/** The pages Culture's theme dresses (#849): its Module and the five Apps in it. */
+const CULTURE_PAGE = /^\/(module\/culture|app\/(library|cinema|discotheque|arcade|museum))\b/;
+
+/**
+ * Culture in its own theme (#849): saved as its Settings saves it, its fonts
+ * loaded, so a page is checked in them. After `workLocally`: a choice saved
+ * before it leaves the signed-out notice over the page.
+ */
 async function cultureInItsTheme(page: Page) {
   await workLocally(page);
-  const choice = page.getByRole("radio", { name: "Culture's theme", exact: true });
-  await choice.click();
-  await expect(choice).toBeChecked();
+  await page.evaluate(async (coreUrl) => {
+    const core = await import(/* @vite-ignore */ coreUrl);
+    await core.saveModuleTheme("culture", "culture");
+  }, CORE_URL);
+  await expect(page.locator("[data-theme='culture']").first()).toBeAttached();
   await expect.poll(() => page.evaluate(() => [...document.fonts].some((f) => f.family.includes("Instrument Sans") && f.status === "loaded"))).toBe(true);
 }
 
@@ -1645,8 +1656,8 @@ const SCREENS: ScreenCase[] = [
   { name: "Culture · the longest film", path: "/module/culture", afterOpen: cultureLongest("film") },
   { name: "Culture · the longest album", path: "/module/culture", afterOpen: cultureLongest("album") },
   { name: "Culture · the longest game", path: "/module/culture", afterOpen: cultureLongest("game") },
-  { name: "Culture · Settings", path: "/module/culture/settings", afterOpen: workLocally },
-  { name: "Culture · Settings, in Culture's theme", path: "/module/culture/settings", afterOpen: cultureInItsTheme },
+  { name: "Culture · Settings", path: "/module/culture/settings", afterOpen: workLocally, lifelineTheme: true },
+  { name: "Culture · Settings, in Culture's theme", path: "/module/culture/settings" },
   { name: "Money", path: "/module/money", afterOpen: workLocally },
   { name: "Progress", path: "/module/progress", afterOpen: workLocally },
   { name: "Knowledge · Today", path: "/module/languages", afterOpen: workLocally },
@@ -2141,6 +2152,7 @@ for (const screen of SCREENS) {
     }
     for (const [k, v] of Object.entries(screen.params ?? {})) path = path.replace(`:${k}`, v);
     await open(page, path);
+    if (CULTURE_PAGE.test(screen.path) && !screen.lifelineTheme) await cultureInItsTheme(page);
     await screen.afterOpen?.(page);
     await expectNoBrokenLayout(page, screen.name);
     await expectNamedControls(page, screen.name);

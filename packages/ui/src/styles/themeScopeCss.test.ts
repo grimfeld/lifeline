@@ -274,6 +274,16 @@ describe("a ThemeScope's tokens reach what draws with them", () => {
       "stage-muted-foreground": "red",
       "stage-current": "red",
       "cover-missing": "red",
+      love: "red",
+      "love-soft": "red",
+      "love-tile": "red",
+      "love-foreground": "red",
+      "love-muted-foreground": "red",
+      star: "red",
+      "star-hover": "red",
+      "star-glance": "red",
+      "star-tile": "red",
+      "count-opacity": "1%",
     };
     const nest = () => {
       document.documentElement.className = scheme;

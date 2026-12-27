@@ -502,7 +502,7 @@ Phone dock). One choice, saved in your Workspace, so it holds after a reload and
 devices:
 
 - **Lifeline's theme**: Culture looks like the rest of Lifeline. This is where it starts.
-- **Culture's theme**: near-black with a lime accent, Instrument Sans for text and Bricolage
+- **Culture's theme**: near-black with a lime accent, a coral heart and golden stars, Instrument Sans for text and Bricolage
   Grotesque for titles, which are bolder and larger. It changes how Culture looks, never what is on
   its pages or where.
 

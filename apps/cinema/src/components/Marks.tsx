@@ -42,7 +42,7 @@ export function WatchedToggle({ item }: { item: Work }) {
 /** The heart, as a Gallery tile's always-visible action (#809). */
 export function LikeAction({ item }: { item: Work }) {
   return (
-    <TileAction label={item.liked ? "Liked — click to unlike" : "Like"} pressed={item.liked} className={cn(item.liked && "text-slot-red hover:text-slot-red")} onPress={() => void patchWork(item, toggleLiked(item))}>
+    <TileAction label={item.liked ? "Liked — click to unlike" : "Like"} pressed={item.liked} className={cn(item.liked && "text-love-tile hover:text-love-tile")} onPress={() => void patchWork(item, toggleLiked(item))}>
       <Heart className={cn("size-4", item.liked && "fill-current")} />
     </TileAction>
   );
@@ -55,8 +55,7 @@ export function LikeToggle({ item, size = "sm", className }: { item: Work; size?
       <button
         type="button"
         aria-pressed={item.liked}
-        // ui-allow: raw-colour — the heart and the stars keep their rose and amber
-        className={cn("flex items-center justify-center rounded-full transition-colors", item.liked ? "text-rose-400" : "text-white/80 hover:text-white", className)}
+        className={cn("flex items-center justify-center rounded-full transition-colors", item.liked ? "text-love-soft" : "text-white/80 hover:text-white", className)}
         onClick={(e) => {
           e.stopPropagation();
           void patchWork(item, toggleLiked(item));
@@ -80,8 +79,7 @@ export function StarRating({ item, size = "md", className }: { item: Work; size?
               type="button"
               role="radio"
               aria-checked={item.rating === n}
-              // ui-allow: raw-colour — the heart and the stars keep their rose and amber
-              className={cn("rounded transition-colors", on ? "text-amber-400" : "text-muted-foreground/40 hover:text-amber-300")}
+              className={cn("rounded transition-colors", on ? "text-star" : "text-muted-foreground/40 hover:text-star-hover")}
               onClick={(e) => {
                 e.stopPropagation();
                 void patchWork(item, rate(item, n));
@@ -102,12 +100,12 @@ export function MarksGlance({ item, className }: { item: Work; className?: strin
   return (
     <span className={cn("inline-flex items-center gap-1", className)}>
       {item.rating > 0 && (
-        <span className="inline-flex items-center gap-0.5 text-amber-500" title={`${item.rating} star${item.rating > 1 ? "s" : ""}`}>
+        <span className="inline-flex items-center gap-0.5 text-star-glance" title={`${item.rating} star${item.rating > 1 ? "s" : ""}`}>
           <Star className="size-3 fill-current" />
           <span className="tabular-nums">{item.rating}</span>
         </span>
       )}
-      {item.liked && <Heart className="size-3 fill-current text-rose-500" aria-label="Liked" />}
+      {item.liked && <Heart className="size-3 fill-current text-love" aria-label="Liked" />}
     </span>
   );
 }

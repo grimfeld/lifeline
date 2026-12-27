@@ -40,7 +40,7 @@ export function ReadToggle({ item }: { item: Work }) {
 /** The heart. */
 export function LikeToggle({ item }: { item: Work }) {
   return (
-    <TileAction label={item.liked ? "Liked — click to unlike" : "Like"} pressed={item.liked} className={cn(item.liked && "text-slot-red hover:text-slot-red")} onPress={() => void patchWork(item, { liked: !item.liked })}>
+    <TileAction label={item.liked ? "Liked — click to unlike" : "Like"} pressed={item.liked} className={cn(item.liked && "text-love-tile hover:text-love-tile")} onPress={() => void patchWork(item, { liked: !item.liked })}>
       <Heart className={cn("size-4", item.liked && "fill-current")} />
     </TileAction>
   );

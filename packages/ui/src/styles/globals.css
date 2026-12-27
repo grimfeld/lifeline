@@ -257,6 +257,21 @@
     --color-stage-current: var(--stage-current);
     /* A Player's or the strip's missing cover (#861): the tile its title sits on. bg-cover-missing. */
     --color-cover-missing: var(--cover-missing);
+    /*
+     * The Marks (ADR 0035, #849): the heart (`love`: filled and on a pressed Liked
+     * chip; `-soft`: its lighter tone; `-tile`: on a Gallery's tile), the words on a
+     * pressed chip and its count, and the stars (`star`: a control's; `-hover`;
+     * `-glance`: read-only; `-tile`: on a tile). text-love, bg-love, text-star.
+     */
+    --color-love: var(--love);
+    --color-love-soft: var(--love-soft);
+    --color-love-tile: var(--love-tile);
+    --color-love-foreground: var(--love-foreground);
+    --color-love-muted-foreground: var(--love-muted-foreground);
+    --color-star: var(--star);
+    --color-star-hover: var(--star-hover);
+    --color-star-glance: var(--star-glance);
+    --color-star-tile: var(--star-tile);
     /* Colour slots as classes — bg-slot-blue, text-slot-red (ADR 0079). */
     --color-slot-blue: var(--chart-blue);
     --color-slot-orange: var(--chart-orange);
@@ -438,6 +453,19 @@
     --record-disc: oklch(0.17 0.005 260);
     --record-groove: oklch(0.17 0.005 260);
     --record-groove-light: oklch(0.3 0.005 260);
+    /*
+     * The Marks (#849): a rose heart and amber stars, white words on a pressed
+     * Liked chip (its count at 70%), the same in either scheme but on a tile.
+     */
+    --love: oklch(64.5% 0.246 16.439);
+    --love-soft: oklch(71.2% 0.194 13.428);
+    --love-foreground: #ffffff;
+    --love-muted-foreground: #ffffffb3;
+    --star: oklch(82.8% 0.189 84.429);
+    --star-hover: oklch(87.9% 0.169 91.605);
+    --star-glance: oklch(76.9% 0.188 70.08);
+    /* How strong a shelf tab's count is beside its label (ShelfControl). */
+    --count-opacity: 60%;
     /* The layer over the stage's cover: its strength (its colour is the light or dark set's). */
     --stage-layer-strength: 90%;
 }
@@ -505,6 +533,9 @@
     --stage-muted-foreground: oklch(0.5 0 0);
     --stage-current: oklch(0.145 0 0);
     --cover-missing: oklch(0.97 0 0);
+    /* The Marks on a Gallery's tile (#849): the red and yellow slots' colours. */
+    --love-tile: #d53b3d;
+    --star-tile: #ab6300;
 }
 
 .dark {
@@ -558,6 +589,8 @@
     --stage-muted-foreground: oklch(0.708 0 0);
     --stage-current: oklch(0.985 0 0);
     --cover-missing: oklch(0.269 0 0);
+    --love-tile: #e66767;
+    --star-tile: #c98500;
 }
 
 @layer base {

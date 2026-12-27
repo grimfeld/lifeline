@@ -14,8 +14,7 @@ const ICON = { sm: "size-3.5", md: "size-4" } as const;
 /** `touch`: 44 px, for a phone (the finish sheet). */
 export function LikeButton({ liked, onToggle, className, touch = false }: { liked: boolean; onToggle: () => void; className?: string; touch?: boolean }) {
   return (
-    // ui-allow: raw-colour — the heart and the stars keep their rose and amber
-    <Button size={touch ? "touch" : "sm"} variant={liked ? "default" : "outline"} className={cn(!touch && "gap-1.5 px-2 text-xs", liked && "bg-rose-500 hover:bg-rose-500/90", className)} aria-pressed={liked} onClick={(e) => { e.stopPropagation(); onToggle(); }}>
+    <Button size={touch ? "touch" : "sm"} variant={liked ? "default" : "outline"} className={cn(!touch && "gap-1.5 px-2 text-xs", liked && "bg-love hover:bg-love/90", className)} aria-pressed={liked} onClick={(e) => { e.stopPropagation(); onToggle(); }}>
       <Heart className={cn("size-3.5", liked && "fill-current")} /> {liked ? "Liked" : "Like"}
     </Button>
   );
@@ -33,8 +32,7 @@ export function Stars({ rating, onRate, size = "md", className, touch = false }:
               type="button"
               role="radio"
               aria-checked={rating === n}
-              // ui-allow: raw-colour — the heart and the stars keep their rose and amber
-              className={cn("rounded transition-colors", touch && "flex size-11 items-center justify-center", on ? "text-amber-400" : "text-muted-foreground/40 hover:text-amber-300")}
+              className={cn("rounded transition-colors", touch && "flex size-11 items-center justify-center", on ? "text-star" : "text-muted-foreground/40 hover:text-star-hover")}
               onClick={(e) => {
                 e.stopPropagation();
                 onRate(n === rating ? 0 : n);
@@ -65,12 +63,12 @@ export function MarksGlance({ liked, rating, className }: { liked: boolean; rati
   return (
     <span className={cn("inline-flex shrink-0 items-center gap-1", className)}>
       {rating > 0 && (
-        <span className="inline-flex items-center gap-0.5 text-amber-500" title={`${rating} star${rating > 1 ? "s" : ""}`}>
+        <span className="inline-flex items-center gap-0.5 text-star-glance" title={`${rating} star${rating > 1 ? "s" : ""}`}>
           <Star className="size-3 fill-current" />
           <span className="tabular-nums">{rating}</span>
         </span>
       )}
-      {liked && <Heart className="size-3 fill-current text-rose-500" aria-label="Liked" />}
+      {liked && <Heart className="size-3 fill-current text-love" aria-label="Liked" />}
     </span>
   );
 }
@@ -80,7 +78,7 @@ export function AverageNote({ average, of }: { average: number; of: string }) {
   if (!average) return null;
   return (
     <span className="text-muted-foreground inline-flex items-center gap-1 text-xs">
-      <Star className="size-3 fill-current text-amber-500/70" />
+      <Star className="size-3 fill-current text-star-glance/70" />
       <span className="tabular-nums">{average.toFixed(1)}</span> average of its {of}
     </span>
   );
