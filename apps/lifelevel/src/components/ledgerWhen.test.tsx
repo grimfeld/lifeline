@@ -21,11 +21,13 @@ async function seed() {
   return { habit, negative };
 }
 
+const whenButton = (ts: string) => `Change when, ${new Date(ts).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}`;
+const later = new Date(2026, 7, 19, 9, 0).toISOString();
 const whens = () => [...document.querySelectorAll('button[aria-label^="Change when, "]')].map((b) => b.getAttribute("aria-label"));
 
 it("a Habit's page opens the moment of each row, Completions and hits alike", async () => {
   const { habit } = await seed();
-  await putDocument({ type: "habit_completion", title: "Done", habitId: habit.id, occurredAt: new Date(2026, 7, 19, 9, 0).toISOString(), note: "" });
+  await putDocument({ type: "habit_completion", title: "Done", habitId: habit.id, occurredAt: later, note: "" });
   await show(
     <Routes>
       <Route path="/" element={<Navigate to={`/habit/${habit.id}`} replace />} />
@@ -33,12 +35,12 @@ it("a Habit's page opens the moment of each row, Completions and hits alike", as
     </Routes>,
   );
   await until(() => has(/^Change when, /, "button"));
-  expect(whens()).toEqual(["Change when, Aug 19, 2026, 9:00 AM", "Change when, Aug 18, 2026, 9:00 AM"]);
+  expect(whens()).toEqual([whenButton(later), whenButton(occurredAt)]);
 });
 
 it("a Negative's dialog opens the moment of each logged row", async () => {
   const { negative } = await seed();
   await show(<NegativeEditorDialog open onOpenChange={() => {}} negative={negative} />);
   await until(() => has(/^Change when, /, "button"));
-  expect(whens()).toEqual(["Change when, Aug 18, 2026, 9:00 AM"]);
+  expect(whens()).toEqual([whenButton(occurredAt)]);
 });

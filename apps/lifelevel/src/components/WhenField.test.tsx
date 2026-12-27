@@ -30,11 +30,12 @@ async function logged(occurredAt: string) {
   return row.id;
 }
 
+const whenButton = (ts: string) => `Change when, ${new Date(ts).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}`;
 const occurredAt = async (id: string) => (await getDocument<HabitCompletion>(id))?.occurredAt;
 
 it("tapping the date and time opens a dialog, and a new time is saved", async () => {
   const id = await logged(new Date(2026, 7, 18, 9, 0).toISOString());
-  await click(control("Change when, Aug 18, 2026, 9:00 AM", "button"));
+  await click(control(whenButton(new Date(2026, 7, 18, 9, 0).toISOString()), "button"));
   await fill("Time", "1030");
   await leave("Time");
   await click(control("Save", "button"));
