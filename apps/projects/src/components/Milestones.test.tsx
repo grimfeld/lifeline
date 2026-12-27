@@ -34,7 +34,10 @@ it("a reached Milestone's edit dialog shows its Reached day and saves another", 
   expect([await stored(id, "reachedOn"), (await getDocument(id))?.title]).toEqual(["2026-03-03", "Strip out"]);
 });
 
-it("an unreached Milestone's edit dialog shows no Reached day", async () => {
-  await editing(null);
+it("an unreached Milestone's edit dialog shows no Reached day and saves a new name", async () => {
+  const id = await editing(null);
   expect([has("Name"), has(/^Reached/)]).toEqual([true, false]);
+  await fill("Name", "Strip out");
+  await click(control("Save", "button"));
+  expect([await stored(id, "reachedOn"), (await getDocument(id))?.title]).toEqual([null, "Strip out"]);
 });
