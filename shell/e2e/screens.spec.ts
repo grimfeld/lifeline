@@ -520,6 +520,23 @@ function sevenDigitQuota(peek: boolean) {
   };
 }
 
+/** A Stat's page with a long-named item logged, its date tapped: the "Change when" dialog (ADR 0142). */
+async function changeEntryWhen(page: Page) {
+  await workLocally(page);
+  await page.evaluate(
+    async ([coreUrl, item]) => {
+      const core = await import(/* @vite-ignore */ coreUrl);
+      const id = location.pathname.split("/").pop();
+      await core.patchDocument(id, { kind: "collection" });
+      // Dated past every seeded Entry, so it is the first row.
+      await core.putDocument({ type: "stat_entry", statId: id, value: 1, item, ts: new Date(Date.now() + 60_000).toISOString(), tags: [] });
+    },
+    [CORE_URL, longText("item")] as const,
+  );
+  await page.getByRole("button", { name: /^Change when, / }).first().click();
+  await page.getByRole("dialog", { name: "Change when" }).waitFor();
+}
+
 /**
  * A family App's Shelf switch (ToggleGroup): on the desk the arrow keys move
  * between choices and Enter picks one; on a phone it is a select, left open.
@@ -1904,6 +1921,7 @@ const SCREENS: ScreenCase[] = [
   { name: "Stats · seven-digit Daily quota", path: "/app/stats", afterOpen: sevenDigitQuota(false) },
   { name: "Stat", path: "/app/stats/:id", type: "stat" },
   { name: "Stat · seven-digit Daily quota", path: "/app/stats/:id", type: "stat", afterOpen: sevenDigitQuota(false) },
+  { name: "Stat · an Entry's date and time", path: "/app/stats/:id", type: "stat", afterOpen: changeEntryWhen },
   { name: "Life Level", path: "/app/lifelevel" },
   { name: "Habit", path: "/app/lifelevel/:id", type: "habit" },
   { name: "Library", path: "/app/library", afterOpen: libraryGallery },
