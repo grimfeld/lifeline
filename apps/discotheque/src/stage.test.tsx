@@ -1,9 +1,9 @@
 // @vitest-environment jsdom
 import "fake-indexeddb/auto";
 import { expect, it } from "vitest";
-import { documentsWhere, getDocument, putDocument, todayStr, type Document } from "@lifeline/core";
+import { addDays, documentsWhere, getDocument, putDocument, todayStr, type Document } from "@lifeline/core";
 import { DeckPlayer, Stage, type Part } from "@lifeline/parts";
-import { click, control, has, peekTests, settle, show, until } from "@lifeline/parts/testing";
+import { click, control, datePicker, has, peekTests, pickDay, settle, show, until } from "@lifeline/parts/testing";
 import { discothequeApp } from "./index";
 import { useDiscothequeStage } from "./stage";
 
@@ -119,7 +119,10 @@ it("finishing from the stage opens the finish sheet; its stars are kept, and Not
   await show(<OnStage />);
   await click(await drawn("Finish"));
   await storedWhen(id, (w) => w.engagement === "DONE");
-  expect(document.querySelector('[role="dialog"]')?.textContent).toContain("Listened today");
+  // Finished today, and moved to another day from the sheet through the App's operation.
+  expect(datePicker("Listened").getAttribute("aria-label")).not.toContain("No date");
+  await pickDay("Listened", addDays(todayStr(), -1));
+  expect((await storedWhen(id, (w) => w.finishedOn !== todayStr())).finishedOn).toBe(addDays(todayStr(), -1));
   await click(control("3 stars", "radio"));
   expect((await storedWhen(id, (w) => w.rating === 3)).rating).toBe(3);
   await click(control("Not done yet", "button"));

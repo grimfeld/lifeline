@@ -196,14 +196,19 @@ export const datePicker = (label: string): HTMLElement => control(new RegExp(`^$
 
 /**
  * Pick `day` (`YYYY-MM-DD`, or "" for Clear) with the Date picker named
- * `label`: open its calendar, click the day. The calendar opens on the shown
- * day's month (else today's), so `day` must be in that month.
+ * `label`: open its calendar, step to `day`'s month with its arrows, click the day.
  */
 export async function pickDay(label: string, day: string): Promise<void> {
   await click(datePicker(label));
-  const target = day
-    ? document.querySelector<HTMLElement>(`[role="gridcell"][data-day="${day}"]:not([data-outside]) button`)
-    : [...document.querySelectorAll<HTMLElement>('[data-slot="date-picker-panel"] button')].find((b) => b.textContent === "Clear");
+  const cell = () => document.querySelector<HTMLElement>(`[role="gridcell"][data-day="${day}"]:not([data-outside]) button`);
+  // Another month: step to it with the calendar's arrows.
+  for (let i = 0; day && !cell() && i < 24; i++) {
+    const shown = document.querySelector<HTMLElement>('[role="gridcell"]:not([data-outside])')?.dataset.day ?? "";
+    const arrow = control(day < shown ? "Go to the Previous Month" : "Go to the Next Month", "button");
+    if ((arrow as HTMLButtonElement).disabled || arrow.getAttribute("aria-disabled") === "true") break;
+    await click(arrow);
+  }
+  const target = day ? cell() : [...document.querySelectorAll<HTMLElement>('[data-slot="date-picker-panel"] button')].find((b) => b.textContent === "Clear");
   if (!target) throw new Error(`The calendar of ${label} doesn't offer ${day || "Clear"}`);
   await click(target);
   await settle();

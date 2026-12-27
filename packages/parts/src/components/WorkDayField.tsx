@@ -22,6 +22,8 @@ import type { HistoryDay } from "./WorkPage";
  * day without its weekday ("3 Nov 2026"), so History's and the Peek's two
  * columns keep the whole day, year included. `showLabel` draws the label above it, as a
  * Peek's Fields have theirs; History hides it, its own `<dt>` names the day.
+ * The finish sheet and the stars step after "Mark watched…" show a finish's
+ * day with it too, `required`.
  */
 export function WorkDayField({
   label,
@@ -29,12 +31,15 @@ export function WorkDayField({
   onCorrect,
   judgedAgainst = "",
   showLabel = false,
+  required = false,
 }: {
   label: string;
   value: DateStr;
   onCorrect: (day: DateStr) => unknown;
   judgedAgainst?: string;
   showLabel?: boolean;
+  /** A day that is always there (a finish's): no Clear. */
+  required?: boolean;
 }) {
   const narrow = useNarrow();
   const [refusal, setRefusal] = useState<{ message: string; value: DateStr; against: string } | null>(null);
@@ -49,7 +54,7 @@ export function WorkDayField({
   };
   return (
     <Field label={label} hideLabel={!showLabel} error={error && <span role="alert">{error}</span>} className="min-w-0 gap-1">
-      <DatePicker aria-label={label} value={value} weekday={!narrow} max={todayStr()} onChange={(day) => void pick(day)} />
+      <DatePicker aria-label={label} value={value} required={required} weekday={!narrow} max={todayStr()} onChange={(day) => void pick(day)} />
     </Field>
   );
 }
