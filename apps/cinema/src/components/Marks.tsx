@@ -27,9 +27,11 @@ export function WatchedToggle({ item }: { item: Work }) {
       pressed={done}
       className={cn(done && "text-success hover:text-success")}
       onPress={() => {
-        if (!done) return finishOn(item, `${item.title} — ${def.engagement.DONE.toLowerCase()}.`)();
-        void patchWork(item, toggleDone(item));
-        toast.success(`${item.title} — back on the shelf`);
+        if (!done) finishOn(item, `${item.title} — ${def.engagement.DONE.toLowerCase()}.`)();
+        else {
+          void patchWork(item, toggleDone(item));
+          toast.success(`${item.title} — back on the shelf`);
+        }
       }}
     >
       <Eye className={cn("size-4", done && "fill-current")} />
