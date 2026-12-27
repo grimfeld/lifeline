@@ -6,14 +6,16 @@ import { ArrowUpRight } from "lucide-react";
 import { byRank, markerId, nextTaskOf, progressOf } from "../domain/board";
 import { APP_ID, projectHref, type Project } from "../domain/types";
 import { setDeadline, updateProject, useLanes, useMilestones } from "../data/repo";
+import { ProjectDays } from "./ProjectDays";
 import { StageControl } from "./StageControl";
 import { Deadline, Progress } from "./parts";
 
 /**
  * The Projects App's Peek (ADR 0057, editable by ADR 0085): a Project seen
  * from wherever a link to it was followed — its stage one tap away (moved
- * only through `setStage`, the stage being guarded), its Outcome, start and
- * Deadline edited in place through `updateProject`, its progress, next Task
+ * only through `setStage`, the stage being guarded), its Outcome, planned start
+ * and Deadline edited in place through `updateProject`, the days it started and
+ * ended corrected through `correctProjectDays` (ADR 0142), its progress, next Task
  * and Milestones, and its page one more tap.
  */
 export function ProjectPeek({ doc }: { doc: Document }) {
@@ -43,9 +45,10 @@ export function ProjectPeek({ doc }: { doc: Document }) {
       </div>
       <CommitField label="Outcome" value={project.outcome ?? ""} placeholder="What finished looks like" onCommit={(outcome) => updateProject(project, { title: project.title, outcome })} />
       <div className="grid grid-cols-2 gap-3">
-        <CommitField label="Start" type="date" value={project.start ?? ""} onCommit={(start) => updateProject(project, { title: project.title, start: start || null })} />
+        <CommitField label="Planned start" type="date" value={project.start ?? ""} onCommit={(start) => updateProject(project, { title: project.title, start: start || null })} />
         <CommitField label="Deadline" type="date" min={project.start ?? undefined} value={project.deadline ?? ""} onCommit={commitDeadline} />
       </div>
+      <ProjectDays project={project} />
       <Progress {...progressOf(tasks, project.id)} />
       {next && (
         <p className="text-sm">
