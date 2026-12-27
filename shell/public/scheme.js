@@ -14,7 +14,7 @@
     document.documentElement.classList.add("light");
     var colour = document.querySelector('meta[name="theme-color"]');
     if (colour) colour.setAttribute("content", "#ffffff");
-  } catch (e) {
+  } catch {
     // Dark, as index.html says.
   }
 })();
