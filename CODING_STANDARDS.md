@@ -75,9 +75,17 @@ nearest existing pattern and don't hand-roll a new one.
   3:1 (WCAG 1.4.3). Every token is text-safe at 4.5:1 on its background.
 - White or black text over a cover image is the one palette exception; mark it
   `ui-allow: raw-colour — over a cover image`.
-- Dark mode is the tokens' job; `dark:` variants only patch something the tokens can't.
-  `dark:` follows the nearest light or dark choice, a `ThemeScope`'s included, so a
-  light area inside a dark page takes none of them.
+- Light and dark are both real (a Workspace chooses, #850), and telling them apart is the
+  tokens' job: every token has a light and a dark value, each passing contrast in its own
+  set (`themeTokens.test.ts`). So a status colour is `text-success` / `text-warning` /
+  `bg-success`, a heart or a star a Mark's token, never a fixed pair like
+  `text-amber-600 dark:text-amber-500`: that pair was only ever judged on dark. `dark:`
+  variants only patch something the tokens can't. `dark:` follows the nearest light or
+  dark choice, a `ThemeScope`'s included, so a light area inside a dark page takes none
+  of them.
+- A control's edge is `border-input` (3:1 in light), a divider's `border-border` (a faint
+  line); a focus ring is `ring-ring`, whole or at 50%. A new token set, or a theme's,
+  proves its pairs with the kit's contrast helper (`packages/ui/src/styles/contrast.ts`).
 
 ### Themes
 
