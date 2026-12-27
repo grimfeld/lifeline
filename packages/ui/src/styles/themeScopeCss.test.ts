@@ -116,7 +116,7 @@ function resolved(el: Element, property: string, sheet: Rule[]): string | undefi
 const tokens = (t: Record<string, string>) => Object.entries(t).map(([k, v]) => `--${k}: ${v}`).join("; ");
 
 describe("a ThemeScope's tokens reach what draws with them", () => {
-  const drawn = ["book-page-edges", "book-spine", "poster-lit", "case-rim", "record-grooves"];
+  const drawn = ["book-page-edges", "book-spine", "book-fold", "poster-lit", "case-rim", "record-grooves", "deck-plinth", "handheld-body", "stage-layer"];
   let sheet: Rule[];
   beforeAll(async () => {
     sheet = rules(await build([...drawn, "font-sans", "font-heading", "font-mono", "text-xl", "rounded-[min(var(--radius-md),10px)]", "dark:bg-red-500"]));
@@ -137,17 +137,42 @@ describe("a ThemeScope's tokens reach what draws with them", () => {
     "poster-glow": "pink",
     "case-rim": "gold",
     "record-label": "lime",
-    "deck-record": "maroon",
-    "deck-groove": "silver",
+    "record-disc": "maroon",
+    "record-groove": "silver",
+    "record-groove-light": "white",
+    "book-fold": "tan",
+    "poster-glow-size": "7px",
+    "deck-platter": "beige",
+    "deck-platter-end": "khaki",
+    handheld: "plum",
+    "handheld-end": "indigo",
+    "stage-layer": "coral",
+    "stage-layer-strength": "42%",
     background: "ivory",
   };
-  const property = { "book-page-edges": "background", "book-spine": "background", "poster-lit": "box-shadow", "case-rim": "box-shadow", "record-grooves": "background" };
+  const property = {
+    "book-page-edges": "background",
+    "book-spine": "background",
+    "book-fold": "background",
+    "poster-lit": "box-shadow",
+    "case-rim": "box-shadow",
+    "record-grooves": "background",
+    "deck-plinth": "background",
+    "handheld-body": "background",
+    "stage-layer": "background",
+  };
+  /** A second property a utility draws with, and the token values it must show. */
+  const also: Record<string, [string, string]> = { "stage-layer": ["opacity", "42%"] };
   const expected: Record<string, string[]> = {
     "book-page-edges": ["red", "orange"],
     "book-spine": ["teal", "olive"],
-    "poster-lit": ["navy", "pink"],
+    "book-fold": ["tan"],
+    "poster-lit": ["navy", "pink", "7px"],
     "case-rim": ["gold"],
-    "record-grooves": ["ivory", "lime", "maroon", "silver"],
+    "record-grooves": ["ivory", "lime", "maroon", "silver", "white"],
+    "deck-plinth": ["beige", "khaki"],
+    "handheld-body": ["plum", "indigo"],
+    "stage-layer": ["coral"],
   };
 
   it.each(drawn)("draws %s with the nearest scope's shading, and the page's outside it", (utility) => {
@@ -157,7 +182,12 @@ describe("a ThemeScope's tokens reach what draws with them", () => {
       expect(resolved(inside, prop, sheet)).toContain(colour);
       expect(resolved(outside, prop, sheet)).not.toContain(colour);
     }
-    expect(resolved(outside, prop, sheet)).toMatch(/oklch/);
+    expect(resolved(outside, prop, sheet)).toMatch(/oklch|transparent/);
+    if (also[utility]) {
+      const [second, value] = also[utility];
+      expect(resolved(inside, second, sheet)).toBe(value);
+      expect(resolved(outside, second, sheet)).toBe("90%");
+    }
   });
 
   it("sets the scope's text in its font-sans, and headings follow it unless it names a heading font", () => {
@@ -205,6 +235,22 @@ describe("a ThemeScope's tokens reach what draws with them", () => {
       "poster-rim": "red",
       case: "red",
       "record-label": "red",
+      "record-disc": "red",
+      "book-fold": "red",
+      "poster-glow-size": "1px",
+      "deck-platter-end": "red",
+      "handheld-end": "red",
+      "handheld-pad": "red",
+      "handheld-key-2": "red",
+      "screen-bar": "red",
+      "paper-line": "red",
+      "plank-nightstand": "red",
+      "plank-library": "red",
+      "stage-layer-strength": "1%",
+      "stage-layer": "red",
+      "stage-muted-foreground": "red",
+      "stage-current": "red",
+      "cover-missing": "red",
     };
     const nest = () => {
       document.documentElement.className = scheme;

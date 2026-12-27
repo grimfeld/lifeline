@@ -28,8 +28,10 @@ export function BookPlayer({ work }: { work: StageEntry }) {
         <p className="line-clamp-3 w-full text-sm font-semibold">{work.title}</p>
         {work.maker && <p className="text-paper-muted-foreground w-full truncate text-xs">{work.maker}</p>}
       </div>
-      {/* The spine: a fold in the paper. */}
-      <div aria-hidden="true" className="bg-paper-foreground/15 w-px shrink-0" />
+      {/* The spine: a fold in the paper, its line and the shade across it. */}
+      <div aria-hidden="true" className="bg-paper-line relative w-px shrink-0">
+        <span className="book-fold" />
+      </div>
       <div className="flex w-1/2 min-w-0 flex-col gap-2 p-3 cq-md:p-4">
         {medium && page.next && (
           // The main button names the next Part: the large number is for the eye.

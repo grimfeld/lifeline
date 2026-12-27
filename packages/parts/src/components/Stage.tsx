@@ -225,9 +225,9 @@ export function Stage({
     picture = isFolded ? <CoverArt work={current} size="strip" /> : <Player work={current} />;
     lines = (
       <>
-        <p className="text-muted-foreground text-sm">{sinceLine(current)}</p>
+        <p className="text-stage-muted-foreground text-sm">{sinceLine(current)}</p>
         <h2 className={cn("font-semibold tracking-tight", isFolded ? "text-lg" : "text-2xl")}>{current.title}</h2>
-        {meta && <p className="text-muted-foreground truncate text-sm">{meta}</p>}
+        {meta && <p className="text-stage-muted-foreground truncate text-sm">{meta}</p>}
         {progress && <p className="text-sm font-medium tabular-nums">{progress}</p>}
       </>
     );
@@ -252,10 +252,10 @@ export function Stage({
     picture = isFolded ? <CoverArt work={{ title: art.title, coverUrl: art.imageUrl, cover: "square" }} size="strip" /> : <FramedArtwork artwork={art} />;
     lines = (
       <>
-        <p className="text-muted-foreground text-sm">{ON_DISPLAY}</p>
+        <p className="text-stage-muted-foreground text-sm">{ON_DISPLAY}</p>
         <h2 className={cn("font-semibold tracking-tight", isFolded ? "text-lg" : "text-2xl")}>{art.title}</h2>
-        {meta && <p className="text-muted-foreground truncate text-sm">{meta}</p>}
-        {art.place && <p className="text-muted-foreground text-sm">{art.place}</p>}
+        {meta && <p className="text-stage-muted-foreground truncate text-sm">{meta}</p>}
+        {art.place && <p className="text-stage-muted-foreground text-sm">{art.place}</p>}
       </>
     );
     buttons = (
@@ -269,9 +269,13 @@ export function Stage({
 
   return (
     <section aria-label="In progress" className={cn("relative isolate flex flex-col overflow-hidden rounded-lg border", isFolded ? FOLDED_HEIGHT : OPEN_HEIGHT)}>
-      {/* The cover itself, blurred under a dark layer strong enough to keep every text at 4.5:1 whatever the cover (no colour is read from it). */}
+      {/*
+       * The cover itself, blurred under the theme's layer (its colour and strength), which
+       * keeps every text at 4.5:1 whatever the cover; no colour is read from it. Without a
+       * cover, the layer over the page: a plain surface.
+       */}
       {backdrop && <img src={backdrop} alt="" aria-hidden="true" className="absolute inset-0 -z-20 size-full scale-110 object-cover blur-2xl" />}
-      <div aria-hidden="true" className="bg-background/90 absolute inset-0 -z-10" />
+      <div aria-hidden="true" data-stage="layer" className="stage-layer absolute inset-0 -z-10" />
 
       <div className={cn(isFolded ? "flex flex-1 items-center gap-3 p-3 cq-md:gap-4 cq-md:px-6" : "grid flex-1 items-center gap-4 p-4 cq-md:grid-cols-[auto_minmax(0,1fr)] cq-md:gap-6 cq-md:p-6")}>
         {isFolded ? (
@@ -373,7 +377,7 @@ export function StageStrip({ works, artwork = null, currentId, onChoose }: { wor
             )}
           >
             <CoverArt work={it.art} size="strip" />
-            <span aria-hidden="true" className={cn("h-0.5 w-6 rounded-full", on ? "bg-foreground" : "bg-transparent")} />
+            <span aria-hidden="true" className={cn("h-0.5 w-6 rounded-full", on ? "bg-stage-current" : "bg-transparent")} />
           </button>
         );
       })}
