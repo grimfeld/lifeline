@@ -226,7 +226,7 @@ export function Stage({
     lines = (
       <>
         <p className="text-muted-foreground text-sm">{sinceLine(current)}</p>
-        <h2 className={cn("font-semibold tracking-tight", isFolded ? "text-lg" : "text-2xl")}>{current.title}</h2>
+        <h2 className={cn("title-face tracking-tight", isFolded ? "text-lg" : "title-stage")}>{current.title}</h2>
         {meta && <p className="text-muted-foreground truncate text-sm">{meta}</p>}
         {progress && <p className="text-sm font-medium tabular-nums">{progress}</p>}
       </>
@@ -253,7 +253,7 @@ export function Stage({
     lines = (
       <>
         <p className="text-muted-foreground text-sm">{ON_DISPLAY}</p>
-        <h2 className={cn("font-semibold tracking-tight", isFolded ? "text-lg" : "text-2xl")}>{art.title}</h2>
+        <h2 className={cn("title-face tracking-tight", isFolded ? "text-lg" : "title-stage")}>{art.title}</h2>
         {meta && <p className="text-muted-foreground truncate text-sm">{meta}</p>}
         {art.place && <p className="text-muted-foreground text-sm">{art.place}</p>}
       </>
@@ -392,7 +392,7 @@ function EmptyStage({ waiting, adds, folded }: { waiting: WaitingEntry[]; adds: 
   return (
     <section aria-label="In progress" className={cn("bg-card grid content-center gap-4 rounded-lg border p-4 cq-md:p-6", folded ? FOLDED_HEIGHT : OPEN_HEIGHT)}>
       <div className="grid gap-1">
-        <h2 className="text-xl font-semibold tracking-tight">Nothing in progress</h2>
+        <h2 className="title-face text-xl tracking-tight">Nothing in progress</h2>
         <p className="text-muted-foreground text-sm">{waiting.length ? "Start one of these, or pick something from a shelf." : "Nothing is waiting either. Add something someone told you about."}</p>
       </div>
       {waiting.length ? (

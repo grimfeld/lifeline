@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { useNavigate } from "react-router";
-import { Button, Card, CardContent, Input, PhoneDock, PhoneFilters, usePhone, Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@lifeline/ui";
+import { Button, Card, CardContent, Input, PageHeader, PhoneDock, PhoneFilters, usePhone, Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@lifeline/ui";
 import { ShelfControl } from "@lifeline/parts";
 import { todayStr } from "@lifeline/core";
 import { Plus, Settings2, SlidersHorizontal } from "lucide-react";
@@ -49,8 +49,7 @@ export function ArcadeScreen() {
   return (
     <div className="mx-auto grid w-full max-w-4xl gap-5 p-6">
       <div className="grid gap-3">
-        <div className="flex items-center justify-between gap-3">
-          <h1 className="text-2xl font-semibold tracking-tight">Arcade</h1>
+        <PageHeader size="lg" title="Arcade" className="gap-3">
           <PhoneDock>
             <div className="flex items-center gap-2 max-md:contents">
               {/* Phone: an icon, so search, Filters and the adds share one line. */}
@@ -62,7 +61,7 @@ export function ArcadeScreen() {
               </Button>
             </div>
           </PhoneDock>
-        </div>
+        </PageHeader>
         <QuickAdd />
       </div>
 

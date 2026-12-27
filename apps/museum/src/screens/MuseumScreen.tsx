@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { useNavigate } from "react-router";
-import { Badge, Button, Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, Input, PhoneDock, PhoneFilters, Tabs, TabsContent, TabsList, TabsTrigger, cn } from "@lifeline/ui";
+import { Badge, Button, Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, Input, PageTitle, PhoneDock, PhoneFilters, Tabs, TabsContent, TabsList, TabsTrigger, cn } from "@lifeline/ui";
 import { ArchiveRestore, DoorOpen, Eye, Hammer, Plus } from "lucide-react";
 import { ART_FORMS } from "../domain/artForms";
 import type { Artwork, Exhibition } from "../domain/types";
@@ -120,7 +120,7 @@ export function MuseumScreen() {
   return (
     <div className="grid content-start gap-6 p-4">
       <header className="flex flex-wrap items-center gap-2">
-        <h1 className="text-lg font-semibold">Museum</h1>
+        <PageTitle size="sm" title="Museum" />
         <PhoneDock>
           <div className="ml-auto flex gap-2 max-md:contents">
             <Button variant="outline" size="sm" onClick={() => setNewShow(true)}>

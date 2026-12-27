@@ -53,6 +53,19 @@ export const CULTURE_THEME: Theme = {
     wall: "#1b1d22",
     "font-sans": "'Instrument Sans Variable', ui-sans-serif, system-ui, sans-serif",
     "font-heading": "'Bricolage Grotesque Variable', ui-sans-serif, system-ui, sans-serif",
+    // Titles: Bricolage at 700, 32px at the top of a page whichever its size on
+    // Lifeline's; on the stage 38px, 54px from 1200px wide, 28px on a phone.
+    "title-weight": "700",
+    "page-title-size": "2rem",
+    "page-title-leading": "1.2",
+    "page-title-lg-size": "2rem",
+    "page-title-lg-leading": "1.2",
+    "page-title-sm-size": "2rem",
+    "page-title-sm-leading": "1.2",
+    "stage-title-size": "2.375rem",
+    "stage-title-size-narrow": "1.75rem",
+    "stage-title-size-wide": "3.375rem",
+    "stage-title-leading": "1.1",
   },
   // Self-hosted, weight axis only, loaded the first time a place wears the theme.
   fonts: () =>
