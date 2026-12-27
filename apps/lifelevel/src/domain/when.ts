@@ -1,4 +1,4 @@
-import { todayStr } from "@lifeline/core";
+import { nowClock, todayStr } from "@lifeline/core";
 
 /**
  * A back-logged "when it happened" (a `datetime-local` value, local time) as
@@ -15,6 +15,5 @@ export function occurredAtOf(input: string): string | null {
 export function momentValueOf(iso: string): string {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return "";
-  const pad = (n: number) => String(n).padStart(2, "0");
-  return `${todayStr(d)}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  return `${todayStr(d)}T${nowClock(d)}`;
 }

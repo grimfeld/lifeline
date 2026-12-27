@@ -2,7 +2,7 @@
 // The App's index pulls in its screens, which need a DOM.
 import "fake-indexeddb/auto";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { documentsOf, documentsTable, initApps, removeDocument } from "@lifeline/core";
+import { documentsOf, documentsTable, initApps, patchDocument, removeDocument } from "@lifeline/core";
 import { lifelevelApp } from "../index";
 import { computeProgression } from "../domain/progression";
 import type { HabitCompletion, NegativeCompletion } from "../domain/types";
@@ -146,6 +146,18 @@ describe("correcting when something happened (ADR 0142)", () => {
     random.mockRestore();
     const [moved] = (await snapshot()).nc;
     expect(moved).toMatchObject({ id: hit!.id, occurredAt: at(19, 22), affectedHabitId: hit!.affectedHabitId, negativeId: slip });
+  });
+
+  it("keeps a change made to the row at the same moment", async () => {
+    const run = await habit("Run");
+    await completeHabit(run, { occurredAt: at(20, 9) });
+    const [done] = (await snapshot()).hc;
+    await Promise.all([setCompletionWhen(done!.id, at(19, 8)), patchDocument(done!.id, { note: "rain" })]);
+    expect((await snapshot()).hc[0]).toMatchObject({ occurredAt: at(19, 8), note: "rain" });
+  });
+
+  it("refuses a row that is gone", async () => {
+    await expect(setCompletionWhen("nope", at(19, 8))).rejects.toThrow("That Completion is gone");
   });
 
   it("refuses a day after today and a time later than now, keeping the stored moment", async () => {

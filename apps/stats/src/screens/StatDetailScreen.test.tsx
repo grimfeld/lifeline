@@ -53,7 +53,7 @@ describe("an Entry's date and time", () => {
     await fill("Time", "16:00");
     await leave("Time");
     await click(control("Save", "button"));
-    expect(await until(() => alert() === "That time is still to come")).toBe(true);
+    expect(await until(() => alert() === "A time still to come can't be picked.")).toBe(true);
     expect(await stored()).toBe(at(16, 8));
     // Gone once the field holds something else.
     await fill("Time", "09:00");

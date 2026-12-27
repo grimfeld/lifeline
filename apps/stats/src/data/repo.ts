@@ -1,4 +1,5 @@
-import { documentsOf, documentsWhere, editQueue, getDocument, normalizeTags, putDocument, removeDocument, useLiveQuery } from "@lifeline/core";
+import { documentsOf, documentsWhere, editQueue, getDocument, normalizeTags, patchDocument, putDocument, removeDocument, useLiveQuery } from "@lifeline/core";
+import { refuseDayToCome } from "@lifeline/parts";
 import { cleanItemList, dayAmount, dayKey, formatValue, isMet, noonOf, normalizeItem, quotaOf } from "../domain/aggregate";
 import { STAT, STAT_ENTRY, type ColorSlot, type Entry, type Stat, type StatKind } from "../domain/types";
 
@@ -160,10 +161,13 @@ export async function changeEntryWhen(entryId: string, ts: string): Promise<void
   if (!entry || entry.type !== STAT_ENTRY) throw new Error("That entry is gone");
   const when = new Date(ts);
   if (Number.isNaN(when.getTime())) throw new Error("Pick a day");
-  const day = (await getDocument<Stat>(entry.statId))?.kind === "boolean" ? dayKey(when) : null;
-  if (day !== null && day > dayKey(new Date())) throw new Error("That day is still to come");
-  if (day === null && when.getTime() > Date.now()) throw new Error("That time is still to come");
-  await putDocument<Entry>({ ...entry, ts: day === null ? when.toISOString() : noonOf(day) });
+  const yesNo = (await getDocument<Stat>(entry.statId))?.kind === "boolean";
+  // Judged and written in the Document's patch queue: only `ts` changes, over the Entry as stored then.
+  await patchDocument(entryId, () => {
+    refuseDayToCome(dayKey(when));
+    if (!yesNo && when.getTime() > Date.now()) throw new Error("A time still to come can't be picked.");
+    return { ts: yesNo ? noonOf(dayKey(when)) : when.toISOString() };
+  });
 }
 
 export async function deleteEntry(id: string): Promise<void> {

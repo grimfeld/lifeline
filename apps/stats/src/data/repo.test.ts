@@ -1,6 +1,6 @@
 import "fake-indexeddb/auto";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
-import { documentsOf, documentsTable, documentsWhere, initApps, putDocument } from "@lifeline/core";
+import { documentsOf, documentsTable, documentsWhere, initApps, patchDocument, putDocument } from "@lifeline/core";
 import { statsApp } from "../index";
 import { daylogEntries } from "../domain/daylog";
 import { STAT, STAT_ENTRY, type Entry, type Stat, type StatKind } from "../domain/types";
@@ -64,7 +64,7 @@ describe("changeEntryWhen", () => {
 
   it("refuses a time later than now, keeping the stored one", async () => {
     const { entry } = await logged("measurement");
-    await expect(changeEntryWhen(entry.id, at(16, 9, 1))).rejects.toThrow("That time is still to come");
+    await expect(changeEntryWhen(entry.id, at(16, 9, 1))).rejects.toThrow("A time still to come can't be picked.");
     await expect(changeEntryWhen(entry.id, at(17, 8))).rejects.toThrow("still to come");
     expect((await stored()).ts).toBe(at(15, 8));
     await changeEntryWhen(entry.id, at(16, 9));
@@ -75,8 +75,14 @@ describe("changeEntryWhen", () => {
     const { entry } = await logged("boolean");
     await changeEntryWhen(entry.id, at(16, 0));
     expect((await stored()).ts).toBe(at(16, 12));
-    await expect(changeEntryWhen(entry.id, at(17, 0))).rejects.toThrow("That day is still to come");
+    await expect(changeEntryWhen(entry.id, at(17, 0))).rejects.toThrow("A day still to come can't be picked.");
     expect((await stored()).ts).toBe(at(16, 12));
+  });
+
+  it("keeps a change made to the Entry at the same moment", async () => {
+    const { entry } = await logged("additive");
+    await Promise.all([changeEntryWhen(entry.id, at(10, 8)), patchDocument(entry.id, { value: 9 })]);
+    expect(await stored()).toMatchObject({ ts: at(10, 8), value: 9 });
   });
 
   it("refuses what is no moment, or no Entry", async () => {

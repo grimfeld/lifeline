@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { documentsOf, editQueue, getDocument, normalizeTags, putDocument, removeDocument, todayStr, useLiveQuery } from "@lifeline/core";
+import { documentsOf, editQueue, getDocument, normalizeTags, patchDocument, putDocument, removeDocument, todayStr, useLiveQuery } from "@lifeline/core";
+import { refuseDayToCome } from "@lifeline/parts";
 import { damageForNegativeCompletion, xpGainForPositiveCompletion } from "../domain/difficulty";
 import { computeProgression } from "../domain/progression";
 import { diffHabit } from "../domain/progressionDiff";
@@ -256,12 +257,14 @@ export function setCompletionWhen(id: string, occurredAt: string): Promise<void>
   return inTurn(async () => {
     const at = new Date(occurredAt);
     if (Number.isNaN(at.getTime())) throw new Error("That isn't a day and time.");
-    const now = new Date();
-    if (todayStr(at) > todayStr(now)) throw new Error("A day still to come can't be picked.");
-    if (at > now) throw new Error("A time still to come can't be picked.");
     const row = await getDocument<HabitCompletion | NegativeCompletion>(id);
-    if (!row || (row.type !== HABIT_COMPLETION && row.type !== NEGATIVE_COMPLETION)) return;
+    if (!row || (row.type !== HABIT_COMPLETION && row.type !== NEGATIVE_COMPLETION)) throw new Error("That Completion is gone");
     const verb = row.type === HABIT_COMPLETION ? "Done" : "Logged";
-    await putDocument<HabitCompletion | NegativeCompletion>({ ...row, title: `${verb} ${occurredAt.slice(0, 10)}`, occurredAt: at.toISOString() });
+    // Judged and written in the Document's patch queue, over the row as stored then.
+    await patchDocument(id, () => {
+      refuseDayToCome(todayStr(at));
+      if (at > new Date()) throw new Error("A time still to come can't be picked.");
+      return { title: `${verb} ${occurredAt.slice(0, 10)}`, occurredAt: at.toISOString() };
+    });
   });
 }
