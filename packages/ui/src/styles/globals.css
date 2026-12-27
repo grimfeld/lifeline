@@ -239,6 +239,18 @@
     --text-9xl--line-height: 1;
     --radius: 0.625rem;
     /*
+     * The radius steps, derived again here from the nearest `--radius`: the kit reads
+     * some through a variable (`rounded-[min(var(--radius-md),10px)]`), which Tailwind
+     * would otherwise resolve once, at the page root.
+     */
+    --radius-sm: calc(var(--radius) * 0.6);
+    --radius-md: calc(var(--radius) * 0.8);
+    --radius-lg: var(--radius);
+    --radius-xl: calc(var(--radius) * 1.4);
+    --radius-2xl: calc(var(--radius) * 1.8);
+    --radius-3xl: calc(var(--radius) * 2.2);
+    --radius-4xl: calc(var(--radius) * 2.6);
+    /*
      * The book player's paper and ink (ADR 0140): a warm page in either theme.
      * Both inks are text-safe on the paper: ink 13:1, muted ink 6:1 (≥ 4.5:1).
      */

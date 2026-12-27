@@ -119,7 +119,7 @@ describe("a ThemeScope's tokens reach what draws with them", () => {
   const drawn = ["book-page-edges", "book-spine", "poster-lit", "case-rim", "record-grooves"];
   let sheet: Rule[];
   beforeAll(async () => {
-    sheet = rules(await build([...drawn, "font-sans", "font-heading", "font-mono", "text-xl", "dark:bg-red-500"]));
+    sheet = rules(await build([...drawn, "font-sans", "font-heading", "font-mono", "text-xl", "rounded-[min(var(--radius-md),10px)]", "dark:bg-red-500"]));
   });
 
   const area = (theme: Record<string, string>, inner: string) => {
@@ -175,6 +175,12 @@ describe("a ThemeScope's tokens reach what draws with them", () => {
     const { inside, outside } = area({ [utility]: "Paper Face" }, `<span class="${utility}"></span>`);
     expect(resolved(inside, "font-family", sheet)).toBe("Paper Face");
     expect(resolved(outside, "font-family", sheet)).not.toBe("Paper Face");
+  });
+
+  it("derives the radius steps read through a variable from the scope's own radius", () => {
+    const { inside, outside } = area({ radius: "2rem" }, `<button class="rounded-[min(var(--radius-md),10px)]"></button>`);
+    expect(resolved(inside, "border-radius", sheet)).toBe("min(calc(2rem * 0.8), 10px)");
+    expect(resolved(outside, "border-radius", sheet)).toBe("min(calc(0.625rem * 0.8), 10px)");
   });
 
   // Lifeline's theme sets no values of its own: an area set back to it inside a
