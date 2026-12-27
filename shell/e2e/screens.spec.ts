@@ -851,7 +851,6 @@ function peekOf(type: string, userField?: boolean, write?: boolean) {
   };
 }
 
-/** A Peek of a Document of `type` with a People field (`key`) holding the seed's long-named Person (its chip, #446, #447). */
 /** The Project of the page done, with no started day, so both days show and one reads "No date"; `peek` opens its Peek over the page. */
 function finishedProject(peek = false) {
   return async (page: Page) => {
@@ -888,6 +887,7 @@ async function reachedMilestoneDialog(page: Page) {
   await expect(page.getByRole("dialog").getByRole("button", { name: /^Reached, / })).toBeVisible();
 }
 
+/** A Peek of a Document of `type` with a People field (`key`) holding the seed's long-named Person (its chip, #446, #447). */
 function peekWithPerson(type: string, key: string) {
   return async (page: Page) => {
     await workLocally(page);
@@ -1945,7 +1945,7 @@ const SCREENS: ScreenCase[] = [
   // A logged row's date and time open in a dialog, in the Habit's ledger and in a Negative's dialog (ADR 0142).
   { name: "Habit · a row's date and time", path: "/app/lifelevel/:id", type: "habit", afterOpen: openRowMoment },
   {
-    name: "Life Level · a Negative's dialog, a log's date and time",
+    name: "Life Level · a Negative's dialog, a Completion's date and time",
     path: "/app/lifelevel",
     afterOpen: async (page) => {
       await workLocally(page);
