@@ -1,8 +1,7 @@
-import { todayStr } from "@lifeline/core";
 import { useState } from "react";
-import { Button, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger, Tip, toast, toastWithAnotherDay } from "@lifeline/ui";
+import { Button, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger, Tip, toast } from "@lifeline/ui";
 import { BookOpenCheck, Check, Eye, ListPlus, MoreHorizontal, Play, Trash2, X } from "lucide-react";
-import { TrackPartsItem } from "@lifeline/parts";
+import { finishWithAnotherDay, TrackPartsItem } from "@lifeline/parts";
 import { workType } from "../domain/workTypes";
 import type { Work } from "../domain/types";
 import { abandon, finish, start, unfinish, type Patch } from "../domain/rules";
@@ -24,11 +23,7 @@ export function actOn(item: Work) {
  * Every finish outside the finish sheet and its stars step goes through it.
  */
 export function finishOn(item: Work, label: string) {
-  return () => {
-    const today = todayStr();
-    void patchWork(item, finish(today));
-    toastWithAnotherDay(label, { title: item.title, day: today, correct: (day) => correctDay(item, "finishedOn", day) });
-  };
+  return () => void finishWithAnotherDay({ title: item.title, label, finish: (today) => patchWork(item, finish(today)), correct: (day) => correctDay(item, "finishedOn", day) });
 }
 
 /**

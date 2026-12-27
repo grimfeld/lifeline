@@ -1,6 +1,6 @@
-import { todayStr } from "@lifeline/core";
-import { Button, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger, Tip, toast, toastWithAnotherDay } from "@lifeline/ui";
+import { Button, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger, Tip, toast } from "@lifeline/ui";
 import { BookOpenCheck, Check, MoreHorizontal, Play, ShoppingCart, Trash2, X } from "lucide-react";
+import { finishWithAnotherDay } from "@lifeline/parts";
 import { workType } from "../domain/workTypes";
 import type { Work } from "../domain/types";
 import { abandon, acquire, finish, release, reshelve, start, type Patch } from "../domain/rules";
@@ -20,11 +20,7 @@ export function actOn(item: Work) {
  * it. Every finish but the stage's (which keeps Undo) goes through it.
  */
 export function finishOn(item: Work, label: string) {
-  return () => {
-    const today = todayStr();
-    void patchWork(item, finish(today));
-    toastWithAnotherDay(label, { title: item.title, day: today, correct: (day) => correctDay(item, "finishedOn", day) });
-  };
+  return () => void finishWithAnotherDay({ title: item.title, label, finish: (today) => patchWork(item, finish(today)), correct: (day) => correctDay(item, "finishedOn", day) });
 }
 
 /**
