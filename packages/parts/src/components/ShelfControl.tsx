@@ -25,7 +25,7 @@ export function ShelfControl<S extends string>({
       {shelves.map((s) => (
         <ToggleGroupItem key={s} value={s}>
           {labelOf(s)}
-          <span className="tabular-nums opacity-60">{counts.get(s) ?? 0}</span>
+          <span className="tabular-nums opacity-(--count-opacity)">{counts.get(s) ?? 0}</span>
         </ToggleGroupItem>
       ))}
     </ToggleGroup>

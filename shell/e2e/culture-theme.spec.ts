@@ -131,3 +131,55 @@ test("Culture's titles keep today's type on Lifeline's theme, and take Culture's
   // At this width the stage's container is under 1200px wide: its other sizes are the kit's CSS test.
   await each(() => bricolage("32px"), bricolage("38px"));
 });
+
+/** The colour an element draws `property` in, as the browser computes it. */
+const paint = (el: Locator, property: "color" | "backgroundColor") => el.evaluate((node, p) => getComputedStyle(node)[p], property);
+
+/** The page's elements in order, each by its tag and role: what a theme must not change. */
+const outline = (page: Page) =>
+  page.locator("main").evaluate((main) => [...main.querySelectorAll("*")].map((el) => `${el.tagName}${el.getAttribute("role") ? `[${el.getAttribute("role")}]` : ""}`));
+
+test("the heart and the stars keep today's colours on Lifeline's theme and take Culture's on its own, over the same elements", async ({ page }) => {
+  await page.goto("/app/cinema");
+  await workLocally(page);
+  await expect.poll(() => inCore(page, async (core) => !!core.documentType("movie") && !!core.documentType("music"), null)).toBe(true);
+  const stamp = Date.now();
+  await inCore(
+    page,
+    async (core, t: string) => {
+      for (const type of ["movie", "music"]) await core.putDocument({ type, title: t, body: "", engagement: "DONE", addedOn: "2099-01-01", liked: true, rating: 4 });
+    },
+    `Liked ${stamp}`,
+  );
+
+  const media = [
+    { path: "/app/cinema", title: "Cinema" },
+    { path: "/app/discotheque", title: "Discotheque" },
+  ];
+  const each = async (colours: { chip: string; chipText: string; heart: string; stars: string }) => {
+    const outlines: string[][] = [];
+    for (const { path, title } of media) {
+      await page.goto(path);
+      await workLocally(page);
+      await expect(page.getByRole("heading", { level: 1, name: title, exact: true })).toBeVisible();
+      const tile = page.locator("article", { hasText: `Liked ${stamp}` });
+      await expect(tile).toBeVisible();
+      await expect.poll(() => paint(tile.getByRole("button", { name: "Liked — click to unlike" }), "color"), path).toBe(colours.heart);
+      await expect.poll(() => paint(tile.getByRole("img", { name: "4 stars" }), "color"), path).toBe(colours.stars);
+      const chip = page.getByRole("button", { name: /^Liked( \d+)?$/ });
+      await chip.click();
+      await expect(chip).toHaveAttribute("aria-pressed", "true");
+      await expect.poll(() => paint(chip, "backgroundColor"), path).toBe(colours.chip);
+      await expect.poll(() => paint(chip, "color"), path).toBe(colours.chipText);
+      outlines.push(await outline(page));
+    }
+    return outlines;
+  };
+
+  // Lifeline's theme, dark or light as the browser runs it: rose-500, and the red and yellow slots on a tile.
+  const dark = await page.evaluate(() => document.documentElement.classList.contains("dark"));
+  const lifeline = await each({ chip: "oklch(0.645 0.246 16.439)", chipText: "rgb(255, 255, 255)", heart: dark ? "rgb(230, 103, 103)" : "rgb(213, 59, 61)", stars: dark ? "rgb(201, 133, 0)" : "rgb(171, 99, 0)" });
+  await inCore(page, async (core) => core.saveModuleTheme("culture", "culture"), null);
+  const culture = await each({ chip: "rgb(255, 107, 107)", chipText: "rgb(20, 23, 10)", heart: "rgb(255, 107, 107)", stars: "rgb(255, 197, 61)" });
+  expect(culture).toEqual(lifeline);
+});

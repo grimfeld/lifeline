@@ -38,11 +38,11 @@ function TypeChips({ value, onChange, counts, liked, onLiked, likedCount }: { va
         type="button"
         aria-pressed={liked}
         title="Only what I liked"
-        className={cn("ml-1 inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs transition-colors", liked ? "border-rose-500 bg-rose-500 text-white" : "hover:bg-accent")}
+        className={cn("ml-1 inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs transition-colors", liked ? "border-love bg-love text-love-foreground" : "hover:bg-accent")}
         onClick={() => onLiked(!liked)}
       >
         <Heart className={cn("size-3", liked && "fill-current")} /> Liked
-        {likedCount ? <span className="opacity-70">{likedCount}</span> : null}
+        {likedCount ? <span className={liked ? "text-love-muted-foreground" : "opacity-70"}>{likedCount}</span> : null}
       </button>
     </div>
   );

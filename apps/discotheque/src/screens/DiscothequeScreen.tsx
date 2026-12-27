@@ -23,11 +23,11 @@ function LikedChip({ value, onChange, count }: { value: boolean; onChange: (v: b
       type="button"
       aria-pressed={value}
       title="Only what I liked"
-      className={cn("inline-flex w-fit items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs transition-colors", value ? "border-rose-500 bg-rose-500 text-white" : "hover:bg-accent")}
+      className={cn("inline-flex w-fit items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs transition-colors", value ? "border-love bg-love text-love-foreground" : "hover:bg-accent")}
       onClick={() => onChange(!value)}
     >
       <Heart className={cn("size-3", value && "fill-current")} /> Liked
-      {count ? <span className="opacity-70">{count}</span> : null}
+      {count ? <span className={value ? "text-love-muted-foreground" : "opacity-70"}>{count}</span> : null}
     </button>
   );
 }

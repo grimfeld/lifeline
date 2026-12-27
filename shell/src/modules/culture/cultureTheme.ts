@@ -58,6 +58,19 @@ export const CULTURE_THEME: Theme = {
     "stage-muted-foreground": "#d3d4d9",
     // What is current: the bar under the strip's chosen work.
     "stage-current": ACCENT,
+    // The Marks: the heart and the stars, with dark words on a pressed Liked chip
+    // (white on this red is under 3:1).
+    love: "#ff6b6b",
+    "love-soft": "#ff6b6b",
+    "love-tile": "#ff6b6b",
+    "love-foreground": "#14170a",
+    "love-muted-foreground": "#14170a",
+    star: "#ffc53d",
+    "star-hover": "#ffc53d",
+    "star-glance": "#ffc53d",
+    "star-tile": "#ffc53d",
+    // A shelf tab's count: at Lifeline's 60% it reads under 4.5:1 here.
+    "count-opacity": "85%",
     // A missing cover's tile.
     "cover-missing": "#26292f",
     // The planks: the Nightstand's, the Library's shelves', and any other shelf's.
