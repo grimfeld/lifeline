@@ -35,7 +35,9 @@ export function placeOfPath(pathname: string): ThemePlace {
   let appId: string | undefined;
   let best = -1;
   for (const s of screensOf()) {
-    const route = screenRoute(s).replace(/\/:[^/]+.*$/, "");
+    const full = screenRoute(s);
+    const param = full.indexOf("/:");
+    const route = param < 0 ? full : full.slice(0, param);
     if (route.startsWith("/app/") && under(route) && route.length > best) {
       best = route.length;
       appId = s.appId;
