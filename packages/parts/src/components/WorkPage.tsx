@@ -6,6 +6,22 @@ import { ReviewEditor } from "./Marks";
 import { PEEK_WRITE_DELAY } from "./WorkPeekFields";
 import type { StageEntry } from "./Stage";
 import { WorkPlayer } from "./WorkPlayer";
+import { WorkDayField } from "./WorkDayField";
+
+/**
+ * One day in the Work page's History. A day the App only stamped (Added,
+ * Slotted) is read-only and left out while empty. A day that can be corrected
+ * (ADR 0142) carries `correct`, the App's operation: it shows as a
+ * `WorkDayField`, "No date" while empty, so the App hands it in only where it
+ * applies (`workDayApplies`).
+ */
+export interface HistoryDay {
+  label: string;
+  /** `YYYY-MM-DD`, "" = none. */
+  value: string;
+  /** The App's operation correcting the day ("" clears it); a refusal (throw) shows under the field. */
+  correct?: (day: string) => unknown;
+}
 
 /** A section of the Work page: a sentence-case heading over its content, named for assistive tech by the heading (or `label`). */
 export function Section({ title, label = title, children }: { title: string; label?: string; children: ReactNode }) {
@@ -84,14 +100,14 @@ export function WorkPage({
   fields: ReactNode;
   /** Its Parts and Groups (`PartsSection`), for an App that keeps them. */
   parts?: ReactNode;
-  /** Its history, read-only: the days the App stamped ("" = not yet, left out). */
-  dates: { label: string; value: string }[];
+  /** Its history: the days the App stamped, read-only, and the ones it lets be corrected. */
+  dates: HistoryDay[];
   /** The Review, for an App whose works carry one (false for the Arcade's games: no body). */
   review?: boolean;
   /** The App's own sections, after the Parts. */
   children?: ReactNode;
 }) {
-  const history = dates.filter((d) => d.value);
+  const history = dates.filter((d) => d.value || d.correct);
   return (
     <Page>
       <div className="min-w-0">{back}</div>
@@ -137,7 +153,7 @@ export function WorkPage({
             {history.map((d) => (
               <div key={d.label} className="grid min-w-0 gap-0.5">
                 <dt className="text-muted-foreground text-xs">{d.label}</dt>
-                <dd className="text-sm tabular-nums">{d.value}</dd>
+                <dd className="min-w-0 text-sm tabular-nums">{d.correct ? <WorkDayField label={d.label} value={d.value} onCorrect={d.correct} /> : d.value}</dd>
               </div>
             ))}
           </dl>

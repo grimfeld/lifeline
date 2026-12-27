@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { onShelf, shelfLabel } from "./browse";
 import { parseQuickTitle } from "../data/repo";
 import type { Work } from "./types";
-import { abandon, finish, rate, showsRating, start, toggleDone, toggleLiked } from "./rules";
+import { abandon, correctDay, finish, rate, showsRating, start, toggleDone, toggleLiked } from "./rules";
 
 function item(p: Partial<Work>): Work {
   return {
@@ -57,5 +57,19 @@ describe("shelf", () => {
   it("parses quick titles", () => {
     expect(parseQuickTitle("Heat by Michael Mann")).toEqual({ title: "Heat", creator: "Michael Mann" });
     expect(parseQuickTitle("Heat")).toEqual({ title: "Heat", creator: "" });
+  });
+});
+
+describe("correcting a day (ADR 0142)", () => {
+  const done = item({ engagement: "DONE", startedOn: "2026-11-01", finishedOn: "2026-12-20" });
+
+  it("moves only the day: never the Shelf, Marks or Review", () => {
+    expect(correctDay(done, "finishedOn", "2026-12-10", "2026-12-20")).toEqual({ finishedOn: "2026-12-10" });
+    expect(correctDay(done, "startedOn", "", "2026-12-20")).toEqual({ startedOn: "" });
+  });
+
+  it("refuses what the shared rule refuses", () => {
+    expect(() => correctDay(done, "finishedOn", "2026-12-21", "2026-12-20")).toThrow("still to come");
+    expect(() => correctDay(done, "finishedOn", "2026-10-31", "2026-12-20")).toThrow("Finished can't be before Started");
   });
 });
