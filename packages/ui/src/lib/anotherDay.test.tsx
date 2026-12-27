@@ -18,8 +18,10 @@ beforeEach(() => {
   root = createRoot(host);
   act(() => root.render(<Toaster />));
 });
-afterEach(() => {
+afterEach(async () => {
   vi.useRealTimers();
+  // The dialog's state outlives the Toaster: close a dialog a test left open (Escape), so the next one starts without it.
+  if (dialog()) await act(async () => void document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })));
   act(() => toast.dismiss());
   act(() => root.unmount());
   host.remove();
@@ -92,4 +94,20 @@ it("a very long title wraps in the dialog instead of spilling out", async () => 
 it("the toast carries no Undo: the action is Another day alone", async () => {
   await openAnotherDay("2026-03-10", () => {});
   expect(button("Undo")).toBeUndefined();
+});
+
+it("closing the dialog puts focus back where it was before the toast's button", async () => {
+  const opener = document.createElement("button");
+  opener.textContent = "Finish";
+  document.body.append(opener);
+  opener.focus();
+  act(() => toastWithAnotherDay("Dune — watched.", { title: "Dune", day: "2026-03-10", correct: () => {} }));
+  expect(await until(() => !!button("Another day"))).toBe(true);
+  act(() => button("Another day")!.focus());
+  await act(async () => button("Another day")!.click());
+  expect(await until(() => !!dialog())).toBe(true);
+  await act(async () => dayCell("2026-03-05")!.click());
+  expect(await until(() => dialog() === null)).toBe(true);
+  expect(await until(() => document.activeElement === opener)).toBe(true);
+  opener.remove();
 });

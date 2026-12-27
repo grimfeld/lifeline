@@ -17,10 +17,15 @@ export interface AnotherDay {
   correct: (day: string) => unknown;
 }
 
+/** What the dialog is asked for, and where focus was before the toast's button: it goes back there on close, the button being gone. */
+interface Asked extends AnotherDay {
+  returnTo: HTMLElement | null;
+}
+
 // The one dialog the Toaster hosts: a toast is gone by the time its dialog is in use.
-let asked: AnotherDay | null = null;
+let asked: Asked | null = null;
 const listeners = new Set<() => void>();
-function ask(next: AnotherDay | null) {
+function ask(next: Asked | null) {
   asked = next;
   for (const l of listeners) l();
 }
@@ -38,23 +43,31 @@ function subscribe(l: () => void) {
  * dialog is drawn by the kit's `Toaster`.
  */
 export function toastWithAnotherDay(message: string, what: AnotherDay): void {
+  let returnTo: HTMLElement | null = null;
   const id = toast.success(message, {
     action: (
       <AnotherDayButton
+        onFocusFrom={(from) => (returnTo = from)}
         onPress={() => {
           toast.dismiss(id);
-          ask(what);
+          ask({ ...what, returnTo });
         }}
       />
     ),
   });
 }
 
-/** The toast's action: touch sized in a narrow container (a phone). */
-function AnotherDayButton({ onPress }: { onPress: () => void }) {
+/** The toast's action: touch sized in a narrow container (a phone). `onFocusFrom` hears what had focus before it. */
+function AnotherDayButton({ onPress, onFocusFrom }: { onPress: () => void; onFocusFrom: (from: HTMLElement | null) => void }) {
   const narrow = useNarrow();
   return (
-    <Button type="button" size={narrow ? "touch" : "xs"} className="ml-auto shrink-0" onClick={onPress}>
+    <Button
+      type="button"
+      size={narrow ? "touch" : "xs"}
+      className="ml-auto shrink-0"
+      onFocus={(e) => onFocusFrom(e.relatedTarget instanceof HTMLElement ? e.relatedTarget : null)}
+      onClick={onPress}
+    >
       Another day
     </Button>
   );
@@ -67,7 +80,7 @@ export function AnotherDayHost() {
   return <AnotherDayDialog key={`${what.title}-${what.day}`} what={what} onClose={() => ask(null)} />;
 }
 
-function AnotherDayDialog({ what, onClose }: { what: AnotherDay; onClose: () => void }) {
+function AnotherDayDialog({ what, onClose }: { what: Asked; onClose: () => void }) {
   const [busy, setBusy] = useState(false);
   const pick = async (day: string) => {
     if (busy) return;
@@ -87,6 +100,12 @@ function AnotherDayDialog({ what, onClose }: { what: AnotherDay; onClose: () => 
         onOpenAutoFocus={(e) => {
           e.preventDefault();
           focusCalendarDay(e.currentTarget as HTMLElement);
+        }}
+        onCloseAutoFocus={(e) => {
+          // The toast's button is gone: back to where focus was before it, when that is still in the page.
+          if (!what.returnTo?.isConnected) return;
+          e.preventDefault();
+          what.returnTo.focus({ preventScroll: true });
         }}
       >
         <DialogHeader className="min-w-0 pr-8">
