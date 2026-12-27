@@ -92,7 +92,7 @@ describe("a theme's own fonts", () => {
     const lettered: Theme = { ...test, id: "lettered", fonts };
     const remove = registerTheme(lettered);
     try {
-      resolveTheme({ appearance: { modules: { culture: "lettered" } } } as WorkspaceRecord, { moduleId: "culture" });
+      resolveTheme(ws({ modules: { culture: "lettered" } }), { moduleId: "culture" });
       expect(fonts).not.toHaveBeenCalled();
       await Promise.all([loadThemeFonts(lettered), loadThemeFonts(lettered)]);
       await loadThemeFonts(lettered);
