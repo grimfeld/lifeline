@@ -22,6 +22,7 @@ export const toggleDone = (item: Work, today = todayStr()): Patch => (item.engag
 
 /** The days an album can have corrected: no Acquisition in the Discotheque. */
 export type DiscothequeDay = "startedOn" | "finishedOn";
+export const DISCOTHEQUE_DAYS: DiscothequeDay[] = ["startedOn", "finishedOn"];
 
 /**
  * Correct (or clear, "") the Started or Finished day, as the Parts kit's shared

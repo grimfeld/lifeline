@@ -24,6 +24,7 @@ export const toggleDone = (item: Work, today = todayStr()): Patch => (item.engag
 
 /** The days a film or series can have corrected: no Acquisition in the Cinema. */
 export type CinemaDay = "startedOn" | "finishedOn";
+export const CINEMA_DAYS: CinemaDay[] = ["startedOn", "finishedOn"];
 
 /**
  * Correct (or clear, "") the Started or Finished day, as the Parts kit's shared

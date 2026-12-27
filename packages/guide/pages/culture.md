@@ -166,9 +166,10 @@ Library, Cinema, Discotheque and Arcade work the same way. A book, film, album o
   - The first Part you read starts the work. The last one *offers* to mark it done but never does
     it for you.
 - **History**, on a work's page, shows when you added, started and finished it, when you acquired
-  it in the Library and the Arcade, and in the Library when you slotted it. Marked it finished days
-  late? Tap **Started**, **Finished** or **Acquired** and pick the right day from the calendar: it
-  saves at once, and the Daylog, the year it counts in, "Recently finished" and the tile all
+  it in the Library and the Arcade, and in the Library when you slotted it. The work's Peek shows
+  **Started**, **Finished** and **Acquired** too, under its Shelf button. Marked it finished days
+  late? Tap **Started**, **Finished** or **Acquired**, on its page or in its Peek, and pick the
+  right day from the calendar: it saves at once, and the Daylog, the year it counts in, "Recently finished" and the tile all
   follow. Days after today can't be picked, and a Finished day before the Started day (or a
   Started day after the Finished one) is refused with a note under the field; the same day for both
   is fine. **Clear** empties a day you don't remember: it reads *No date* and leaves the Daylog,

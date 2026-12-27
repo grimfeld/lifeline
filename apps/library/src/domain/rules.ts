@@ -104,6 +104,9 @@ export const resume = (): Patch => ({ engagement: "IN_PROGRESS", finishedOn: "" 
 export const reshelve = (): Patch => ({ engagement: "UNSTARTED", startedOn: "", finishedOn: "" });
 export const toggleDone = (item: Work, today = todayStr()): Patch => (item.engagement === "DONE" ? (item.startedOn ? resume() : unfinish()) : finish(today));
 
+/** The days a book, comic or manga can have corrected (ADR 0142). */
+export const LIBRARY_DAYS: WorkDay[] = ["acquiredOn", "startedOn", "finishedOn"];
+
 /**
  * Correct (or clear, "") the Acquired, Started or Finished day, as the Parts
  * kit's shared rule allows (ADR 0142): only the day moves, never the Shelf,
