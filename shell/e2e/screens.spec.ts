@@ -834,6 +834,25 @@ function peekOf(type: string, userField?: boolean, write?: boolean) {
   };
 }
 
+/**
+ * The first Chore's Peek with many ticks (ADR 0142): the days it was done,
+ * ten of them before **Show more**, each a day and a remove button on a row.
+ */
+async function choreWithTicks(page: Page) {
+  await workLocally(page);
+  await inCore(page, async (core) => {
+    const [chore] = await core.documentsOf("chore");
+    if (!chore) throw new Error("The seed has no chore");
+    const done = new Set(((await core.documentsOf("chore_completion")) as unknown as { choreId: string; doneOn: string }[]).filter((c) => c.choreId === chore.id).map((c) => c.doneOn));
+    for (let i = 0; i < 30; i++) {
+      const doneOn = core.addDays(core.todayStr(), -i * 2);
+      if (!done.has(doneOn)) await core.putDocument({ type: "chore_completion", title: "", choreId: chore.id, doneOn, recordedAt: new Date().toISOString() });
+    }
+    core.openPeek(chore.id);
+  }, null);
+  await page.getByRole("dialog").getByRole("button", { name: /^Show more/ }).waitFor();
+}
+
 /** A Peek of a Document of `type` with a People field (`key`) holding the seed's long-named Person (its chip, #446, #447). */
 function peekWithPerson(type: string, key: string) {
   return async (page: Page) => {
@@ -1673,6 +1692,7 @@ const SCREENS: ScreenCase[] = [
   { name: "Vault · Peek of a Project, writing beneath its App's part", path: "/vault", afterOpen: peekOf("project", false, true) },
   // House's editable Peeks (ADR 0085): each App's own controls over a long-titled Document.
   { name: "Vault · Peek of chore", path: "/vault/d/:id", type: "chore", afterOpen: peekOf("chore") },
+  { name: "Vault · Peek of chore, with the days it was done", path: "/vault/d/:id", type: "chore", afterOpen: choreWithTicks },
   { name: "Vault · Peek of provision", path: "/vault/d/:id", type: "provision", afterOpen: peekOf("provision") },
   { name: "Vault · Peek of provision · date picker open", path: "/vault/d/:id", type: "provision", afterOpen: datePickerOpen },
   { name: "Vault · Peek of need", path: "/vault/d/:id", type: "need", afterOpen: peekOf("need") },

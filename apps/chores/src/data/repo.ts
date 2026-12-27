@@ -1,5 +1,6 @@
 import {
   documentsOf,
+  getDocument,
   documentsWhere,
   normalizeTags,
   patchDocument,
@@ -11,7 +12,8 @@ import {
   type DateStr,
 } from "@lifeline/core";
 import { useMemo } from "react";
-import { uniqueCompletions } from "../domain/completions";
+import { checkTickMove, refuseDayToCome, uniqueCompletions } from "../domain/completions";
+import { anchorAfterMove } from "../domain/schedule";
 import { CHORE, COMPLETION, type Chore, type Completion, type Schedule } from "../domain/types";
 
 export function useChores(): Chore[] {
@@ -64,9 +66,11 @@ export async function updateChore(chore: Chore): Promise<void> {
 /**
  * Record that a chore was done on a day. Once per day: a second tick on the
  * same day records nothing and returns false, so a double click, a stale
- * button or two surfaces offering the same chore cannot log it twice.
+ * button or two surfaces offering the same chore cannot log it twice. A day
+ * still to come is refused (throws, ADR 0142).
  */
 export async function completeChore(choreId: string, on: DateStr): Promise<boolean> {
+  refuseDayToCome(on);
   const existing = await documentsWhere<Completion>(COMPLETION, "choreId", choreId);
   if (existing.some((c) => c.doneOn === on)) return false;
   await putDocument<Completion>({
@@ -76,6 +80,48 @@ export async function completeChore(choreId: string, on: DateStr): Promise<boole
     recordedAt: new Date().toISOString(),
   });
   return true;
+}
+
+/**
+ * Move a Chore's tick from one day to another (ADR 0142): one operation, so
+ * the tick's record (when it was recorded) survives. Refused, naming the day,
+ * when the new day is still to come, when the Chore has no tick on `from`, or
+ * already one on `to` (`checkTickMove`); a refusal changes nothing. The tick
+ * that satisfied an interval Chore's anchor, moved before it, brings the
+ * anchor with it (`anchorAfterMove`). Returns the Chore.
+ */
+export async function moveChoreTick(choreId: string, from: DateStr, to: DateStr): Promise<Chore> {
+  const chore = await getDocument<Chore>(choreId);
+  if (!chore || chore.type !== CHORE) throw new Error("That chore is gone.");
+  const raw = await documentsWhere<Completion>(COMPLETION, "choreId", choreId);
+  const ticks = uniqueCompletions(raw);
+  const days = ticks.map((c) => c.doneOn);
+  checkTickMove(days, from, to);
+  if (to === from) return chore;
+  const anchorDate = anchorAfterMove(chore, days, from, to);
+  const tick = ticks.find((c) => c.doneOn === from)!;
+  await patchDocument(tick.id, { doneOn: to });
+  // The same tick told twice on `from` (another device): it goes with the move, not left behind.
+  for (const twice of raw) if (twice.doneOn === from && twice.id !== tick.id) await removeDocument(twice.id);
+  if (anchorDate !== chore.anchorDate) await patchDocument(choreId, { anchorDate });
+  return chore;
+}
+
+/** Remove a Chore's tick of one day, handing it back for Undo (`restoreChoreTick`). The anchor stays as it stands. */
+export async function removeChoreTick(choreId: string, day: DateStr): Promise<Completion[]> {
+  const gone = (await documentsWhere<Completion>(COMPLETION, "choreId", choreId)).filter((c) => c.doneOn === day);
+  if (gone.length === 0) throw new Error(`Not done on that day.`);
+  for (const c of gone) await removeDocument(c.id);
+  return gone;
+}
+
+/** Undo `removeChoreTick`: the same tick back, unless the Chore has been ticked on that day since. */
+export async function restoreChoreTick(gone: Completion[]): Promise<void> {
+  const first = gone[0];
+  if (!first) return;
+  const live = await documentsWhere<Completion>(COMPLETION, "choreId", first.choreId);
+  if (live.some((c) => c.doneOn === first.doneOn)) return;
+  for (const c of gone) await putDocument<Completion>({ ...c, deleted: 0 } as Completion);
 }
 
 export async function setStatus(

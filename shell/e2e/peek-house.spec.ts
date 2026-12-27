@@ -1,7 +1,7 @@
 import { expect, type Page } from "@playwright/test";
 import { test } from "./support/test";
 import { inCore } from "./support/core";
-import { openCalendar, pickDate } from "./support/date-picker";
+import { dayFromToday, openCalendar, pickDate, pickInCalendar } from "./support/date-picker";
 
 /**
  * The House Apps' editable Peeks (ADR 0085): a Chore, a Provision and a Need
@@ -49,6 +49,39 @@ test("a Chore's schedule is changed and the Chore paused in its Peek", async ({ 
   await expect.poll(() => field(page, id, "status")).toBe("paused");
   await dialog.getByRole("button", { name: "Resume" }).click();
   await expect.poll(() => field(page, id, "status")).toBe("active");
+});
+
+test("a Chore ticked in its Peek is put on another day, then its day changed, its tick removed and put back (ADR 0142)", { tag: "@also-phone" }, async ({ page }) => {
+  const title = `Mop the floors ${Date.now()}`;
+  const today = dayFromToday(0);
+  const yesterday = dayFromToday(-1);
+  const earlier = dayFromToday(-3);
+  const { id, dialog } = await peekNew(page, { type: "chore", title, status: "active", schedule: { kind: "interval", days: 7 }, anchorDate: today });
+  const ticks = () =>
+    inCore(page, async (core, choreId: string) => ((await core.documentsOf("chore_completion")) as unknown as { choreId: string; doneOn: string }[]).filter((c) => c.choreId === choreId).map((c) => c.doneOn), id);
+
+  // Ticked today, then put on yesterday through the toast's Another day: next due 7 days after yesterday.
+  await dialog.getByRole("button", { name: "Mark done" }).click();
+  await expect.poll(ticks).toEqual([today]);
+  await page.getByRole("button", { name: "Another day" }).click();
+  const another = page.getByRole("dialog", { name: "Another day" });
+  await expect(another).toContainText(title);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
+  await pickInCalendar(another.locator('[data-slot="calendar"]'), yesterday);
+  await expect(another).toBeHidden();
+  await expect.poll(ticks).toEqual([yesterday]);
+  await expect.poll(() => field(page, id, "anchorDate")).toBe(yesterday);
+
+  // The Peek stayed open under it. In its list of days done: the day changed, then the tick removed and put back with Undo.
+  const peek = page.getByRole("dialog").first();
+  await expect(peek).toContainText(title);
+  await pickDate(page, peek.getByLabel(/^Done, /), earlier);
+  await expect.poll(ticks).toEqual([earlier]);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
+  await peek.getByRole("button", { name: /^Remove the tick of / }).click();
+  await expect.poll(ticks).toEqual([]);
+  await page.getByRole("button", { name: "Undo" }).click();
+  await expect.poll(ticks).toEqual([earlier]);
 });
 
 test("a Provision is counted up and given a unit in its Peek", async ({ page }) => {
