@@ -29,6 +29,8 @@ interface ScreenCase {
   afterOpen?: (page: Page) => Promise<void>;
   /** Check the page in Culture's theme: set on the rows generated for Culture's pages (`CULTURE_PAGE`). */
   cultureTheme?: boolean;
+  /** Check the page in Lifeline's light (#850): set on the rows generated with `SCREENS_LIGHT=1`. */
+  light?: boolean;
 }
 
 /** Dismisses the "You're signed out" notice a fresh store greets with, so the page under it is checked. */
@@ -1489,6 +1491,26 @@ async function cultureInItsTheme(page: Page) {
   await expect.poll(() => page.evaluate(() => [...document.fonts].some((f) => f.family.includes("Instrument Sans") && f.status === "loaded"))).toBe(true);
 }
 
+/**
+ * Lifeline in light (#850): chosen as Settings' Theme chooses it, and worn by
+ * the page before it is checked. After `workLocally`, as Culture's theme.
+ */
+async function lifelineInLight(page: Page) {
+  await workLocally(page);
+  await page.evaluate(async (coreUrl) => {
+    const core = await import(/* @vite-ignore */ coreUrl);
+    await core.saveScheme("light");
+  }, CORE_URL);
+  await expect(page.locator("html")).toHaveClass(/\blight\b/);
+}
+
+/** Settings with its Theme section (#850) on the page: the three choices, at their place after Account and sync. */
+async function settingsWithTheme(page: Page) {
+  await workLocally(page);
+  await expect(page.getByRole("group", { name: "Theme" })).toBeVisible();
+  await expect(page.getByRole("radio", { name: "Match my device" })).toBeVisible();
+}
+
 /** The works Culture → Now is checked with at their longest, by medium: the strip's word for each, after its title. */
 const CULTURE_LONGEST = { manga: "reading", series: "watching", film: "watching", album: "listening", game: "playing" } as const;
 
@@ -1633,7 +1655,7 @@ const SCREENS: ScreenCase[] = [
   { name: "Base", path: "/base/task" },
   { name: "Screens", path: "/screens" },
   { name: "Screen with every Card", path: "/screen/e2elongcontent1", afterOpen: workLocally },
-  { name: "Settings", path: "/settings", afterOpen: workLocally },
+  { name: "Settings", path: "/settings", afterOpen: settingsWithTheme },
   { name: "Settings · Macros", path: "/settings/macros", afterOpen: macrosWithLongContent() },
   { name: "Settings · Macros · editor", path: "/settings/macros", afterOpen: macrosWithLongContent(true) },
   { name: "Settings · Keys", path: "/settings/keys", afterOpen: seedKeyBindings },
@@ -2140,6 +2162,13 @@ async function open(page: Page, path: string): Promise<void> {
  * `aria-describedby` or `aria-invalid` it is handed (#480): fix the component,
  * not the screen. Only those two rules, so the scan stays fast and deterministic.
  */
+/** Text reads against what is under it (axe `color-contrast`: 4.5:1, 3:1 for large text), checked on the light rows (#850). */
+async function expectReadableText(page: Page, screen: string) {
+  const { violations } = await new AxeBuilder({ page }).withRules(["color-contrast"]).analyze();
+  const found = violations.flatMap((v) => v.nodes.map((n) => `${n.target.join(" ")} — ${n.failureSummary?.split("\n").slice(1).join(" ").trim()}`));
+  expect(found, `${screen}: text below its contrast in light:\n  ${found.join("\n  ")}`).toEqual([]);
+}
+
 async function expectNamedControls(page: Page, screen: string) {
   const { violations } = await new AxeBuilder({ page }).withRules(["label", "aria-valid-attr-value"]).analyze();
   const found = violations.flatMap((v) => v.nodes.map((n) => `${v.id}: ${n.target.join(" ")} — ${n.failureSummary?.split("\n").slice(1).join(" ").trim()}`));
@@ -2147,9 +2176,18 @@ async function expectNamedControls(page: Page, screen: string) {
 }
 
 /** Every screen in Lifeline's theme, and each of Culture's pages once more in Culture's. */
+/**
+ * Every row again in Lifeline's light (#850), only when `SCREENS_LIGHT=1`: the
+ * layout is the same in both (the same elements, in the same order), so the
+ * nightly run keeps to dark and a change to colours runs these rows by hand
+ * (`SCREENS_LIGHT=1 … -g "in light"`). They also check text contrast.
+ */
+const IN_LIGHT = !!process.env.SCREENS_LIGHT;
+
 const CASES: ScreenCase[] = [
   ...SCREENS,
   ...SCREENS.filter((s) => CULTURE_PAGE.test(s.path)).map((s) => ({ ...s, name: `${s.name}, in Culture's theme`, cultureTheme: true })),
+  ...(IN_LIGHT ? SCREENS.map((s) => ({ ...s, name: `${s.name}, in light`, light: true })) : []),
 ];
 
 for (const screen of CASES) {
@@ -2166,9 +2204,11 @@ for (const screen of CASES) {
     for (const [k, v] of Object.entries(screen.params ?? {})) path = path.replace(`:${k}`, v);
     await open(page, path);
     if (screen.cultureTheme) await cultureInItsTheme(page);
+    if (screen.light) await lifelineInLight(page);
     await screen.afterOpen?.(page);
     await expectNoBrokenLayout(page, screen.name);
     await expectNamedControls(page, screen.name);
+    if (screen.light) await expectReadableText(page, screen.name);
     expect(errors, `no uncaught errors:\n  ${errors.join("\n  ")}`).toEqual([]);
   });
 }

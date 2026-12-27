@@ -114,8 +114,9 @@ export function HabitCard({ state, now, onOpen }: { state: ComputedHabitState; n
   return (
     // The Card draws its edge as a ring, not a border — tint that, or the accent is invisible.
     <Card className={cn("gap-3", shake && "ll-shake", decayImminent ? "ring-destructive/60" : doneToday && "ring-success/60")}>
-      <CardHeader className="flex flex-row items-start justify-between gap-2 space-y-0">
-        <div className="min-w-0">
+      {/* In a narrow card the button wraps under the name, so the badges keep their width. */}
+      <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-2 space-y-0">
+        <div className="min-w-0 flex-1 basis-40">
           <CardTitle className="min-w-0 text-base">
             <button type="button" className="block max-w-full truncate text-left hover:underline" onClick={onOpen}>
               {state.name}

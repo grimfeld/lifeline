@@ -58,6 +58,13 @@ describe("the light set's contrast", () => {
     for (const fill of fills) expect(ratio(t, fill), fill).toBeGreaterThanOrEqual(4.5);
   });
 
+  // A badge or a note in a status colour: its words over its own tint (`bg-destructive/10 text-destructive`, the warning at 15%).
+  it.each(["destructive", "success", "warning"])("keeps %s at 4.5:1 or more on its own tint, up to 15%, on the page and a card", (status) => {
+    for (const share of [0.1, 0.15])
+      for (const fill of ["background", "card"])
+        expect(contrast(light[status]!, over(light[status]!, share, parse(light[fill]!))), `${share} on ${fill}`).toBeGreaterThanOrEqual(4.5);
+  });
+
   it("keeps the named slots, text-safe, at 4.5:1 or more on the page and a card", () => {
     for (const slot of ["blue", "orange", "aqua", "yellow", "magenta", "green", "violet", "red"])
       for (const fill of ["background", "card"]) expect(ratio(`chart-${slot}`, fill), `${slot} on ${fill}`).toBeGreaterThanOrEqual(4.5);
