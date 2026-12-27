@@ -6,11 +6,11 @@ import { normalize, patchWork } from "./data/repo";
 import { finish, resume, start } from "./domain/rules";
 import { WORK_TYPE_IDS, type Work } from "./domain/types";
 import { workType } from "./domain/workTypes";
-import { actOn, WorkActionsMenu } from "./components/WorkActions";
+import { actOn, finishOn, WorkActionsMenu } from "./components/WorkActions";
 import { AddWorkDialog } from "./components/AddWorkDialog";
 import { APP_ID } from "./constants";
 
-/** An Arcade work in progress as Culture's stage and its Work page take it (ADR 0140): a game has no Parts, so the Arcade's own finish and actions menu. */
+/** An Arcade work in progress as its In progress row and its Work page take it (ADR 0140): a game has no Parts, so the Arcade's own finish and actions menu. Culture's stage swaps in its own finish (`onStage`). */
 export function stageEntryOf(w: Work): StageEntry {
   const def = workType(w.type);
   return {
@@ -28,12 +28,24 @@ export function stageEntryOf(w: Work): StageEntry {
     // A game has no Parts: its main button is its finish.
     run: null,
     readNext: async () => {},
-    // As the actions menu finishes it, with Undo: this finish is one tap on the stage.
+    // As the actions menu finishes it, Another day in its toast (the In progress row, the Work page).
+    finish: finishOn(w, def.engagement.DONE),
+    menu: (trigger) => <WorkActionsMenu item={w} trigger={trigger} />,
+  };
+}
+
+/**
+ * A game as Culture's stage takes it: finishing there is one tap, and its
+ * toast keeps Undo, back to Playing with its started day, and no Another day.
+ */
+function onStage(entry: StageEntry, w: Work): StageEntry {
+  const def = workType(w.type);
+  return {
+    ...entry,
     finish: () => {
       void patchWork(w, finish());
       toastWithUndo(def.engagement.DONE, () => patchWork(w, resume()));
     },
-    menu: (trigger) => <WorkActionsMenu item={w} trigger={trigger} />,
   };
 }
 
@@ -46,7 +58,7 @@ export function useArcadeStage(): StageEntry[] | undefined {
   const rows = useLiveQuery(async () => (await Promise.all(WORK_TYPE_IDS.map((t) => documentsOf<Work>(t)))).flat().map(normalize), []);
 
   return useMemo(
-    () => rows?.filter((w) => w.engagement === "IN_PROGRESS").map(stageEntryOf),
+    () => rows?.filter((w) => w.engagement === "IN_PROGRESS").map((w) => onStage(stageEntryOf(w), w)),
     [rows],
   );
 }

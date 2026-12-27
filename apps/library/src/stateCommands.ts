@@ -1,8 +1,8 @@
 import { pickLinked, type CommandDef } from "@lifeline/core";
-import { caughtUpOf, nextPart, partName, progressOf } from "@lifeline/parts";
-import { allAuthors, allWorks, patchWork } from "./data/repo";
+import { caughtUpOf, correctWorkDay, nextPart, partName, progressOf, refuseDay, setDaysCommand, setPartDayCommand } from "@lifeline/parts";
+import { allAuthors, allWorks, correctDays, patchWork } from "./data/repo";
 import { libraryParts } from "./parts";
-import { acquisitionPatch, evict, freeSlots, nightstand, promote, shelfMove } from "./domain/rules";
+import { acquisitionPatch, evict, freeSlots, LIBRARY_DAYS, nightstand, promote, shelfMove } from "./domain/rules";
 import { WORK_TYPES, workType, type WorkTypeId } from "./domain/workTypes";
 import { shelfLabel } from "./domain/cardQueries";
 import { ACQ_LABEL, ACQUISITION, ENGAGEMENT, type Acquisition, type Engagement, type Work } from "./domain/types";
@@ -36,6 +36,7 @@ export const libraryStateCommands: CommandDef[] = [
       const shelf = String(a.shelf) as Engagement;
       if (!ENGAGEMENT.includes(shelf)) throw new Error("Shelf: To read, In progress, Done or Dropped");
       if (a.finishedOn && shelf !== "DONE") throw new Error("Finished on: only with the Done shelf");
+      if (a.finishedOn) refuseDay(() => correctWorkDay(w, "finishedOn", a.finishedOn as string), "Nothing was changed.");
       const label = shelfLabel(shelf, w.type as WorkTypeId);
       if (w.engagement === shelf) throw new Error(`“${w.title}” is already ${label}; nothing was changed`);
       await patchWork(w, shelfMove(w, shelf, undefined, a.finishedOn as string | undefined));
@@ -109,6 +110,8 @@ export const libraryStateCommands: CommandDef[] = [
       return { id: w.id, message: `${w.title}: caught up to ${partName(medium, { group, number })}${out.started ? " · started" : ""}${out.complete ? " · that was the last one — offer to mark it done" : ""}` };
     },
   },
+  setPartDayCommand({ app: "library", noun: "book, comic or manga", dayLabel: "Read on", works: allWorks, kit: libraryParts }),
+  setDaysCommand({ app: "library", noun: "book, comic or manga", days: LIBRARY_DAYS, works: allWorks, correctDays, shelfLabel: (w, e) => shelfLabel(e, w.type as WorkTypeId), acquisitionLabel: ACQ_LABEL }),
   {
     id: "library.get",
     title: "Show a work",

@@ -2,10 +2,11 @@
 import "fake-indexeddb/auto";
 import { describe, expect, it, vi } from "vitest";
 import { useState } from "react";
+import { addDays, todayStr } from "@lifeline/core";
 import { toast, Toaster } from "@lifeline/ui";
 import { Stage, type StageAdd, type StageArtworkEntry, type StageEntry, type WaitingEntry } from "./Stage";
 import { BookPlayer } from "./BookPlayer";
-import { click, control, fill, has, peekTests, settle, show } from "../testing";
+import { click, control, datePicker, fill, has, peekTests, pickDay, pickerShows, settle, show } from "../testing";
 
 /** The stage's own states (ADR 0140): folding, today's artwork and the empty stage. The Apps' tests cover their works on it. */
 peekTests([]);
@@ -158,7 +159,7 @@ describe("the empty stage", () => {
 
 describe("finishing from the stage", () => {
   /** A shelf as an App keeps it: finishing takes the work out of what is in progress, Not done yet puts it back. */
-  function Shelf({ titles, sheet = true, log = [], refuse = [] }: { titles: string[]; sheet?: boolean; log?: string[]; refuse?: ("undo" | "patch")[] }) {
+  function Shelf({ titles, sheet = true, log = [], refuse = [] }: { titles: string[]; sheet?: boolean; log?: string[]; refuse?: ("undo" | "patch" | "correct")[] }) {
     const [doing, setDoing] = useState(titles);
     const works = doing.map((t) =>
       entry(t, `2026-12-${String(20 - titles.indexOf(t)).padStart(2, "0")}`, {
@@ -187,6 +188,10 @@ describe("finishing from the stage", () => {
               patch: async (p) => {
                 if (refuse.includes("patch")) throw new Error(`Save refused: ${Object.keys(p).join()}`);
                 log.push(`patch ${t} ${JSON.stringify(p)}`);
+              },
+              correct: async (day) => {
+                if (refuse.includes("correct")) throw new Error("Read can't be before Started (Sun 20 Dec 2026).");
+                log.push(`correct ${t} ${day}`);
               },
             }
           : undefined,
@@ -316,7 +321,7 @@ describe("finishing from the stage", () => {
 
   it("a Review refused on closing keeps the sheet open with its text", async () => {
     toast.dismiss();
-    const refuse: ("undo" | "patch")[] = ["patch"];
+    const refuse: ("undo" | "patch" | "correct")[] = ["patch"];
     const log: string[] = [];
     await show(
       <>
@@ -335,6 +340,45 @@ describe("finishing from the stage", () => {
     await click(control("Close", "button"));
     expect(log).toEqual(["finish Dune", 'patch Dune {"body":"Sand everywhere."}']);
     expect(dialog()).toBeNull();
+  });
+
+  it("shows the day it was finished on, and a day picked there goes to the App's operation at once", async () => {
+    const log: string[] = [];
+    const yesterday = addDays(todayStr(), -1);
+    await show(<Shelf titles={["Dune"]} log={log} />);
+    await click(control("Finish", "button"));
+    expect(pickerShows("Read", todayStr())).toBe(true);
+    await pickDay("Read", yesterday);
+    expect(log).toEqual(["finish Dune", `correct Dune ${yesterday}`]);
+    expect(pickerShows("Read", yesterday)).toBe(true);
+  });
+
+  it("offers no day after today and no Clear: a finish always has a day", async () => {
+    // Mid-month, so tomorrow is in the month shown. Only the clock's reading is faked: the helpers keep their real timers.
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date(2026, 2, 15, 12));
+    try {
+      await show(<Shelf titles={["Dune"]} />);
+      await click(control("Finish", "button"));
+      await click(datePicker("Read"));
+      const tomorrow = document.querySelector<HTMLButtonElement>(`[role="gridcell"][data-day="${addDays(todayStr(), 1)}"] button`);
+      expect(tomorrow).not.toBeNull();
+      expect(tomorrow!.disabled).toBe(true);
+      const panel = [...document.querySelectorAll('[data-slot="date-picker-panel"] button')].map((b) => b.textContent);
+      expect(panel).not.toContain("Clear");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("a refused day shows under it, and the sheet keeps the day stored", async () => {
+    await show(<Shelf titles={["Dune"]} refuse={["correct"]} />);
+    await click(control("Finish", "button"));
+    const before = datePicker("Read").getAttribute("aria-label");
+    await pickDay("Read", addDays(todayStr(), -1));
+    expect(document.querySelector('[role="alert"]')?.textContent).toBe("Read can't be before Started (Sun 20 Dec 2026).");
+    expect(datePicker("Read").getAttribute("aria-label")).toBe(before);
+    expect(dialog()).not.toBeNull();
   });
 
   it("a medium without a sheet finishes as its App does, with no sheet", async () => {

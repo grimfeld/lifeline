@@ -1,4 +1,5 @@
 import { diffDays, todayStr, type DateStr } from "@lifeline/core";
+import type { WorkDay } from "@lifeline/parts";
 import { workType, type WorkTypeId } from "./workTypes";
 import type { Acquisition, Engagement, Work } from "./types";
 
@@ -102,6 +103,9 @@ export const resume = (): Patch => ({ engagement: "IN_PROGRESS", finishedOn: "" 
 /** "Mark … again": back on the To read shelf, every reading day cleared. */
 export const reshelve = (): Patch => ({ engagement: "UNSTARTED", startedOn: "", finishedOn: "" });
 export const toggleDone = (item: Work, today = todayStr()): Patch => (item.engagement === "DONE" ? (item.startedOn ? resume() : unfinish()) : finish(today));
+
+/** The days a book, comic or manga can have corrected (ADR 0142). */
+export const LIBRARY_DAYS: WorkDay[] = ["acquiredOn", "startedOn", "finishedOn"];
 
 /**
  * A move to a Shelf by name (the `library.shelf` Command), through the same

@@ -3,7 +3,7 @@ import "fake-indexeddb/auto";
 import { expect, it } from "vitest";
 import { documentsWhere, putDocument, todayStr } from "@lifeline/core";
 import type { Part } from "@lifeline/parts";
-import { click, control, peekTests, settle, show, stored, until } from "@lifeline/parts/testing";
+import { click, control, offersAnotherDay, peekTests, settle, show, showWithToasts, stored, until } from "@lifeline/parts/testing";
 import { discothequeApp } from "../index";
 import { DiscothequeScreen } from "../screens/DiscothequeScreen";
 
@@ -55,4 +55,12 @@ it("absent under the Liked filter", async () => {
   expect(await until(() => inRow().length === 1)).toBe(true);
   await click(document.querySelector<HTMLElement>('button[title="Only what I liked"]')!);
   expect(await until(() => row() === null)).toBe(true);
+});
+
+it("an album finished from the row offers Another day in its toast", async () => {
+  await album("Hejira");
+  await showWithToasts(<DiscothequeScreen />);
+  expect(await until(() => inRow().length === 1)).toBe(true);
+  await click(control("Finish", "button"));
+  expect(await until(offersAnotherDay)).toBe(true);
 });

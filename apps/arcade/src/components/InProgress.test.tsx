@@ -1,9 +1,8 @@
 // @vitest-environment jsdom
 import "fake-indexeddb/auto";
 import { expect, it } from "vitest";
-import { putDocument, todayStr } from "@lifeline/core";
-import { toast, Toaster } from "@lifeline/ui";
-import { click, control, fill, has, peekTests, settle, show, stored, until } from "@lifeline/parts/testing";
+import { addDays, putDocument, todayStr } from "@lifeline/core";
+import { anotherDay, click, control, fill, has, offersAnotherDay, peekTests, show, showWithToasts, stored, until } from "@lifeline/parts/testing";
 import { arcadeApp } from "../index";
 import { ArcadeScreen } from "../screens/ArcadeScreen";
 
@@ -33,26 +32,21 @@ it("games in progress stand at the top, latest started first, each a case with i
   expect(document.querySelectorAll('button[aria-label="Open Hades"]')).toHaveLength(2);
 });
 
-it("the main button finishes the game as the stage does: no finish sheet, and Undo brings it back to Playing", async () => {
-  const { id } = await game("Celeste");
-  toast.dismiss();
-  await show(
-    <>
-      <ArcadeScreen />
-      <Toaster />
-    </>,
-  );
+it("the main button finishes the game with no finish sheet, and its toast offers Another day, which corrects the Finished day", async () => {
+  const { id } = await game("Celeste", { startedOn: addDays(todayStr(), -20) });
+  await showWithToasts(<ArcadeScreen />);
   expect(await until(() => inRow().length === 1)).toBe(true);
   await click(control("Finish", "button"));
   expect(await until(async () => (await stored(id, "engagement")) === "DONE")).toBe(true);
   expect(await stored(id, "finishedOn")).toBe(todayStr());
-  expect(await until(() => has("Undo", "button"))).toBe(true);
-  await settle(50);
+  expect(await until(offersAnotherDay)).toBe(true);
+  // Undo stays the stage's: the row's toast, as the ⋯ menu's, offers Another day.
+  expect(has("Undo", "button")).toBe(false);
   expect(document.querySelector('[role="dialog"]')).toBeNull();
   expect(await until(() => row() === null)).toBe(true);
-  await click(control("Undo", "button"));
-  expect(await until(async () => (await stored(id, "engagement")) === "IN_PROGRESS")).toBe(true);
-  expect([await stored(id, "startedOn"), await stored(id, "finishedOn")]).toEqual(["2026-11-01", ""]);
+  const earlier = addDays(todayStr(), -3);
+  await anotherDay(earlier);
+  expect(await until(async () => (await stored(id, "finishedOn")) === earlier)).toBe(true);
 });
 
 it("absent when nothing is in progress", async () => {

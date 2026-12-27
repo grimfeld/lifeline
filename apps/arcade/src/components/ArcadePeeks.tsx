@@ -1,17 +1,18 @@
 import { Button, CommitField, Field, TagInput } from "@lifeline/ui";
 import { normalizeTag, useTagVocabulary, type PeekProps } from "@lifeline/core";
-import { PEEK_WRITE_DELAY, WorkPeekFields } from "@lifeline/parts";
+import { PEEK_WRITE_DELAY, WorkPeekDays, WorkPeekFields } from "@lifeline/parts";
 import { ChevronDown } from "lucide-react";
 import { workType } from "../domain/workTypes";
 import type { Work } from "../domain/types";
-import { normalize, patchWork } from "../data/repo";
+import { ARCADE_DAYS } from "../domain/rules";
+import { correctDay, normalize, patchWork } from "../data/repo";
 import { ACQ_LABEL } from "../domain/types";
 import { WorkActionsMenu } from "./WorkActions";
 
 /**
  * A game's editable Peek (ADR 0085): where it stands, the Arcade's own
- * transitions for the guarded Shelf and Owned, and its plain Fields edited in
- * place. The title and the user's own Fields are Core's.
+ * transitions for the guarded Shelf and Owned, its days corrected through the
+ * Arcade (ADR 0142), and its plain Fields edited in place. The title and the user's own Fields are Core's.
  */
 export function WorkPeek({ doc }: PeekProps) {
   const item = normalize(doc as Work);
@@ -31,6 +32,7 @@ export function WorkPeek({ doc }: PeekProps) {
           }
         />
       </div>
+      <WorkPeekDays work={item} days={ARCADE_DAYS} onCorrect={(field, day) => correctDay(item, field, day)} />
       <ArcadeWorkFields item={item} />
     </div>
   );

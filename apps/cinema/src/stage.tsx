@@ -1,11 +1,11 @@
 import { useMemo } from "react";
 import { documentsOf, useLiveQuery } from "@lifeline/core";
 import { partsOnStage, type Group, type Part, type StageAdd, type StageEntry, type WaitingEntry } from "@lifeline/parts";
-import { normalize, patchWork } from "./data/repo";
+import { correctDay, normalize, patchWork } from "./data/repo";
 import { finish, resume, start } from "./domain/rules";
 import { WORK_TYPE_IDS, type Work } from "./domain/types";
 import { workType } from "./domain/workTypes";
-import { actOn, WorkActionsMenu } from "./components/WorkActions";
+import { actOn, finishOn, WorkActionsMenu } from "./components/WorkActions";
 import { AddWorkDialog } from "./components/AddWorkDialog";
 import { cinemaParts } from "./parts";
 import { APP_ID } from "./constants";
@@ -26,8 +26,8 @@ export function stageEntryOf(w: Work, all: { parts: Part[]; groups: Group[] }): 
     doing: def.engagement.IN_PROGRESS,
     finishVerb: def.finishVerb,
     ...partsOnStage(cinemaParts, w, all),
-    // As the actions menu finishes it.
-    finish: actOn(w)(def.engagement.DONE, finish()),
+    // As the actions menu finishes it, Another day in its toast.
+    finish: finishOn(w, def.engagement.DONE),
     sheet: {
       done: def.engagement.DONE,
       liked: w.liked,
@@ -37,6 +37,8 @@ export function stageEntryOf(w: Work, all: { parts: Part[]; groups: Group[] }): 
       // Back in progress, whether or not it has a started day: it was on the stage.
       undo: () => patchWork(w, resume()),
       patch: (p) => patchWork(w, p),
+      // Moving the finish to another day is correcting its Finished day (ADR 0142), never finishing again.
+      correct: (day) => correctDay(w, "finishedOn", day),
     },
     menu: (trigger) => <WorkActionsMenu item={w} trigger={trigger} />,
   };

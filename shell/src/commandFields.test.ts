@@ -85,10 +85,18 @@ const NOT_THE_TYPES_ADD: Record<string, string> = {
   "library.nightstand": "puts an existing Work on or off the nightstand; returns it",
   "library.catch-up": "marks an existing Work caught up to a part; returns it",
   "library.get": "reads an existing Work; changes nothing",
+  "library.set-days": "corrects an existing Work's Started, Finished and Acquired days (ADR 0142); returns it",
+  "cinema.set-days": "corrects an existing Movie's or Series' Started and Finished days (ADR 0142); returns it",
+  "discotheque.set-days": "corrects an existing Album's Started and Finished days (ADR 0142); returns it",
+  "arcade.set-days": "corrects an existing Game's Started, Finished and Acquired days (ADR 0142); returns it",
   "cinema.mark-watched": "marks an existing Movie or Series watched, a transition; returns it",
   "cinema.next-part": "moves an existing Work on to its next part (episode, volume, disc), a transition; returns it",
   "discotheque.mark-listened": "marks an existing Album listened, a transition; returns it",
   "discotheque.next-part": "moves an existing Work on to its next part (episode, volume, disc), a transition; returns it",
+  "library.set-part-day": "sets the day of an existing Work's Part (ADR 0142); returns the Work",
+  "cinema.set-part-day": "sets the day of an existing Series' Episode (ADR 0142); returns the Work",
+  "discotheque.set-part-day": "sets the day of an existing Album's Track (ADR 0142); returns the Work",
+  "arcade.mark-finished": "marks an existing Game finished, a transition; returns it",
   "knowledge.draft-change": "drafts a change to an existing Word, Sentence or Fact for the user to accept; adds nothing",
 };
 
@@ -241,5 +249,19 @@ describe("a type's add Command", () => {
   it("names no Command in NOT_THE_TYPES_ADD that is gone or returns no Document", () => {
     const returning = new Set(APPS.flatMap((a) => a.commands).filter((c) => c.returnsDocument).map((c) => c.id));
     expect(Object.keys(NOT_THE_TYPES_ADD).filter((id) => !returning.has(id))).toEqual([]);
+  });
+});
+
+/** Commands for Claude and Macros only: headless, so the palette lists no entry of their own (it lists those with a dialog or a `run`). */
+const HEADLESS_ONLY = ["library.set-days", "cinema.set-days", "discotheque.set-days", "arcade.set-days", "arcade.mark-finished", "library.set-part-day", "cinema.set-part-day", "discotheque.set-part-day"];
+
+describe("a Command for Claude and Macros only", () => {
+  it("is in the register, runs headless, and has no palette entry of its own", () => {
+    const commands = new Map(APPS.flatMap((a) => a.commands).map((c) => [c.id, c]));
+    for (const id of HEADLESS_ONLY) {
+      const c = commands.get(id);
+      expect(c, `${id} is not registered`).toBeDefined();
+      expect([id, !!c!.invoke && !!c!.args, !!c!.dialog, !!c!.run]).toEqual([id, true, false, false]);
+    }
   });
 });

@@ -42,10 +42,17 @@ until you close the sheet, then the next one in the strip comes on. Whatever you
 kept when you close it, a Review you're still writing included, and closing without setting anything
 is fine too.
 
+- Under the title, the day it was finished on: today. Watched it last week? Tap the day and pick
+  another from the calendar; it's saved at once. Days after today can't be picked, and a day before
+  the day you started it is refused, with a message under the day naming it.
 - **Not done yet** takes the finish back: the work is in progress again, with the day you started it.
   A Nightstand slot it freed stays free.
 - Finishing any other way (the **⋯** menu, a tile, the In progress row, a Command, **Mark done**
-  in a toast) shows no sheet.
+  in a toast) shows no sheet. It is stamped today, and when you finish from the **⋯** menu, a tile,
+  the In progress row, the work's page or **Mark done** (after the last Part, on a Card or anywhere
+  else), its toast has **Another day**: it opens a calendar named for the work, and the day you tap
+  becomes its Finished day at once, as if you had picked it in the work's **History**. Days after today can't be picked, and a day before the Started day is refused
+  with a note naming it. Starting, dropping, buying and undoing a finish have no **Another day**.
 
 A game has no finish sheet. Its toast has **Undo** instead, which puts it back to *Playing* with the
 day you started it.
@@ -156,14 +163,31 @@ Library, Cinema, Discotheque and Arcade work the same way. A book, film, album o
     **Track chapters** (issues, episodes, tracks), as the button on its Work page does.
   - Tap a number to mark it read (watched, heard), or switch to **Tap opens** to give a Part its
     own title, Marks and Review.
+  - In a Part's own dialog, the calendar button beside it picks the day you read (watched, heard)
+    it, today at the latest. On a Part you marked on a day of its own it moves that day, keeping
+    its title, Marks and Review; on an unread Part, or one covered by **Caught up to…**, it marks
+    the Part read on the day you pick.
   - **Caught up to…** marks everything up to a number as done before Lifeline: no days, nothing
     in the Daylog.
   - The run's length can be left blank while it is still going.
   - The first Part you read starts the work. The last one *offers* to mark it done but never does
     it for you.
+- **History**, on a work's page, shows when you added, started and finished it, when you acquired
+  it in the Library and the Arcade, and in the Library when you slotted it. The work's Peek shows
+  **Started**, **Finished** and **Acquired** too, under its Shelf button. Marked it finished days
+  late? Tap **Started**, **Finished** or **Acquired**, on its page or in its Peek, and pick the
+  right day from the calendar: it saves at once, and the Daylog, the year it counts in, "Recently finished" and the tile all
+  follow. Days after today can't be picked, and a Finished day before the Started day (or a
+  Started day after the Finished one) is refused with a note under the field; the same day for both
+  is fine. **Clear** empties a day you don't remember: it reads *No date* and leaves the Daylog,
+  while the Shelf, the Nightstand slot, what you own, Marks and Review stay. A day that applies but
+  was never stamped reads *No date* too, ready to set: Started on a work in progress, done or
+  dropped; Finished on a done one; Acquired on one that is owned, borrowed or gone. Correcting a
+  day never moves the Shelf. *Added* and *Slotted* can't be changed.
 - A work *In progress* is on the stage on **Now**, where you can do its next Part or finish it.
   Its Work page shows the same player in place of its cover.
-- Starting, finishing, buying and Parts read show up in that day's Daylog.
+- Starting, finishing, buying and Parts read show up in that day's Daylog. Tap such a line to open
+  the work's page.
 
 ## Library
 
@@ -224,10 +248,10 @@ Books, comics and manga.
   and stars, synopsis, series, original title and language, reason, cover and tags. **Shelf**
   moves it (start, finish, drop, slot it on the Nightstand, delete), **Acquisition** sets *Wanted*,
   *Owned*, *Borrowed* or *Gone*, and **Find metadata** / **Refresh from source** look it up. Below
-  are its Parts, the other works of its **series** on your shelf in order, your **Review**, when
-  you added, acquired, slotted, started and finished it, and the notes and quotes that mention it
-  (tap one to peek it). Shelf, Acquisition and the slot change only through those buttons. A work
-  opened from anywhere else (a Card, a link) opens in a Peek; its **Open** button leads to the page.
+  are its Parts, the other works of its **series** on your shelf in order, your **Review**, its
+  **History**, and the notes and quotes that mention it (tap one to peek it). Shelf, Acquisition
+  and the slot change only through those buttons. A work opened from anywhere else (a Card, a link)
+  opens in a Peek; its **Open** button leads to the page.
 - **A book, comic or manga you're reading** shows its open book on its page in place of the cover
   (the book player, under Now), with the main button under it ("Read Chapter 12", or
   **Finish**; in the Phone dock on a phone). A Part you tap in the book and one you tap in the Parts
@@ -253,18 +277,23 @@ Commands (Ctrl+K):
   Done, with a *Finished on* date) and *Acquisition* (under *More details*). A work can arrive already
   Done or Owned; its started and slotted days are never backdated. For Claude too: give it an
   external key from **Look up a book…** and the source's fields are fetched, and anything else you
-  pass wins; leave the key out for a work no source knows. A finished date without Done is refused,
-  and a work already on the shelf is reported, never overwritten.
+  pass wins; leave the key out for a work no source knows. A finished date without Done, or one
+  after today, is refused, and a work already on the shelf is reported, never overwritten.
 - **Look up a book…**: ask the lookup (an ISBN or free text, optionally a title and author) what books, comics
   or manga it finds, without adding anything. Candidates already on your shelf come back marked with
   their Shelf. For Claude.
 - **Move on the shelf**: put a book, comic or manga on *To read*, *In progress*, *Done* (with an
-  optional finished date) or *Dropped*. Done and Dropped free its Nightstand slot. For Claude.
+  optional finished date, today at the latest and never before the day you started it) or
+  *Dropped*. Done and Dropped free its Nightstand slot. For Claude.
 - **Set acquisition**: *Wanted*, *Owned*, *Borrowed* or *Gone*. For Claude.
 - **Nightstand on or off**: slot a work or free its slot. Refused when the medium's slots are full,
   naming the works that hold them. For Claude.
 - **Catch up to a part**: mark everything up to a chapter or issue as read, with no days; 0 clears
   it. For Claude.
+- **Set a work's days**: set or clear a book's Started, Finished and Acquired days, as on its page.
+  For Claude.
+- **Set a Part's day**: the day you read one chapter or issue, today at the latest. It moves the day
+  of a chapter already ticked, or ticks it on that day. For Claude.
 - **Show a work**: its fields, Authors, Shelf, Acquisition, slot and Parts progress. For Claude.
 - **Go to Library**: opens the Library.
 - **Resolve authors…**: matches your Authors to Open Library. A single exact-name match is applied
@@ -290,10 +319,10 @@ Movies and series, streamed rather than owned.
   Playlist. It shows the poster and director, where it stands, and every field, edited in place:
   title, director, year, minutes, the heart and stars, reason, cover and tags. **Shelf** moves it
   (start, finish, drop, delete, add to a playlist) and **Find metadata** / **Refresh from source**
-  look it up. Below are its Seasons and Episodes, your **Review**, when you added, started and
-  finished it, the Playlists it is in, and the notes and quotes that mention it (tap one to peek
-  it). Shelf and the dates change only through the Shelf button. A film opened from anywhere else
-  (a Card, a link) opens in a Peek; its **Open** button leads to the page.
+  look it up. Below are its Seasons and Episodes, your **Review**, its **History**, the Playlists
+  it is in, and the notes and quotes that mention it (tap one to peek it). The Shelf changes only
+  through the Shelf button. A film opened from anywhere else (a Card, a link) opens in a Peek; its
+  **Open** button leads to the page.
 - **A film or series you're watching** shows its screen on its page in place of the poster (the
   screen player, under Now), with the main button under it ("Watch S2E3", or **Finish**;
   in the Phone dock on a phone). An Episode you tap on the screen's strip and one you tap in the
@@ -319,10 +348,17 @@ Commands (Ctrl+K):
 
 - **Add movie…**: one line (title, director, movie or series) onto *To watch*. Also in the Capture
   sheet.
-- **Mark watched…**: pick a film or series, mark it watched, then give it stars or a heart. Also
-  in the Capture sheet.
+- **Mark watched…**: pick a film or series, mark it watched, then give it stars or a heart, and
+  tap the day to move it if you watched it on another. Also in the Capture sheet. Claude and
+  Macros can name the day you finished it: today when left out, never after today or before the
+  day you started it.
 - **Watch next episode…**: pick a series; its next episode is watched today. Also in the Capture
   sheet.
+- **Set a work's days**: set or clear a film's or series' Started and Finished days, as on its
+  page. For Claude.
+- **Set a Part's day**: the day you watched one episode, today at the latest. It moves the day of
+  an episode already ticked, or ticks it on that day. On a series with Seasons, say which. For
+  Claude.
 - **New playlist…**: starts a Playlist.
 - **Add movie with details**: the full form.
 - **Go to Cinema**: opens the Cinema.
@@ -351,8 +387,8 @@ Albums, streamed rather than owned. Lookup comes from MusicBrainz and needs no k
   year, tracks, the heart and stars, reason, cover and tags. **Shelf** moves it (start, mark
   listened, drop, add to a playlist, delete), and **Find metadata** / **Refresh from source** look
   it up on MusicBrainz. Below are its Tracks and Discs, the Playlists it sits in, your **Review**,
-  when you added, started and finished it, and the notes and quotes that mention it (tap one to
-  peek it). The Shelf changes only through its menu. An album opened from anywhere else (a Card, a
+  its **History**, and the notes and quotes that mention it (tap one to peek it). The Shelf changes
+  only through its menu. An album opened from anywhere else (a Card, a
   link) opens in a Peek; its **Open** button leads to the page.
 - **An album you're listening to** shows its record on its page in place of the cover (the
   deck, under Now), with the main button under it ("Hear Track 4", or **Finish**; in the Phone
@@ -362,9 +398,15 @@ Albums, streamed rather than owned. Lookup comes from MusicBrainz and needs no k
 Commands (Ctrl+K):
 
 - **Add album…**: one line (album, artist) onto *To listen*. Also in the Capture sheet.
-- **Mark listened…**: pick an album, mark it listened, then give it stars or a heart. Also in the
-  Capture sheet.
+- **Mark listened…**: pick an album, mark it listened, then give it stars or a heart, and tap the
+  day to move it if you heard it on another. Also in the Capture sheet. Claude and Macros can name
+  the day you finished it: today when left out, never after today or before the day you started
+  it.
 - **Hear next track…**: pick an album; its next track is heard today. Also in the Capture sheet.
+- **Set a work's days**: set or clear an album's Started and Finished days, as on its page. For
+  Claude.
+- **Set a Part's day**: the day you heard one track, today at the latest. It moves the day of a
+  track already ticked, or ticks it on that day. On an album with Discs, say which. For Claude.
 - **New playlist…**: starts a Playlist.
 - **Add album with details**: the full form.
 - **Go to Discotheque**: opens the Discotheque.
@@ -388,14 +430,14 @@ Games: bought, played, finished. There is no Nightstand, no Parts and no Marks.
   added it). Its **⋯** is always in view (on a phone, beside the title) and opens the menu the
   game's page has: start, finish, abandon, **Got it (owned)**, **Gone**, delete.
 - **What you're playing** is in the **In progress** row at the top of the page, each game with
-  **Finish**. Its toast has **Undo**, back to *Playing*.
+  **Finish**. Its toast has **Another day**, as from the ⋯ menu; finished from the stage on **Now**, it
+  has **Undo** instead, back to *Playing*.
 - A game can be Wanted or Owned. Use **Got it (owned)** or **Gone** in its ⋯ menu.
 - **Every game has its own page**: tap its cover in the Gallery. It shows the cover and developer,
   where it stands, and every field, edited in place: title, developer, year, hours, reason, cover
   and tags. **Shelf** moves it (start, finish, drop, delete), **Owned** sets *Wanted*, *Owned*,
-  *Borrowed* or *Gone*, and **Find metadata** / **Refresh from source** look it up. Below are when
-  you added, acquired, started and finished it, and the notes and quotes that mention it (tap one
-  to peek it). Shelf and Owned change only through those buttons. A game opened from anywhere else
+  *Borrowed* or *Gone*, and **Find metadata** / **Refresh from source** look it up. Below are its
+  **History** and the notes and quotes that mention it (tap one to peek it). Shelf and Owned change only through those buttons. A game opened from anywhere else
   (a Card, a link) opens in a Peek; its **Open** button leads to the page.
 - **A game you're playing** shows its handheld (under Now) on its page in place of the cover,
   with **Finish** under it (in the Phone dock on a phone). Finish or drop it and the plain cover
@@ -405,6 +447,10 @@ Commands (Ctrl+K):
 
 - **Add game…**: one line (title, developer) onto *To play*. Also in the Capture sheet.
 - **Add game with details**: the full form.
+- **Mark finished**: mark a game *Played*, today or on a day you name, never after today or before
+  the day you started it. For Claude.
+- **Set a work's days**: set or clear a game's Started, Finished and Acquired days, as on its page.
+  For Claude.
 - **Go to Arcade**: opens the Arcade.
 - **Arcade lookup settings…**: your RAWG key, for covers and details.
 
@@ -472,9 +518,20 @@ Through the Lifeline connector, Claude can:
   too: each person by name, alias or id, each found once in People. A name that is no one, or
   more than one person, refuses the whole call and nothing is added; the answer says whom it found.
 - Mark something watched or listened, with stars or a like: `cinema_mark_watched`,
-  `discotheque_mark_listened`.
+  `discotheque_mark_listened`. A game is marked finished with `arcade_mark_finished`. Each takes
+  the day you finished it ("I finished it on Saturday"), today when you give none.
 - Read the next Part: "Next episode of Severance" (`cinema_next_part`), `library_next_part`,
   `discotheque_next_part`. It tells you when that was the last one, so you can mark the work done.
+- Correct when you started, finished or acquired a work: "I finished Dune last Sunday"
+  (`library_set_days`), `cinema_set_days`, `discotheque_set_days`, `arcade_set_days`. It follows
+  the rules of the work's page: no day after today, Finished never before Started (the same day
+  is fine), and a day only where it applies: Started once the work is in progress, done or
+  dropped, Finished once it is done, Acquired once it is owned, borrowed or gone. Otherwise it
+  tells you which Shelf the day needs and changes nothing. A day you leave out stays as it was;
+  Claude clears one only when you ask. The Shelf never moves.
+- Set the day of one Part: "I watched episode 2 of season 1 last Friday" (`cinema_set_part_day`),
+  `library_set_part_day`, `discotheque_set_part_day`. No day after today. A Part you hadn't ticked
+  is ticked on that day, which starts a work you hadn't started. A Part's day can't be cleared.
 - Add an artwork to the Museum: `museum_add`.
 - Find or read any work with `search_documents` and `get_document`.
 

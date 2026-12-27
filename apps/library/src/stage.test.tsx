@@ -1,9 +1,9 @@
 // @vitest-environment jsdom
 import "fake-indexeddb/auto";
 import { expect, it } from "vitest";
-import { documentsWhere, getDocument, putDocument, todayStr, type Document } from "@lifeline/core";
+import { addDays, documentsWhere, getDocument, putDocument, todayStr, type Document } from "@lifeline/core";
 import { BookPlayer, Stage, type Part } from "@lifeline/parts";
-import { click, control, has, peekTests, settle, show, until } from "@lifeline/parts/testing";
+import { click, control, has, peekTests, pickDay, pickerShows, settle, show, until } from "@lifeline/parts/testing";
 import { libraryApp } from "./index";
 import { useLibraryStage, useLibraryWaiting } from "./stage";
 
@@ -148,7 +148,10 @@ it("finishing from the stage opens the finish sheet, whose heart and stars are k
   expect((await storedWhen(id, (w) => w.engagement === "DONE")).finishedOn).toBe(todayStr());
   const sheet = document.querySelector('[role="dialog"]');
   expect(sheet?.textContent).toContain("Blame!");
-  expect(sheet?.textContent).toContain("Read today");
+  // Finished today, and moved to another day from the sheet through the Library's operation.
+  expect(await until(() => pickerShows("Read", todayStr()))).toBe(true);
+  await pickDay("Read", addDays(todayStr(), -1));
+  expect((await storedWhen(id, (w) => w.finishedOn !== todayStr())).finishedOn).toBe(addDays(todayStr(), -1));
   await click(control("Like", "button"));
   await click(control("5 stars", "radio"));
   const marked = await storedWhen(id, (w) => w.rating === 5 && w.liked);

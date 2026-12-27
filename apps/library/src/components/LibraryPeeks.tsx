@@ -1,19 +1,20 @@
 import { Button, CommitField, Field, TagInput } from "@lifeline/ui";
 import { normalizeTag, useTagVocabulary, type PeekProps } from "@lifeline/core";
-import { PEEK_WRITE_DELAY, WorkPeekFields } from "@lifeline/parts";
+import { PEEK_WRITE_DELAY, WorkPeekDays, WorkPeekFields } from "@lifeline/parts";
 import { PeopleField } from "@lifeline/editor";
 import { ChevronDown } from "lucide-react";
 import { workType } from "../domain/workTypes";
 import type { Author, Work } from "../domain/types";
-import { normalize, normalizeAuthor, patchAuthor, patchWork, useWorks } from "../data/repo";
+import { LIBRARY_DAYS } from "../domain/rules";
+import { correctDay, normalize, normalizeAuthor, patchAuthor, patchWork, useWorks } from "../data/repo";
 import { ACQ_LABEL } from "../domain/types";
 import { AuthorPicker } from "./AuthorPicker";
 import { WorkActionsMenu } from "./WorkActions";
 
 /**
  * A book's, comic's or manga's editable Peek (ADR 0085): where it stands, the
- * Library's own transitions for the guarded Shelf, Owned and slot, and its
- * plain Fields edited in place. The body, title and the user's own Fields are
+ * Library's own transitions for the guarded Shelf, Owned and slot, its days
+ * corrected through the Library (ADR 0142), and its plain Fields edited in place. The body, title and the user's own Fields are
  * Core's.
  */
 export function WorkPeek({ doc }: PeekProps) {
@@ -36,6 +37,7 @@ export function WorkPeek({ doc }: PeekProps) {
           }
         />
       </div>
+      <WorkPeekDays work={item} days={LIBRARY_DAYS} onCorrect={(field, day) => correctDay(item, field, day)} />
       <LibraryWorkFields item={item} />
     </div>
   );

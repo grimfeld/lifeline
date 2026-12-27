@@ -2,12 +2,12 @@ import { useMemo } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { useDocument } from "@lifeline/core";
 import { Button, Page, Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@lifeline/ui";
-import { LookupActions, WorkPage } from "@lifeline/parts";
+import { LookupActions, WorkPage, workHistoryDays } from "@lifeline/parts";
 import { ArrowLeft, ChevronDown } from "lucide-react";
 import { workType } from "../domain/workTypes";
 import { ACQ_LABEL, ACQUISITION, WORK_TYPE_IDS, type Acquisition, type Work } from "../domain/types";
-import { acquisitionPatch } from "../domain/rules";
-import { normalize, patchWork, useLookupSettings } from "../data/repo";
+import { acquisitionPatch, ARCADE_DAYS } from "../domain/rules";
+import { correctDay, normalize, patchWork, useLookupSettings } from "../data/repo";
 import { APP_HREF } from "../constants";
 import { Cover } from "../components/Cover";
 import { WorkActionsMenu } from "../components/WorkActions";
@@ -98,9 +98,8 @@ export function WorkScreen() {
       fields={<ArcadeWorkFields item={item} tags />}
       dates={[
         { label: "Added", value: item.addedOn },
-        { label: "Acquired", value: item.acquiredOn },
-        { label: "Started", value: item.startedOn },
-        { label: "Finished", value: item.finishedOn },
+        // Each can be corrected where it applies (ADR 0142), through the Arcade's operation.
+        ...workHistoryDays(item, ARCADE_DAYS, (field, day) => correctDay(item, field, day)),
       ]}
     />
   );

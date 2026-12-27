@@ -23,6 +23,7 @@ describe("the stored day (YYYY-MM-DD) and the calendar's Date", () => {
 describe("the trigger's text", () => {
   it("shows the day with its weekday, month and year in the given locale", () => {
     expect(formatDateValue("2026-10-20", "en-GB")).toBe("Tue 20 Oct 2026");
+    expect(formatDateValue("2026-10-20", "en-GB", { weekday: false })).toBe("20 Oct 2026");
   });
 
   it("shows nothing for no day", () => {

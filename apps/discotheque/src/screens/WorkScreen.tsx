@@ -2,12 +2,13 @@ import { useMemo } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { useDocument } from "@lifeline/core";
 import { Button, Page } from "@lifeline/ui";
-import { LookupActions, PartsSection, PlaylistsSection, WorkPage } from "@lifeline/parts";
+import { LookupActions, PartsSection, PlaylistsSection, WorkPage, workHistoryDays } from "@lifeline/parts";
 import { ArrowLeft, ChevronDown } from "lucide-react";
 import { workType } from "../domain/workTypes";
 import { WORK_TYPE_IDS, type Work } from "../domain/types";
+import { DISCOTHEQUE_DAYS } from "../domain/rules";
 import { playlistsWith } from "../domain/playlist";
-import { normalize, patchWork, usePlaylists } from "../data/repo";
+import { correctDay, normalize, patchWork, usePlaylists } from "../data/repo";
 import { APP_HREF } from "../constants";
 import { discothequeParts } from "../parts";
 import { Cover } from "../components/Cover";
@@ -91,8 +92,8 @@ export function WorkScreen() {
       parts={<PartsSection kit={discothequeParts} work={item} />}
       dates={[
         { label: "Added", value: item.addedOn },
-        { label: "Started", value: item.startedOn },
-        { label: "Finished", value: item.finishedOn },
+        // Started and Finished can be corrected where they apply (ADR 0142), through the Discotheque's operation.
+        ...workHistoryDays(item, DISCOTHEQUE_DAYS, (field, day) => correctDay(item, field, day)),
       ]}
     >
       <PlaylistsSection titles={inLists.map((p) => p.title)} addDialog={(open, onOpenChange) => <AddToPlaylistDialog item={item} open={open} onOpenChange={onOpenChange} />} />

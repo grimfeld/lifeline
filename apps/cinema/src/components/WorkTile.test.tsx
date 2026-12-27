@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 import "fake-indexeddb/auto";
-import { expect, it, vi } from "vitest";
-import { putDocument, useDocument } from "@lifeline/core";
-import { click, control, has, peekTests, show, stored, until } from "@lifeline/parts/testing";
+import { describe, expect, it, vi } from "vitest";
+import { addDays, putDocument, todayStr, useDocument } from "@lifeline/core";
+import { anotherDay, click, control, has, offersAnotherDay, peekTests, settle, show, showWithToasts, stored, until } from "@lifeline/parts/testing";
 import { cinemaApp } from "../index";
 import { normalize } from "../data/repo";
 import type { Work } from "../domain/types";
@@ -85,4 +85,48 @@ it("the Gallery reads Parts once: a series in progress says its next episode, it
   expect(await until(() => document.body.textContent!.includes("Next: S2E2"))).toBe(true);
   const fills = [...document.querySelectorAll<HTMLElement>("[data-work-tile] [data-strip] i")].map((i) => i.style.width);
   expect(fills).toEqual(["100%", "17%"]);
+});
+
+describe("Another day (ADR 0142)", () => {
+  it("Mark watched on the tile offers Another day, which corrects the Finished day through the Cinema", async () => {
+    const { id } = await film({ engagement: "IN_PROGRESS", startedOn: addDays(todayStr(), -20) });
+    await showWithToasts(<Live id={id} />);
+    expect(await until(() => has("Mark watched", "button"))).toBe(true);
+    await click(control("Mark watched", "button"));
+    expect(await until(async () => (await stored(id, "finishedOn")) === todayStr())).toBe(true);
+    const earlier = addDays(todayStr(), -3);
+    await anotherDay(earlier);
+    expect(await until(async () => (await stored(id, "finishedOn")) === earlier)).toBe(true);
+    expect(await stored(id, "engagement")).toBe("DONE");
+  });
+
+  it("undoing Watched on the tile offers none", async () => {
+    const { id } = await film({ engagement: "DONE", finishedOn: todayStr() });
+    await showWithToasts(<Live id={id} />);
+    expect(await until(() => has("Watched — click to undo", "button"))).toBe(true);
+    await click(control("Watched — click to undo", "button"));
+    expect(await until(async () => (await stored(id, "engagement")) !== "DONE")).toBe(true);
+    await settle(50);
+    expect(offersAnotherDay()).toBe(false);
+  });
+
+  it.each(["Mark watched", "Finish"])("%s from the ⋯ menu offers Another day", async (item) => {
+    await film({ engagement: "IN_PROGRESS", startedOn: "2026-11-01" });
+    const id = (await film({ title: "Heat", engagement: "IN_PROGRESS", startedOn: "2026-11-01" })).id;
+    await showWithToasts(<Live id={id} />);
+    expect(await until(() => has("More", "button"))).toBe(true);
+    await click(control("More", "button"));
+    await click(control(item, "menuitem"));
+    expect(await until(offersAnotherDay)).toBe(true);
+  });
+
+  it("Start from the ⋯ menu offers none", async () => {
+    const { id } = await film();
+    await showWithToasts(<Live id={id} />);
+    expect(await until(() => has("More", "button"))).toBe(true);
+    await click(control("More", "button"));
+    await click(control("Start", "menuitem"));
+    expect(await until(async () => (await stored(id, "engagement")) === "IN_PROGRESS")).toBe(true);
+    expect(offersAnotherDay()).toBe(false);
+  });
 });

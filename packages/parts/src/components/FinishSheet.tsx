@@ -1,7 +1,9 @@
 import { useCallback, useRef, useState } from "react";
+import { todayStr, type DateStr } from "@lifeline/core";
 import { Button, cn, Sheet, SheetContent, SheetTitle, toast, useNarrow, usePhone } from "@lifeline/ui";
 import { MarksControls, ReviewEditor } from "./Marks";
 import { CoverArt } from "./CoverArt";
+import { WorkDayField } from "./WorkDayField";
 
 /**
  * What an App hands the stage for a medium whose finish opens the finish
@@ -21,11 +23,15 @@ export interface StageFinish {
   undo(): Promise<void>;
   /** Set the heart, the stars or the Review (`body`), on the work as its Peek does. */
   patch(p: { liked?: boolean; rating?: number; body?: string }): Promise<void>;
+  /** Move the finish to another day: the App's operation for correcting its Finished day (ADR 0142), with its refusals. */
+  correct(day: DateStr): Promise<void>;
 }
 
 /**
  * The finish sheet (ADR 0140): opened only by finishing a work from the
- * stage. The heart, the stars and the Review, then **Not done yet**, which
+ * stage. The day it was finished on (today), which can be moved to another
+ * day there through the App's operation, a refusal shown under it; the heart,
+ * the stars and the Review, then **Not done yet**, which
  * runs the App's undo of Done, and Close, which keeps whatever was set. Both
  * save a Review still being written first; refused, the sheet stays open. It
  * rises from the bottom on a phone, at the phone's width; with reduced motion
@@ -48,6 +54,12 @@ export function FinishSheet({
   // The work has left what the App hands the stage, so the sheet keeps what was set itself.
   const [marks, setMarks] = useState({ liked: sheet.liked, rating: sheet.rating, body: sheet.review });
   const saved = useRef(marks);
+  // Finished today as the sheet opens; the day the App last accepted after that.
+  const [day, setDay] = useState<DateStr>(todayStr);
+  const correct = async (d: DateStr) => {
+    await sheet.correct(d);
+    setDay(d);
+  };
   // Shown at once; a refused save puts back what is stored, says why and rejects.
   const set = async (p: Partial<typeof marks>) => {
     setMarks((m) => ({ ...m, ...p }));
@@ -85,7 +97,7 @@ export function FinishSheet({
           <CoverArt work={work} size="strip" />
           <div className="min-w-0 flex-1">
             <SheetTitle className="line-clamp-3 p-0 text-base font-semibold wrap-anywhere">{work.title}</SheetTitle>
-            <p className="text-muted-foreground text-sm">{sheet.done} today</p>
+            <WorkDayField label={sheet.done} value={day} onCorrect={correct} required showLabel />
           </div>
         </div>
         <MarksControls liked={marks.liked} rating={marks.rating} touch={narrow} onChange={(p) => void set(p).catch(() => {})} />

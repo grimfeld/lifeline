@@ -2,7 +2,7 @@ import type { DaylogItem, DaylogProvider } from "@lifeline/core";
 import { useWorks } from "./data/repo";
 import { daylogFacts } from "./domain/cardQueries";
 import { workType } from "./domain/workTypes";
-import { APP_ID, APP_HREF } from "./constants";
+import { APP_ID, workHref } from "./constants";
 import { discothequeParts } from "./parts";
 
 /**
@@ -24,7 +24,7 @@ export const discothequeDaylog: DaylogProvider = {
       title: item.title,
       subtitle: workType(item.type).label,
       time: null,
-      href: APP_HREF,
+      href: workHref(item.id),
       tags: item.tags ?? [],
     }))];
   },
