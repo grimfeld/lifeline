@@ -18,6 +18,7 @@ export * from "./lookup";
 export * from "./enrich";
 export * from "./shelf";
 export * from "./days";
+export * from "./dayCommand";
 export * from "./versions";
 export * from "./components/QuickPick";
 export * from "./quickAdd";
