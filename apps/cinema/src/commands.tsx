@@ -1,5 +1,5 @@
 import { initialText, pickLinked, type CommandDef, type CommandDialogProps } from "@lifeline/core";
-import { NextPartDialog, partName, quickAddFromLine } from "@lifeline/parts";
+import { NextPartDialog, partName, quickAddFromLine, setDaysCommand } from "@lifeline/parts";
 import { cinemaParts } from "./parts";
 import { matchesSearch } from "./domain/browse";
 import { Cover } from "./components/Cover";
@@ -12,8 +12,9 @@ import { MarkWatchedDialog } from "./components/MarkWatchedDialog";
 import { PlaylistDialog } from "./components/PlaylistDialog";
 import { APP_HREF } from "./constants";
 import { WORK_TYPES, workType, type WorkTypeId } from "./domain/workTypes";
-import { allWorks, quickAddWork, patchWork, useWorks } from "./data/repo";
-import { finish } from "./domain/rules";
+import { allWorks, correctDays, quickAddWork, patchWork, useWorks } from "./data/repo";
+import { CINEMA_DAYS, finish } from "./domain/rules";
+import { shelfLabel } from "./domain/cardQueries";
 import { RATING_MAX } from "./domain/types";
 
 /** One-line quick add in a small dialog; closes as soon as something is added. */
@@ -121,6 +122,7 @@ export const cinemaCommands: CommandDef[] = [
       return { id, message: `${work.title}: ${partName(medium, outcome.pos)} watched${outcome.started ? " · started" : ""}${outcome.complete ? " · that was the last one — offer to mark it done" : ""}` };
     },
   },
+  setDaysCommand({ app: "cinema", noun: "film or series", days: CINEMA_DAYS, works: allWorks, correctDays, shelfLabel: (w, e) => shelfLabel(e, w.type as WorkTypeId) }),
   { id: "cinema.new-playlist", title: "New playlist…", keywords: ["playlist", "list", "collection", "cinema", "movies"], icon: ListPlus, dialog: PlaylistDialog },
   { id: "cinema.add", title: "Add movie with details", keywords: ["movie", "series", "film", "watch", "details", "cinema"], icon: SlidersHorizontal, dialog: AddWorkDialog },
   { id: "cinema.open", title: "Go to Cinema", keywords: ["cinema", "movies", "series", "films", "watching", "shelf"], icon: Clapperboard, run: ({ navigate }) => navigate(APP_HREF) },

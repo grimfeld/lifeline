@@ -1,5 +1,5 @@
 import { initialText, pickLinked, type CommandDef, type CommandDialogProps } from "@lifeline/core";
-import { NextPartDialog, partName, quickAddFromLine } from "@lifeline/parts";
+import { NextPartDialog, partName, quickAddFromLine, setDaysCommand } from "@lifeline/parts";
 import { discothequeParts } from "./parts";
 import { matchesSearch } from "./domain/browse";
 import { Cover } from "./components/Cover";
@@ -12,8 +12,9 @@ import { MarkListenedDialog } from "./components/MarkListenedDialog";
 import { PlaylistDialog } from "./components/PlaylistDialog";
 import { APP_HREF } from "./constants";
 import { WORK_TYPES, workType, type WorkTypeId } from "./domain/workTypes";
-import { allWorks, quickAddWork, patchWork, useWorks } from "./data/repo";
-import { finish } from "./domain/rules";
+import { allWorks, correctDays, quickAddWork, patchWork, useWorks } from "./data/repo";
+import { DISCOTHEQUE_DAYS, finish } from "./domain/rules";
+import { shelfLabel } from "./domain/cardQueries";
 import { RATING_MAX } from "./domain/types";
 
 /** One-line quick add in a small dialog; closes as soon as something is added. */
@@ -121,6 +122,7 @@ export const discothequeCommands: CommandDef[] = [
       return { id, message: `${work.title}: ${partName(medium, outcome.pos)} heard${outcome.started ? " · started" : ""}${outcome.complete ? " · that was the last one — offer to mark it done" : ""}` };
     },
   },
+  setDaysCommand({ app: "discotheque", noun: "album", days: DISCOTHEQUE_DAYS, works: allWorks, correctDays, shelfLabel: (w, e) => shelfLabel(e, w.type as WorkTypeId) }),
   { id: "discotheque.new-playlist", title: "New playlist…", keywords: ["playlist", "list", "collection", "discotheque", "albums"], icon: ListPlus, dialog: PlaylistDialog },
   { id: "discotheque.add", title: "Add album with details", keywords: ["album", "music", "listen", "details", "discotheque"], icon: SlidersHorizontal, dialog: AddWorkDialog },
   { id: "discotheque.open", title: "Go to Discotheque", keywords: ["discotheque", "music", "albums", "listening", "shelf"], icon: Disc3, run: ({ navigate }) => navigate(APP_HREF) },
