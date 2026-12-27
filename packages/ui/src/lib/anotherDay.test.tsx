@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { afterEach, beforeEach, expect, it } from "vitest";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { toast } from "sonner";
@@ -19,6 +19,7 @@ beforeEach(() => {
   act(() => root.render(<Toaster />));
 });
 afterEach(() => {
+  vi.useRealTimers();
   act(() => toast.dismiss());
   act(() => root.unmount());
   host.remove();
@@ -59,9 +60,13 @@ it("the toast's Another day opens the calendar on the day, and a picked day goes
 });
 
 it("days after today can't be picked", async () => {
+  // Mid-month, so the month shown has later days to check. Only the clock's reading is faked: the helpers keep their real timers.
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date(2026, 2, 15, 12));
   const today = dayValueOf(new Date());
   await openAnotherDay(today, () => {});
   const later = [...document.querySelectorAll<HTMLElement>('[role="gridcell"][data-day]:not([data-outside])')].filter((td) => td.dataset.day! > today);
+  expect(later.length).toBeGreaterThan(0);
   for (const td of later) expect(td.querySelector("button")!.disabled).toBe(true);
   expect(dayCell(today)!.disabled).toBe(false);
 });

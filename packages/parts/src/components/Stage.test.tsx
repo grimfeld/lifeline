@@ -354,13 +354,21 @@ describe("finishing from the stage", () => {
   });
 
   it("offers no day after today and no Clear: a finish always has a day", async () => {
-    await show(<Shelf titles={["Dune"]} />);
-    await click(control("Finish", "button"));
-    await click(datePicker("Read"));
-    const tomorrow = document.querySelector<HTMLButtonElement>(`[role="gridcell"][data-day="${addDays(todayStr(), 1)}"] button`);
-    if (tomorrow) expect(tomorrow.disabled).toBe(true);
-    const panel = [...document.querySelectorAll('[data-slot="date-picker-panel"] button')].map((b) => b.textContent);
-    expect(panel).not.toContain("Clear");
+    // Mid-month, so tomorrow is in the month shown. Only the clock's reading is faked: the helpers keep their real timers.
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date(2026, 2, 15, 12));
+    try {
+      await show(<Shelf titles={["Dune"]} />);
+      await click(control("Finish", "button"));
+      await click(datePicker("Read"));
+      const tomorrow = document.querySelector<HTMLButtonElement>(`[role="gridcell"][data-day="${addDays(todayStr(), 1)}"] button`);
+      expect(tomorrow).not.toBeNull();
+      expect(tomorrow!.disabled).toBe(true);
+      const panel = [...document.querySelectorAll('[data-slot="date-picker-panel"] button')].map((b) => b.textContent);
+      expect(panel).not.toContain("Clear");
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("a refused day shows under it, and the sheet keeps the day stored", async () => {
