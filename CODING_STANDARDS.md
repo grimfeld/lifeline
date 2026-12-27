@@ -67,8 +67,9 @@ nearest existing pattern and don't hand-roll a new one.
   (`text-amber-600`, `bg-emerald-500`), no arbitrary colours (`bg-[#…]`,
   `bg-[var(--chart-…)]`).
 - **(check)** A colour a Document chooses is a slot: `bg-slot-blue`, `text-slot-red`…, or
-  `colorVar(slot)` when the slot is data. Hearts are `text-slot-red`, star ratings
-  `text-slot-yellow`.
+  `colorVar(slot)` when the slot is data.
+- Hearts and star ratings take the Marks' tokens (`text-love*`, `text-star*`),
+  which keep the red and yellow slots on a Gallery's tile in Lifeline's theme.
 - Text on a slot colour is the foreground over a tint (`color-mix(in oklab, <slot> 25%,
   var(--card))`, the slot on a left border), never white on the bare slot: that falls near
   3:1 (WCAG 1.4.3). Every token is text-safe at 4.5:1 on its background.
@@ -113,13 +114,14 @@ whatever draws with a token inside follows it.
   for big display numbers only. No `text-[11px]`.
 - **(check)** A page title is `PageHeader`, or `PageTitle` alone where the header row holds
   more than a title and its actions (a way back before it, badges); no `<h1>` outside the kit.
-- A title's font, weight and size come from tokens (#849), never a written `text-*` size or
-  `font-semibold`: `title-face` (the heading font at `--title-weight`) with `title-page`,
+- A page title's and the open stage's title's font, weight and size come from tokens (#849),
+  never a written `text-*` size or `font-semibold`: `title-face` (the heading font at `--title-weight`) with `title-page`,
   `title-page-lg` or `title-page-sm` (`PageTitle`'s `size`: default, `lg`, `sm`) or
-  `title-stage` (the stage's work: narrow below 768px of container, wide from 1200px).
+  `title-stage` (the stage's work: narrow below 768px of container, wide from 1200px). The stage's folded
+  and empty titles keep the type scale's `text-lg` and `text-xl`.
 - A section heading is sentence case, `text-sm font-medium text-muted-foreground` — no
   uppercase eyebrows.
-- Weights: `font-medium` by default, `font-semibold` for titles that aren't a page's or the stage's; numbers that line up get
+- Weights: `font-medium` by default, `font-semibold` for titles that aren't a page's or the open stage's; numbers that line up get
   `tabular-nums`. Ellipsis is "…".
 
 ### Sizes
