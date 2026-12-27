@@ -1,0 +1,281 @@
+// @vitest-environment jsdom
+import { readFileSync } from "node:fs";
+import { createRequire } from "node:module";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { compile } from "tailwindcss";
+import { beforeAll, describe, expect, it } from "vitest";
+
+// What draws with a token follows the nearest ThemeScope (ADR 0143), not the page
+// root: the `dark:` variant, the fonts, the drawn objects' shading and the Map's
+// darkened tiles. The kit's CSS is compiled here with Tailwind as the app does, then
+// checked against a small DOM: jsdom matches selectors but resolves no `var()`, so
+// `computedVars` below does the custom-property cascade itself.
+
+const kit = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
+const globals = path.join(kit, "src/styles/globals.css");
+const mapCss = readFileSync(path.join(kit, "src/components/map/map.css"), "utf8");
+const requireFromKit = createRequire(path.join(kit, "package.json"));
+
+async function build(candidates: string[]) {
+  const compiler = await compile(readFileSync(globals, "utf8"), {
+    base: path.dirname(globals),
+    async loadStylesheet(id: string, base: string) {
+      let file: string | null = null;
+      try {
+        file = id.startsWith(".") ? path.resolve(base, id) : requireFromKit.resolve(id === "tailwindcss" ? "tailwindcss/index.css" : id);
+      } catch {
+        file = null; // A font's stylesheet the kit can't resolve from Node: nothing here reads it.
+      }
+      return { path: file ?? id, base: file ? path.dirname(file) : base, content: file?.endsWith(".css") ? readFileSync(file, "utf8") : "" };
+    },
+  });
+  return compiler.build(candidates);
+}
+
+type Rule = { selector: string; decls: [string, string][] };
+
+/** The style rules of a stylesheet, `@layer` blocks flattened, other at-rules skipped. */
+function rules(css: string): Rule[] {
+  const src = css.replace(/\/\*[\s\S]*?\*\//g, "");
+  const out: Rule[] = [];
+  const walk = (s: string) => {
+    let i = 0;
+    while (i < s.length) {
+      const open = s.indexOf("{", i);
+      if (open < 0) return;
+      const prelude = s.slice(i, open).replace(/^[^{}]*;/, "").trim();
+      let depth = 1;
+      let j = open + 1;
+      for (; j < s.length && depth > 0; j++) depth += s[j] === "{" ? 1 : s[j] === "}" ? -1 : 0;
+      const body = s.slice(open + 1, j - 1);
+      if (prelude.startsWith("@layer")) walk(body);
+      else if (!prelude.startsWith("@") && !body.includes("{")) {
+        const decls = body
+          .split(/;(?![^(]*\))/)
+          .map((d) => d.trim())
+          .filter(Boolean)
+          .map((d) => [d.slice(0, d.indexOf(":")).trim(), d.slice(d.indexOf(":") + 1).trim()] as [string, string]);
+        out.push({ selector: prelude, decls });
+      }
+      i = j;
+    }
+  };
+  walk(src);
+  return out;
+}
+
+const matches = (el: Element, selector: string) => {
+  try {
+    return el.matches(selector);
+  } catch {
+    return false; // A selector jsdom can't parse (`::-webkit-…`) matches nothing here.
+  }
+};
+
+/** Substitutes every `var(--x, fallback)` in `value` from `vars`. */
+function substitute(value: string, vars: (name: string) => string | undefined): string {
+  let v = value;
+  for (let guard = 0; guard < 20 && v.includes("var("); guard++) {
+    v = v.replace(/var\((--[\w-]+)\s*(?:,\s*([^()]*(?:\([^()]*\)[^()]*)*))?\)/g, (_, name: string, fallback?: string) => vars(name) ?? fallback ?? "");
+  }
+  return v;
+}
+
+/** An element's custom properties, as the browser computes them: inherited, then its own rules and inline style, each resolved at the element. */
+function computedVars(el: Element | null, sheet: Rule[]): Map<string, string> {
+  if (!el) return new Map();
+  const inherited = computedVars(el.parentElement, sheet);
+  const own = new Map<string, string>();
+  for (const r of sheet) if (matches(el, r.selector)) for (const [k, v] of r.decls) if (k.startsWith("--")) own.set(k, v);
+  const style = (el as HTMLElement).style;
+  for (let i = 0; i < style.length; i++) if (style[i]!.startsWith("--")) own.set(style[i]!, style.getPropertyValue(style[i]!).trim());
+  const out = new Map(inherited);
+  const resolving = new Set<string>();
+  const get = (name: string): string | undefined => {
+    if (!own.has(name)) return out.get(name);
+    if (resolving.has(name)) return undefined;
+    resolving.add(name);
+    const v = substitute(own.get(name)!, get);
+    resolving.delete(name);
+    return v;
+  };
+  for (const name of own.keys()) out.set(name, get(name)!);
+  return out;
+}
+
+/** The value `property` takes on `el` from the last rule that sets it, resolved at `el`. */
+function resolved(el: Element, property: string, sheet: Rule[]): string | undefined {
+  let value: string | undefined;
+  for (const r of sheet) if (matches(el, r.selector)) for (const [k, v] of r.decls) if (k === property) value = v;
+  if (value === undefined) return el.parentElement ? resolved(el.parentElement, property, sheet) : undefined;
+  const vars = computedVars(el, sheet);
+  return substitute(value, (n) => vars.get(n));
+}
+
+const tokens = (t: Record<string, string>) => Object.entries(t).map(([k, v]) => `--${k}: ${v}`).join("; ");
+
+describe("a ThemeScope's tokens reach what draws with them", () => {
+  const drawn = ["book-page-edges", "book-spine", "poster-lit", "case-rim", "record-grooves"];
+  let sheet: Rule[];
+  beforeAll(async () => {
+    sheet = rules(await build([...drawn, "font-sans", "font-heading", "font-mono", "text-xl", "rounded-[min(var(--radius-md),10px)]", "dark:bg-red-500"]));
+  });
+
+  const area = (theme: Record<string, string>, inner: string) => {
+    document.documentElement.className = "dark";
+    document.body.innerHTML = `<div data-theme="paper" class="dark" style="${tokens(theme)}">${inner}</div><div id="outside">${inner}</div>`;
+    return { inside: document.querySelector("[data-theme] > *")!, outside: document.querySelector("#outside > *")! };
+  };
+
+  const shading = {
+    "book-page": "red",
+    "book-page-line": "orange",
+    "book-spine-shade": "teal",
+    "book-spine-light": "olive",
+    "poster-rim": "navy",
+    "poster-glow": "pink",
+    "case-rim": "gold",
+    "record-label": "lime",
+    "deck-record": "maroon",
+    "deck-groove": "silver",
+    background: "ivory",
+  };
+  const property = { "book-page-edges": "background", "book-spine": "background", "poster-lit": "box-shadow", "case-rim": "box-shadow", "record-grooves": "background" };
+  const expected: Record<string, string[]> = {
+    "book-page-edges": ["red", "orange"],
+    "book-spine": ["teal", "olive"],
+    "poster-lit": ["navy", "pink"],
+    "case-rim": ["gold"],
+    "record-grooves": ["ivory", "lime", "maroon", "silver"],
+  };
+
+  it.each(drawn)("draws %s with the nearest scope's shading, and the page's outside it", (utility) => {
+    const { inside, outside } = area(shading, `<span class="${utility}"></span>`);
+    const prop = property[utility as keyof typeof property];
+    for (const colour of expected[utility]!) {
+      expect(resolved(inside, prop, sheet)).toContain(colour);
+      expect(resolved(outside, prop, sheet)).not.toContain(colour);
+    }
+    expect(resolved(outside, prop, sheet)).toMatch(/oklch/);
+  });
+
+  it("sets the scope's text in its font-sans, and headings follow it unless it names a heading font", () => {
+    const { inside, outside } = area({ "font-sans": "Paper Sans" }, `<h2 class="font-heading"></h2>`);
+    expect(resolved(inside.parentElement!, "font-family", sheet)).toBe("Paper Sans");
+    expect(resolved(inside, "font-family", sheet)).toBe("Paper Sans");
+    expect(resolved(outside, "font-family", sheet)).toMatch(/Geist/);
+    expect(resolved(document.documentElement, "font-family", sheet)).toMatch(/Geist/);
+
+    const both = area({ "font-sans": "Paper Sans", "font-heading": "Paper Display" }, `<h2 class="font-heading"></h2>`);
+    expect(resolved(both.inside, "font-family", sheet)).toBe("Paper Display");
+  });
+
+  it.each(["font-sans", "font-mono"])("draws %s with the scope's own font", (utility) => {
+    const { inside, outside } = area({ [utility]: "Paper Face" }, `<span class="${utility}"></span>`);
+    expect(resolved(inside, "font-family", sheet)).toBe("Paper Face");
+    expect(resolved(outside, "font-family", sheet)).not.toBe("Paper Face");
+  });
+
+  it("derives the radius steps read through a variable from the scope's own radius", () => {
+    const { inside, outside } = area({ radius: "2rem" }, `<button class="rounded-[min(var(--radius-md),10px)]"></button>`);
+    expect(resolved(inside, "border-radius", sheet)).toBe("min(calc(2rem * 0.8), 10px)");
+    expect(resolved(outside, "border-radius", sheet)).toBe("min(calc(0.625rem * 0.8), 10px)");
+  });
+
+  // Lifeline's theme sets no values of its own: an area set back to it inside a
+  // themed one (an App choosing Lifeline's inside a themed Module) must take the
+  // page's fonts, radius, type sizes and shading again, as its dialogs at the body do.
+  describe.each(["dark", "light"])("an area set back to Lifeline's theme inside a themed one (%s)", (scheme) => {
+    const themed = {
+      "font-sans": "Paper Sans",
+      "font-mono": "Paper Mono",
+      "font-heading": "Paper Display",
+      radius: "2rem",
+      "text-xl": "3rem",
+      "text-xl--line-height": "1.1",
+      paper: "red",
+      "screen-bezel": "red",
+      deck: "red",
+      handheld: "red",
+      wall: "red",
+      frame: "red",
+      "book-page": "red",
+      plank: "red",
+      "poster-rim": "red",
+      case: "red",
+      "record-label": "red",
+    };
+    const nest = () => {
+      document.documentElement.className = scheme;
+      document.body.innerHTML = `<div data-theme="paper" class="${scheme}" style="${tokens(themed)}"><div data-theme="lifeline" class="${scheme}" id="lifeline"><h2 class="font-heading"></h2></div></div>`;
+      return document.getElementById("lifeline")!;
+    };
+
+    it("takes the page's value of every token a theme may set beyond its colours", () => {
+      const lifeline = nest();
+      const page = computedVars(document.documentElement, sheet);
+      const own = computedVars(lifeline, sheet);
+      for (const name of Object.keys(themed)) {
+        expect(page.get(`--${name}`), name).toBeTruthy();
+        expect(own.get(`--${name}`), name).toBe(page.get(`--${name}`));
+      }
+    });
+
+    it("sets its text and headings in the page's font", () => {
+      const lifeline = nest();
+      expect(resolved(lifeline, "font-family", sheet)).toMatch(/Geist/);
+      expect(resolved(lifeline.firstElementChild!, "font-family", sheet)).toMatch(/Geist/);
+    });
+
+    it("leaves the themed area its own values", () => {
+      const outer = nest().parentElement!;
+      const own = computedVars(outer, sheet);
+      for (const [name, value] of Object.entries(themed)) expect(own.get(`--${name}`), name).toBe(value);
+    });
+  });
+
+  describe("the dark: variant follows the nearest light or dark choice", () => {
+    const takesDark = (html: string) => {
+      document.documentElement.className = "";
+      document.body.innerHTML = html;
+      const el = document.getElementById("t")!;
+      el.classList.add("dark:bg-red-500");
+      return sheet.some((r) => r.selector.includes("dark\\:bg-red-500") && matches(el, r.selector));
+    };
+
+    it.each([
+      ["inside a dark page", `<div class="dark"><i id="t"></i></div>`, true],
+      ["on a dark scope itself", `<div class="dark" id="t"></div>`, true],
+      ["in a light area inside a dark page", `<div class="dark"><div class="light"><i id="t"></i></div></div>`, false],
+      ["on a light scope inside a dark page", `<div class="dark"><div class="light" id="t"></div></div>`, false],
+      ["in a dark area inside a light page", `<div class="light"><div class="dark"><i id="t"></i></div></div>`, true],
+      ["in a dark area inside a light area inside a dark page", `<div class="dark"><div class="light"><div class="dark"><b><i id="t"></i></b></div></div></div>`, true],
+      ["in a light area inside a dark area inside a light page", `<div class="light"><div class="dark"><div class="light"><i id="t"></i></div></div></div>`, false],
+      ["in a light page", `<div class="light"><i id="t"></i></div>`, false],
+      ["with no choice at all", `<div><i id="t"></i></div>`, false],
+    ])("%s: %s", (_, html, dark) => {
+      expect(takesDark(html)).toBe(dark);
+    });
+  });
+});
+
+describe("the Map's darkened tiles follow the nearest light or dark choice", () => {
+  const tileRules = rules(mapCss).filter((r) => r.selector.includes("leaflet-tile-pane") && r.decls.some(([k]) => k === "filter"));
+  const darkened = (html: string) => {
+    document.documentElement.className = "";
+    document.body.innerHTML = html;
+    const pane = document.querySelector(".leaflet-tile-pane")!;
+    return tileRules.some((r) => matches(pane, r.selector));
+  };
+
+  it.each([
+    ["in a dark page", `<div class="dark"><div class="leaflet-tile-pane"></div></div>`, true],
+    ["in a light area inside a dark page", `<div class="dark"><div class="light"><div class="leaflet-tile-pane"></div></div></div>`, false],
+    ["in a dark area inside a light page", `<div class="light"><div class="dark"><div class="leaflet-tile-pane"></div></div></div>`, true],
+    ["in a light page", `<div class="light"><div class="leaflet-tile-pane"></div></div>`, false],
+  ])("%s", (_, html, dark) => {
+    expect(tileRules.length).toBeGreaterThan(0);
+    expect(darkened(html)).toBe(dark);
+  });
+});

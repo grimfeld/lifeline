@@ -3,7 +3,14 @@
 @import "shadcn/tailwind.css";
 @import "@fontsource-variable/geist";
 
-@custom-variant dark (&:is(.dark *));
+/*
+ * `dark:` follows the nearest light or dark choice (ADR 0143): the page's `html`
+ * class, or a ThemeScope's `dark` / `light` class, the scope element itself
+ * included. A light area inside a dark page takes no `dark:` style, a dark area
+ * inside a light page does, and so does a dark area inside that light one. The
+ * `:where()` keeps today's specificity (one class).
+ */
+@custom-variant dark (&:is(.dark, .dark *):where(:not(.light, .light *), :is(.light .dark, .light .dark *):not(.light .dark .light, .light .dark .light *)));
 
 /*
  * Content follows its container, not the viewport. `content-container` (the
@@ -21,27 +28,32 @@
 @utility content-container {
     container: content / inline-size;
 }
+/*
+ * The drawn objects read the raw tokens (`--book-page`, not `--color-book-page`):
+ * Tailwind resolves a `--color-*` it emits at the page root, so a ThemeScope that
+ * re-declares the token would not reach it.
+ */
 /* A drawn book's page edges (#806): one page line every 2px. */
 @utility book-page-edges {
-    background: repeating-linear-gradient(90deg, var(--color-book-page) 0 1px, var(--color-book-page-line) 1px 2px);
+    background: repeating-linear-gradient(90deg, var(--book-page) 0 1px, var(--book-page-line) 1px 2px);
 }
 /* The fold down a drawn book's spine (#806), laid over its cover's left edge (its right for a manga, with -scale-x-100). */
 @utility book-spine {
-    background: linear-gradient(90deg, transparent 0, var(--color-book-spine-shade) 70%, var(--color-book-spine-light) 80%, transparent);
+    background: linear-gradient(90deg, transparent 0, var(--book-spine-shade) 70%, var(--book-spine-light) 80%, transparent);
 }
 /* A drawn poster's light (#809): a thin rim round its dark frame, and the glow it casts. */
 @utility poster-lit {
-    box-shadow: 0 0 0 1px var(--color-poster-rim), 0 0 1.25rem var(--color-poster-glow);
+    box-shadow: 0 0 0 1px var(--poster-rim), 0 0 1.25rem var(--poster-glow);
 }
 /* A drawn game case's lighter rim (#813), inside its edge. */
 @utility case-rim {
-    box-shadow: inset 0 0 0 1px var(--color-case-rim);
+    box-shadow: inset 0 0 0 1px var(--case-rim);
 }
 /* A drawn record (#809): its label at the middle round a spindle hole, then the grooves, one every 3px. */
 @utility record-grooves {
     background:
-        radial-gradient(circle, var(--color-background) 0 3%, var(--color-record-label) 3.5% 17%, var(--color-deck-record) 17.5% 19%, transparent 19.5%),
-        repeating-radial-gradient(circle, var(--color-deck-record) 0 2px, var(--color-deck-groove) 2px 3px);
+        radial-gradient(circle, var(--background) 0 3%, var(--record-label) 3.5% 17%, var(--deck-record) 17.5% 19%, transparent 19.5%),
+        repeating-radial-gradient(circle, var(--deck-record) 0 2px, var(--deck-groove) 2px 3px);
 }
 @layer base {
     body {
@@ -58,6 +70,18 @@
 @custom-variant cq-max-lg { @container content (width < 64rem) { @slot; } }
 @custom-variant cq-max-xl { @container content (width < 80rem) { @slot; } }
 
+/*
+ * The fonts, as variables a ThemeScope re-declares (`--font-sans`, `--font-heading`,
+ * and Tailwind's `--font-mono`): not `inline`, so `font-sans` reads `var(--font-sans)`
+ * where it is drawn. `--font-heading` follows `--font-sans` unless a theme names one
+ * (re-derived on each scope, with the other values that don't depend on light or
+ * dark, `:root, [data-theme]` below).
+ */
+@theme {
+    --font-sans: 'Geist Variable', sans-serif;
+    --font-heading: var(--font-sans);
+}
+
 @theme inline {
     --animate-jar-shake: jar-shake 0.5s ease-in-out;
     @keyframes jar-shake {
@@ -72,8 +96,6 @@
     @keyframes record-turn {
         to { transform: rotate(360deg); }
     }
-    --font-heading: var(--font-sans);
-    --font-sans: 'Geist Variable', sans-serif;
     --color-sidebar-ring: var(--sidebar-ring);
     --color-sidebar-border: var(--sidebar-border);
     --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -176,50 +198,58 @@
     --radius-4xl: calc(var(--radius) * 2.6);
 }
 
-:root {
-    --background: oklch(1 0 0);
-    --foreground: oklch(0.145 0 0);
-    --card: oklch(1 0 0);
-    --card-foreground: oklch(0.145 0 0);
-    --popover: oklch(1 0 0);
-    --popover-foreground: oklch(0.145 0 0);
-    --primary: oklch(0.205 0 0);
-    --primary-foreground: oklch(0.985 0 0);
-    --secondary: oklch(0.97 0 0);
-    --secondary-foreground: oklch(0.205 0 0);
-    --muted: oklch(0.97 0 0);
-    --muted-foreground: oklch(0.542 0 0);
-    --accent: oklch(0.97 0 0);
-    --accent-foreground: oklch(0.205 0 0);
-    --destructive: oklch(0.577 0.245 27.325);
-    --success: oklch(0.533 0.194 149.214);
-    --success-foreground: oklch(0.985 0 0);
-    --warning: oklch(0.574 0.179 58.318);
-    --warning-foreground: oklch(0.985 0 0);
-    --border: oklch(0.922 0 0);
-    --input: oklch(0.922 0 0);
-    --ring: oklch(0.66 0 0);
-    --chart-1: oklch(0.87 0 0);
-    --chart-2: oklch(0.556 0 0);
-    --chart-3: oklch(0.439 0 0);
-    --chart-4: oklch(0.371 0 0);
-    --chart-5: oklch(0.269 0 0);
-    /*
-     * Named accent palette (from notch): Apps and Stats reference slots, never hexes.
-     * Each is text-safe on the background: ≥ 4.5:1 here, and on the Card in .dark.
-     */
-    --chart-blue: #2674d2;
-    --chart-orange: #cb4b0c;
-    --chart-aqua: #008654;
-    --chart-yellow: #ab6300;
-    --chart-magenta: #b9517b;
-    --chart-green: #008300;
-    --chart-violet: #4a3aa7;
-    --chart-red: #d53b3d;
-    --chart-grid: #e1e0d9;
-    --chart-baseline: #c3c2b7;
-    --chart-muted: #898781;
+/*
+ * What Lifeline's theme sets the same in light and dark: its fonts, radius, type
+ * scale and the shading of the drawn objects. The page's, and re-declared on every
+ * themed area (`[data-theme]`, a ThemeScope, ADR 0143), so an area set back to
+ * Lifeline's theme inside a themed one takes Lifeline's again: its theme sets none
+ * of its own. A theme's own values, set inline on its scope, still win. Tailwind's
+ * defaults (`--font-mono`, the `--text-*` scale) are copied here for that reason.
+ */
+:root,
+[data-theme] {
+    --font-sans: 'Geist Variable', sans-serif;
+    --font-heading: var(--font-sans);
+    --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace;
+    --text-xs: 0.75rem;
+    --text-xs--line-height: calc(1 / 0.75);
+    --text-sm: 0.875rem;
+    --text-sm--line-height: calc(1.25 / 0.875);
+    --text-base: 1rem;
+    --text-base--line-height: calc(1.5 / 1);
+    --text-lg: 1.125rem;
+    --text-lg--line-height: calc(1.75 / 1.125);
+    --text-xl: 1.25rem;
+    --text-xl--line-height: calc(1.75 / 1.25);
+    --text-2xl: 1.5rem;
+    --text-2xl--line-height: calc(2 / 1.5);
+    --text-3xl: 1.875rem;
+    --text-3xl--line-height: calc(2.25 / 1.875);
+    --text-4xl: 2.25rem;
+    --text-4xl--line-height: calc(2.5 / 2.25);
+    --text-5xl: 3rem;
+    --text-5xl--line-height: 1;
+    --text-6xl: 3.75rem;
+    --text-6xl--line-height: 1;
+    --text-7xl: 4.5rem;
+    --text-7xl--line-height: 1;
+    --text-8xl: 6rem;
+    --text-8xl--line-height: 1;
+    --text-9xl: 8rem;
+    --text-9xl--line-height: 1;
     --radius: 0.625rem;
+    /*
+     * The radius steps, derived again here from the nearest `--radius`: the kit reads
+     * some through a variable (`rounded-[min(var(--radius-md),10px)]`), which Tailwind
+     * would otherwise resolve once, at the page root.
+     */
+    --radius-sm: calc(var(--radius) * 0.6);
+    --radius-md: calc(var(--radius) * 0.8);
+    --radius-lg: var(--radius);
+    --radius-xl: calc(var(--radius) * 1.4);
+    --radius-2xl: calc(var(--radius) * 1.8);
+    --radius-3xl: calc(var(--radius) * 2.2);
+    --radius-4xl: calc(var(--radius) * 2.6);
     /*
      * The book player's paper and ink (ADR 0140): a warm page in either theme.
      * Both inks are text-safe on the paper: ink 13:1, muted ink 6:1 (≥ 4.5:1).
@@ -296,6 +326,53 @@
     --case-band: oklch(0.33 0.04 268);
     /* The Discotheque's drawn record (#809): a warm label at its middle. No text on it. */
     --record-label: oklch(0.62 0.12 40);
+}
+
+/* The light set: the page's by default, and any area that wears the `light` class (a ThemeScope, ADR 0143) inside a dark page. */
+:root,
+.light {
+    --background: oklch(1 0 0);
+    --foreground: oklch(0.145 0 0);
+    --card: oklch(1 0 0);
+    --card-foreground: oklch(0.145 0 0);
+    --popover: oklch(1 0 0);
+    --popover-foreground: oklch(0.145 0 0);
+    --primary: oklch(0.205 0 0);
+    --primary-foreground: oklch(0.985 0 0);
+    --secondary: oklch(0.97 0 0);
+    --secondary-foreground: oklch(0.205 0 0);
+    --muted: oklch(0.97 0 0);
+    --muted-foreground: oklch(0.542 0 0);
+    --accent: oklch(0.97 0 0);
+    --accent-foreground: oklch(0.205 0 0);
+    --destructive: oklch(0.577 0.245 27.325);
+    --success: oklch(0.533 0.194 149.214);
+    --success-foreground: oklch(0.985 0 0);
+    --warning: oklch(0.574 0.179 58.318);
+    --warning-foreground: oklch(0.985 0 0);
+    --border: oklch(0.922 0 0);
+    --input: oklch(0.922 0 0);
+    --ring: oklch(0.66 0 0);
+    --chart-1: oklch(0.87 0 0);
+    --chart-2: oklch(0.556 0 0);
+    --chart-3: oklch(0.439 0 0);
+    --chart-4: oklch(0.371 0 0);
+    --chart-5: oklch(0.269 0 0);
+    /*
+     * Named accent palette (from notch): Apps and Stats reference slots, never hexes.
+     * Each is text-safe on the background: ≥ 4.5:1 here, and on the Card in .dark.
+     */
+    --chart-blue: #2674d2;
+    --chart-orange: #cb4b0c;
+    --chart-aqua: #008654;
+    --chart-yellow: #ab6300;
+    --chart-magenta: #b9517b;
+    --chart-green: #008300;
+    --chart-violet: #4a3aa7;
+    --chart-red: #d53b3d;
+    --chart-grid: #e1e0d9;
+    --chart-baseline: #c3c2b7;
+    --chart-muted: #898781;
     --sidebar: oklch(0.985 0 0);
     --sidebar-foreground: oklch(0.145 0 0);
     --sidebar-primary: oklch(0.205 0 0);
@@ -364,6 +441,10 @@
     }
   html {
     @apply font-sans;
+    }
+  /* A ThemeScope's text takes its own fonts: the page's font is inherited as a name, not as the variable. */
+  [data-theme] {
+    font-family: var(--font-sans);
     }
 
   /* App shell: the window never scrolls — only <main> scrolls internally. */

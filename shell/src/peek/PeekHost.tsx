@@ -24,6 +24,7 @@ import {
 } from "@lifeline/core";
 import { ArrowLeft, ArrowUpRight, BookOpen, NotebookPen, Pencil, X } from "lucide-react";
 import { PeekContent } from "./PeekContent";
+import { PeekTheme } from "../theme/placeTheme";
 import { useOpenedFromItem } from "../surfaces/itemKeys";
 
 /**
@@ -77,41 +78,44 @@ export function PeekHost() {
   }, [id]);
 
   return (
-    <Sheet open={!!id} onOpenChange={(o) => !o && closePeek()}>
-      <SheetContent
-        {...returnFocus}
-        aria-describedby={undefined}
-        side={isMobile ? "bottom" : "right"}
-        className={
-          isMobile
-            ? // Opened from the hours, it leaves the top 40% of the screen to the hours, where what was tapped is scrolled.
-              cn("gap-0 p-0", writing ? "h-dvh max-h-dvh rounded-t-none" : fromHours ? "max-h-[60dvh]" : "max-h-[80dvh]")
-            : cn("w-full gap-0 p-0", writing ? "sm:max-w-2xl" : "sm:max-w-md")
-        }
-        // The Peek's own ⌘E: the page's editor behind it leaves a key from in here alone.
-        onKeyDown={(e) => {
-          if (writable && isModShortcut(e.nativeEvent, "e")) {
-            e.preventDefault();
-            toggleWriting();
+    // Drawn once for the whole app, it wears the theme of where it was opened (ADR 0143).
+    <PeekTheme>
+      <Sheet open={!!id} onOpenChange={(o) => !o && closePeek()}>
+        <SheetContent
+          {...returnFocus}
+          aria-describedby={undefined}
+          side={isMobile ? "bottom" : "right"}
+          className={
+            isMobile
+              ? // Opened from the hours, it leaves the top 40% of the screen to the hours, where what was tapped is scrolled.
+                cn("gap-0 p-0", writing ? "h-dvh max-h-dvh rounded-t-none" : fromHours ? "max-h-[60dvh]" : "max-h-[80dvh]")
+              : cn("w-full gap-0 p-0", writing ? "sm:max-w-2xl" : "sm:max-w-md")
           }
-        }}
-      >
-        {/* Links followed in here replace what the Peek shows (ADR 0085). */}
-        <InPeekContext.Provider value={true}>
-          {doc ? (
-            <PeekBody key={doc.id} doc={doc} def={def} writing={writing} onToggleWriting={writable ? toggleWriting : undefined} />
-          ) : (
-            <>
-              <div className="absolute top-2 right-10">
-                <PeekBack />
-              </div>
-              <SheetTitle className="sr-only">Peek</SheetTitle>
-              <p className="text-muted-foreground p-6 text-sm">This document is gone.</p>
-            </>
-          )}
-        </InPeekContext.Provider>
-      </SheetContent>
-    </Sheet>
+          // The Peek's own ⌘E: the page's editor behind it leaves a key from in here alone.
+          onKeyDown={(e) => {
+            if (writable && isModShortcut(e.nativeEvent, "e")) {
+              e.preventDefault();
+              toggleWriting();
+            }
+          }}
+        >
+          {/* Links followed in here replace what the Peek shows (ADR 0085). */}
+          <InPeekContext.Provider value={true}>
+            {doc ? (
+              <PeekBody key={doc.id} doc={doc} def={def} writing={writing} onToggleWriting={writable ? toggleWriting : undefined} />
+            ) : (
+              <>
+                <div className="absolute top-2 right-10">
+                  <PeekBack />
+                </div>
+                <SheetTitle className="sr-only">Peek</SheetTitle>
+                <p className="text-muted-foreground p-6 text-sm">This document is gone.</p>
+              </>
+            )}
+          </InPeekContext.Provider>
+        </SheetContent>
+      </Sheet>
+    </PeekTheme>
   );
 }
 
