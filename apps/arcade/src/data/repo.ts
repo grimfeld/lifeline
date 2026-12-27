@@ -1,5 +1,6 @@
 import { useMemo } from "react";
-import { documentsOf, getDocument, newId, normalizeTags, patchDocument, putDocument, removeDocument, removeDocumentsWhere, todayStr, useLiveQuery } from "@lifeline/core";
+import { documentsOf, getDocument, newId, normalizeTags, patchDocument, putDocument, removeDocument, removeDocumentsWhere, todayStr, useLiveQuery, type DateStr } from "@lifeline/core";
+import { correctStoredWorkDay, type WorkDay } from "@lifeline/parts";
 import { SETTINGS_TYPE, WORK_TYPE_IDS, type Acquisition, type Work, type LookupSettings } from "../domain/types";
 import type { WorkTypeId } from "../domain/workTypes";
 import type { Patch } from "../domain/rules";
@@ -78,6 +79,9 @@ export async function patchWork(item: Work, patch: Patch): Promise<void> {
   // read earlier reverts whatever changed since ("Enrich all" undoing a rating).
   await patchDocument(item.id, Array.isArray(patch.tags) ? { ...patch, tags: normalizeTags(patch.tags) } : patch);
 }
+
+/** The Arcade's operation for correcting a day (ADR 0142), for the Work page and the Peek: the Parts kit's, on the work as stored. */
+export const correctDay = (item: Work, field: WorkDay, day: DateStr): Promise<void> => correctStoredWorkDay(item.id, normalize, field, day);
 
 /** The Notes App's Quote type (ADR 0070): a passage that cannot outlive its Source — here, the Work. */
 const QUOTE = "quote";

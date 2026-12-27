@@ -165,6 +165,7 @@ function DatePicker({
   disabled,
   placeholder,
   locale,
+  weekday = true,
   size = "default",
   className,
   id,
@@ -180,6 +181,12 @@ function DatePicker({
   placeholder?: string
   /** The trigger's date format; the browser's locale by default. */
   locale?: string
+  /**
+   * Whether the trigger shows the weekday ("Tue 20 Oct 2026"); false shows
+   * "20 Oct 2026", where a narrow column would cut the year off. The button's
+   * name keeps the whole day either way.
+   */
+  weekday?: boolean
   /** `sm` sits beside small controls (`SelectTrigger size="sm"`, `Button size="sm"`). */
   size?: "default" | "sm"
   className?: string
@@ -190,7 +197,7 @@ function DatePicker({
 }) {
   const text = formatDateValue(value, locale)
   const none = required ? "Pick a day" : "No date"
-  const shown = text || placeholder || none
+  const shown = (weekday ? text : formatDateValue(value, locale, { weekday })) || placeholder || none
   // A placeholder that only repeats the label ("To") says nothing after it.
   const named = text || (placeholder && placeholder !== ariaLabel ? placeholder : none)
   return (

@@ -1,6 +1,7 @@
 import { expect, type Page } from "@playwright/test";
 import { test } from "./support/test";
 import { inCore } from "./support/core";
+import { datePickerLabelled, dayFromToday, pickDate } from "./support/date-picker";
 
 /**
  * An editable Peek (ADR 0085) with a guarded Field, the App transition menu
@@ -47,4 +48,17 @@ test("Library: a book's Year is edited in its Peek, and its Shelf moves only thr
   await dialog.getByRole("button", { name: "Shelf" }).click();
   await page.getByRole("menuitem", { name: "Got it (owned)" }).click();
   await expect.poll(() => fieldOf(page, id, "acquisition")).toBe("OWNED");
+});
+
+test("Library: a finished book's days are shown in its Peek and corrected there, a wrong order refused (ADR 0142)", { tag: "@also-phone" }, async ({ page }) => {
+  const [started, finished, earlier] = [dayFromToday(-20), dayFromToday(-2), dayFromToday(-9)];
+  const { id, dialog } = await peekNew(page, "book", { engagement: "DONE", acquisition: "OWNED", startedOn: started, finishedOn: finished });
+  await pickDate(page, datePickerLabelled(dialog, "Finished"), earlier);
+  await expect.poll(() => fieldOf(page, id, "finishedOn")).toBe(earlier);
+  await pickDate(page, datePickerLabelled(dialog, "Started"), dayFromToday(-3));
+  await expect(dialog.getByText("Started can't be after Finished")).toBeVisible();
+  expect(await fieldOf(page, id, "startedOn")).toBe(started);
+  // Owned, with no day yet: it reads "No date", and the Peek doesn't scroll sideways.
+  await expect(datePickerLabelled(dialog, "Acquired")).toHaveAccessibleName("Acquired, No date");
+  expect(await dialog.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0);
 });

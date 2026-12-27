@@ -3,6 +3,7 @@ import { onShelf, shelfLabel } from "./browse";
 import { parseQuickTitle } from "../data/repo";
 import type { Work } from "./types";
 import { abandon, acquire, acquisitionPatch, finish, reshelve, resume, shelfOfShame, unacquire, wantedList, start } from "./rules";
+import { correctWorkDay } from "@lifeline/parts";
 
 function item(p: Partial<Work>): Work {
   return {
@@ -72,5 +73,25 @@ describe("the Owned and Shelf moves the Work page and the menu share", () => {
   });
   it("back to unstarted clears the started and finished days", () => {
     expect(reshelve()).toEqual({ engagement: "UNSTARTED", startedOn: "", finishedOn: "" });
+  });
+});
+
+describe("correcting a day (ADR 0142)", () => {
+  const done = item({ engagement: "DONE", acquisition: "OWNED", acquiredOn: "2026-09-01", startedOn: "2026-11-01", finishedOn: "2026-12-20" });
+  const today = "2026-12-20";
+
+  it("sets only the day: never the Shelf or the Acquisition", () => {
+    expect(correctWorkDay(done, "finishedOn", "2026-12-10", today)).toEqual({ finishedOn: "2026-12-10" });
+    expect(correctWorkDay(done, "acquiredOn", "2026-12-15", today)).toEqual({ acquiredOn: "2026-12-15" });
+  });
+
+  it("clears any of the three days, and only that day", () => {
+    for (const field of ["startedOn", "finishedOn", "acquiredOn"] as const) expect(correctWorkDay(done, field, "", today)).toEqual({ [field]: "" });
+  });
+
+  it("refuses what the shared rule refuses", () => {
+    expect(() => correctWorkDay(done, "acquiredOn", "2026-12-21", today)).toThrow("still to come");
+    expect(() => correctWorkDay(done, "finishedOn", "2026-10-31", today)).toThrow("Finished can't be before Started");
+    expect(() => correctWorkDay(done, "startedOn", "2026-12-21", "2026-12-31")).toThrow("Started can't be after Finished");
   });
 });

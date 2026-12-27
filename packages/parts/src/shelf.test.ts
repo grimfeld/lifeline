@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { correctWorkDay } from "./days";
 import { matchesWorkSearch, onShelf, pickIndex, SHELVES, shelfName, shelfQueries, sortGallery, type ShelfMedium, type ShelvedWork } from "./shelf";
 
 type Id = "movie" | "series";
@@ -137,6 +138,15 @@ describe("shelfQueries", () => {
       ["n", "Added"],
       ["both", "Watched"],
     ]);
+  });
+  it("daylogFacts follows a corrected or cleared day (ADR 0142)", () => {
+    const watched = item({ id: "w", engagement: "DONE", startedOn: "2026-03-01", finishedOn: "2026-03-10" });
+    const corrected = { ...watched, ...correctWorkDay(watched, "finishedOn", "2026-03-05", "2026-03-10") };
+    expect(q.daylogFacts([corrected], "2026-03-10")).toEqual([]);
+    expect(q.daylogFacts([corrected], "2026-03-05").map((f) => f.kind)).toEqual(["Watched"]);
+    const cleared = { ...corrected, ...correctWorkDay(corrected, "finishedOn", "", "2026-03-10") };
+    expect(q.daylogFacts([cleared], "2026-03-05")).toEqual([]);
+    expect(q.finishedIn([cleared], 2026)).toEqual([]);
   });
 });
 

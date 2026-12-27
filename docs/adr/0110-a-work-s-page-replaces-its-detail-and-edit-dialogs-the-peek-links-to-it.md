@@ -1,7 +1,7 @@
 ---
 status: accepted
 amends: ADR 0085 (the Peek edits — a work's Peek now leads to its page)
-amended-by: ADR 0140 (in part — a Work page shows a player in place of the cover while the work is in progress)
+amended-by: ADR 0140 (in part — a Work page shows a player in place of the cover while the work is in progress), ADR 0142 (in part — a work's Started, Finished and Acquired days can be corrected on its page and in its Peek)
 ---
 
 # A work's page replaces its detail and edit dialogs; the Peek links to it

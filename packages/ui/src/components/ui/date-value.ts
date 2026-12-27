@@ -25,11 +25,14 @@ function dayValueOf(date: Date): string {
   return `${pad(date.getFullYear(), 4)}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`
 }
 
-/** "Tue 20 Oct 2026" — the day in the browser's locale (or `locale`); "" for none. */
-function formatDateValue(value: string, locale?: string): string {
+/**
+ * "Tue 20 Oct 2026" — the day in the browser's locale (or `locale`); "" for none.
+ * `weekday: false` leaves the weekday out ("20 Oct 2026"), where room is short.
+ */
+function formatDateValue(value: string, locale?: string, { weekday = true }: { weekday?: boolean } = {}): string {
   const date = dateOfDay(value)
   if (!date) return ""
-  return new Intl.DateTimeFormat(locale, { weekday: "short", day: "numeric", month: "short", year: "numeric" })
+  return new Intl.DateTimeFormat(locale, { weekday: weekday ? "short" : undefined, day: "numeric", month: "short", year: "numeric" })
     .format(date)
     .replace(/,/g, "")
 }

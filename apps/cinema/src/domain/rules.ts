@@ -1,4 +1,5 @@
 import { todayStr } from "@lifeline/core";
+import type { StreamedWorkDay } from "@lifeline/parts";
 import { RATING_MAX, type Work } from "./types";
 
 /** A partial change to an item. Transitions return patches, never whole records. */
@@ -18,6 +19,11 @@ export const unfinish = (): Patch => ({ engagement: "UNSTARTED", finishedOn: "" 
 /** Watching again after Done: the started day kept, the finished day cleared. */
 export const resume = (): Patch => ({ engagement: "IN_PROGRESS", finishedOn: "" });
 export const toggleDone = (item: Work, today = todayStr()): Patch => (item.engagement === "DONE" ? (item.startedOn ? resume() : unfinish()) : finish(today));
+
+// --- correcting a day (ADR 0142) --------------------------------------------
+
+/** The days a film or series can have corrected: no Acquisition in the Cinema. */
+export const CINEMA_DAYS: StreamedWorkDay[] = ["startedOn", "finishedOn"];
 
 // --- marks (ADR 0035) ------------------------------------------------------
 

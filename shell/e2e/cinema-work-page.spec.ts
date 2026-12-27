@@ -1,6 +1,7 @@
 import { expect, type Page } from "@playwright/test";
 import { test } from "./support/test";
 import { inCore } from "./support/core";
+import { datePickerLabelled, dayFromToday, pickDate } from "./support/date-picker";
 
 /**
  * The Cinema's Work page (ADR 0110): every film and series has a page of its
@@ -43,4 +44,42 @@ test("Cinema: a Gallery tile opens the work's page, where a Field edited in plac
 
   await page.reload();
   await expect(page.getByLabel("Reason")).toHaveValue("A recommendation.");
+});
+
+test("Cinema: a show finished today, corrected on its page to an earlier day, moves to that Day's Daylog (ADR 0142)", async ({ page }) => {
+  await page.goto("/app/cinema");
+  await workLocally(page);
+  const title = `Severance ${Date.now()}`;
+  const earlier = dayFromToday(-7);
+  await expect.poll(() => inCore(page, async (core, t: string) => !!core.documentType(t), "series")).toBe(true);
+  const id = await inCore(
+    page,
+    async (core, a: { title: string; started: string; day: string }) => {
+      const today = core.todayStr();
+      const work = await core.putDocument({ type: "series", title: a.title, body: "", engagement: "DONE", addedOn: a.started, startedOn: a.started, finishedOn: today });
+      // The earlier Day, written, so its Daylog shows.
+      if (!(await core.documentsOf("daily")).some((d: { title: string }) => d.title === a.day)) await core.createDocument({ type: "daily", title: a.day, body: "```daylog\n```\n" });
+      return work.id as string;
+    },
+    { title, started: dayFromToday(-30), day: earlier },
+  );
+
+  await page.goto("/app/journal");
+  await workLocally(page);
+  await expect(page.getByRole("listitem").filter({ hasText: title })).toContainText("Watched");
+
+  await page.goto(`/app/cinema/works/${id}`);
+  await workLocally(page);
+  const history = page.getByRole("region", { name: "History" });
+  await pickDate(page, datePickerLabelled(history, "Finished"), earlier);
+  await expect.poll(() => fieldOf(page, id, "finishedOn")).toBe(earlier);
+  await expect.poll(() => fieldOf(page, id, "engagement")).toBe("DONE");
+
+  await page.goto("/app/journal");
+  await workLocally(page);
+  await expect(page.getByRole("button", { name: "Previous day" })).toBeVisible();
+  await expect(page.getByRole("listitem").filter({ hasText: title })).toHaveCount(0);
+  await page.goto(`/app/journal?d=${earlier}`);
+  await workLocally(page);
+  await expect(page.getByRole("listitem").filter({ hasText: title })).toContainText("Watched");
 });

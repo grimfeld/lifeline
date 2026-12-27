@@ -924,13 +924,15 @@ function longBook(peek: boolean) {
   return async (page: Page) => {
     await workLocally(page);
     await page.evaluate(
-      async ({ coreUrl, peek, long, word }) => {
+      async ({ coreUrl, peek, long, word, days }) => {
         const core = await import(/* @vite-ignore */ coreUrl);
         const [doc] = await core.documentsOf("book");
         await core.patchDocument(doc.id, { synopsis: `${long}\n\n${word}${word} ${long}`, series: long, seriesNumber: 12.5, originalTitle: long, originalLanguage: word });
+        // Its days too, so the Peek draws all three day fields.
+        if (peek) await core.patchDocument(doc.id, days);
         if (peek) core.openPeek(doc.id);
       },
-      { coreUrl: CORE_URL, peek, long: longText("A synopsis"), word: LONG_WORD },
+      { coreUrl: CORE_URL, peek, long: longText("A synopsis"), word: LONG_WORD, days: { engagement: "DONE", acquisition: "OWNED", startedOn: "2026-09-30", ...HISTORY_DAYS } },
     );
     if (peek) await page.getByRole("dialog").waitFor();
     else await expect(page.getByLabel("Synopsis")).toHaveValue(new RegExp(`^${longText("A synopsis")}`));
@@ -1577,6 +1579,9 @@ async function todayAtItsLongest(page: Page) {
   await expect(page.getByText(/^\d{3} due · \d{4} new$/)).toBeVisible({ timeout: 60_000 });
 }
 
+/** A work's correctable days (ADR 0142), each a September day: the widest a month is written. */
+const HISTORY_DAYS = { acquiredOn: "2026-09-30", finishedOn: "2026-09-30" };
+
 const SCREENS: ScreenCase[] = [
   // Core destinations.
   { name: "Calendar · Upcoming", path: "/calendar?view=upcoming" },
@@ -1864,8 +1869,9 @@ const SCREENS: ScreenCase[] = [
   { name: "Library", path: "/app/library", afterOpen: libraryGallery },
   { name: "Library · Nightstand", path: "/app/library", afterOpen: libraryNightstand },
   { name: "Author", path: "/app/library/authors/:id", type: "author" },
-  // The Work rows: a work in progress, its Player in place of the cover (the Library's a 1,150-chapter run).
-  { name: "Library · Work", path: "/app/library/works/:id", type: "book", afterOpen: workInProgress({ partsTracked: true, partCount: 1150, caughtUpPart: 1028 }, longBook(false)) },
+  // The Work rows: a work in progress, its Player in place of the cover (the Library's a 1,150-chapter run),
+  // with every day History can carry set (ADR 0142).
+  { name: "Library · Work", path: "/app/library/works/:id", type: "book", afterOpen: workInProgress({ partsTracked: true, partCount: 1150, caughtUpPart: 1028, ...HISTORY_DAYS, slot: 1, slottedOn: "2026-09-30" }, longBook(false)) },
   { name: "Library · Peek of a book with a long synopsis and series", path: "/app/library", afterOpen: longBook(true) },
   {
     // The Add dialog's Author Combobox, its list open over the seeded long-named Author (two letters: no Open Library lookup).
@@ -1896,7 +1902,7 @@ const SCREENS: ScreenCase[] = [
   { name: "Discotheque", path: "/app/discotheque", afterOpen: mediaGallery("music") },
   { name: "Discotheque · Playlists row", path: "/app/discotheque", afterOpen: mediaPlaylists("music") },
   { name: "Discotheque · Opened playlist", path: "/app/discotheque", afterOpen: openedPlaylist("music") },
-  { name: "Discotheque · Work", path: "/app/discotheque/works/:id", type: "music", afterOpen: workInProgress({ partsTracked: true, size: 1100, caughtUpPart: 1028 }) },
+  { name: "Discotheque · Work", path: "/app/discotheque/works/:id", type: "music", afterOpen: workInProgress({ partsTracked: true, size: 1100, caughtUpPart: 1028, finishedOn: HISTORY_DAYS.finishedOn }) },
   {
     // A stubbed MusicBrainz hit under the "Add …" row.
     name: "Discotheque · Quick add",
@@ -1908,7 +1914,7 @@ const SCREENS: ScreenCase[] = [
   },
   { name: "Arcade", path: "/app/arcade", afterOpen: arcadeGallery },
   // No RAWG key in the seed: the list holds the "Add …" row alone.
-  { name: "Arcade · Work", path: "/app/arcade/works/:id", type: "game", afterOpen: workInProgress() },
+  { name: "Arcade · Work", path: "/app/arcade/works/:id", type: "game", afterOpen: workInProgress({ acquisition: "OWNED", ...HISTORY_DAYS }) },
   { name: "Arcade · Quick add", path: "/app/arcade", afterOpen: openQuickAdd },
   { name: "Quotes", path: "/app/quotes" },
   { name: "Museum", path: "/app/museum" },

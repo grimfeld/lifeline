@@ -1,10 +1,11 @@
 // @vitest-environment jsdom
 import "fake-indexeddb/auto";
-import { expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import { Route, Routes } from "react-router";
-import { documentsWhere, patchDocument, putDocument } from "@lifeline/core";
+import { documentsWhere, getDocument, patchDocument, putDocument } from "@lifeline/core";
 import type { Part } from "@lifeline/parts";
-import { click, control, has, peekTests, settle, show, until } from "@lifeline/parts/testing";
+import { click, control, has, peekTests, pickDay, settle, show, until } from "@lifeline/parts/testing";
+import type { Work } from "../domain/types";
 import { discothequeApp } from "../index";
 import { WorkScreen } from "./WorkScreen";
 
@@ -58,4 +59,30 @@ it.each(["UNSTARTED", "DONE", "ABANDONED"])("a work %s shows its plain cover, no
   expect(await until(() => document.querySelector("h1") !== null)).toBe(true);
   await settle(50);
   expect(document.querySelector("[data-work-player]")).toBeNull();
+});
+
+describe("History: correcting Started and Finished (ADR 0142)", () => {
+  const shows = (label: string) => has(new RegExp(`^${label}, `), "button");
+
+  it("a listened album's Finished day is corrected through the Discotheque: only the day moves; Added stays read-only", async () => {
+    const { id } = await work({ engagement: "DONE", startedOn: "2026-11-02", finishedOn: "2026-11-20", rating: 4 });
+    await show(page(id));
+    expect(await until(() => shows("Finished"))).toBe(true);
+    expect(shows("Added")).toBe(false);
+    await pickDay("Finished", "2026-11-12");
+    expect(await until(async () => (await getDocument<Work>(id))?.finishedOn === "2026-11-12")).toBe(true);
+    expect(await getDocument<Work>(id)).toMatchObject({ engagement: "DONE", startedOn: "2026-11-02", rating: 4 });
+  });
+
+  it.each([
+    ["UNSTARTED", []],
+    ["IN_PROGRESS", ["Started"]],
+    ["DONE", ["Started", "Finished"]],
+  ] as const)("an album %s shows %o", async (engagement, expected) => {
+    const { id } = await work({ engagement, startedOn: "" });
+    await show(page(id));
+    expect(await until(() => document.querySelector("h1") !== null)).toBe(true);
+    await settle(50);
+    expect(["Started", "Finished"].filter(shows)).toEqual(expected);
+  });
 });
