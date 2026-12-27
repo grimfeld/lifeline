@@ -1071,6 +1071,9 @@ importers:
       '@lifeline/editor':
         specifier: workspace:*
         version: link:../../packages/editor
+      '@lifeline/parts':
+        specifier: workspace:*
+        version: link:../../packages/parts
       '@lifeline/ui':
         specifier: workspace:*
         version: link:../../packages/ui

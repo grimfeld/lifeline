@@ -853,6 +853,29 @@ async function choreWithTicks(page: Page) {
   await page.getByRole("dialog").getByRole("button", { name: /^Show more/ }).waitFor();
 }
 
+/**
+ * A done Task's Peek (ADR 0142), long-titled: a one-time one shows its Done
+ * day; a recurring one its Completed repeats, more than a page of them,
+ * each with its due day and its done day.
+ */
+function donePeekOfTask(recurring: boolean) {
+  return async (page: Page) => {
+    await workLocally(page);
+    await page.evaluate(
+      async ({ coreUrl, title, recurring }) => {
+        const core = await import(/* @vite-ignore */ coreUrl);
+        const day = (n: number) => { const d = new Date(); d.setDate(d.getDate() - n); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
+        const task = await core.putDocument({ type: "task", title, status: "active", date: recurring ? null : day(1), createdAt: day(100), completedOn: recurring ? null : day(1), recurrence: recurring ? { kind: "weekly", weekdays: [0, 1, 2, 3, 4, 5, 6] } : null, notes: "", tags: [] });
+        if (recurring) for (let k = 1; k <= 12; k++) await core.putDocument({ type: "task_occurrence", title: "", taskId: task.id, sourceDate: day(7 * k), movedTo: null, completedOn: day(7 * k + 1) });
+        core.openPeek(task.id);
+      },
+      { coreUrl: CORE_URL, title: longText("A done task"), recurring },
+    );
+    const peek = page.getByRole("dialog").first();
+    await (recurring ? peek.getByRole("region", { name: "Completed" }).getByRole("button", { name: /^Show more/ }) : peek.getByLabel(/^Done, /)).waitFor();
+  };
+}
+
 /** A Peek of a Document of `type` with a People field (`key`) holding the seed's long-named Person (its chip, #446, #447). */
 function peekWithPerson(type: string, key: string) {
   return async (page: Page) => {
@@ -1686,6 +1709,8 @@ const SCREENS: ScreenCase[] = [
   // The Apps' own editable parts (ADR 0085): a Task's and an Event's Fields edited through their App's controls.
   { name: "Vault · Peek of a Task", path: "/vault", afterOpen: peekOf("task") },
   { name: "Vault · Peek of a Task, For a Person", path: "/vault", afterOpen: peekWithPerson("task", "for") },
+  { name: "Vault · Peek of a done Task, its Done day", path: "/vault", afterOpen: donePeekOfTask(false) },
+  { name: "Vault · Peek of a recurring Task, its Completed repeats", path: "/vault", afterOpen: donePeekOfTask(true) },
   { name: "Vault · Peek of an Event", path: "/vault", afterOpen: peekOf("event") },
   { name: "Vault · Peek of an Event, With a Person", path: "/vault", afterOpen: peekWithPerson("event", "with") },
   { name: "Vault · Peek of an attached blocker", path: "/vault", afterOpen: attachedBlockerPeek },

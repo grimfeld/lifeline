@@ -4,7 +4,7 @@ import { addDays, documentsOf, initApps, startOfWeek, todayStr, type Weekday } f
 import { taskTypes } from "../types";
 import { TASK, TASK_OCCURRENCE, type OccurrenceOverride, type Task } from "../domain/types";
 import { deriveItems, occurrenceItemId } from "../domain/occurrences";
-import { addTask, allTasks, deleteTask, editTask, moveItem, normalizeTask, setCompleted } from "./repo";
+import { addTask, allTasks, correctCompleted, deleteTask, editTask, moveItem, normalizeTask, setCompleted } from "./repo";
 
 // Open the local database once with the Tasks App's types (no sync started).
 initApps([{ id: "tasks", title: "Tasks", types: taskTypes, screens: [], cards: [], commands: [] }]);
@@ -29,8 +29,9 @@ beforeEach(async () => {
 describe("one-time intents", () => {
   it("completes and un-completes on the definition; moves change the day; null unassigns", async () => {
     const id = await addTask({ title: "a", date: day(2) });
-    await setCompleted(id, day(2));
-    expect((await state()).items[0]?.completedOn).toBe(day(2));
+    // Done ahead of its day: completed today, never on a day still to come.
+    await setCompleted(id, todayStr());
+    expect((await state()).items[0]?.completedOn).toBe(todayStr());
     await setCompleted(id, null);
     expect((await state()).items[0]?.completedOn).toBeNull();
     await moveItem(id, day(4));
@@ -45,9 +46,9 @@ describe("recurring intents", () => {
   it("creates an override on complete and removes it on un-complete", async () => {
     const id = await addTask({ title: "w", recurrence: { kind: "weekly", weekdays: [MON] } });
     const occ = occurrenceItemId(id, day(0));
-    await setCompleted(occ, day(0));
+    await setCompleted(occ, todayStr());
     expect((await state()).overrides).toHaveLength(1);
-    expect((await state()).items.find((i) => i.itemId === occ)?.completedOn).toBe(day(0));
+    expect((await state()).items.find((i) => i.itemId === occ)?.completedOn).toBe(todayStr());
     await setCompleted(occ, null);
     expect((await state()).overrides).toEqual([]);
   });
@@ -74,7 +75,7 @@ describe("recurring intents", () => {
     const id = await addTask({ title: "w", recurrence: { kind: "weekly", weekdays: [MON] } });
     const occ = occurrenceItemId(id, day(0));
     await moveItem(occ, day(1));
-    await setCompleted(occ, day(1));
+    await setCompleted(occ, todayStr());
     await setCompleted(occ, null);
     expect((await state()).overrides).toHaveLength(1);
     await moveItem(occ, day(0));
@@ -83,10 +84,62 @@ describe("recurring intents", () => {
 
   it("deleting a task cascades to its overrides", async () => {
     const id = await addTask({ title: "w", recurrence: { kind: "weekly", weekdays: [MON] } });
-    await setCompleted(occurrenceItemId(id, day(0)), day(0));
+    await setCompleted(occurrenceItemId(id, day(0)), todayStr());
     await deleteTask(id);
     const s = await state();
     expect(s.tasks).toEqual([]);
+    expect(s.overrides).toEqual([]);
+  });
+});
+
+describe("the day a Task was completed (ADR 0142)", () => {
+  const today = todayStr();
+  const yesterday = addDays(today, -1);
+  const tomorrow = addDays(today, 1);
+
+  it("refuses to complete on a day still to come, and writes nothing", async () => {
+    const id = await addTask({ title: "a", date: today });
+    await expect(setCompleted(id, tomorrow)).rejects.toThrow("A day still to come can't be picked.");
+    const occ = occurrenceItemId(await addTask({ title: "w", recurrence: { kind: "weekly", weekdays: [MON] } }), day(0));
+    await expect(setCompleted(occ, tomorrow)).rejects.toThrow("A day still to come can't be picked.");
+    const s = await state();
+    expect(s.tasks.find((t) => t.id === id)?.completedOn).toBeNull();
+    expect(s.overrides).toEqual([]);
+  });
+
+  it("moves when a completed Task is completed again on another day", async () => {
+    const id = await addTask({ title: "a", date: today });
+    await setCompleted(id, today);
+    await setCompleted(id, yesterday);
+    expect((await allTasks())[0]?.completedOn).toBe(yesterday);
+  });
+
+  it("corrects a one-time Task's completed day, and only that", async () => {
+    const id = await addTask({ title: "a", date: today });
+    await setCompleted(id, today);
+    await correctCompleted(id, yesterday);
+    expect((await allTasks())[0]).toMatchObject({ completedOn: yesterday, date: today });
+  });
+
+  it("corrects an Occurrence's completed day, leaving the day it was due", async () => {
+    const id = await addTask({ title: "w", recurrence: { kind: "weekly", weekdays: [MON] } });
+    const occ = occurrenceItemId(id, day(0));
+    await moveItem(occ, day(1));
+    await setCompleted(occ, today);
+    await correctCompleted(occ, yesterday);
+    expect((await state()).overrides).toEqual([expect.objectContaining({ sourceDate: day(0), movedTo: day(1), completedOn: yesterday })]);
+  });
+
+  it("refuses a day still to come, no day, and an item not done, and writes nothing", async () => {
+    const id = await addTask({ title: "a", date: today });
+    await expect(correctCompleted(id, yesterday)).rejects.toThrow("Not done yet: tick it first.");
+    await setCompleted(id, today);
+    await expect(correctCompleted(id, tomorrow)).rejects.toThrow("A day still to come can't be picked.");
+    await expect(correctCompleted(id, "")).rejects.toThrow("That isn't a day (YYYY-MM-DD).");
+    const occ = occurrenceItemId(await addTask({ title: "w", recurrence: { kind: "weekly", weekdays: [MON] } }), day(0));
+    await expect(correctCompleted(occ, yesterday)).rejects.toThrow("Not done yet: tick it first.");
+    const s = await state();
+    expect(s.tasks.find((t) => t.id === id)?.completedOn).toBe(today);
     expect(s.overrides).toEqual([]);
   });
 });
