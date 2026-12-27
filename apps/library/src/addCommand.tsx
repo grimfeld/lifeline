@@ -7,7 +7,8 @@ import { shelfLabel } from "./domain/cardQueries";
 import { splitAuthorNames } from "./domain/authors";
 import { addWork, allWorks, ensureAuthorNames, ensureAuthorRefs, findByExternalKey, lookupSettings } from "./data/repo";
 import { resolveHit } from "./data/lookup";
-import { ACQUISITION_OPTIONS, SHELF_OPTIONS } from "./stateCommands";
+import { ACQUISITION_OPTIONS, refuseDay, SHELF_OPTIONS } from "./stateCommands";
+import { refuseDayToCome } from "@lifeline/parts";
 import { fetchHitByKey, shelfTwinOf } from "./data/lookupCandidates";
 import type { WorkHit } from "./data/openlibrary";
 
@@ -59,6 +60,7 @@ export const libraryAddCommand: CommandDef = {
     if (!ENGAGEMENT.includes(shelf)) throw new Error("Shelf: To read, In progress, Done or Dropped");
     if (!ACQUISITION.includes(acquisition)) throw new Error("Acquisition: Wanted, Owned, Borrowed or Gone");
     if (finishedOn && shelf !== "DONE") throw new Error("Finished on: only with the Done shelf; nothing was added");
+    if (finishedOn) refuseDay(() => refuseDayToCome(finishedOn), "Nothing was added.");
 
     const externalKey = ((a.externalKey as string | undefined) ?? "").trim();
     const works = await allWorks();

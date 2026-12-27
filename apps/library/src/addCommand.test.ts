@@ -89,6 +89,13 @@ describe("library.add", () => {
     expect(await allWorks()).toHaveLength(0);
   });
 
+  it("a finished date still to come is refused, and nothing is added", async () => {
+    answer(() => json({ docs: [olDoc] }));
+    await expect(add({ title: "Emma", shelf: "DONE", finishedOn: "2999-01-01" })).rejects.toThrow("A day still to come can't be picked.");
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(await allWorks()).toHaveLength(0);
+  });
+
   it("a twin is refused, naming the work, and nothing is overwritten or created", async () => {
     answer(() => json({ docs: [olDoc] }));
     const id = await addWork({ medium: "book", title: "Dune", externalKey: "openlibrary:/works/OL1W", acquisition: "OWNED", reason: "keep" });

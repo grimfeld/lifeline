@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import { documentsOf, normalizeTags, patchDocument, putDocument, removeDocument, removeDocumentsWhere, todayStr, useDocuments, useLiveQuery, type DateStr } from "@lifeline/core";
-import { correctStoredWorkDay, type StreamedWorkDay } from "@lifeline/parts";
+import { correctStoredWorkDay, correctStoredWorkDays, type WorkDayChanges, type StreamedWorkDay } from "@lifeline/parts";
 import { PLAYLIST, WORK_TYPE_IDS, type Playlist, type Work } from "../domain/types";
 import { removeFromPlaylist } from "../domain/playlist";
 import type { WorkTypeId } from "../domain/workTypes";
@@ -89,6 +89,9 @@ export async function patchWork(item: Work, patch: Patch): Promise<void> {
 
 /** The Discotheque's operation for correcting a day (ADR 0142), for the Work page and the Peek: the Parts kit's, on the work as stored. */
 export const correctDay = (item: Work, field: StreamedWorkDay, day: DateStr): Promise<void> => correctStoredWorkDay(item.id, normalize, field, day);
+
+/** The same operation for several days at once (a Command's call): judged together, after `check` on the work as stored; a refusal writes nothing. */
+export const correctDays = (item: Work, changes: WorkDayChanges, check?: (work: Work) => void): Promise<void> => correctStoredWorkDays(item.id, normalize, changes, check);
 
 /** The Notes App's Quote type (ADR 0070): a passage that cannot outlive its Source — here, the Work. */
 const QUOTE = "quote";

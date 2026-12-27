@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { formatHuman } from "@lifeline/core";
-import { correctWorkDay, refuseDayToCome, workDayApplies, type WorkAcquisition } from "./days";
+import { correctWorkDay, correctWorkDays, refuseDayToCome, workDayApplies, type WorkAcquisition } from "./days";
 import type { Engagement } from "./shelf";
 
 /** The shared rule for a work's days (ADR 0142): never after today, Finished never before Started, clearable. */
@@ -60,6 +60,24 @@ describe("correctWorkDay", () => {
     expect(correctWorkDay(work({ startedOn: "2026-11-01", finishedOn: "2026-11-10" }), "startedOn", "", TODAY)).toEqual({ startedOn: "" });
     expect(correctWorkDay(work({ startedOn: "2026-11-01", finishedOn: "2026-11-10" }), "finishedOn", "", TODAY)).toEqual({ finishedOn: "" });
     expect(correctWorkDay(work({ acquiredOn: "2026-11-01" }), "acquiredOn", "", TODAY)).toEqual({ acquiredOn: "" });
+  });
+});
+
+describe("correctWorkDays", () => {
+  it("sets and clears several days at once, as one patch", () => {
+    expect(correctWorkDays(work({ startedOn: "2026-11-01", acquiredOn: "2026-10-01" }), { finishedOn: "2026-11-05", acquiredOn: "" }, TODAY)).toEqual({ finishedOn: "2026-11-05", acquiredOn: "" });
+  });
+
+  it("judges each day against the other as it will stand, so both can move past each other", () => {
+    const read = work({ startedOn: "2026-11-01", finishedOn: "2026-11-05" });
+    expect(correctWorkDays(read, { startedOn: "2026-11-20", finishedOn: "2026-11-25" }, TODAY)).toEqual({ startedOn: "2026-11-20", finishedOn: "2026-11-25" });
+    expect(correctWorkDays(read, { startedOn: "2026-11-08", finishedOn: "" }, TODAY)).toEqual({ startedOn: "2026-11-08", finishedOn: "" });
+  });
+
+  it("refuses the whole change when one day breaks the rule", () => {
+    expect(() => correctWorkDays(work({ startedOn: "2026-11-10" }), { acquiredOn: "2026-01-01", finishedOn: "2026-11-09" }, TODAY)).toThrow(`Finished can't be before Started (${formatHuman("2026-11-10")}).`);
+    expect(() => correctWorkDays(work(), { startedOn: "2026-11-10", finishedOn: "2026-11-09" }, TODAY)).toThrow(/Started can't be after Finished/);
+    expect(() => correctWorkDays(work(), { startedOn: "2026-12-21" }, TODAY)).toThrow("A day still to come can't be picked.");
   });
 });
 
