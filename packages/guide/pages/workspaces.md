@@ -15,6 +15,8 @@ your life, "Work" for work's Tasks and Research, with no Money in sight.
   - The Surfaces, the Bases and the command palette are always there, whatever the Modules.
 - **Its own arrangements** — its Screens, its Module Overviews, its Phone bar and its capture
   pins.
+- **Its look** — its Theme (in [Settings](settings.md)), dark, light or matching the device, and the theme
+  each Module wears. It holds on every device in the Workspace.
 
 ## What you can do
 
