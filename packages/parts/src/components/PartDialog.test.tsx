@@ -67,6 +67,19 @@ it("changes the day of a Part read on its own day, keeping its Marks, title and 
   expect(has("Not watched", "button")).toBe(true);
 });
 
+it("marks an unread Part read on the picked day, which starts a work not yet started", async () => {
+  const work = await series({ engagement: "UNSTARTED" });
+  await show(<Dialog work={work} />);
+  expect(has("Not watched", "button")).toBe(false);
+
+  await click(picker());
+  await click(day("2026-03-05"));
+  await until(() => document.body.textContent!.includes("Watched on 2026-03-05"));
+
+  expect(await partsOf(work)).toMatchObject([{ group: 1, number: 2, readOn: "2026-03-05" }]);
+  expect(start).toHaveBeenCalledOnce();
+});
+
 it("offers no day still to come for a Part read on its own day", async () => {
   const work = await series();
   await kit.patchPart(work, POS, { readOn: "2026-03-10" });
