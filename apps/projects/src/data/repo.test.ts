@@ -1,13 +1,14 @@
 import "fake-indexeddb/auto";
 import { beforeEach, describe, expect, it } from "vitest";
-import { documentsOf, documentsTable, documentTypeSync, getDocument, initApps, invokeCommand, moveDocumentsToWorkspace, removeDocument } from "@lifeline/core";
+import { documentsOf, documentsTable, documentTypeSync, formatHuman, getDocument, initApps, invokeCommand, moveDocumentsToWorkspace, removeDocument } from "@lifeline/core";
 import { addTask, setCompleted, setTaskProject, TASK, taskTypes, type Task } from "@lifeline/app-tasks/data";
 import { projectTypes } from "../types";
 import { PROJECT, PROJECT_LANE, PROJECT_MILESTONE, type Lane, type Milestone, type Project } from "../domain/types";
 import { boardOf } from "../domain/board";
-import { addMilestone, addProject, deleteLane, dropTask, lanesOf, milestonesOf, setDeadline, setReached, setStage } from "./repo";
+import { addMilestone, addProject, correctProjectDays, correctReached, deleteLane, dropTask, lanesOf, milestonesOf, setDeadline, setReached, setStage } from "./repo";
 import { projectsTimed } from "../timed";
 import { projectCommands } from "../commands";
+import { daylogOf } from "../daylog";
 
 initApps([
   { id: "tasks", title: "Tasks", types: taskTypes, screens: [], cards: [], commands: [] },
@@ -40,6 +41,88 @@ describe("a new Project", () => {
     expect([p!.stage, p!.startedOn, p!.endedOn]).toEqual(["done", "2026-03-01", "2026-03-09"]);
     await setStage(id, "active", "2026-03-10");
     expect((await documentsOf<Project>(PROJECT))[0]!.endedOn).toBeNull();
+  });
+});
+
+describe("correcting a Project's days (ADR 0142)", () => {
+  const today = "2026-03-20";
+  const stored = async () => (await documentsOf<Project>(PROJECT))[0]!;
+  const days = async () => [(await stored()).startedOn, (await stored()).endedOn];
+  const finished = async () => {
+    const id = await addProject({ title: "Trip", stage: "planned" });
+    await setStage(id, "active", "2026-03-05");
+    await setStage(id, "done", "2026-03-09");
+    return id;
+  };
+
+  it("changes the day it started or ended, leaving the stage and the Tasks", async () => {
+    const id = await finished();
+    const tid = await addTask({ title: "Book", project: id });
+    const task = await one(tid);
+    await correctProjectDays(id, { startedOn: "2026-03-01" }, today);
+    await correctProjectDays(id, { endedOn: "2026-03-07" }, today);
+    expect(await days()).toEqual(["2026-03-01", "2026-03-07"]);
+    expect((await stored()).stage).toBe("done");
+    expect(await one(tid)).toEqual(task);
+  });
+
+  it("refuses an end before the start, naming the other day, and takes the same day", async () => {
+    const id = await finished();
+    await expect(correctProjectDays(id, { endedOn: "2026-03-04" }, today)).rejects.toThrow(`Ended can't be before Started (${formatHuman("2026-03-05")}).`);
+    await expect(correctProjectDays(id, { startedOn: "2026-03-10" }, today)).rejects.toThrow(`Started can't be after Ended (${formatHuman("2026-03-09")}).`);
+    expect(await days()).toEqual(["2026-03-05", "2026-03-09"]);
+    await correctProjectDays(id, { endedOn: "2026-03-05" }, today);
+    expect(await days()).toEqual(["2026-03-05", "2026-03-05"]);
+  });
+
+  it("judges both days together, so they can move past where the other stood", async () => {
+    const id = await finished();
+    await correctProjectDays(id, { startedOn: "2026-03-11", endedOn: "2026-03-15" }, today);
+    expect(await days()).toEqual(["2026-03-11", "2026-03-15"]);
+  });
+
+  it("refuses a day still to come, and clearing either day", async () => {
+    const id = await finished();
+    await expect(correctProjectDays(id, { endedOn: "2026-03-21" }, today)).rejects.toThrow("still to come");
+    await expect(correctProjectDays(id, { startedOn: "" }, today)).rejects.toThrow("can't be cleared");
+    await expect(correctProjectDays(id, { endedOn: "" }, today)).rejects.toThrow("can't be cleared");
+    expect(await days()).toEqual(["2026-03-05", "2026-03-09"]);
+  });
+
+  it("refuses an ended day on a Project that hasn't ended, and a started one on a Project never started", async () => {
+    const id = await addProject({ title: "Trip", stage: "planned" });
+    await expect(correctProjectDays(id, { startedOn: "2026-03-01" }, today)).rejects.toThrow("hasn't started");
+    await setStage(id, "active", "2026-03-05");
+    await expect(correctProjectDays(id, { endedOn: "2026-03-09" }, today)).rejects.toThrow("hasn't ended");
+    expect(await days()).toEqual(["2026-03-05", null]);
+  });
+
+  it("sets the start of a Project that was done without one", async () => {
+    const id = await addProject({ title: "Trip", stage: "planned" });
+    await setStage(id, "done", "2026-03-09");
+    await correctProjectDays(id, { startedOn: "2026-03-02" }, today);
+    expect(await days()).toEqual(["2026-03-02", "2026-03-09"]);
+  });
+
+  it("shows on the Daylog at the corrected days, and a Milestone on its corrected one", async () => {
+    const id = await finished();
+    const m = await addMilestone(id, "Phase");
+    await setReached((await milestonesOf(id))[0]!, "2026-03-08", today);
+    await correctProjectDays(id, { startedOn: "2026-03-02", endedOn: "2026-03-06" }, today);
+    await correctReached(m, "2026-03-03", today);
+    const on = async (d: string) => daylogOf(await documentsOf<Project>(PROJECT), await documentsOf<Milestone>(PROJECT_MILESTONE), d).map((i) => i.kind);
+    expect([await on("2026-03-02"), await on("2026-03-03"), await on("2026-03-06")]).toEqual([["Started"], ["Reached"], ["Finished"]]);
+    expect([await on("2026-03-05"), await on("2026-03-08"), await on("2026-03-09")]).toEqual([[], [], []]);
+  });
+
+  it("refuses a Milestone reached on a day still to come", async () => {
+    const id = await addProject({ title: "Trip" });
+    const m = await addMilestone(id, "Phase");
+    await expect(setReached((await milestonesOf(id))[0]!, "2026-03-21", today)).rejects.toThrow("still to come");
+    await expect(correctReached(m, "2026-03-21", today)).rejects.toThrow("still to come");
+    await expect(correctReached(m, "", today)).rejects.toThrow("can't be cleared");
+    await expect(correctReached(m, "2026-03-01", today)).rejects.toThrow("isn't reached");
+    expect((await milestonesOf(id))[0]!.reachedOn).toBeNull();
   });
 });
 

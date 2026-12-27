@@ -64,7 +64,7 @@ export const milestoneLaneCommands: CommandDef[] = [
     args: [
       project,
       milestone,
-      { key: "on", label: "Reached on", kind: "date", hint: "The day it was reached; today when omitted. Declared, never derived from its Tasks." },
+      { key: "on", label: "Reached on", kind: "date", hint: "The day it was reached; today when omitted, never a day to come. Declared, never derived from its Tasks." },
       { key: "reached", label: "Reached", kind: "boolean", hint: "false un-reaches it. Default true." },
     ],
     returnsDocument: true,

@@ -852,6 +852,42 @@ function peekOf(type: string, userField?: boolean, write?: boolean) {
 }
 
 /** A Peek of a Document of `type` with a People field (`key`) holding the seed's long-named Person (its chip, #446, #447). */
+/** The Project of the page done, with no started day, so both days show and one reads "No date"; `peek` opens its Peek over the page. */
+function finishedProject(peek = false) {
+  return async (page: Page) => {
+    await workLocally(page);
+    const id = page.url().split("/").pop()!;
+    await page.evaluate(
+      async ({ coreUrl, id, peek }) => {
+        const core = await import(/* @vite-ignore */ coreUrl);
+        await core.patchDocument(id, { stage: "done", startedOn: null, endedOn: "2026-09-30" });
+        if (peek) core.openPeek(id);
+      },
+      { coreUrl: CORE_URL, id, peek },
+    );
+    const scope = peek ? page.getByRole("dialog") : page;
+    await expect(scope.getByRole("button", { name: "Started, No date" })).toBeVisible();
+    await expect(scope.getByRole("button", { name: /^Ended, / })).toBeVisible();
+  };
+}
+
+/** The edit dialog of a reached Milestone of the page's Project, with its Reached day. */
+async function reachedMilestoneDialog(page: Page) {
+  await workLocally(page);
+  const id = page.url().split("/").pop()!;
+  await page.evaluate(
+    async ({ coreUrl, id, title }) => {
+      const core = await import(/* @vite-ignore */ coreUrl);
+      await core.putDocument({ type: "project_milestone", title, body: "", project: id, rank: -1, reachedOn: "2026-09-30" });
+    },
+    { coreUrl: CORE_URL, id, title: longText("Milestone") },
+  );
+  // Ranked first, so its menu is the page's first.
+  await page.getByRole("button", { name: "Milestone options" }).first().click();
+  await page.getByRole("menuitem", { name: "Edit" }).click();
+  await expect(page.getByRole("dialog").getByRole("button", { name: /^Reached, / })).toBeVisible();
+}
+
 function peekWithPerson(type: string, key: string) {
   return async (page: Page) => {
     await workLocally(page);
@@ -1830,6 +1866,10 @@ const SCREENS: ScreenCase[] = [
   },
   { name: "Projects · Timeline", path: "/app/projects/timeline" },
   { name: "Project", path: "/app/projects/p/:id", type: "project" },
+  // A finished Project's Started and Ended days (ADR 0142), one of them "No date".
+  { name: "Project · finished, its days", path: "/app/projects/p/:id", type: "project", afterOpen: finishedProject() },
+  { name: "Project · finished, its days in the Peek", path: "/app/projects/p/:id", type: "project", afterOpen: finishedProject(true) },
+  { name: "Project · reached Milestone's dialog", path: "/app/projects/p/:id", type: "project", afterOpen: reachedMilestoneDialog },
   { name: "Events", path: "/app/events", afterOpen: workLocally },
   { name: "Events · Time blocker · time list open", path: "/app/events?tab=blockers", afterOpen: timeListOpen },
   {

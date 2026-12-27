@@ -9,19 +9,21 @@ Projects has three places: **Projects**, **Timeline** and **Tasks**.
 
 A Project is an outcome you can declare finished — "Renovate the bathroom", "Plan the Lisbon
 trip". It has a stage (**Planned**, **Active**, **Paused**, **Done**, **Dropped**), an optional
-start and Deadline, Milestones, a Board, and the material that links to it.
+planned start and Deadline, Milestones, a Board, and the material that links to it. The planned
+start and Deadline are your plan; **Started** and **Ended** are what happened.
 
 - **The Projects page** — every Project by stage. As a **List**: Active ones large, with progress,
   Deadline and the **next Task**; Planned & paused below; Done & dropped folded away. As a
   **Board**: one column per stage — drag a Project to change its stage. Where: the first place in
   Projects.
-- **New project** — name, **Outcome** (one line: what finished looks like), stage, start,
+- **New project** — name, **Outcome** (one line: what finished looks like), stage, planned start,
   Deadline, a face (emoji and colour, shown on its Tasks) and Tags. A Project made without the
   dialog, by Claude or a Macro, starts with To do, Doing and Done lanes like one made by hand.
   Where: **Project** on the Projects page, or the palette (Ctrl+K).
-- **Edit project** — changes a Project's name, Outcome, start, Deadline, emoji or colour: only the
-  fields you give, and you can name fields to **clear** (empty) instead; a field cannot be both
-  given and cleared. Where: the palette, and Claude or a Macro.
+- **Edit project** — changes a Project's name, Outcome, planned start, Deadline, emoji or colour:
+  only the fields you give, and you can name fields to **clear** (empty) instead; a field cannot be
+  both given and cleared. It also takes the **Started** and **Ended** days, to correct them.
+  Where: the palette, and Claude or a Macro.
 - **Move project to stage** — moves a Project to Planned, Active, Paused, Done or Dropped.
   Finishing or dropping one with open Tasks is refused, naming how many are open, unless you say
   what becomes of them: leave them open, archive them, or keep them as loose Tasks (the same
@@ -31,8 +33,8 @@ start and Deadline, Milestones, a Board, and the material that links to it.
   refused with the candidates. Where: the palette, and Claude or a Macro.
 - **Edit milestone** — title, start, Deadline and position, with start and Deadline clearable.
   Where: the palette, and Claude or a Macro.
-- **Reach milestone** — declare it reached (today, or a day you give), or un-reach it. Where: the
-  palette, and Claude or a Macro.
+- **Reach milestone** — declare it reached (today, or a past day you give), or un-reach it. Where:
+  the palette, and Claude or a Macro.
 - **Delete milestone** — its Tasks stay in the Project. Where: the palette, and Claude or a Macro.
 - **Add lane** — title and position. Where: the palette, and Claude or a Macro.
 - **Edit lane** — title, position, and whether it is the **done lane** (making one unmarks any
@@ -51,7 +53,8 @@ start and Deadline, Milestones, a Board, and the material that links to it.
   - **Milestones** — the Project's checkpoints in your order, each with its progress and Tasks,
     then the Tasks under none. Type a name in **New milestone** and press Enter. Tick the circle
     to declare a Milestone reached; its menu edits (name, start, Deadline), moves it up or down,
-    or deletes it (its Tasks stay in the Project).
+    or deletes it (its Tasks stay in the Project). A reached Milestone's **Edit** also has its
+    **Reached** day, to put right if you ticked it late.
   - **Board** — the Project's Tasks across its **Lanes** (it starts with To do, Doing, Done). Drag
     a Task between Lanes; order within a Lane is priority. **Add task** at the foot of a Lane adds
     one there. A Lane's menu renames it, makes it the **done lane** (a Task dropped there is
@@ -61,6 +64,11 @@ start and Deadline, Milestones, a Board, and the material that links to it.
   - **Material** — every Note, clipping, Receipt or Event that links to the Project, by type.
     Write `[[the Project's name]]` anywhere and it gathers here.
   - **Plan** — the Project's body, when it has one. **Plan** at the top opens it in the Vault.
+- **Started and Ended** — becoming Active stamps the day a Project started; finishing or dropping
+  it, the day it ended. A Project's page and Peek show both (Ended once it is Done or Dropped):
+  tap one to pick another day. A day to come can't be picked, Ended can't be before Started, and
+  neither can be cleared. **No date** means none was stamped; pick one. Changing a day changes no
+  stage and touches no Task, and the Daylog follows.
 - **Changing stage** — tap the stage badge on a Project's page. Finishing or dropping a Project
   with open Tasks asks what becomes of them: leave them open, archive them, or keep them as loose
   Tasks.
@@ -71,7 +79,7 @@ start and Deadline, Milestones, a Board, and the material that links to it.
 - **Deadlines on the Calendar** — while a Project is Planned, Active or Paused, its Deadline (and
   each open Milestone's) shows as an all-day flag. Drag it to another day to change the Deadline,
   or tap it: its Peek opens with the Deadline's day on top, to move it there.
-- **Timeline** — Projects across the months, each a bar from start to Deadline with Milestone
+- **Timeline** — Projects across the months, each a bar from planned start to Deadline with Milestone
   Deadlines flagged and today as a line. Page with the arrows or **Today**; **Done & dropped**
   shows ended ones. Where: the Timeline place.
 - **Go to project timeline** — opens the Timeline. Where: the palette.
@@ -81,8 +89,8 @@ start and Deadline, Milestones, a Board, and the material that links to it.
   place (pick the Project).
 - **Project board** — a Card: one Project's Board, compact, still draggable. Where: a Card you can
   place (pick the Project).
-- **Peek** — a Project opened from a link: change its stage, edit Outcome, start and Deadline, see
-  its progress, next Task and Milestones, and go on to its page.
+- **Peek** — a Project opened from a link: change its stage, edit Outcome, planned start and Deadline,
+  correct its Started and Ended days, see its progress, next Task and Milestones, and go on to its page.
 
 ## Tasks
 
