@@ -99,7 +99,7 @@ export function WorkScreen() {
       dates={[
         { label: "Added", value: item.addedOn },
         // Each can be corrected where it applies (ADR 0142), through the Arcade's operation.
-        ...ARCADE_DAYS.filter((field) => workDayApplies(item, field, item.acquisition)).map((field) => ({
+        ...ARCADE_DAYS.filter((field) => workDayApplies(item, field)).map((field) => ({
           label: WORK_DAY_LABEL[field],
           value: item[field],
           correct: (day: string) => correctDay(item, field, day),

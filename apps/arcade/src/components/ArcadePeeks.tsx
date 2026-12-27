@@ -32,7 +32,7 @@ export function WorkPeek({ doc }: PeekProps) {
           }
         />
       </div>
-      <WorkPeekDays work={item} days={ARCADE_DAYS} acquisition={item.acquisition} onCorrect={(field, day) => correctDay(item, field, day)} />
+      <WorkPeekDays work={item} days={ARCADE_DAYS} onCorrect={(field, day) => correctDay(item, field, day)} />
       <ArcadeWorkFields item={item} />
     </div>
   );

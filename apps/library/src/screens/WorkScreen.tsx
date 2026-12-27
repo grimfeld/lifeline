@@ -85,7 +85,7 @@ export function WorkScreen() {
   const age = slotAge(item);
   // Acquired, Started and Finished can be corrected where they apply (ADR 0142), through the Library's operation.
   const correctable = (field: WorkDay) =>
-    workDayApplies(item, field, item.acquisition) ? [{ label: WORK_DAY_LABEL[field], value: item[field], correct: (day: string) => correctDay(item, field, day) }] : [];
+    workDayApplies(item, field) ? [{ label: WORK_DAY_LABEL[field], value: item[field], correct: (day: string) => correctDay(item, field, day) }] : [];
   const status = [def.label, def.engagement[item.engagement], item.slot > 0 ? `Nightstand #${item.slot}${age !== null ? `, ${age}d` : ""}` : ""].filter(Boolean).join(" · ");
 
   return (

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { formatHuman } from "@lifeline/core";
-import { correctWorkDay, refuseDayToCome, workDayApplies } from "./days";
+import { correctWorkDay, refuseDayToCome, workDayApplies, type WorkAcquisition } from "./days";
+import type { Engagement } from "./shelf";
 
 /** The shared rule for a work's days (ADR 0142): never after today, Finished never before Started, clearable. */
 
@@ -63,25 +64,25 @@ describe("correctWorkDay", () => {
 });
 
 describe("workDayApplies", () => {
-  const w = (engagement: string, p: { startedOn?: string; finishedOn?: string; acquiredOn?: string } = {}) => ({ engagement, ...work(p) });
+  const w = (engagement: Engagement, p: { startedOn?: string; finishedOn?: string; acquiredOn?: string; acquisition?: WorkAcquisition } = {}) => ({ engagement, ...work(p), acquisition: p.acquisition });
 
   it("Started applies to a work in progress, done or dropped, not one still to start", () => {
-    expect(["IN_PROGRESS", "DONE", "ABANDONED"].map((e) => workDayApplies(w(e), "startedOn"))).toEqual([true, true, true]);
+    expect((["IN_PROGRESS", "DONE", "ABANDONED"] as const).map((e) => workDayApplies(w(e), "startedOn"))).toEqual([true, true, true]);
     expect(workDayApplies(w("UNSTARTED"), "startedOn")).toBe(false);
   });
 
   it("Finished applies to a done work only", () => {
-    expect(["UNSTARTED", "IN_PROGRESS", "DONE", "ABANDONED"].map((e) => workDayApplies(w(e), "finishedOn"))).toEqual([false, false, true, false]);
+    expect((["UNSTARTED", "IN_PROGRESS", "DONE", "ABANDONED"] as const).map((e) => workDayApplies(w(e), "finishedOn"))).toEqual([false, false, true, false]);
   });
 
   it("Acquired applies to a work owned, borrowed or gone; never without an Acquisition", () => {
-    expect(["WANTED", "OWNED", "BORROWED", "GONE"].map((a) => workDayApplies(w("UNSTARTED"), "acquiredOn", a))).toEqual([false, true, true, true]);
+    expect((["WANTED", "OWNED", "BORROWED", "GONE"] as const).map((acquisition) => workDayApplies(w("UNSTARTED", { acquisition }), "acquiredOn"))).toEqual([false, true, true, true]);
     expect(workDayApplies(w("DONE"), "acquiredOn")).toBe(false);
   });
 
   it("a day the work already carries shows, whatever its Shelf", () => {
     expect(workDayApplies(w("UNSTARTED", { startedOn: "2026-01-01" }), "startedOn")).toBe(true);
     expect(workDayApplies(w("IN_PROGRESS", { finishedOn: "2026-01-01" }), "finishedOn")).toBe(true);
-    expect(workDayApplies(w("UNSTARTED", { acquiredOn: "2026-01-01" }), "acquiredOn", "WANTED")).toBe(true);
+    expect(workDayApplies(w("UNSTARTED", { acquiredOn: "2026-01-01", acquisition: "WANTED" }), "acquiredOn")).toBe(true);
   });
 });

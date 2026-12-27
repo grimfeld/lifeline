@@ -1,4 +1,5 @@
 import { formatHuman, isDateStr, todayStr, type DateStr } from "@lifeline/core";
+import type { Engagement } from "./shelf";
 
 /**
  * The shared rule for a work's days (ADR 0142), for every shelved medium
@@ -46,18 +47,28 @@ export function correctWorkDay(work: WorkDays, field: WorkDay, day: DateStr, tod
   return { [field]: day };
 }
 
+/** Whether and how I have access to a copy, for the media that keep copies (Library, Arcade). */
+export type WorkAcquisition = "WANTED" | "OWNED" | "BORROWED" | "GONE";
+
 /** The Acquisitions that mean a copy came into my hands at some point. */
-const HELD = ["OWNED", "BORROWED", "GONE"];
+const HELD: readonly WorkAcquisition[] = ["OWNED", "BORROWED", "GONE"];
+
+/** What History reads of a work to know which days it shows: its days, its Shelf, and its Acquisition where the medium keeps one. */
+export interface WorkDaysShown extends WorkDays {
+  engagement: Engagement;
+  /** Absent for a medium without copies (streamed): it never shows Acquired. */
+  acquisition?: WorkAcquisition;
+}
 
 /**
  * Whether History shows the day (empty, it reads "No date" and can be set):
  * Started on a work in progress, done or dropped; Finished on a done work;
- * Acquired on a work owned, borrowed or gone (`acquisition` only for a medium
- * that keeps one). A day the work already carries shows whatever its Shelf.
+ * Acquired on a work owned, borrowed or gone. A day the work already carries
+ * shows whatever its Shelf.
  */
-export function workDayApplies(work: WorkDays & { engagement: string }, field: WorkDay, acquisition?: string): boolean {
+export function workDayApplies(work: WorkDaysShown, field: WorkDay): boolean {
   if (work[field]) return true;
   if (field === "startedOn") return work.engagement !== "UNSTARTED";
   if (field === "finishedOn") return work.engagement === "DONE";
-  return acquisition !== undefined && HELD.includes(acquisition);
+  return work.acquisition !== undefined && HELD.includes(work.acquisition);
 }

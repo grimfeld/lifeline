@@ -37,7 +37,7 @@ export function WorkPeek({ doc }: PeekProps) {
           }
         />
       </div>
-      <WorkPeekDays work={item} days={LIBRARY_DAYS} acquisition={item.acquisition} onCorrect={(field, day) => correctDay(item, field, day)} />
+      <WorkPeekDays work={item} days={LIBRARY_DAYS} onCorrect={(field, day) => correctDay(item, field, day)} />
       <LibraryWorkFields item={item} />
     </div>
   );

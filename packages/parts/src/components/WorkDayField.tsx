@@ -1,7 +1,7 @@
 import { useId, useState } from "react";
 import { todayStr, type DateStr } from "@lifeline/core";
 import { DatePicker, Label } from "@lifeline/ui";
-import { WORK_DAY_LABEL, workDayApplies, type WorkDay, type WorkDays } from "../days";
+import { WORK_DAY_LABEL, workDayApplies, type WorkDay, type WorkDaysShown } from "../days";
 
 /**
  * A work's day that can be corrected (ADR 0142): Started, Finished or
@@ -60,21 +60,18 @@ export function WorkDayField({
 /**
  * A work's days in its Peek (ADR 0142): of `days`, those History would show
  * (`workDayApplies`), each a labelled `WorkDayField` handed to the App's
- * operation. `acquisition` only for a medium that keeps one. Draws nothing
- * when none applies.
+ * operation. Draws nothing when none applies.
  */
 export function WorkPeekDays<F extends WorkDay>({
   work,
   days,
-  acquisition,
   onCorrect,
 }: {
-  work: WorkDays & { id: string; engagement: string };
+  work: WorkDaysShown & { id: string };
   days: readonly F[];
-  acquisition?: string;
   onCorrect: (field: F, day: DateStr) => unknown;
 }) {
-  const shown = days.filter((field) => workDayApplies(work, field, acquisition));
+  const shown = days.filter((field) => workDayApplies(work, field));
   if (shown.length === 0) return null;
   return (
     <div className="grid grid-cols-2 items-start gap-2">
