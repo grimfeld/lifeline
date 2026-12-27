@@ -40,6 +40,7 @@ import {
 } from "./domain";
 import { partsByWork, runStrip, type TileRun } from "./tile";
 import { refuseDayToCome } from "./days";
+import { finishWithAnotherDay } from "./finishWithAnotherDay";
 
 /** A work as the Parts see it: the Parts fields plus where it stands on the Shelf. */
 export interface PartsWork extends PartsHolder {
@@ -64,8 +65,10 @@ export interface PartsKitConfig<W extends PartsWork> {
   patchWork(work: W, patch: Partial<W>): Promise<void>;
   /** The App's Start: the first Part read on an unstarted work starts it, exactly like Start. */
   start(work: W): Promise<void>;
-  /** The App's Done, offered when the last known Part is read — never run by itself. */
-  finish(work: W): Promise<void>;
+  /** The App's Done, stamped `today`, offered when the last known Part is read — never run by itself. */
+  finish(work: W, today: DateStr): Promise<void>;
+  /** The App's operation for correcting the work's Finished day (ADR 0142), what the finish's Another day runs; it throws to refuse a day. */
+  correctFinished(work: W, day: DateStr): Promise<void>;
   /** Where the work opens, for the Daylog. */
   href(work: W): string;
   order: number;
@@ -409,9 +412,19 @@ export function createPartsKit<W extends PartsWork>(cfg: PartsKitConfig<W>) {
     await patchFresh(work, { partsTracked: true } as Partial<W>);
   }
 
-  /** The App's Done, on the work as stored now. */
+  /**
+   * The App's Done, on the work as stored now, stamped today: its toast offers
+   * Another day, as every finish outside the finish sheet does (ADR 0142).
+   */
   async function finish(work: W): Promise<void> {
-    await cfg.finish(await fresh(work));
+    const current = await fresh(work);
+    const verb = cfg.mediumOf(current)?.verb.toLowerCase() ?? "done";
+    await finishWithAnotherDay({
+      title: current.title,
+      label: `${current.title} — ${verb}.`,
+      finish: (today) => cfg.finish(current, today),
+      correct: (day) => cfg.correctFinished(current, day),
+    });
   }
 
   return {

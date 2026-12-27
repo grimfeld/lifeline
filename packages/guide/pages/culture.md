@@ -49,9 +49,9 @@ is fine too.
   A Nightstand slot it freed stays free.
 - Finishing any other way (the **⋯** menu, a tile, the In progress row, a Command, **Mark done**
   in a toast) shows no sheet. It is stamped today, and when you finish from the **⋯** menu, a tile,
-  the In progress row or the work's page, its toast has **Another day**: it opens a calendar named
-  for the work, and the day you tap becomes its Finished day at once, as if you had picked it in the
-  work's **History**. Days after today can't be picked, and a day before the Started day is refused
+  the In progress row, the work's page or **Mark done** (after the last Part, on a Card or anywhere
+  else), its toast has **Another day**: it opens a calendar named for the work, and the day you tap
+  becomes its Finished day at once, as if you had picked it in the work's **History**. Days after today can't be picked, and a day before the Started day is refused
   with a note naming it. Starting, dropping, buying and undoing a finish have no **Another day**.
 
 A game has no finish sheet. Its toast has **Undo** instead, which puts it back to *Playing* with the

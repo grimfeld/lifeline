@@ -22,6 +22,7 @@ const kit = createPartsKit<PartsWork>({
   patchWork: async (w, patch) => void (await putDocument({ ...w, ...patch })),
   start,
   finish: async () => {},
+  correctFinished: async () => {},
   href: () => "/cinema",
   order: 1,
 });
