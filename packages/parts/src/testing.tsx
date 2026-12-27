@@ -187,3 +187,24 @@ export async function choose(name: string, option: string | RegExp): Promise<voi
   await click(control(name, "combobox"));
   await click(control(option, "option"));
 }
+
+/**
+ * The kit's Date picker named `label` (it is named by its label and the day it
+ * shows: "Finished, Tue 3 Nov 2026", "Finished, No date"), whatever the day.
+ */
+export const datePicker = (label: string): HTMLElement => control(new RegExp(`^${label.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}, `), "button");
+
+/**
+ * Pick `day` (`YYYY-MM-DD`, or "" for Clear) with the Date picker named
+ * `label`: open its calendar, click the day. The calendar opens on the shown
+ * day's month (else today's), so `day` must be in that month.
+ */
+export async function pickDay(label: string, day: string): Promise<void> {
+  await click(datePicker(label));
+  const target = day
+    ? document.querySelector<HTMLElement>(`[role="gridcell"][data-day="${day}"]:not([data-outside]) button`)
+    : [...document.querySelectorAll<HTMLElement>('[data-slot="date-picker-panel"] button')].find((b) => b.textContent === "Clear");
+  if (!target) throw new Error(`The calendar of ${label} doesn't offer ${day || "Clear"}`);
+  await click(target);
+  await settle();
+}

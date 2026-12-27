@@ -1,9 +1,10 @@
 // @vitest-environment jsdom
 import "fake-indexeddb/auto";
-import { expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { WorkPage } from "./WorkPage";
 import type { StageEntry } from "./Stage";
-import { click, control, has, peekTests, show } from "../testing";
+import { click, control, datePicker, has, peekTests, pickDay, show } from "../testing";
+import type { HistoryDay } from "./WorkPage";
 
 /** A Work page in progress shows its medium's Player in place of the cover, with the main button under it (ADR 0140). */
 peekTests([]);
@@ -61,4 +62,51 @@ it("a medium without a Player of its own shows its plain cover art, with the mai
   await show(<Page player={game({ type: "podcast" })} />);
   expect(document.querySelector('[data-testid="cover"]')).toBeNull();
   expect(has("Beat it", "button")).toBe(true);
+});
+
+describe("History (ADR 0142)", () => {
+  function History({ dates }: { dates: HistoryDay[] }) {
+    return <WorkPage work={{ id: "dune", title: "Dune" }} onPatch={() => {}} back={null} cover={null} fields={null} dates={dates} />;
+  }
+
+  it("a correctable day opens the calendar and hands the picked day to the App's operation; Added stays read-only", async () => {
+    const correct = vi.fn();
+    await show(<History dates={[{ label: "Added", value: "2026-11-01" }, { label: "Finished", value: "2026-11-10", correct }]} />);
+    expect(has(/^Added, /, "button")).toBe(false);
+    expect(document.body.textContent).toContain("2026-11-01");
+    expect(datePicker("Finished").getAttribute("aria-label")).not.toContain("No date");
+    await pickDay("Finished", "2026-11-05");
+    expect(correct).toHaveBeenCalledWith("2026-11-05");
+  });
+
+  it("a correctable day that is missing reads No date and can be set; an empty read-only day is left out", async () => {
+    const correct = vi.fn();
+    await show(<History dates={[{ label: "Slotted", value: "" }, { label: "Started", value: "", correct }]} />);
+    expect(document.body.textContent).not.toContain("Slotted");
+    expect(control("Started, No date", "button").textContent).toContain("No date");
+    await click(datePicker("Started"));
+    await click(control("Today", "button"));
+    expect(correct).toHaveBeenCalledOnce();
+  });
+
+  it("a correctable day can be cleared", async () => {
+    const correct = vi.fn();
+    await show(<History dates={[{ label: "Started", value: "2026-11-10", correct }]} />);
+    await pickDay("Started", "");
+    expect(correct).toHaveBeenCalledWith("");
+  });
+
+  it("a refusal shows under the field, and the stored day stays", async () => {
+    const correct = vi.fn(() => {
+      throw new Error("Finished can't be before Started (Tue 10 Nov 2026).");
+    });
+    await show(<History dates={[{ label: "Finished", value: "2026-11-10", correct }]} />);
+    const before = datePicker("Finished").getAttribute("aria-label");
+    await pickDay("Finished", "2026-11-05");
+    const picker = datePicker("Finished");
+    expect(picker.getAttribute("aria-invalid")).toBe("true");
+    const message = document.getElementById(picker.getAttribute("aria-describedby") ?? "");
+    expect(message?.textContent).toBe("Finished can't be before Started (Tue 10 Nov 2026).");
+    expect(picker.getAttribute("aria-label")).toBe(before);
+  });
 });
