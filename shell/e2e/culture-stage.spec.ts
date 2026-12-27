@@ -1,13 +1,14 @@
 import { expect, type Page } from "@playwright/test";
 import { test } from "./support/test";
 import { inCore } from "./support/core";
+import { datePickerLabelled, dayFromToday, pickDate } from "./support/date-picker";
 
 /**
  * Culture's stage (ADR 0140): Now opens on one work in progress, its main
  * button reads the next Part (as "+1" does), the strip switches works, and a
  * work without Parts finishes from it (a game with Undo in the toast). Folded, and on the work last chosen,
  * it reopens so after a reload. Finishing a book from it opens the finish
- * sheet, and Not done yet undoes the finish. Labels, order and every medium's act
+ * sheet, which moves the finish to another day, and Not done yet undoes the finish. Labels, order and every medium's act
  * are unit tests (`@lifeline/parts` stage.test.ts, each App's stage.test.tsx).
  */
 
@@ -76,7 +77,7 @@ test("Now: finishing a book from the stage opens the finish sheet, and Not done 
   await expect(stage.getByRole("heading", { level: 2, name: first, exact: true })).toBeVisible();
   await stage.getByRole("button", { name: "Finish", exact: true }).click();
   const sheet = page.getByRole("dialog", { name: first });
-  await expect(sheet).toContainText("Read today");
+  await expect(datePickerLabelled(sheet, "Read")).toBeVisible();
   await expect.poll(() => fieldOf(page, firstId, "engagement")).toBe("DONE");
   await sheet.getByRole("radio", { name: "4 stars" }).click();
   await expect.poll(() => fieldOf(page, firstId, "rating")).toBe(4);
@@ -91,6 +92,30 @@ test("Now: finishing a book from the stage opens the finish sheet, and Not done 
   await expect.poll(() => fieldOf(page, secondId, "engagement")).toBe("IN_PROGRESS");
   expect(await fieldOf(page, secondId, "startedOn")).toBe("2099-03-01");
   await expect(stage.getByRole("heading", { level: 2, name: second, exact: true })).toBeVisible();
+});
+
+test("Now: the finish sheet moves a film's finish to another day", { tag: "@also-phone" }, async ({ page, isMobile }) => {
+  await page.goto("/module/culture");
+  await workLocally(page);
+  const film = `Heat ${Date.now()}`;
+  const earlier = dayFromToday(-7);
+  // Started a month ago, so last week is a day it may have been watched on.
+  const id = await putInProgress(page, "movie", film, { creator: "Michael Mann", startedOn: dayFromToday(-30) });
+
+  const stage = page.getByRole("region", { name: "In progress" });
+  await stage.getByRole("group", { name: "Works in progress" }).getByRole("button", { name: `${film}, watching`, exact: true }).click();
+  await expect(stage.getByRole("heading", { level: 2, name: film, exact: true })).toBeVisible();
+  await (isMobile ? page.locator("[data-phone-dock-line]") : stage).getByRole("button", { name: "Finish", exact: true }).click();
+  await expect.poll(() => fieldOf(page, id, "finishedOn")).toBe(dayFromToday(0));
+
+  const sheet = page.getByRole("dialog", { name: film });
+  await pickDate(page, datePickerLabelled(sheet, "Watched"), earlier);
+  await expect.poll(() => fieldOf(page, id, "finishedOn")).toBe(earlier);
+  expect(await fieldOf(page, id, "engagement")).toBe("DONE");
+  // The sheet fits the phone: nothing scrolls sideways.
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
+  await sheet.getByRole("button", { name: "Close", exact: true }).click();
+  await expect(sheet).toHaveCount(0);
 });
 
 test("Now: on a phone the main button sits in the Phone dock beside Edit", { tag: "@also-phone" }, async ({ page, isMobile }) => {

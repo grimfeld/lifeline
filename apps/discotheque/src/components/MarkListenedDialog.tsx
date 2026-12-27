@@ -1,11 +1,12 @@
 import { useMemo, useState } from "react";
-import { initialText, type CommandDialogProps } from "@lifeline/core";
+import { initialText, todayStr, type CommandDialogProps } from "@lifeline/core";
+import { WorkDayField } from "@lifeline/parts";
 import { Button, Dialog, DialogContent, DialogHeader, DialogTitle, Input } from "@lifeline/ui";
 import { Check, Eye } from "lucide-react";
 import { workType } from "../domain/workTypes";
 import { finish } from "../domain/rules";
 import { matchesSearch } from "../domain/browse";
-import { patchWork, useWorks } from "../data/repo";
+import { correctDay, patchWork, useWorks } from "../data/repo";
 import { Cover } from "./Cover";
 import { LikeToggle, StarRating } from "./Marks";
 
@@ -14,7 +15,7 @@ const LIMIT = 12;
 /**
  * "Mark listened…" (ADR 0035), the phone-sheet one-click: type a few letters,
  * tap the album — it is Listened — then the stars and the heart right there,
- * before the sheet goes. Everything not yet Done is offered.
+ * and the day it was finished on, before the sheet goes. Everything not yet Done is offered.
  */
 export function MarkListenedDialog({ open, onOpenChange, initial }: CommandDialogProps) {
   const items = useWorks();
@@ -61,6 +62,15 @@ export function MarkListenedDialog({ open, onOpenChange, initial }: CommandDialo
               <StarRating item={picked} />
               <LikeToggle item={picked} size="md" className="text-muted-foreground hover:text-rose-400 [&[aria-pressed=true]]:text-rose-500" />
             </div>
+            {/* The day it was finished on, moved through the App's operation (ADR 0142); today until the finish is stored. */}
+            <WorkDayField
+              label={workType(picked.type).engagement.DONE}
+              value={picked.finishedOn || todayStr()}
+              judgedAgainst={`${picked.id} ${picked.startedOn}`}
+              onCorrect={(day) => correctDay(picked, "finishedOn", day)}
+              required
+              showLabel
+            />
             <div className="flex justify-end gap-2">
               <Button variant="ghost" size="sm" onClick={() => setPickedId(null)}>
                 Another

@@ -42,6 +42,9 @@ until you close the sheet, then the next one in the strip comes on. Whatever you
 kept when you close it, a Review you're still writing included, and closing without setting anything
 is fine too.
 
+- Under the title, the day it was finished on: today. Watched it last week? Tap the day and pick
+  another from the calendar; it's saved at once. Days after today can't be picked, and a day before
+  the day you started it is refused, with a message under the day naming it.
 - **Not done yet** takes the finish back: the work is in progress again, with the day you started it.
   A Nightstand slot it freed stays free.
 - Finishing any other way (the **⋯** menu, a tile, the In progress row, a Command, **Mark done**
@@ -336,8 +339,8 @@ Commands (Ctrl+K):
 
 - **Add movie…**: one line (title, director, movie or series) onto *To watch*. Also in the Capture
   sheet.
-- **Mark watched…**: pick a film or series, mark it watched, then give it stars or a heart. Also
-  in the Capture sheet.
+- **Mark watched…**: pick a film or series, mark it watched, then give it stars or a heart, and
+  tap the day to move it if you watched it on another. Also in the Capture sheet.
 - **Watch next episode…**: pick a series; its next episode is watched today. Also in the Capture
   sheet.
 - **New playlist…**: starts a Playlist.
@@ -379,8 +382,8 @@ Albums, streamed rather than owned. Lookup comes from MusicBrainz and needs no k
 Commands (Ctrl+K):
 
 - **Add album…**: one line (album, artist) onto *To listen*. Also in the Capture sheet.
-- **Mark listened…**: pick an album, mark it listened, then give it stars or a heart. Also in the
-  Capture sheet.
+- **Mark listened…**: pick an album, mark it listened, then give it stars or a heart, and tap the
+  day to move it if you heard it on another. Also in the Capture sheet.
 - **Hear next track…**: pick an album; its next track is heard today. Also in the Capture sheet.
 - **New playlist…**: starts a Playlist.
 - **Add album with details**: the full form.

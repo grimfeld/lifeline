@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import { documentsOf, useLiveQuery } from "@lifeline/core";
 import { partsOnStage, type Group, type Part, type StageAdd, type StageEntry, type WaitingEntry } from "@lifeline/parts";
-import { normalize, patchWork, useAuthorIndex } from "./data/repo";
+import { correctDay, normalize, patchWork, useAuthorIndex } from "./data/repo";
 import { authorNamesOf, byline } from "./domain/authors";
 import { finish, resume, start } from "./domain/rules";
 import { WORK_TYPE_IDS, type Author, type Work } from "./domain/types";
@@ -42,6 +42,8 @@ export function stageEntryOf(w: Work, authors: Map<string, Author>, all: { parts
       // Back in progress, whether or not it has a started day: it was on the stage.
       undo: () => patchWork(w, resume()),
       patch: (p) => patchWork(w, p),
+      // Moving the finish to another day is correcting its Finished day (ADR 0142), never finishing again.
+      correct: (day) => correctDay(w, "finishedOn", day),
     },
     menu: (trigger) => shelf && <WorkActionsMenu item={w} all={shelf} trigger={trigger} />,
   };
