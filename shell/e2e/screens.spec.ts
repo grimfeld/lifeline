@@ -1459,6 +1459,15 @@ async function cultureNothingInProgress(page: Page) {
   await expect(page.getByRole("heading", { level: 2, name: "Nothing in progress" })).toBeVisible();
 }
 
+/** Culture in its own theme (#849): chosen in its Settings, its fonts loaded, so a page is checked in them. */
+async function cultureInItsTheme(page: Page) {
+  await workLocally(page);
+  const choice = page.getByRole("radio", { name: "Culture's theme", exact: true });
+  await choice.click();
+  await expect(choice).toBeChecked();
+  await expect.poll(() => page.evaluate(() => [...document.fonts].some((f) => f.family.includes("Instrument Sans") && f.status === "loaded"))).toBe(true);
+}
+
 /** The works Culture → Now is checked with at their longest, by medium: the strip's word for each, after its title. */
 const CULTURE_LONGEST = { manga: "reading", series: "watching", film: "watching", album: "listening", game: "playing" } as const;
 
@@ -1631,6 +1640,8 @@ const SCREENS: ScreenCase[] = [
   { name: "Culture · the longest film", path: "/module/culture", afterOpen: cultureLongest("film") },
   { name: "Culture · the longest album", path: "/module/culture", afterOpen: cultureLongest("album") },
   { name: "Culture · the longest game", path: "/module/culture", afterOpen: cultureLongest("game") },
+  { name: "Culture · Settings", path: "/module/culture/settings", afterOpen: workLocally },
+  { name: "Culture · Settings, in Culture's theme", path: "/module/culture/settings", afterOpen: cultureInItsTheme },
   { name: "Money", path: "/module/money", afterOpen: workLocally },
   { name: "Progress", path: "/module/progress", afterOpen: workLocally },
   { name: "Knowledge · Today", path: "/module/languages", afterOpen: workLocally },

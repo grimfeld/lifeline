@@ -1,7 +1,7 @@
 # Culture
 
 What you read, watch, listen to and play, and the art you love. Culture opens on **Now**, then has
-a page for each shelf: Library, Cinema, Discotheque, Arcade and Museum.
+a page for each shelf: Library, Cinema, Discotheque, Arcade and Museum, and last its **Settings**.
 
 ## Now
 
@@ -448,6 +448,22 @@ Cards you can place:
 
 - **On display**: one artwork from your hanging exhibitions, different every day. Set it to one
   exhibition, or leave it on any.
+
+## Settings
+
+The last of Culture's places (at the desk, above its raw data; on a phone, the end of its row in the
+Phone dock). One choice, saved in your Workspace, so it holds after a reload and on your other
+devices:
+
+- **Lifeline's theme**: Culture looks like the rest of Lifeline. This is where it starts.
+- **Culture's theme**: near-black with a lime accent, Instrument Sans for text and Bricolage
+  Grotesque for titles. It changes how Culture looks, never what is on its pages or where.
+
+Culture's theme dresses Culture's whole Window, or its page and title bar on a phone, with its
+rows in the Phone dock, and whatever opens from it: dialogs, menus, Peeks and the finish sheet. The
+Hub, the Phone bar, the Bases opened from Culture and your other Windows keep Lifeline's, and
+Culture's Cards placed on a Screen or another Module's page take that page's look. For now it is
+dark even when Lifeline is light. If its fonts can't load, text shows in your device's own font.
 
 ## Capture
 
