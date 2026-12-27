@@ -3,7 +3,14 @@
 @import "shadcn/tailwind.css";
 @import "@fontsource-variable/geist";
 
-@custom-variant dark (&:is(.dark *));
+/*
+ * `dark:` follows the nearest light or dark choice (ADR 0143): the page's `html`
+ * class, or a ThemeScope's `dark` / `light` class, the scope element itself
+ * included. A light area inside a dark page takes no `dark:` style, a dark area
+ * inside a light page does, and so does a dark area inside that light one. The
+ * `:where()` keeps today's specificity (one class).
+ */
+@custom-variant dark (&:is(.dark, .dark *):where(:not(.light, .light *), :is(.light .dark, .light .dark *):not(.light .dark .light, .light .dark .light *)));
 
 /*
  * Content follows its container, not the viewport. `content-container` (the
@@ -21,27 +28,32 @@
 @utility content-container {
     container: content / inline-size;
 }
+/*
+ * The drawn objects read the raw tokens (`--book-page`, not `--color-book-page`):
+ * Tailwind resolves a `--color-*` it emits at the page root, so a ThemeScope that
+ * re-declares the token would not reach it.
+ */
 /* A drawn book's page edges (#806): one page line every 2px. */
 @utility book-page-edges {
-    background: repeating-linear-gradient(90deg, var(--color-book-page) 0 1px, var(--color-book-page-line) 1px 2px);
+    background: repeating-linear-gradient(90deg, var(--book-page) 0 1px, var(--book-page-line) 1px 2px);
 }
 /* The fold down a drawn book's spine (#806), laid over its cover's left edge (its right for a manga, with -scale-x-100). */
 @utility book-spine {
-    background: linear-gradient(90deg, transparent 0, var(--color-book-spine-shade) 70%, var(--color-book-spine-light) 80%, transparent);
+    background: linear-gradient(90deg, transparent 0, var(--book-spine-shade) 70%, var(--book-spine-light) 80%, transparent);
 }
 /* A drawn poster's light (#809): a thin rim round its dark frame, and the glow it casts. */
 @utility poster-lit {
-    box-shadow: 0 0 0 1px var(--color-poster-rim), 0 0 1.25rem var(--color-poster-glow);
+    box-shadow: 0 0 0 1px var(--poster-rim), 0 0 1.25rem var(--poster-glow);
 }
 /* A drawn game case's lighter rim (#813), inside its edge. */
 @utility case-rim {
-    box-shadow: inset 0 0 0 1px var(--color-case-rim);
+    box-shadow: inset 0 0 0 1px var(--case-rim);
 }
 /* A drawn record (#809): its label at the middle round a spindle hole, then the grooves, one every 3px. */
 @utility record-grooves {
     background:
-        radial-gradient(circle, var(--color-background) 0 3%, var(--color-record-label) 3.5% 17%, var(--color-deck-record) 17.5% 19%, transparent 19.5%),
-        repeating-radial-gradient(circle, var(--color-deck-record) 0 2px, var(--color-deck-groove) 2px 3px);
+        radial-gradient(circle, var(--background) 0 3%, var(--record-label) 3.5% 17%, var(--deck-record) 17.5% 19%, transparent 19.5%),
+        repeating-radial-gradient(circle, var(--deck-record) 0 2px, var(--deck-groove) 2px 3px);
 }
 @layer base {
     body {
@@ -58,6 +70,17 @@
 @custom-variant cq-max-lg { @container content (width < 64rem) { @slot; } }
 @custom-variant cq-max-xl { @container content (width < 80rem) { @slot; } }
 
+/*
+ * The fonts, as variables a ThemeScope re-declares (`--font-sans`, `--font-heading`,
+ * and Tailwind's `--font-mono`): not `inline`, so `font-sans` reads `var(--font-sans)`
+ * where it is drawn. `--font-heading` follows `--font-sans` unless a theme names one
+ * (re-derived on each scope, `[data-theme]` below).
+ */
+@theme {
+    --font-sans: 'Geist Variable', sans-serif;
+    --font-heading: var(--font-sans);
+}
+
 @theme inline {
     --animate-jar-shake: jar-shake 0.5s ease-in-out;
     @keyframes jar-shake {
@@ -72,8 +95,6 @@
     @keyframes record-turn {
         to { transform: rotate(360deg); }
     }
-    --font-heading: var(--font-sans);
-    --font-sans: 'Geist Variable', sans-serif;
     --color-sidebar-ring: var(--sidebar-ring);
     --color-sidebar-border: var(--sidebar-border);
     --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -366,6 +387,11 @@
     }
   html {
     @apply font-sans;
+    }
+  /* A ThemeScope's text takes its own fonts: the page's font is inherited as a name, not as the variable. */
+  [data-theme] {
+    --font-heading: var(--font-sans);
+    font-family: var(--font-sans);
     }
 
   /* App shell: the window never scrolls — only <main> scrolls internally. */
