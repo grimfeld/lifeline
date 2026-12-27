@@ -156,6 +156,10 @@ Library, Cinema, Discotheque and Arcade work the same way. A book, film, album o
     **Track chapters** (issues, episodes, tracks), as the button on its Work page does.
   - Tap a number to mark it read (watched, heard), or switch to **Tap opens** to give a Part its
     own title, Marks and Review.
+  - In a Part's own dialog, the calendar button beside it picks the day you read (watched, heard)
+    it, today at the latest. On a Part you marked on a day of its own it moves that day, keeping
+    its title, Marks and Review; on an unread Part, or one covered by **Caught up to…**, it marks
+    the Part read on the day you pick.
   - **Caught up to…** marks everything up to a number as done before Lifeline: no days, nothing
     in the Daylog.
   - The run's length can be left blank while it is still going.
