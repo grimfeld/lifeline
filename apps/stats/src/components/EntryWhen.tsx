@@ -52,7 +52,7 @@ function EntryWhenDialog({ stat, entry, name, onClose }: { stat: Stat; entry: En
       <DialogContent className="sm:max-w-sm">
         <DialogHeader>
           <DialogTitle>Change when</DialogTitle>
-          <DialogDescription className="min-w-0 truncate">{name}</DialogDescription>
+          <DialogDescription className="min-w-0 break-words">{name}</DialogDescription>
         </DialogHeader>
         <Field label={label} error={error}>
           {dayOnly ? (

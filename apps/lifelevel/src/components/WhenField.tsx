@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Button, DateTimeField, Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, Field, cn, nowMoment } from "@lifeline/ui";
+import { Button, DateTimeField, Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, Field, nowMoment } from "@lifeline/ui";
 import { setCompletionWhen } from "../data/repo";
 import { momentValueOf, occurredAtOf } from "../domain/when";
 
@@ -9,12 +9,12 @@ import { momentValueOf, occurredAtOf } from "../domain/when";
  * its room. `name` says which row that is. A refusal shows under the field; the
  * stored moment stays.
  */
-export function WhenField({ id, name, occurredAt, className }: { id: string; name: string; occurredAt: string; className?: string }) {
+export function WhenField({ id, name, occurredAt }: { id: string; name: string; occurredAt: string }) {
   const [open, setOpen] = useState(false);
   const shown = new Date(occurredAt).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
   return (
     <>
-      <Button type="button" variant="ghost" size="xs" className={cn("text-muted-foreground shrink-0 tabular-nums", className)} aria-label={`Change when, ${shown}`} onClick={() => setOpen(true)}>
+      <Button type="button" variant="ghost" size="xs" className="text-muted-foreground shrink-0 tabular-nums" aria-label={`Change when, ${shown}`} onClick={() => setOpen(true)}>
         {shown}
       </Button>
       {/* Mounted while open, so it starts from the stored moment and no refusal outlives it. */}
@@ -45,7 +45,7 @@ function WhenDialog({ id, name, occurredAt, onClose }: { id: string; name: strin
       <DialogContent className="sm:max-w-sm">
         <DialogHeader>
           <DialogTitle>Change when</DialogTitle>
-          <DialogDescription className="min-w-0 truncate">{name}</DialogDescription>
+          <DialogDescription className="min-w-0 break-words">{name}</DialogDescription>
         </DialogHeader>
         <Field label="When" error={refusal && <span role="alert">{refusal}</span>}>
           <DateTimeField
