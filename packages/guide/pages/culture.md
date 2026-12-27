@@ -503,7 +503,8 @@ devices:
 
 - **Lifeline's theme**: Culture looks like the rest of Lifeline. This is where it starts.
 - **Culture's theme**: near-black with a lime accent, Instrument Sans for text and Bricolage
-  Grotesque for titles. It changes how Culture looks, never what is on its pages or where.
+  Grotesque for titles, which are bolder and larger. It changes how Culture looks, never what is on
+  its pages or where.
 
 Culture's theme dresses Culture's whole Window, or its page and title bar on a phone, with its
 rows in the Phone dock, and whatever opens from it: dialogs, menus, Peeks and the finish sheet. The

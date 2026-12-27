@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router";
-import { Badge, Button, Input, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Tip } from "@lifeline/ui";
+import { Badge, Button, Input, PageTitle, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Tip } from "@lifeline/ui";
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, ChevronLeft, ChevronRight, Plus, Trash2, X } from "lucide-react";
 import { artForm } from "../domain/artForms";
 import type { Artist, Artwork, Room } from "../domain/types";
@@ -163,7 +163,7 @@ export function ExhibitionScreen() {
         <Button variant="ghost" size="sm" className="h-8 px-2" onClick={() => navigate(MUSEUM_HREF)}>
           <ChevronLeft className="size-4" /> Museum
         </Button>
-        <h1 className="text-lg font-semibold">{show.title}</h1>
+        <PageTitle size="sm" title={show.title} />
         <Badge variant={show.state === "HANGING" ? "default" : "outline"}>{STATE_LABELS[show.state]}</Badge>
         <div className="ml-auto flex gap-2">
           {canHang(show.state) && (

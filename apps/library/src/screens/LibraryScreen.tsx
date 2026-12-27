@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { useNavigate } from "react-router";
-import { Button, Card, CardContent, cn, Input, PhoneDock, PhoneFilters, usePhone, Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@lifeline/ui";
+import { Button, Card, CardContent, cn, Input, PageHeader, PhoneDock, PhoneFilters, usePhone, Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@lifeline/ui";
 import { ShelfControl } from "@lifeline/parts";
 import { todayStr } from "@lifeline/core";
 import { Plus, Settings2, SlidersHorizontal } from "lucide-react";
@@ -82,8 +82,7 @@ export function LibraryScreen() {
   return (
     <div className="mx-auto grid w-full max-w-4xl gap-5 p-6">
       <div className="grid gap-3">
-        <div className="flex items-center justify-between gap-3">
-          <h1 className="text-2xl font-semibold tracking-tight">Library</h1>
+        <PageHeader size="lg" title="Library" className="gap-3">
           <PhoneDock>
             <div className="flex items-center gap-2 max-md:contents">
               {/* Phone: an icon, so search, Filters and the adds share one line. */}
@@ -95,7 +94,7 @@ export function LibraryScreen() {
               </Button>
             </div>
           </PhoneDock>
-        </div>
+        </PageHeader>
         <QuickAdd defaultType={type === "all" ? undefined : type} />
       </div>
 

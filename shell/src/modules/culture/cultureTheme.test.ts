@@ -94,6 +94,18 @@ describe("Culture's theme", () => {
     expect(CULTURE_THEME.fonts).toBeTypeOf("function");
   });
 
+  it("sets titles at 700 in the spec's sizes: 32px on a page; on the stage 38px, 54px from 1200px wide, 28px on a phone", () => {
+    expect(CULTURE_THEME.dark).toMatchObject({
+      "title-weight": "700",
+      "page-title-size": "2rem",
+      "page-title-lg-size": "2rem",
+      "page-title-sm-size": "2rem",
+      "stage-title-size": "2.375rem",
+      "stage-title-size-wide": "3.375rem",
+      "stage-title-size-narrow": "1.75rem",
+    });
+  });
+
   // Each text token over each fill it is drawn on reaches 4.5:1 (WCAG 1.4.3).
   const pairs: [text: string, fills: string[]][] = [
     ["foreground", ["background", "card", "muted"]],

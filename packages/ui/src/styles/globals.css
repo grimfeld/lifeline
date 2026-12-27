@@ -87,6 +87,39 @@
     background: var(--stage-layer);
     opacity: var(--stage-layer-strength);
 }
+/*
+ * A title's type (#849), from the tokens a theme may set: `title-face` is the
+ * heading font at the title's weight, and one of the sizes goes with it — the
+ * kit's `PageTitle` (`title-page`, `title-page-lg`, `title-page-sm`) and the
+ * stage's title (`title-stage`), which follows its container: narrow below 768px,
+ * wide from 1200px.
+ */
+@utility title-face {
+    font-family: var(--font-heading);
+    font-weight: var(--title-weight);
+}
+@utility title-page {
+    font-size: var(--page-title-size);
+    line-height: var(--page-title-leading);
+}
+@utility title-page-lg {
+    font-size: var(--page-title-lg-size);
+    line-height: var(--page-title-lg-leading);
+}
+@utility title-page-sm {
+    font-size: var(--page-title-sm-size);
+    line-height: var(--page-title-sm-leading);
+}
+@utility title-stage {
+    font-size: var(--stage-title-size);
+    line-height: var(--stage-title-leading);
+    @container content (width < 48rem) {
+        font-size: var(--stage-title-size-narrow);
+    }
+    @container content (width >= 75rem) {
+        font-size: var(--stage-title-size-wide);
+    }
+}
 @layer base {
     body {
         container: content / inline-size;
@@ -284,6 +317,22 @@
     --text-8xl--line-height: 1;
     --text-9xl: 8rem;
     --text-9xl--line-height: 1;
+    /*
+     * Titles (#849), drawn by `title-face` and the `title-*` sizes. The kit's page
+     * title comes in three sizes (`PageTitle`'s `size`), each with what its pages
+     * were written at; the stage's title has one size per width of its container.
+     */
+    --title-weight: 600;
+    --page-title-size: 1.25rem;
+    --page-title-leading: calc(1.75 / 1.25);
+    --page-title-lg-size: 1.5rem;
+    --page-title-lg-leading: calc(2 / 1.5);
+    --page-title-sm-size: 1.125rem;
+    --page-title-sm-leading: calc(1.75 / 1.125);
+    --stage-title-size: 1.5rem;
+    --stage-title-size-narrow: 1.5rem;
+    --stage-title-size-wide: 1.5rem;
+    --stage-title-leading: calc(2 / 1.5);
     --radius: 0.625rem;
     /*
      * The radius steps, derived again here from the nearest `--radius`: the kit reads
