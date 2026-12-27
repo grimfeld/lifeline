@@ -39,6 +39,7 @@ import { WorkspaceDialog, WorkspaceForm } from "../components/WorkspaceDialog";
 import { SyncBadge } from "../components/SyncBadge";
 import { ResetDemoButton, SourceLink } from "../demo/DemoActions";
 import { setDateLanguage, useDateLanguage } from "./dateLanguage";
+import { ThemeSection } from "./ThemeSection";
 
 /**
  * `/settings` (ADR 0053): where the user configures Lifeline itself rather
@@ -71,6 +72,8 @@ export function SettingsPage() {
           </div>
         </section>
       )}
+      <Separator />
+      <ThemeSection />
       <Separator />
       <PhoneBarSection />
       <Separator />

@@ -1,5 +1,4 @@
-import { useId } from "react";
-import { Page, PageHeader, toast } from "@lifeline/ui";
+import { Page, PageHeader, RadioCards, toast } from "@lifeline/ui";
 import { LIFELINE_THEME, saveModuleTheme, useCurrentWorkspace } from "@lifeline/core";
 import { CULTURE_THEME } from "./cultureTheme";
 
@@ -20,7 +19,6 @@ const CHOICES = [
  */
 export function CultureSettings() {
   const ws = useCurrentWorkspace();
-  const id = useId();
   const current = ws?.appearance?.modules?.culture === CULTURE_THEME.id ? CULTURE_THEME.id : LIFELINE_THEME.id;
 
   async function choose(themeId: string) {
@@ -35,34 +33,13 @@ export function CultureSettings() {
   return (
     <Page>
       <PageHeader title="Settings" />
-      <fieldset className="flex min-w-0 flex-col gap-2">
-        <legend className="mb-2 text-base font-medium">Theme</legend>
-        {CHOICES.map((c) => (
-          <label
-            key={c.id}
-            className="hover:bg-accent has-[:checked]:border-primary has-[:focus-visible]:ring-ring/50 flex min-h-11 cursor-pointer items-start gap-3 rounded-lg border px-3 py-2.5 has-[:focus-visible]:ring-3"
-          >
-            <input
-              type="radio"
-              name="culture-theme"
-              value={c.id}
-              checked={current === c.id}
-              onChange={() => void choose(c.id)}
-              aria-labelledby={`${id}-${c.id}`}
-              aria-describedby={`${id}-${c.id}-blurb`}
-              className="accent-primary mt-0.5 size-4 shrink-0 outline-none"
-            />
-            <span className="flex min-w-0 flex-col">
-              <span id={`${id}-${c.id}`} className="text-sm font-medium break-words">
-                {c.name}
-              </span>
-              <span id={`${id}-${c.id}-blurb`} className="text-muted-foreground text-sm break-words">
-                {c.blurb}
-              </span>
-            </span>
-          </label>
-        ))}
-      </fieldset>
+      <RadioCards
+        legend="Theme"
+        name="culture-theme"
+        value={current}
+        options={CHOICES.map((c) => ({ value: c.id, label: c.name, blurb: c.blurb }))}
+        onValueChange={(themeId) => void choose(themeId)}
+      />
     </Page>
   );
 }
