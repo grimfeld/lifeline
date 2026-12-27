@@ -1,0 +1,48 @@
+[
+  {
+    "url": "https://github.com/grimfeld/lifeline/raw/ship-media/pr-852/01.png",
+    "caption": "Open Culture → Now with a book in progress and press **Finish**. The finish sheet shows \"Read\" with today's day in a date picker; pick last week. The finish moves to that day and the sheet stays open."
+  },
+  {
+    "url": "https://github.com/grimfeld/lifeline/raw/ship-media/pr-852/02.png",
+    "caption": "In the Cinema, press **Mark watched…** on a film in progress. The step with the stars and the heart shows \"Watched\" with the day, and lets you pick another one."
+  },
+  {
+    "url": "https://github.com/grimfeld/lifeline/raw/ship-media/pr-852/03.png",
+    "caption": "In the Cinema, search for a film in progress and press **Mark watched** on its tile. The toast says it was watched and has an **Another day** button."
+  },
+  {
+    "url": "https://github.com/grimfeld/lifeline/raw/ship-media/pr-852/04.png",
+    "caption": "Press **Another day**. A small dialog names the film and shows a calendar; days after today can't be picked."
+  },
+  {
+    "url": "https://github.com/grimfeld/lifeline/raw/ship-media/pr-852/05.png",
+    "caption": "Pick a day a week ago. The dialog closes; today's Daylog no longer lists the film and that earlier day's does."
+  },
+  {
+    "url": "https://github.com/grimfeld/lifeline/raw/ship-media/pr-852/06.png",
+    "caption": "Press **Another day** on a film you started yesterday and pick a day before that. An error toast names the Started day and the finish stays as it was."
+  },
+  {
+    "url": "https://github.com/grimfeld/lifeline/raw/ship-media/pr-852/07.png",
+    "caption": "Start, drop or acquire a work, or undo a finish. Their toasts show no **Another day**."
+  },
+  {
+    "url": "https://github.com/grimfeld/lifeline/raw/ship-media/pr-852/08.png",
+    "caption": "In the Arcade, finish a game from Culture → Now. Its toast keeps **Undo** and shows no **Another day**."
+  },
+  {
+    "url": "https://github.com/grimfeld/lifeline/raw/ship-media/pr-852/09.png",
+    "caption": "Repeat steps 1, 3, 4 and 5 at phone width. The toast's button is touch sized, the dialog and the finish sheet fit, and nothing scrolls sideways."
+  },
+  {
+    "url": "https://github.com/grimfeld/lifeline/raw/ship-media/pr-852/demo.gif",
+    "caption": "Try it steps 1–9 in one run",
+    "kind": "gif"
+  },
+  {
+    "url": "https://github.com/grimfeld/lifeline/raw/ship-media/pr-852/demo.mp4",
+    "caption": "Try it steps 1–9 in one run",
+    "kind": "video"
+  }
+]
