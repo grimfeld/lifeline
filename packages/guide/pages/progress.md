@@ -95,6 +95,12 @@ On the Life Level page, each Habit shows its level, XP and whether you've done i
 Habit for its page: its ledger of completions and hits, where a single row can be deleted. Every
 log shows a toast with **Undo** for a mis-tap. The speaker button mutes the sounds.
 
+Logged it at the wrong moment? Tap a row's date and time, on a Habit's page or in a Negative's
+list of logs (the pencil on its tile), change the day or time and **Save**; a day or time still to
+come is refused.
+The XP, level, decay and the Daylog follow at once — a level can go down. A Negative keeps
+the Habit it hit.
+
 ## Workout
 
 What you keep here: **Workouts** — plans made of timed blocks (EMOM, AMRAP, Tabata, For Time,
