@@ -11,7 +11,7 @@ import { Check, ListChecks, ListTodo, Plus } from "lucide-react";
 import { TaskDialog } from "./components/TaskDialog";
 import { dueItems } from "./domain/occurrences";
 import { addTask, settleForLane, useOverrides, useTasks } from "./data/repo";
-import { tick } from "./components/tick";
+import { tickWithAnotherDay } from "./tick";
 import { readRecurrence, RECURRENCE_HINT } from "./domain/recurrence";
 import { PROJECT } from "./domain/types";
 import { resolveInProject } from "./data/scoped";
@@ -50,7 +50,7 @@ function CompleteTaskCommandDialog({
                   className="w-full justify-start"
                   disabled={done.includes(item.itemId)}
                   onClick={() => {
-                    void tick({ itemId: item.itemId, title: item.task.title });
+                    void tickWithAnotherDay({ itemId: item.itemId, title: item.task.title });
                     setDone((d) => [...d, item.itemId]);
                   }}
                 >

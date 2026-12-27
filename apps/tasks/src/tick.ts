@@ -1,6 +1,6 @@
 import { finishWithAnotherDay } from "@lifeline/parts";
-import type { ItemId } from "../domain/occurrences";
-import { correctCompleted, setCompleted } from "../data/repo";
+import type { ItemId } from "./domain/occurrences";
+import { correctCompleted, setCompleted } from "./data/repo";
 
 /**
  * Tick an item done, stamped today, and toast with Another day (ADR 0142):
@@ -9,7 +9,7 @@ import { correctCompleted, setCompleted } from "../data/repo";
  * it; the Peek's Done shows its day in place instead, and a tick from the
  * Calendar, the Today Card or a Project's Board stays a plain one.
  */
-export function tick(item: { itemId: ItemId; title: string }): Promise<void> {
+export function tickWithAnotherDay(item: { itemId: ItemId; title: string }): Promise<void> {
   return finishWithAnotherDay({
     title: item.title,
     label: `${item.title} done`,
