@@ -1,6 +1,6 @@
-import { useId, useState } from "react";
+import { useState } from "react";
 import { todayStr, type DateStr } from "@lifeline/core";
-import { DatePicker, Label } from "@lifeline/ui";
+import { DatePicker, Field } from "@lifeline/ui";
 import { WORK_DAY_LABEL, workDayApplies, type WorkDay, type WorkDaysShown } from "../days";
 import type { HistoryDay } from "./WorkPage";
 
@@ -9,52 +9,45 @@ import type { HistoryDay } from "./WorkPage";
  * Acquired, on the Work page's History and in the work's Peek. Tapping it
  * opens the kit's calendar (ADR 0087), days after today disabled; picking a
  * day, or Clear, hands it at once to `onCorrect`, the owning App's operation.
- * When that refuses (throws), its message shows under the field and the field
- * keeps showing the stored day. Empty, it reads a muted "No date".
+ * When that refuses (throws), its message shows under the field, announced to
+ * a screen reader, and the field keeps showing the stored day. Empty, it reads
+ * a muted "No date".
  *
- * The picker is named by `label` and the day it shows ("Finished, Tue 3 Nov
- * 2026"). `showLabel` draws the label above it, as a Peek's Fields have theirs;
- * History leaves it out, its own `<dt>` names the day.
+ * A refusal holds only while what it judged holds: the stored day and
+ * `judgedAgainst` (the work and its other days), so a stale message never
+ * stays once another work shows or the other day has moved.
+ *
+ * A kit `Field`: the picker is named by `label` and the day it shows
+ * ("Finished, Tue 3 Nov 2026"). `showLabel` draws the label above it, as a
+ * Peek's Fields have theirs; History hides it, its own `<dt>` names the day.
  */
 export function WorkDayField({
   label,
   value,
   onCorrect,
+  judgedAgainst = "",
   showLabel = false,
 }: {
   label: string;
   value: DateStr;
   onCorrect: (day: DateStr) => unknown;
+  judgedAgainst?: string;
   showLabel?: boolean;
 }) {
-  const id = useId();
-  const [error, setError] = useState("");
+  const [refusal, setRefusal] = useState<{ message: string; value: DateStr; against: string } | null>(null);
+  const error = refusal && refusal.value === value && refusal.against === judgedAgainst ? refusal.message : "";
   const pick = async (day: DateStr) => {
     try {
       await onCorrect(day);
-      setError("");
+      setRefusal(null);
     } catch (err) {
-      setError(err instanceof Error ? err.message : String(err));
+      setRefusal({ message: err instanceof Error ? err.message : String(err), value, against: judgedAgainst });
     }
   };
   return (
-    <div className="grid min-w-0 gap-1">
-      {showLabel && <Label htmlFor={id}>{label}</Label>}
-      <DatePicker
-        id={id}
-        aria-label={label}
-        aria-describedby={error ? `${id}-error` : undefined}
-        aria-invalid={error ? true : undefined}
-        value={value}
-        max={todayStr()}
-        onChange={(day) => void pick(day)}
-      />
-      {error && (
-        <p id={`${id}-error`} className="text-destructive text-xs">
-          {error}
-        </p>
-      )}
-    </div>
+    <Field label={label} hideLabel={!showLabel} error={error && <span role="alert">{error}</span>} className="min-w-0 gap-1">
+      <DatePicker aria-label={label} value={value} max={todayStr()} onChange={(day) => void pick(day)} />
+    </Field>
   );
 }
 
@@ -74,11 +67,19 @@ export function WorkPeekDays<F extends WorkDay>({
 }) {
   const shown = days.filter((field) => workDayApplies(work, field));
   if (shown.length === 0) return null;
+  const judgedAgainst = [work.id, ...shown.map((field) => work[field] ?? "")].join(" ");
   return (
     <div className="grid grid-cols-2 items-start gap-2">
       {shown.map((field) => (
         // Keyed by the work too: a refusal stays with the work it was about.
-        <WorkDayField key={`${work.id}-${field}`} showLabel label={WORK_DAY_LABEL[field]} value={work[field] ?? ""} onCorrect={(day) => onCorrect(field, day)} />
+        <WorkDayField
+          key={`${work.id}-${field}`}
+          showLabel
+          label={WORK_DAY_LABEL[field]}
+          value={work[field] ?? ""}
+          judgedAgainst={judgedAgainst}
+          onCorrect={(day) => onCorrect(field, day)}
+        />
       ))}
     </div>
   );

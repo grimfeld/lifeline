@@ -108,6 +108,8 @@ export function WorkPage({
   children?: ReactNode;
 }) {
   const history = dates.filter((d) => d.value || d.correct);
+  // What a refused day was judged against: the work and its days. A refusal goes once any of them moves.
+  const judgedAgainst = [work.id, ...history.map((d) => d.value)].join(" ");
   return (
     <Page>
       <div className="min-w-0">{back}</div>
@@ -151,9 +153,10 @@ export function WorkPage({
         <Section title="History">
           <dl className="grid grid-cols-2 gap-x-4 gap-y-2 cq-md:grid-cols-3">
             {history.map((d) => (
-              <div key={d.label} className="grid min-w-0 gap-0.5">
+              // Keyed by the work too: a refusal stays with the work it was about.
+              <div key={`${work.id}-${d.label}`} className="grid min-w-0 gap-0.5">
                 <dt className="text-muted-foreground text-xs">{d.label}</dt>
-                <dd className="min-w-0 text-sm tabular-nums">{d.correct ? <WorkDayField label={d.label} value={d.value} onCorrect={d.correct} /> : d.value}</dd>
+                <dd className="min-w-0 text-sm tabular-nums">{d.correct ? <WorkDayField label={d.label} value={d.value} judgedAgainst={judgedAgainst} onCorrect={d.correct} /> : d.value}</dd>
               </div>
             ))}
           </dl>

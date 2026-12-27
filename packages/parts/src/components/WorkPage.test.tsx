@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import "fake-indexeddb/auto";
 import { describe, expect, it, vi } from "vitest";
+import { useState } from "react";
 import { WorkPage } from "./WorkPage";
 import type { StageEntry } from "./Stage";
 import { click, control, datePicker, has, peekTests, pickDay, show } from "../testing";
@@ -108,5 +109,57 @@ describe("History (ADR 0142)", () => {
     const message = document.getElementById(picker.getAttribute("aria-describedby") ?? "");
     expect(message?.textContent).toBe("Finished can't be before Started (Tue 10 Nov 2026).");
     expect(picker.getAttribute("aria-label")).toBe(before);
+  });
+
+  it("the refusal is announced to a screen reader", async () => {
+    const correct = vi.fn(() => {
+      throw new Error("Finished can't be before Started (Tue 10 Nov 2026).");
+    });
+    await show(<History dates={[{ label: "Finished", value: "2026-11-10", correct }]} />);
+    await pickDay("Finished", "2026-11-05");
+    expect(document.querySelector('[role="alert"]')?.textContent).toBe("Finished can't be before Started (Tue 10 Nov 2026).");
+  });
+
+  /** A Work page that moves to another work, or has its Started day moved, without being drawn anew (the Library's series list). */
+  function Moving() {
+    const [id, setId] = useState("dune");
+    const [started, setStarted] = useState("2026-11-10");
+    const refuse = () => {
+      throw new Error("Finished can't be before Started.");
+    };
+    return (
+      <>
+        <button onClick={() => setId("arrival")}>Next work</button>
+        <button onClick={() => setStarted("2026-11-01")}>Move Started</button>
+        <WorkPage
+          work={{ id, title: id }}
+          onPatch={() => {}}
+          back={null}
+          cover={null}
+          fields={null}
+          dates={[
+            { label: "Started", value: started, correct: () => {} },
+            { label: "Finished", value: "2026-11-20", correct: refuse },
+          ]}
+        />
+      </>
+    );
+  }
+
+  it("a refusal goes once the page shows another work", async () => {
+    await show(<Moving />);
+    await pickDay("Finished", "2026-11-05");
+    expect(document.body.textContent).toContain("Finished can't be before Started.");
+    await click(control("Next work", "button"));
+    expect(document.body.textContent).not.toContain("Finished can't be before Started.");
+    expect(datePicker("Finished").getAttribute("aria-invalid")).toBeNull();
+  });
+
+  it("a refusal goes once a day it was judged against changes", async () => {
+    await show(<Moving />);
+    await pickDay("Finished", "2026-11-05");
+    expect(document.body.textContent).toContain("Finished can't be before Started.");
+    await click(control("Move Started", "button"));
+    expect(document.body.textContent).not.toContain("Finished can't be before Started.");
   });
 });
