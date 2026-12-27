@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Button } from "@lifeline/ui";
 import { todayStr, type PeekProps } from "@lifeline/core";
 import { Archive, ArchiveRestore, Check, Pause, Play } from "lucide-react";
@@ -40,6 +40,8 @@ export function ChorePeek({ doc }: PeekProps) {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- keyed on `saved`, the schedule's value: the object itself changes identity on every read
   }, [saved]);
   const read = scheduleOf(draft);
+  const markDone = useRef<HTMLButtonElement>(null);
+  const focusMarkDone = useCallback(() => markDone.current?.focus(), []);
 
   function edit(next: ScheduleDraft) {
     setDraft(next);
@@ -56,6 +58,7 @@ export function ChorePeek({ doc }: PeekProps) {
       <div className="flex flex-wrap gap-2">
         {chore.status === "active" && (
           <Button
+            ref={markDone}
             size="sm"
             variant={doneToday ? "secondary" : "default"}
             disabled={doneToday}
@@ -87,7 +90,7 @@ export function ChorePeek({ doc }: PeekProps) {
       <div className="grid gap-3">
         <ScheduleFields value={draft} onChange={edit} idPrefix="peek-chore-" error={read.ok ? undefined : read.error} />
       </div>
-      <ChoreTicks key={chore.id} choreId={chore.id} choreTitle={chore.title} ticks={ticksOf(completions, chore.id)} />
+      <ChoreTicks key={chore.id} choreId={chore.id} choreTitle={chore.title} ticks={ticksOf(completions, chore.id)} onEmptied={focusMarkDone} />
     </div>
   );
 }

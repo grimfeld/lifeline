@@ -116,4 +116,17 @@ describe("the days it was done", () => {
     await click(control("Undo", "button"));
     expect(await until(async () => (await ticks()).join() === yesterday)).toBe(true);
   });
+
+  it("a removed tick hands focus to the next row's remove, else the previous one's, else Mark done", async () => {
+    const [a, b, c] = [-1, -2, -3].map((n) => addDays(todayStr(), n));
+    await chore(a!, b!, c!);
+    await until(() => removes().length === 3);
+    const removeOf = (day: string) => control(`Remove the tick of ${formatHuman(day)}`, "button");
+    await click(removeOf(b!));
+    expect(await until(() => document.activeElement === removeOf(c!))).toBe(true);
+    await click(removeOf(c!));
+    expect(await until(() => document.activeElement === removeOf(a!))).toBe(true);
+    await click(removeOf(a!));
+    expect(await until(() => document.activeElement === control("Mark done", "button"))).toBe(true);
+  });
 });
