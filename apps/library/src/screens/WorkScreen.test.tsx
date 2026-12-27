@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { Route, Routes } from "react-router";
 import { documentsWhere, getDocument, patchDocument, putDocument } from "@lifeline/core";
 import type { Part } from "@lifeline/parts";
-import { click, control, has, peekTests, pickDay, settle, show, until } from "@lifeline/parts/testing";
+import { click, control, has, offersAnotherDay, peekTests, pickDay, settle, show, showWithToasts, until } from "@lifeline/parts/testing";
 import type { Work } from "../domain/types";
 import { libraryApp } from "../index";
 import { WorkScreen } from "./WorkScreen";
@@ -39,6 +39,14 @@ it("a work in progress shows its player and the main button; the Parts section a
   await click(sectionPart(5)!);
   expect(await until(() => has("Chapter 5, read", "button"))).toBe(true);
   expect((await documentsWhere<Part>("library_part", "work", id)).filter((p) => p.readOn).map((p) => p.number).sort()).toEqual([5, 6]);
+});
+
+it("finishing a work from its page's player offers Another day in its toast", async () => {
+  const { id } = await work({ type: "book", title: "Dune", partsTracked: false });
+  await showWithToasts(page(id));
+  expect(await until(() => has("Finish", "button"))).toBe(true);
+  await click(control("Finish", "button"));
+  expect(await until(offersAnotherDay)).toBe(true);
 });
 
 it("finishing the work brings the plain cover back", async () => {

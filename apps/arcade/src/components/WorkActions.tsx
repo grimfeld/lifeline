@@ -1,15 +1,29 @@
-import { Button, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger, Tip, toast } from "@lifeline/ui";
+import { todayStr } from "@lifeline/core";
+import { Button, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger, Tip, toast, toastWithAnotherDay } from "@lifeline/ui";
 import { BookOpenCheck, Check, MoreHorizontal, Play, ShoppingCart, Trash2, X } from "lucide-react";
 import { workType } from "../domain/workTypes";
 import type { Work } from "../domain/types";
 import { abandon, acquire, finish, release, reshelve, start, type Patch } from "../domain/rules";
-import { deleteWork, patchWork } from "../data/repo";
+import { correctDay, deleteWork, patchWork } from "../data/repo";
 
 /** Applies a transition patch to an item and toasts. A plain function, not a hook: the detail dialog calls it after its early return. */
 export function actOn(item: Work) {
   return (label: string, patch: Patch) => () => {
     void patchWork(item, patch);
     toast.success(label);
+  };
+}
+
+/**
+ * Finishes a game, stamped today, and toasts with Another day (ADR 0142): the
+ * day can be put right at once, through the Arcade's operation for correcting
+ * it. Every finish but the stage's (which keeps Undo) goes through it.
+ */
+export function finishOn(item: Work, label: string) {
+  return () => {
+    const today = todayStr();
+    void patchWork(item, finish(today));
+    toastWithAnotherDay(label, { title: item.title, day: today, correct: (day) => correctDay(item, "finishedOn", day) });
   };
 }
 
@@ -44,7 +58,7 @@ export function WorkActionsMenu({ item, onDeleted, trigger }: { item: Work; onDe
         )}
         {reading && (
           <>
-            <DropdownMenuItem onClick={act(def.engagement.DONE, finish())}>
+            <DropdownMenuItem onClick={finishOn(item, def.engagement.DONE)}>
               <Check /> {def.finishVerb}
             </DropdownMenuItem>
             <DropdownMenuItem onClick={act("Abandoned", abandon())}>

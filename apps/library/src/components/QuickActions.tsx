@@ -5,6 +5,7 @@ import { workType } from "../domain/workTypes";
 import type { Work } from "../domain/types";
 import { toggleDone, toggleOwned } from "../domain/rules";
 import { patchWork } from "../data/repo";
+import { finishOn } from "./WorkActions";
 
 /**
  * The Library's one-click gestures (Shelf and Wanted list in CONTEXT.md), always in
@@ -24,8 +25,9 @@ export function ReadToggle({ item }: { item: Work }) {
       pressed={done}
       className={cn(done && "text-success hover:text-success")}
       onPress={() => {
+        if (!done) return finishOn(item, `${item.title} — ${def.engagement.DONE.toLowerCase()}.`)();
         void patchWork(item, toggleDone(item));
-        toast.success(done ? `${item.title} — back on the shelf` : `${item.title} — ${def.engagement.DONE.toLowerCase()}.`);
+        toast.success(`${item.title} — back on the shelf`);
       }}
     >
       <BookOpenCheck className="size-4" />

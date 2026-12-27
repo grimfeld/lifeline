@@ -6,7 +6,7 @@ import { authorNamesOf, byline } from "./domain/authors";
 import { finish, resume, start } from "./domain/rules";
 import { WORK_TYPE_IDS, type Author, type Work } from "./domain/types";
 import { workType } from "./domain/workTypes";
-import { actOn, WorkActionsMenu } from "./components/WorkActions";
+import { actOn, finishOn, WorkActionsMenu } from "./components/WorkActions";
 import { AddWorkDialog } from "./components/AddWorkDialog";
 import { libraryParts } from "./parts";
 import { APP_ID } from "./constants";
@@ -31,8 +31,8 @@ export function stageEntryOf(w: Work, authors: Map<string, Author>, all: { parts
     doing: def.engagement.IN_PROGRESS,
     finishVerb: def.finishVerb,
     ...partsOnStage(libraryParts, w, all),
-    // As the actions menu finishes it: a slotted work frees its slot.
-    finish: actOn(w)(w.slot > 0 ? "Slot freed" : def.engagement.DONE, finish()),
+    // As the actions menu finishes it, Another day in its toast: a slotted work frees its slot.
+    finish: finishOn(w, w.slot > 0 ? "Slot freed" : def.engagement.DONE),
     sheet: {
       done: def.engagement.DONE,
       liked: w.liked,

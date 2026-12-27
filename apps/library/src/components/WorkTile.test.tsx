@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 import "fake-indexeddb/auto";
-import { expect, it, vi } from "vitest";
-import { putDocument, useDocument } from "@lifeline/core";
-import { click, control, has, peekTests, show, stored, until } from "@lifeline/parts/testing";
+import { describe, expect, it, vi } from "vitest";
+import { addDays, putDocument, todayStr, useDocument } from "@lifeline/core";
+import { anotherDay, click, control, has, offersAnotherDay, peekTests, settle, show, showWithToasts, stored, until } from "@lifeline/parts/testing";
 import { libraryApp } from "../index";
 import { normalize } from "../data/repo";
 import type { Work } from "../domain/types";
@@ -95,4 +95,45 @@ it("the work is drawn as a book of its medium, its slot number on it, hidden fro
   expect(drawn.getAttribute("aria-hidden")).toBe("true");
   expect(drawn.textContent).toContain("#2");
   expect(drawn.querySelector<HTMLElement>("[data-page-edges]")!.style.width).toBe("14px");
+});
+
+describe("Another day (ADR 0142)", () => {
+  it("Mark read on the tile offers Another day, which corrects the Finished day through the Library", async () => {
+    const { id } = await book({ engagement: "IN_PROGRESS", acquisition: "OWNED", startedOn: addDays(todayStr(), -20) });
+    await showWithToasts(<Live id={id} />);
+    expect(await until(() => has("Mark read", "button"))).toBe(true);
+    await click(control("Mark read", "button"));
+    expect(await until(async () => (await stored(id, "finishedOn")) === todayStr())).toBe(true);
+    const earlier = addDays(todayStr(), -3);
+    await anotherDay(earlier);
+    expect(await until(async () => (await stored(id, "finishedOn")) === earlier)).toBe(true);
+    expect(await stored(id, "engagement")).toBe("DONE");
+  });
+
+  it("undoing Read on the tile offers none", async () => {
+    const { id } = await book({ engagement: "DONE", acquisition: "OWNED", finishedOn: todayStr() });
+    await showWithToasts(<Live id={id} />);
+    expect(await until(() => has("Read — click to undo", "button"))).toBe(true);
+    await click(control("Read — click to undo", "button"));
+    expect(await until(async () => (await stored(id, "engagement")) !== "DONE")).toBe(true);
+    await settle(50);
+    expect(offersAnotherDay()).toBe(false);
+  });
+
+  it("Finish from a slotted work's ⋯ menu offers Another day; Abandon offers none", async () => {
+    const { id } = await book({ engagement: "IN_PROGRESS", acquisition: "OWNED", slot: 1, startedOn: "2026-11-01" });
+    await showWithToasts(<Live id={id} />);
+    expect(await until(() => has("More", "button"))).toBe(true);
+    await click(control("More", "button"));
+    await click(control("Finish", "menuitem"));
+    expect(await until(offersAnotherDay)).toBe(true);
+
+    const other = (await book({ title: "Dune", engagement: "IN_PROGRESS", acquisition: "OWNED", slot: 2, startedOn: "2026-11-01" })).id;
+    await showWithToasts(<Live id={other} />);
+    expect(await until(() => has("More", "button"))).toBe(true);
+    await click(control("More", "button"));
+    await click(control("Abandon", "menuitem"));
+    expect(await until(async () => (await stored(other, "engagement")) === "ABANDONED")).toBe(true);
+    expect(offersAnotherDay()).toBe(false);
+  });
 });
