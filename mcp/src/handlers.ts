@@ -548,7 +548,12 @@ const handlers: Record<string, (a: Args) => Promise<unknown>> = {
 
   async complete_item(a) {
     const on = (a.on as string | undefined) ?? todayStr();
-    await schedulable(a.appId).complete(String(a.itemId), on);
+    // The App's refusal (a day still to come, ADR 0142) is Claude's to read, as a Command's is.
+    await schedulable(a.appId)
+      .complete(String(a.itemId), on)
+      .catch((e: Error) => {
+        throw new ToolError(e.message);
+      });
     return { message: `Completed ${a.appId}/${a.itemId} on ${on}` };
   },
 

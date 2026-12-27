@@ -851,6 +851,48 @@ function peekOf(type: string, userField?: boolean, write?: boolean) {
   };
 }
 
+/**
+ * The first Chore's Peek with many ticks (ADR 0142): the days it was done,
+ * ten of them before **Show more**, each a day and a remove button on a row.
+ */
+async function choreWithTicks(page: Page) {
+  await workLocally(page);
+  await inCore(page, async (core) => {
+    const [chore] = await core.documentsOf("chore");
+    if (!chore) throw new Error("The seed has no chore");
+    const done = new Set(((await core.documentsOf("chore_completion")) as unknown as { choreId: string; doneOn: string }[]).filter((c) => c.choreId === chore.id).map((c) => c.doneOn));
+    for (let i = 0; i < 30; i++) {
+      const doneOn = core.addDays(core.todayStr(), -i * 2);
+      if (!done.has(doneOn)) await core.putDocument({ type: "chore_completion", title: "", choreId: chore.id, doneOn, recordedAt: new Date().toISOString() });
+    }
+    core.openPeek(chore.id);
+  }, null);
+  await page.getByRole("dialog").getByRole("button", { name: /^Show more/ }).waitFor();
+}
+
+/**
+ * A done Task's Peek (ADR 0142), long-titled: a one-time one shows its Done
+ * day; a recurring one its Completed repeats, more than a page of them,
+ * each with its due day and its done day.
+ */
+function donePeekOfTask(recurring: boolean) {
+  return async (page: Page) => {
+    await workLocally(page);
+    await page.evaluate(
+      async ({ coreUrl, title, recurring }) => {
+        const core = await import(/* @vite-ignore */ coreUrl);
+        const day = (n: number) => { const d = new Date(); d.setDate(d.getDate() - n); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
+        const task = await core.putDocument({ type: "task", title, status: "active", date: recurring ? null : day(1), createdAt: day(100), completedOn: recurring ? null : day(1), recurrence: recurring ? { kind: "weekly", weekdays: [0, 1, 2, 3, 4, 5, 6] } : null, notes: "", tags: [] });
+        if (recurring) for (let k = 1; k <= 12; k++) await core.putDocument({ type: "task_occurrence", title: "", taskId: task.id, sourceDate: day(7 * k), movedTo: null, completedOn: day(7 * k + 1) });
+        core.openPeek(task.id);
+      },
+      { coreUrl: CORE_URL, title: longText("A done task"), recurring },
+    );
+    const peek = page.getByRole("dialog").first();
+    await (recurring ? peek.getByRole("region", { name: "Completed" }).getByRole("button", { name: /^Show more/ }) : peek.getByLabel(/^Done, /)).waitFor();
+  };
+}
+
 /** The Project of the page done, with no started day, so both days show and one reads "No date"; `peek` opens its Peek over the page. */
 function finishedProject(peek = false) {
   return async (page: Page) => {
@@ -1738,12 +1780,15 @@ const SCREENS: ScreenCase[] = [
   // The Apps' own editable parts (ADR 0085): a Task's and an Event's Fields edited through their App's controls.
   { name: "Vault · Peek of a Task", path: "/vault", afterOpen: peekOf("task") },
   { name: "Vault · Peek of a Task, For a Person", path: "/vault", afterOpen: peekWithPerson("task", "for") },
+  { name: "Vault · Peek of a done Task, its Done day", path: "/vault", afterOpen: donePeekOfTask(false) },
+  { name: "Vault · Peek of a recurring Task, its Completed repeats", path: "/vault", afterOpen: donePeekOfTask(true) },
   { name: "Vault · Peek of an Event", path: "/vault", afterOpen: peekOf("event") },
   { name: "Vault · Peek of an Event, With a Person", path: "/vault", afterOpen: peekWithPerson("event", "with") },
   { name: "Vault · Peek of an attached blocker", path: "/vault", afterOpen: attachedBlockerPeek },
   { name: "Vault · Peek of a Project, writing beneath its App's part", path: "/vault", afterOpen: peekOf("project", false, true) },
   // House's editable Peeks (ADR 0085): each App's own controls over a long-titled Document.
   { name: "Vault · Peek of chore", path: "/vault/d/:id", type: "chore", afterOpen: peekOf("chore") },
+  { name: "Vault · Peek of chore, with the days it was done", path: "/vault/d/:id", type: "chore", afterOpen: choreWithTicks },
   { name: "Vault · Peek of provision", path: "/vault/d/:id", type: "provision", afterOpen: peekOf("provision") },
   { name: "Vault · Peek of provision · date picker open", path: "/vault/d/:id", type: "provision", afterOpen: datePickerOpen },
   { name: "Vault · Peek of need", path: "/vault/d/:id", type: "need", afterOpen: peekOf("need") },

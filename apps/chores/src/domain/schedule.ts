@@ -66,6 +66,22 @@ export function dueDate(chore: Chore, lastDoneOn: DateStr | null): DateStr | nul
   return nextPatternDateOnOrAfter(s, from);
 }
 
+/**
+ * The anchor once one of the Chore's ticks moves from `from` to `to`
+ * (`ticks`: the days it was done, before the move). When a tick on or after
+ * an interval Chore's anchor moves before it, and no other tick is on or
+ * after the anchor, the anchor moves to the corrected day: else the anchor,
+ * newer than every tick, would make the Chore due again. Otherwise, and for
+ * calendar Chores, the anchor stays as it is.
+ */
+export function anchorAfterMove(chore: Chore, ticks: readonly DateStr[], from: DateStr, to: DateStr): DateStr | null {
+  const anchor = chore.anchorDate;
+  if (chore.schedule.kind !== "interval" || !anchor) return anchor;
+  if (from < anchor || to >= anchor) return anchor;
+  const othersOnOrAfter = ticks.filter((d) => d >= anchor).length - 1;
+  return othersOnOrAfter > 0 ? anchor : to;
+}
+
 export type DueState =
   | { state: "overdue"; dueOn: DateStr; daysLate: number }
   | { state: "due-today"; dueOn: DateStr }

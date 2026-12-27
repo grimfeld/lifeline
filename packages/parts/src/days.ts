@@ -31,8 +31,19 @@ export interface WorkDays {
  * after today, and on a value that isn't a `YYYY-MM-DD` day at all. "" passes.
  */
 export function refuseDayToCome(day: DateStr, today: DateStr = todayStr()): void {
-  if (day && !isDateStr(day)) throw new Error("That isn't a day (YYYY-MM-DD).");
+  if (day && !isDateStr(day)) throw new Error(NOT_A_DAY);
   if (day > today) throw new Error("A day still to come can't be picked.");
+}
+
+const NOT_A_DAY = "That isn't a day (YYYY-MM-DD).";
+
+/**
+ * `refuseDayToCome` for a day that is always there (a Chore's tick, a Task's
+ * completion): "" is refused too, as not a day.
+ */
+export function refuseDayToComeOrNone(day: DateStr, today: DateStr = todayStr()): void {
+  if (!day) throw new Error(NOT_A_DAY);
+  refuseDayToCome(day, today);
 }
 
 /**
