@@ -1,8 +1,9 @@
-import { Button, cn, toast } from "@lifeline/ui";
+import { Button, cn } from "@lifeline/ui";
 import { matchesTagFilter, todayStr, useTagFilter } from "@lifeline/core";
 import { Check, Repeat } from "lucide-react";
 import { dueItems } from "../domain/occurrences";
 import { setCompleted, useOverrides, useTasks } from "../data/repo";
+import { tick } from "../components/tick";
 
 /** Card: today's tasks (overdue one-time tasks included), tick-off inline. */
 export function TodayTasksCard() {
@@ -32,10 +33,7 @@ export function TodayTasksCard() {
             size="icon"
             variant={item.completedOn ? "default" : "outline"}
             className="size-6 shrink-0 rounded-full"
-            onClick={() => {
-              void setCompleted(item.itemId, item.completedOn ? null : today);
-              if (!item.completedOn) toast.success(`${item.task.title} done`);
-            }}
+            onClick={() => void (item.completedOn ? setCompleted(item.itemId, null) : tick({ itemId: item.itemId, title: item.task.title }))}
           >
             <Check className="size-3" />
           </Button>

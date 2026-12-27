@@ -36,6 +36,7 @@ import {
 import type { TaskItem } from "../domain/occurrences";
 import { describeRecurrence } from "../domain/occurrences";
 import { deleteTask, moveItem, setArchived, setCompleted } from "../data/repo";
+import { tick } from "./tick";
 import { APP_ID } from "../schedulable";
 import type { Task } from "../domain/types";
 
@@ -126,10 +127,7 @@ export function TaskRow({
             variant={done ? "default" : "outline"}
             className="size-7 shrink-0 rounded-full"
             title={done ? "Mark not done" : "Mark done"}
-            onClick={() => {
-              void setCompleted(item.itemId, done ? null : today);
-              if (!done) toast.success(`${task.title} done`);
-            }}
+            onClick={() => void (done ? setCompleted(item.itemId, null) : tick({ itemId: item.itemId, title: task.title }))}
           >
             <Check className="size-3.5" />
           </Button>
