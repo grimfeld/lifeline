@@ -167,17 +167,19 @@ describe("History (ADR 0142)", () => {
   it("on a phone a day shows without its weekday, so the whole day fits History's column; its name keeps the weekday", async () => {
     const dates = [{ label: "Finished", value: "2026-12-20", correct: () => {} }];
     const shown = () => datePicker("Finished").querySelector("span")?.textContent;
+    // The runner's own locale names the weekday ("Sun", "dim."): CI reruns the tests in French.
+    const weekday = new Date(2026, 11, 20).toLocaleDateString(undefined, { weekday: "short" });
     await show(<History dates={dates} />);
-    expect(shown()).toMatch(/^(Sun|Sunday)\b/);
+    expect(shown()).toContain(weekday);
     // jsdom lays nothing out: a content container measures 0 px wide, a phone's narrow layout.
     await show(
       <ContentContainer>
         <History dates={dates} />
       </ContentContainer>,
     );
-    expect(shown()).not.toMatch(/Sun/);
+    expect(shown()).not.toContain(weekday);
     expect(shown()).toMatch(/20/);
     expect(shown()).toMatch(/2026/);
-    expect(datePicker("Finished").getAttribute("aria-label")).toMatch(/^Finished, Sun/);
+    expect(datePicker("Finished").getAttribute("aria-label")).toContain(`Finished, ${weekday}`);
   });
 });
