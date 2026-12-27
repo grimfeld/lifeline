@@ -88,7 +88,7 @@ function PlankOf({ items, type, today, onOpen, reads }: { items: Work[]; type: W
 
 /** The piece of wood under one place, reaching half the gap each side so a row's pieces join into one plank. */
 function PlankBoard() {
-  return <span aria-hidden="true" className="bg-plank border-plank-edge -mx-1.5 h-2.5 border-t-2" />;
+  return <span aria-hidden="true" className="bg-plank-nightstand border-plank-edge -mx-1.5 h-2.5 border-t-2" />;
 }
 
 /**

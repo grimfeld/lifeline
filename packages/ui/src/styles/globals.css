@@ -41,19 +41,51 @@
 @utility book-spine {
     background: linear-gradient(90deg, transparent 0, var(--book-spine-shade) 70%, var(--book-spine-light) 80%, transparent);
 }
+/*
+ * The open book's fold (#861): a shade across the spine, darkest at the fold, as
+ * wide as the paper's gutter. Laid over the spine line, centred on it; Lifeline's
+ * theme draws none (`--book-fold: transparent`).
+ */
+@utility book-fold {
+    position: absolute;
+    inset-block: 0;
+    left: 50%;
+    width: 26px;
+    translate: -50% 0;
+    pointer-events: none;
+    background: linear-gradient(90deg, transparent, var(--book-fold), transparent);
+}
 /* A drawn poster's light (#809): a thin rim round its dark frame, and the glow it casts. */
 @utility poster-lit {
-    box-shadow: 0 0 0 1px var(--poster-rim), 0 0 1.25rem var(--poster-glow);
+    box-shadow: 0 0 0 1px var(--poster-rim), 0 0 var(--poster-glow-size) var(--poster-glow);
 }
 /* A drawn game case's lighter rim (#813), inside its edge. */
 @utility case-rim {
     box-shadow: inset 0 0 0 1px var(--case-rim);
 }
-/* A drawn record (#809): its label at the middle round a spindle hole, then the grooves, one every 3px. */
+/* A drawn record (#809): its label at the middle round a spindle hole, then the grooves, one every 3px: the disc, a dark groove and a light one. */
 @utility record-grooves {
     background:
-        radial-gradient(circle, var(--background) 0 3%, var(--record-label) 3.5% 17%, var(--deck-record) 17.5% 19%, transparent 19.5%),
-        repeating-radial-gradient(circle, var(--deck-record) 0 2px, var(--deck-groove) 2px 3px);
+        radial-gradient(circle, var(--background) 0 3%, var(--record-label) 3.5% 17%, var(--record-disc) 17.5% 19%, transparent 19.5%),
+        repeating-radial-gradient(circle, var(--record-disc) 0 1px, var(--record-groove) 1px 2px, var(--record-groove-light) 2px 3px);
+}
+/* The deck's plinth under its record (ADR 0140): lit from above, fading down. */
+@utility deck-plinth {
+    background: linear-gradient(var(--deck-platter), var(--deck-platter-end));
+}
+/* The handheld's shell (ADR 0140): lit from above, fading down. */
+@utility handheld-body {
+    background: linear-gradient(var(--handheld), var(--handheld-end));
+}
+/*
+ * The layer over the stage's blurred cover (ADR 0140, #861): the theme's colour at
+ * the theme's strength, enough to keep every text on the stage at 4.5:1 whatever the
+ * cover (`cultureTheme.test.ts`). Without a cover it lies over the page. The layer
+ * holds nothing, so its opacity is the colour's strength.
+ */
+@utility stage-layer {
+    background: var(--stage-layer);
+    opacity: var(--stage-layer-strength);
 }
 @layer base {
     body {
@@ -132,12 +164,14 @@
     --color-success-foreground: var(--success-foreground);
     --color-warning: var(--warning);
     --color-warning-foreground: var(--warning-foreground);
-    /* The book player's paper and the ink printed on it (ADR 0140): bg-paper, text-paper-foreground. */
+    /* The book player's paper, the line of its spine and the ink printed on it (ADR 0140): bg-paper, bg-paper-line, text-paper-foreground. */
     --color-paper: var(--paper);
+    --color-paper-line: var(--paper-line);
     --color-paper-foreground: var(--paper-foreground);
     --color-paper-muted-foreground: var(--paper-muted-foreground);
-    /* The screen player's glass, its bezel and the light on it (ADR 0140): bg-screen, text-screen-foreground. */
+    /* The screen player's glass, its bezel, the bar of its Episodes and the light on it (ADR 0140): bg-screen, bg-screen-bar, text-screen-foreground. */
     --color-screen: var(--screen);
+    --color-screen-bar: var(--screen-bar);
     --color-screen-bezel: var(--screen-bezel);
     --color-screen-foreground: var(--screen-foreground);
     --color-screen-muted-foreground: var(--screen-muted-foreground);
@@ -149,10 +183,12 @@
     --color-deck-record: var(--deck-record);
     --color-deck-groove: var(--deck-groove);
     --color-deck-arm: var(--deck-arm);
-    /* The handheld's shell, the bezel round its screen and its keys (ADR 0140): bg-handheld. */
+    /* The handheld's shell (handheld-body), the bezel round its screen, its d-pad and its two keys (ADR 0140): bg-handheld-bezel, bg-handheld-pad, bg-handheld-key(-2). */
     --color-handheld: var(--handheld);
     --color-handheld-bezel: var(--handheld-bezel);
+    --color-handheld-pad: var(--handheld-pad);
     --color-handheld-key: var(--handheld-key);
+    --color-handheld-key-2: var(--handheld-key-2);
     /* Today's artwork on its wall, in its frame and mat (ADR 0140): bg-wall, border-frame, bg-frame-mat. */
     --color-wall: var(--wall);
     --color-frame: var(--frame);
@@ -162,8 +198,14 @@
     --color-book-page-line: var(--book-page-line);
     --color-book-spine-shade: var(--book-spine-shade);
     --color-book-spine-light: var(--book-spine-light);
-    /* The Library's Nightstand plank (#807): the wood the books stand on, and its lit front edge. bg-plank, border-plank-edge. */
+    /*
+     * The planks works stand on, one per place (#807, #861): the Nightstand's, the
+     * Library's shelves', and any other shelf's (bg-plank), with a lit front edge
+     * (border-plank-edge). A place draws with its own, so a theme can wood each.
+     */
     --color-plank: var(--plank);
+    --color-plank-nightstand: var(--plank-nightstand);
+    --color-plank-library: var(--plank-library);
     --color-plank-edge: var(--plank-edge);
     /* The Cinema's drawn poster (#809): its dark frame, the rim and glow of its light, and the strip of how far I am. border-poster-frame, poster-lit, bg-poster-strip(-fill). */
     --color-poster-frame: var(--poster-frame);
@@ -175,8 +217,13 @@
     --color-case: var(--case);
     --color-case-rim: var(--case-rim);
     --color-case-band: var(--case-band);
-    /* The Discotheque's drawn record's label (#809); its black and grooves are the deck's. Drawn by record-grooves. */
+    /* The Discotheque's drawn record (#809): its label, disc and grooves. Drawn by record-grooves. */
     --color-record-label: var(--record-label);
+    /* The stage (ADR 0140, #861): its second lines, and the bar under the strip's chosen work. text-stage-muted-foreground, bg-stage-current. */
+    --color-stage-muted-foreground: var(--stage-muted-foreground);
+    --color-stage-current: var(--stage-current);
+    /* A Player's or the strip's missing cover (#861): the tile its title sits on. bg-cover-missing. */
+    --color-cover-missing: var(--cover-missing);
     /* Colour slots as classes — bg-slot-blue, text-slot-red (ADR 0079). */
     --color-slot-blue: var(--chart-blue);
     --color-slot-orange: var(--chart-orange);
@@ -257,6 +304,9 @@
     --paper: oklch(0.94 0.025 85);
     --paper-foreground: oklch(0.24 0.02 60);
     --paper-muted-foreground: oklch(0.44 0.02 60);
+    /* The spine's line (its ink at 15%), and the fold's shade across it: none in Lifeline's theme. */
+    --paper-line: oklch(0.24 0.02 60 / 0.15);
+    --book-fold: transparent;
     /*
      * The screen player's glass and the light on it (ADR 0140), for series and films:
      * a dark screen in a darker bezel, in either theme. Both lights are text-safe on
@@ -267,6 +317,8 @@
     --screen-bezel: oklch(0.1 0.005 260);
     --screen-foreground: oklch(0.96 0.005 90);
     --screen-muted-foreground: oklch(0.72 0.01 260);
+    /* The bar of Episodes under the screen: its glass. */
+    --screen-bar: oklch(0.2 0.005 260);
     /*
      * The deck (ADR 0140), for albums: a dark walnut body with the Tracks printed on
      * it, a pale platter, a black record. Both inks are text-safe on the body: ink
@@ -277,17 +329,22 @@
     --deck-foreground: oklch(0.96 0.01 80);
     --deck-muted-foreground: oklch(0.76 0.02 70);
     --deck-platter: oklch(0.8 0.01 85);
+    /* The platter's foot: the same as its top, so it is flat in Lifeline's theme (deck-plinth). */
+    --deck-platter-end: oklch(0.8 0.01 85);
     --deck-record: oklch(0.17 0.005 260);
     --deck-groove: oklch(0.3 0.005 260);
     --deck-arm: oklch(0.93 0.01 85);
     /*
-     * The handheld (ADR 0140), for games: a slate shell, a near-black bezel round
-     * the screen, warm keys. It carries no text: the cover on its screen, or the
+     * The handheld (ADR 0140), for games: a slate shell (flat: its foot, `-end`, is
+     * its top), a near-black bezel round the screen and d-pad, warm keys. It carries no text: the cover on its screen, or the
      * titled tile (muted ink on muted, text-safe already).
      */
     --handheld: oklch(0.36 0.03 265);
+    --handheld-end: oklch(0.36 0.03 265);
     --handheld-bezel: oklch(0.15 0.01 265);
+    --handheld-pad: oklch(0.15 0.01 265);
     --handheld-key: oklch(0.62 0.17 35);
+    --handheld-key-2: oklch(0.62 0.17 35);
     /*
      * Today's artwork on a wall (ADR 0140): a warm dark wall, a gilt frame, a pale
      * mat. No text on them: the titled tile in the frame keeps its own tokens.
@@ -305,10 +362,12 @@
     --book-spine-shade: oklch(0 0 0 / 0.2);
     --book-spine-light: oklch(1 0 0 / 0.2);
     /*
-     * The Library's Nightstand plank (#807): a dark wood under the books, its top
-     * edge a shade lighter. No text on it: the captions sit on the background.
+     * The planks (#807): a dark wood under the books, its top edge a shade lighter,
+     * the same in every place in Lifeline's theme (the Nightstand's, the Library's, others'). No text on it: the captions sit on the background.
      */
     --plank: oklch(0.4 0.06 60);
+    --plank-nightstand: oklch(0.4 0.06 60);
+    --plank-library: oklch(0.4 0.06 60);
     --plank-edge: oklch(0.52 0.07 65);
     /*
      * The Cinema's drawn poster (#809): a near-black frame with a grey rim, a warm
@@ -318,14 +377,20 @@
     --poster-frame: oklch(0.21 0.008 270);
     --poster-rim: oklch(0.52 0.015 265);
     --poster-glow: oklch(0.85 0.1 85 / 0.25);
+    --poster-glow-size: 1.25rem;
     --poster-strip: oklch(0.52 0.015 265);
     --poster-strip-fill: oklch(0.86 0.16 90);
     /* The Arcade's drawn game case (#813): slate-blue plastic. No text on it. */
     --case: oklch(0.38 0.043 268);
     --case-rim: oklch(0.59 0.046 268);
     --case-band: oklch(0.33 0.04 268);
-    /* The Discotheque's drawn record (#809): a warm label at its middle. No text on it. */
+    /* The Discotheque's drawn record (#809): a warm label at its middle, the deck's black disc and grooves. No text on it. */
     --record-label: oklch(0.62 0.12 40);
+    --record-disc: oklch(0.17 0.005 260);
+    --record-groove: oklch(0.17 0.005 260);
+    --record-groove-light: oklch(0.3 0.005 260);
+    /* The layer over the stage's cover: its strength (its colour is the light or dark set's). */
+    --stage-layer-strength: 90%;
 }
 
 /* The light set: the page's by default, and any area that wears the `light` class (a ThemeScope, ADR 0143) inside a dark page. */
@@ -381,6 +446,16 @@
     --sidebar-accent-foreground: oklch(0.205 0 0);
     --sidebar-border: oklch(0.922 0 0);
     --sidebar-ring: oklch(0.66 0 0);
+    /*
+     * The stage (ADR 0140, #861): the layer over its cover (the background), its
+     * second lines (darker than muted-foreground, to keep 4.5:1 over a black cover
+     * under the light layer), the bar under the strip's chosen work, and a missing
+     * cover's tile (muted).
+     */
+    --stage-layer: oklch(1 0 0);
+    --stage-muted-foreground: oklch(0.5 0 0);
+    --stage-current: oklch(0.145 0 0);
+    --cover-missing: oklch(0.97 0 0);
 }
 
 .dark {
@@ -430,6 +505,10 @@
     --sidebar-accent-foreground: oklch(0.985 0 0);
     --sidebar-border: oklch(1 0 0 / 10%);
     --sidebar-ring: oklch(0.556 0 0);
+    --stage-layer: oklch(0.145 0 0);
+    --stage-muted-foreground: oklch(0.708 0 0);
+    --stage-current: oklch(0.985 0 0);
+    --cover-missing: oklch(0.269 0 0);
 }
 
 @layer base {

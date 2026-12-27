@@ -10,11 +10,11 @@ import { CoverArt, type StageEntry } from "./Stage";
  */
 export function HandheldPlayer({ work }: { work: StageEntry }) {
   return (
-    <div data-player="handheld" aria-hidden="true" className="bg-handheld flex w-64 max-w-full flex-wrap items-center justify-between gap-3 rounded-3xl p-4 shadow-lg cq-md:w-96 cq-md:flex-nowrap">
+    <div data-player="handheld" aria-hidden="true" className="handheld-body flex w-64 max-w-full flex-wrap items-center justify-between gap-3 rounded-3xl p-4 shadow-lg cq-md:w-96 cq-md:flex-nowrap">
       {/* The d-pad. */}
       <div className="relative size-10 shrink-0 cq-md:size-12">
-        <div className="bg-handheld-bezel absolute inset-x-0 top-1/3 h-1/3 rounded-sm" />
-        <div className="bg-handheld-bezel absolute inset-y-0 left-1/3 w-1/3 rounded-sm" />
+        <div className="bg-handheld-pad absolute inset-x-0 top-1/3 h-1/3 rounded-sm" />
+        <div className="bg-handheld-pad absolute inset-y-0 left-1/3 w-1/3 rounded-sm" />
       </div>
       <div className="bg-handheld-bezel order-first flex aspect-4/3 basis-full items-center justify-center overflow-hidden rounded-md p-2 cq-md:order-none cq-md:min-w-0 cq-md:flex-1 cq-md:basis-auto">
         <CoverArt work={work} size="screen" />
@@ -22,7 +22,7 @@ export function HandheldPlayer({ work }: { work: StageEntry }) {
       {/* The two keys. */}
       <div className="relative size-10 shrink-0 cq-md:size-12">
         <div className="bg-handheld-key absolute top-0 right-0 size-1/2 rounded-full" />
-        <div className="bg-handheld-key absolute bottom-0 left-0 size-1/2 rounded-full" />
+        <div className="bg-handheld-key-2 absolute bottom-0 left-0 size-1/2 rounded-full" />
       </div>
     </div>
   );

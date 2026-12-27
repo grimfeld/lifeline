@@ -24,7 +24,7 @@ export function DeckPlayer({ work }: { work: StageEntry }) {
 
   return (
     <div data-player="deck" className="bg-deck text-deck-foreground flex w-80 max-w-full items-center gap-3 rounded-lg p-3 shadow-lg cq-md:w-96 cq-md:gap-4 cq-md:p-4">
-      <div aria-hidden="true" className={cn("bg-deck-platter relative aspect-square shrink-0 rounded-md shadow-md", hasTracks ? "w-2/5" : "mx-auto w-3/5")}>
+      <div aria-hidden="true" className={cn("deck-plinth relative aspect-square shrink-0 rounded-md shadow-md", hasTracks ? "w-2/5" : "mx-auto w-3/5")}>
         <div data-record="" className="bg-deck-record absolute inset-2 flex items-center justify-center rounded-full motion-safe:animate-record-turn">
           {/* The grooves. */}
           <div className="border-deck-groove absolute inset-2 rounded-full border" />

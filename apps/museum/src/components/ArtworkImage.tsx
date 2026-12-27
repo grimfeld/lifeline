@@ -20,7 +20,7 @@ export function ArtworkImage({ artwork, className, size = "tile" }: { artwork: P
     );
   }
   return (
-    <div className={cn(size === "wall" ? "flex h-40 w-56 p-3 text-sm" : "aspect-square w-full p-2 text-xs", "bg-muted text-muted-foreground items-center justify-center overflow-hidden rounded border text-center leading-snug", size === "tile" && "flex", className)}>
+    <div className={cn(size === "wall" ? "flex h-40 w-56 p-3 text-sm" : "aspect-square w-full p-2 text-xs", "bg-cover-missing text-muted-foreground items-center justify-center overflow-hidden rounded border text-center leading-snug", size === "tile" && "flex", className)}>
       <span className="line-clamp-4 self-center w-full">{artwork.title}</span>
     </div>
   );
