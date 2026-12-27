@@ -23,7 +23,7 @@ export function XpBar({ state, className }: { state: ComputedHabitState; classNa
   return (
     <div className={cn("bg-muted relative h-2 w-full overflow-hidden rounded-full", className)}>
       <div
-        className={cn("h-full rounded-full transition-[width] duration-500 ease-out", debt ? "bg-rose-500/60" : "bg-emerald-500")}
+        className={cn("h-full rounded-full transition-[width] duration-500 ease-out", debt ? "bg-destructive/60" : "bg-success")}
         style={{ width: `${Math.round((debt ? 0 : state.progress01) * 100)}%` }}
       />
     </div>
@@ -53,7 +53,7 @@ export function DoneTodayBadge({
     <Badge
       variant={done ? "default" : "outline"}
       title={done ? `Already completed today (${completionsToday}×)` : "Not completed today yet"}
-      className={cn(done ? "border-transparent bg-emerald-600 text-white dark:bg-emerald-500" : "text-muted-foreground border-dashed", className)}
+      className={cn(done ? "border-transparent bg-success text-success-foreground dark:text-foreground" : "text-muted-foreground border-dashed", className)}
     >
       {done ? <Check /> : <Circle />}
       {done && completionsToday > 1 ? `${label} ×${completionsToday}` : label}
@@ -113,7 +113,7 @@ export function HabitCard({ state, now, onOpen }: { state: ComputedHabitState; n
   const doneToday = state.completionsToday > 0;
   return (
     // The Card draws its edge as a ring, not a border — tint that, or the accent is invisible.
-    <Card className={cn("gap-3", shake && "ll-shake", decayImminent ? "ring-rose-400/60" : doneToday && "ring-emerald-500/60")}>
+    <Card className={cn("gap-3", shake && "ll-shake", decayImminent ? "ring-destructive/60" : doneToday && "ring-success/60")}>
       <CardHeader className="flex flex-row items-start justify-between gap-2 space-y-0">
         <div className="min-w-0">
           <CardTitle className="min-w-0 text-base">
@@ -136,14 +136,14 @@ export function HabitCard({ state, now, onOpen }: { state: ComputedHabitState; n
       <CardContent className="grid gap-1.5">
         <div className="flex justify-between text-sm font-medium">
           <span>Raw XP</span>
-          <span key={Math.round(state.rawXp)} className={cn("ll-pop tabular-nums", debt ? "text-rose-500" : "")}>{Math.round(state.rawXp)}</span>
+          <span key={Math.round(state.rawXp)} className={cn("ll-pop tabular-nums", debt ? "text-destructive" : "")}>{Math.round(state.rawXp)}</span>
         </div>
         <div className="text-muted-foreground flex justify-between text-xs">
-          <span className={cn(decayImminent && "font-medium text-rose-500")}>
+          <span className={cn(decayImminent && "font-medium text-destructive")}>
             {state.nextDecayAt ? `Decay in ${formatTimeUntil(state.nextDecayAt, now)}` : "Safe"}
           </span>
           {debt ? (
-            <span className="text-rose-500">In debt — climb back to 0 to progress</span>
+            <span className="text-destructive">In debt — climb back to 0 to progress</span>
           ) : (
             <span className="tabular-nums">
               {Math.round(state.expIntoLevel)} / {state.expPerLevel} to next level

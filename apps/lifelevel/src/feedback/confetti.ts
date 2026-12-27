@@ -1,6 +1,6 @@
 /** A tiny self-contained confetti burst on a throwaway full-screen canvas. */
 
-const COLORS = ["#34d399", "#fbbf24", "#f472b6", "#60a5fa", "#ffffff"];
+const COLORS = ["#34d399", "#fbbf24", "#f472b6", "#60a5fa"];
 
 export function confettiBurst(origin: { x: number; y: number } = { x: 0.5, y: 0.45 }, particleCount = 140): void {
   if (typeof document === "undefined") return;
@@ -13,6 +13,10 @@ export function confettiBurst(origin: { x: number; y: number } = { x: 0.5, y: 0.
   const ctx = canvas.getContext("2d");
   if (!ctx) return void canvas.remove();
 
+  // The fifth colour follows the page: white flecks on dark, a slot's colour on light,
+  // where white would not show. A canvas reads no `var()`, so it is looked up here.
+  const colors = [...COLORS, getComputedStyle(document.documentElement).getPropertyValue("--confetti-spark").trim() || "#ffffff"];
+
   const ox = origin.x * canvas.width;
   const oy = origin.y * canvas.height;
   const parts = Array.from({ length: particleCount }, () => {
@@ -24,7 +28,7 @@ export function confettiBurst(origin: { x: number; y: number } = { x: 0.5, y: 0.
       vx: Math.cos(angle) * speed,
       vy: Math.sin(angle) * speed,
       size: 4 + Math.random() * 4,
-      color: COLORS[Math.floor(Math.random() * COLORS.length)] ?? "#ffffff",
+      color: colors[Math.floor(Math.random() * colors.length)]!,
       spin: Math.random() * Math.PI,
       spinV: (Math.random() - 0.5) * 0.3,
       life: 1,

@@ -113,7 +113,7 @@ export function PaypalSweepDialog({ open, onOpenChange }: { open: boolean; onOpe
             <>
               <div className="text-muted-foreground text-xs">
                 {matched.length} matched
-                {ambiguous > 0 && <span className="text-amber-600"> · {ambiguous} need a merchant picked</span>}
+                {ambiguous > 0 && <span className="text-warning"> · {ambiguous} need a merchant picked</span>}
                 {unmatched > 0 && <span> · {unmatched} unmatched — paid from your PayPal balance, or outside this file's months</span>}
               </div>
               <div className="max-h-96 overflow-y-auto rounded-md border">

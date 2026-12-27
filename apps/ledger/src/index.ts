@@ -194,7 +194,7 @@ export const ledgerApp: AppManifest = {
   module: "money",
   title: "Ledger",
   icon: Landmark,
-  color: "var(--chart-teal, #14b8a6)",
+  color: "var(--chart-aqua)",
   types: [transactionType, accountType, categoryType, seriesOverrideType, allocationType, ruleType],
   screens: [
     { id: "ledger.register", title: "Ledger", path: "ledger", icon: Landmark, component: RegisterScreen },

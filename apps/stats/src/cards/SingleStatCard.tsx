@@ -48,7 +48,7 @@ function Delta({ current, previous, unit }: { current: number; previous: number 
   const diff = current - previous;
   const sign = diff > 0 ? "+" : diff < 0 ? "−" : "±";
   return (
-    <span className={cn("text-muted-foreground text-xs tabular-nums", diff > 0 && "text-emerald-600/80", diff < 0 && "text-rose-600/80")}>
+    <span className={cn("text-muted-foreground text-xs tabular-nums", diff > 0 && "text-success dark:text-success/80", diff < 0 && "text-destructive dark:text-destructive/80")}>
       {sign}
       {formatValue(Math.abs(diff))}
       {unit ? ` ${unit}` : ""} vs previous

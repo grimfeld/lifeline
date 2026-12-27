@@ -114,7 +114,7 @@ export function StatTile({ label, value, hint, tone = "plain" }: { label: string
     <Card className="py-0">
       <CardContent className="grid gap-0.5 px-3 py-2">
         <span className="text-muted-foreground text-xs">{label}</span>
-        <span className={cn("text-lg font-semibold tabular-nums", tone === "good" && "text-green-600 dark:text-green-500", tone === "bad" && "text-destructive")}>{value}</span>
+        <span className={cn("text-lg font-semibold tabular-nums", tone === "good" && "text-success", tone === "bad" && "text-destructive")}>{value}</span>
         {hint && <span className="text-muted-foreground truncate text-xs">{hint}</span>}
       </CardContent>
     </Card>

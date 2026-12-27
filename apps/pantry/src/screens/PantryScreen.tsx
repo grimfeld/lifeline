@@ -99,7 +99,7 @@ export function PantryScreen() {
       {(low.length > 0 || soon.length > 0) && (
         <div className="flex flex-wrap items-center gap-2">
           {low.length > 0 && (
-            <Badge variant="outline" className={cn("gap-1", "border-amber-600/50 text-amber-600 dark:text-amber-500")}>
+            <Badge variant="outline" className={cn("gap-1", "border-warning/50 text-warning")}>
               <TriangleAlert className="size-3" /> {low.length} running low
             </Badge>
           )}
