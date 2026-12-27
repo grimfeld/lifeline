@@ -1,4 +1,5 @@
-import { formatHuman, isDateStr, todayStr, type DateStr } from "@lifeline/core";
+import { formatHuman, todayStr, type DateStr } from "@lifeline/core";
+import { refuseDayToComeOrNone } from "@lifeline/parts";
 import type { Completion } from "./types";
 
 /**
@@ -31,23 +32,13 @@ export function ticksOf(completions: Completion[], choreId: string): Completion[
 }
 
 /**
- * A Chore is never done on a day still to come (ADR 0142): throws on a day
- * after today, and on a value that isn't a `YYYY-MM-DD` day at all. Every
- * completing operation asks it, so every way in refuses alike.
- */
-export function refuseDayToCome(day: DateStr, today: DateStr = todayStr()): void {
-  if (!isDateStr(day)) throw new Error("That isn't a day (YYYY-MM-DD).");
-  if (day > today) throw new Error("A day still to come can't be picked.");
-}
-
-/**
  * Whether the Chore's tick on `from` may move to `to` (`days`: the days it
  * was done): throws, naming the day, when `to` is still to come, when the
  * Chore has no tick on `from`, or when it already has one on `to`, which
  * would be a second tick on one day.
  */
 export function checkTickMove(days: readonly DateStr[], from: DateStr, to: DateStr, today: DateStr = todayStr()): void {
-  refuseDayToCome(to, today);
+  refuseDayToComeOrNone(to, today);
   if (!days.includes(from)) throw new Error(`Not done on ${formatHuman(from)}.`);
   if (to !== from && days.includes(to)) throw new Error(`Already done on ${formatHuman(to)}.`);
 }

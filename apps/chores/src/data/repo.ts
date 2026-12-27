@@ -12,7 +12,8 @@ import {
   type DateStr,
 } from "@lifeline/core";
 import { useMemo } from "react";
-import { checkTickMove, refuseDayToCome, uniqueCompletions } from "../domain/completions";
+import { refuseDayToComeOrNone } from "@lifeline/parts";
+import { checkTickMove, uniqueCompletions } from "../domain/completions";
 import { anchorAfterMove } from "../domain/schedule";
 import { CHORE, COMPLETION, type Chore, type Completion, type Schedule } from "../domain/types";
 
@@ -70,7 +71,7 @@ export async function updateChore(chore: Chore): Promise<void> {
  * still to come is refused (throws, ADR 0142).
  */
 export async function completeChore(choreId: string, on: DateStr): Promise<boolean> {
-  refuseDayToCome(on);
+  refuseDayToComeOrNone(on);
   const existing = await documentsWhere<Completion>(COMPLETION, "choreId", choreId);
   if (existing.some((c) => c.doneOn === on)) return false;
   await putDocument<Completion>({

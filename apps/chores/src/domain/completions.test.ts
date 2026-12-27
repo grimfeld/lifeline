@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { formatHuman } from "@lifeline/core";
-import { checkTickMove, isDoneOn, refuseDayToCome, ticksOf, uniqueCompletions } from "./completions";
+import { checkTickMove, isDoneOn, ticksOf, uniqueCompletions } from "./completions";
 import type { Completion } from "./types";
 
 function done(choreId: string, doneOn: string, id: string, recordedAt = `${doneOn}T10:00:00.000Z`): Completion {
@@ -47,15 +47,6 @@ describe("ticksOf", () => {
   });
 });
 
-describe("refuseDayToCome", () => {
-  it("refuses a day after today and anything that isn't a day; today and before pass", () => {
-    expect(() => refuseDayToCome("2026-08-13", "2026-08-12")).toThrow("A day still to come can't be picked.");
-    expect(() => refuseDayToCome("yesterday", "2026-08-12")).toThrow("That isn't a day");
-    expect(() => refuseDayToCome("2026-08-12", "2026-08-12")).not.toThrow();
-    expect(() => refuseDayToCome("2025-01-01", "2026-08-12")).not.toThrow();
-  });
-});
-
 describe("checkTickMove", () => {
   const days = ["2026-08-12", "2026-08-10"];
   it("passes a move to a free day, today at the latest", () => {
@@ -66,6 +57,10 @@ describe("checkTickMove", () => {
   });
   it("refuses a day still to come", () => {
     expect(() => checkTickMove(days, "2026-08-12", "2026-08-13", "2026-08-12")).toThrow("A day still to come can't be picked.");
+  });
+  it("refuses no day, and anything that isn't a day", () => {
+    expect(() => checkTickMove(days, "2026-08-12", "", "2026-08-12")).toThrow("That isn't a day (YYYY-MM-DD).");
+    expect(() => checkTickMove(days, "2026-08-12", "yesterday", "2026-08-12")).toThrow("That isn't a day (YYYY-MM-DD).");
   });
   it("refuses to move a tick the Chore doesn't have", () => {
     expect(() => checkTickMove(days, "2026-08-11", "2026-08-09", "2026-08-12")).toThrow(`Not done on ${formatHuman("2026-08-11")}`);
