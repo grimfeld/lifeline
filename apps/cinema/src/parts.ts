@@ -3,7 +3,7 @@ import { normalize, patchWork } from "./data/repo";
 import { finish, start } from "./domain/rules";
 import type { Work } from "./domain/types";
 import { workType } from "./domain/workTypes";
-import { APP_HREF, APP_ID } from "./constants";
+import { APP_ID, workHref } from "./constants";
 
 /**
  * The Cinema's Parts (ADR 0074): a series' Episodes and Seasons — its own two types.
@@ -20,6 +20,6 @@ export const cinemaParts = createPartsKit<Work>({
   patchWork: (w, patch) => patchWork(w, patch),
   start: (w) => patchWork(w, start()),
   finish: (w) => patchWork(w, finish()),
-  href: () => APP_HREF,
+  href: (w) => workHref(w.id),
   order: 48,
 });
