@@ -6,7 +6,7 @@ import { addDays, todayStr } from "@lifeline/core";
 import { toast, Toaster } from "@lifeline/ui";
 import { Stage, type StageAdd, type StageArtworkEntry, type StageEntry, type WaitingEntry } from "./Stage";
 import { BookPlayer } from "./BookPlayer";
-import { click, control, datePicker, fill, has, peekTests, pickDay, settle, show } from "../testing";
+import { click, control, datePicker, fill, has, peekTests, pickDay, pickerShows, settle, show } from "../testing";
 
 /** The stage's own states (ADR 0140): folding, today's artwork and the empty stage. The Apps' tests cover their works on it. */
 peekTests([]);
@@ -347,11 +347,10 @@ describe("finishing from the stage", () => {
     const yesterday = addDays(todayStr(), -1);
     await show(<Shelf titles={["Dune"]} log={log} />);
     await click(control("Finish", "button"));
-    expect(datePicker("Read").getAttribute("aria-label")).not.toContain("No date");
-    const today = datePicker("Read").getAttribute("aria-label");
+    expect(pickerShows("Read", todayStr())).toBe(true);
     await pickDay("Read", yesterday);
     expect(log).toEqual(["finish Dune", `correct Dune ${yesterday}`]);
-    expect(datePicker("Read").getAttribute("aria-label")).not.toBe(today);
+    expect(pickerShows("Read", yesterday)).toBe(true);
   });
 
   it("offers no day after today and no Clear: a finish always has a day", async () => {

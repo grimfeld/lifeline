@@ -196,6 +196,17 @@ export async function choose(name: string, option: string | RegExp): Promise<voi
 export const datePicker = (label: string): HTMLElement => control(new RegExp(`^${label.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}, `), "button");
 
 /**
+ * Whether the Date picker named `label` shows `day` (`YYYY-MM-DD`), read from
+ * its name as the picker writes it ("Finished, Tue 3 Nov 2026", the browser's
+ * locale): a required picker reads "Pick a day" when empty, never "No date".
+ */
+export function pickerShows(label: string, day: DateStr): boolean {
+  const [y, m, d] = day.split("-").map(Number) as [number, number, number];
+  const shown = new Intl.DateTimeFormat(undefined, { weekday: "short", day: "numeric", month: "short", year: "numeric" }).format(new Date(y, m - 1, d)).replace(/,/g, "");
+  return has(`${label}, ${shown}`, "button");
+}
+
+/**
  * Pick `day` (`YYYY-MM-DD`, or "" for Clear) with the Date picker named
  * `label`: open its calendar, step to `day`'s month with its arrows, click the day.
  */

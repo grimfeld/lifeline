@@ -3,7 +3,7 @@ import "fake-indexeddb/auto";
 import { expect, it } from "vitest";
 import { addDays, documentsWhere, getDocument, putDocument, todayStr, type Document } from "@lifeline/core";
 import { DeckPlayer, Stage, type Part } from "@lifeline/parts";
-import { click, control, datePicker, has, peekTests, pickDay, settle, show, until } from "@lifeline/parts/testing";
+import { click, control, has, peekTests, pickDay, pickerShows, settle, show, until } from "@lifeline/parts/testing";
 import { discothequeApp } from "./index";
 import { useDiscothequeStage } from "./stage";
 
@@ -120,7 +120,7 @@ it("finishing from the stage opens the finish sheet; its stars are kept, and Not
   await click(await drawn("Finish"));
   await storedWhen(id, (w) => w.engagement === "DONE");
   // Finished today, and moved to another day from the sheet through the App's operation.
-  expect(datePicker("Listened").getAttribute("aria-label")).not.toContain("No date");
+  expect(await until(() => pickerShows("Listened", todayStr()))).toBe(true);
   await pickDay("Listened", addDays(todayStr(), -1));
   expect((await storedWhen(id, (w) => w.finishedOn !== todayStr())).finishedOn).toBe(addDays(todayStr(), -1));
   await click(control("3 stars", "radio"));

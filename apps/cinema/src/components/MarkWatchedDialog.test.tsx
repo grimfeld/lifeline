@@ -2,7 +2,7 @@
 import "fake-indexeddb/auto";
 import { expect, it } from "vitest";
 import { addDays, getDocument, putDocument, todayStr, type Document } from "@lifeline/core";
-import { click, control, datePicker, has, peekTests, pickDay, settle, show } from "@lifeline/parts/testing";
+import { click, control, has, peekTests, pickDay, pickerShows, settle, show, until } from "@lifeline/parts/testing";
 import { cinemaApp } from "../index";
 import { MarkWatchedDialog } from "./MarkWatchedDialog";
 
@@ -23,13 +23,12 @@ async function markWatched(title: string, startedOn: string) {
   for (let i = 0; i < 100 && !has(row, "button"); i++) await settle(10);
   await click(control(row, "button"));
   await storedWhen(id, (w) => w.engagement === "DONE");
-  for (let i = 0; i < 100 && datePicker("Watched").getAttribute("aria-label")!.includes("No date"); i++) await settle(10);
   return id;
 }
 
 it("the stars step shows the day it was watched, and a day picked there moves the finish to it", async () => {
   const id = await markWatched("Heat", "2026-01-02");
-  expect(datePicker("Watched").getAttribute("aria-label")).not.toContain("No date");
+  expect(await until(() => pickerShows("Watched", todayStr()))).toBe(true);
   await pickDay("Watched", addDays(todayStr(), -1));
   expect((await storedWhen(id, (w) => w.finishedOn !== todayStr())).finishedOn).toBe(addDays(todayStr(), -1));
 });
