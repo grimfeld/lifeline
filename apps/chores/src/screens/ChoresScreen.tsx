@@ -53,7 +53,7 @@ function ChoreRow({ row, onEdit }: { row: Row; onEdit: (c: Chore) => void }) {
     <Card className="py-3">
       <CardContent className="flex items-center gap-3 px-4">
         {chore.status === "active" && (
-          <Tip label={doneToday ? "Done today" : "Mark done"}>
+          <Tip label={doneToday ? `${chore.title} done today` : `Mark ${chore.title} done`}>
             <Button
               size="icon"
               variant={doneToday ? "secondary" : actionable ? "default" : "outline"}

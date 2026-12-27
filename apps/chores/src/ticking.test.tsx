@@ -29,8 +29,8 @@ describe("a tick offers Another day", () => {
   it("on the Chores page", async () => {
     await dueChore();
     await showWithToasts(<ChoresScreen />);
-    await until(() => has("Mark done", "button"));
-    await tickAndMoveToYesterday(() => control("Mark done", "button"));
+    await until(() => has("Mark Water the plants done", "button"));
+    await tickAndMoveToYesterday(() => control("Mark Water the plants done", "button"));
   });
 
   it("on the Chores due today Card", async () => {
