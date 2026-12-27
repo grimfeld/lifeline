@@ -51,7 +51,7 @@ test("a Chore's schedule is changed and the Chore paused in its Peek", async ({ 
   await expect.poll(() => field(page, id, "status")).toBe("active");
 });
 
-test("a Chore ticked in its Peek is put on another day, then its day changed, its tick removed and put back (ADR 0142)", { tag: "@also-phone" }, async ({ page }) => {
+test("a Chore ticked in its Peek is put on another day, then its day changed, its tick removed and put back from the keyboard (ADR 0142)", { tag: "@also-phone" }, async ({ page }) => {
   const title = `Mop the floors ${Date.now()}`;
   const today = dayFromToday(0);
   const yesterday = dayFromToday(-1);
@@ -78,10 +78,16 @@ test("a Chore ticked in its Peek is put on another day, then its day changed, it
   await pickDate(page, peek.getByLabel(/^Done, /), earlier);
   await expect.poll(ticks).toEqual([earlier]);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
-  await peek.getByRole("button", { name: /^Remove the tick of / }).click();
+  // From the keyboard: the toast over the Peek is reached with sonner's Alt+T, then Tab.
+  await peek.getByRole("button", { name: /^Remove the tick of / }).press("Enter");
   await expect.poll(ticks).toEqual([]);
-  await page.getByRole("button", { name: "Undo" }).click();
+  await page.keyboard.press("Alt+KeyT");
+  const undo = page.getByRole("button", { name: "Undo" });
+  for (let i = 0; i < 8 && !(await undo.evaluate((el) => el === document.activeElement)); i++) await page.keyboard.press("Tab");
+  await expect(undo).toBeFocused();
+  await page.keyboard.press("Enter");
   await expect.poll(ticks).toEqual([earlier]);
+  await expect(peek).toContainText(title);
 });
 
 test("a Provision is counted up and given a unit in its Peek", async ({ page }) => {

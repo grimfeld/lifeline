@@ -3,6 +3,7 @@
 import { useTheme } from "next-themes"
 import { Toaster as Sonner, type ToasterProps } from "sonner"
 import { AnotherDayHost } from "../../lib/anotherDay"
+import { toasterRef } from "../../lib/toasterBranch"
 import { CircleCheckIcon, InfoIcon, TriangleAlertIcon, OctagonXIcon, Loader2Icon } from "lucide-react"
 
 const Toaster = ({ ...props }: ToasterProps) => {
@@ -11,6 +12,8 @@ const Toaster = ({ ...props }: ToasterProps) => {
   return (
     <>
       <Sonner
+        // A focus branch of every kit Dialog and Sheet: a toast over one is reachable by keyboard.
+        ref={toasterRef}
         theme={theme as ToasterProps["theme"]}
         className="toaster group"
         icons={{
