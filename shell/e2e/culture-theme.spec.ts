@@ -89,7 +89,7 @@ const geist = (size: string) => ({ font: "Geist Variable", size, weight: "600" }
 const bricolage = (size: string) => ({ font: "Bricolage Grotesque Variable", size, weight: "700" });
 
 test("Culture's titles keep today's type on Lifeline's theme, and take Culture's on its own", async ({ page }) => {
-  await page.goto("/app/library");
+  await page.goto("/module/culture");
   await workLocally(page);
   await expect.poll(() => inCore(page, async (core) => !!core.documentType("movie") && !!core.documentType("author"), null)).toBe(true);
   const stamp = Date.now();
@@ -104,26 +104,38 @@ test("Culture's titles keep today's type on Lifeline's theme, and take Culture's
     names,
   );
 
-  /** Each page of Culture's: where it is, its title, and the size Lifeline's theme draws it at. */
-  const pages: [path: string, title: string, lifeline: string][] = [
+  /**
+   * Each page of Culture's, by its title and the size Lifeline's theme draws it at. Now and the
+   * shelves open from Culture's places, as a person goes from one to the next (a page load each
+   * left the case too little of its time); a work's, an author's and an Exhibition's pages by
+   * their address.
+   */
+  const place = (path: string) => page.getByRole("navigation").locator(`a[href='${path}']`).filter({ visible: true });
+  const shelves: [path: string, title: string, lifeline: string][] = [
     ["/app/library", "Library", "24px"],
     ["/app/cinema", "Cinema", "24px"],
     ["/app/discotheque", "Discotheque", "24px"],
     ["/app/arcade", "Arcade", "24px"],
-    [`/app/library/authors/${ids.author}`, names.author, "24px"],
     ["/app/museum", "Museum", "18px"],
+  ];
+  const pages: [path: string, title: string, lifeline: string][] = [
+    [`/app/library/authors/${ids.author}`, names.author, "24px"],
     [`/app/museum/e/${ids.show}`, names.show, "18px"],
     [`/app/cinema/works/${ids.film}`, names.film, "20px"],
   ];
+  const title = (name: string) => page.getByRole("heading", { level: 1, name, exact: true });
   const each = async (expected: (lifeline: string) => ReturnType<typeof geist>, stage: ReturnType<typeof geist>) => {
-    for (const [path, title, lifeline] of pages) {
+    await page.getByRole("link", { name: "Now", exact: true }).click();
+    await expect.poll(() => type(page.getByRole("region", { name: "In progress" }).getByRole("heading", { level: 2, name: names.film, exact: true }))).toEqual(stage);
+    for (const [path, name, lifeline] of shelves) {
+      await place(path).click();
+      await expect.poll(() => type(title(name)), name).toEqual(expected(lifeline));
+    }
+    for (const [path, name, lifeline] of pages) {
       await page.goto(path);
       await workLocally(page);
-      await expect.poll(() => type(page.getByRole("heading", { level: 1, name: title, exact: true })), path).toEqual(expected(lifeline));
+      await expect.poll(() => type(title(name)), path).toEqual(expected(lifeline));
     }
-    await page.goto("/module/culture");
-    await workLocally(page);
-    await expect.poll(() => type(page.getByRole("region", { name: "In progress" }).getByRole("heading", { level: 2, name: names.film, exact: true }))).toEqual(stage);
   };
 
   await each(geist, geist("24px"));
