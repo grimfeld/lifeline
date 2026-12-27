@@ -1,6 +1,7 @@
 import { useState } from "react";
-import { formatHuman, todayStr, type DateStr } from "@lifeline/core";
-import { Button, DatePicker, Field, Tip, toastWithUndo, useNarrow } from "@lifeline/ui";
+import { formatHuman, type DateStr } from "@lifeline/core";
+import { WorkDayField } from "@lifeline/parts";
+import { Button, Tip, toastWithUndo, useNarrow } from "@lifeline/ui";
 import { X } from "lucide-react";
 import { moveChoreTick, removeChoreTick, restoreChoreTick } from "../data/repo";
 import type { Completion } from "../domain/types";
@@ -10,8 +11,8 @@ const PAGE = 10;
 
 /**
  * The days a Chore was done, in its Peek (ADR 0142), newest first, 10 at a
- * time with **Show more**. Each day opens the kit's calendar (days after
- * today disabled) and moves its tick through `moveChoreTick`; a refusal shows
+ * time with **Show more**. Each day is the shared `WorkDayField` (required:
+ * no Clear), which moves its tick through `moveChoreTick`; a refusal shows
  * under the day and the stored day stays. Each tick can be removed, with
  * **Undo** in its toast. A Chore never done shows no list.
  */
@@ -37,26 +38,15 @@ export function ChoreTicks({ choreId, choreTitle, ticks }: { choreId: string; ch
 
 function TickRow({ choreId, choreTitle, day }: { choreId: string; choreTitle: string; day: DateStr }) {
   const narrow = useNarrow();
-  // A refusal holds only while the day it judged is still the one stored.
-  const [refusal, setRefusal] = useState<{ message: string; day: DateStr } | null>(null);
-  const error = refusal?.day === day ? refusal.message : "";
-  const move = async (to: DateStr) => {
-    try {
-      await moveChoreTick(choreId, day, to);
-      setRefusal(null);
-    } catch (e) {
-      setRefusal({ message: (e as Error).message, day });
-    }
-  };
   const remove = async () => {
     const gone = await removeChoreTick(choreId, day);
     toastWithUndo(`${choreTitle}: the tick of ${formatHuman(day)} removed`, () => restoreChoreTick(gone));
   };
   return (
     <li className="flex min-w-0 items-start gap-2">
-      <Field label="Done" hideLabel error={error && <span role="alert">{error}</span>} className="min-w-0 flex-1 gap-1">
-        <DatePicker aria-label="Done" value={day} required weekday={!narrow} max={todayStr()} onChange={(to) => void move(to)} />
-      </Field>
+      <div className="min-w-0 flex-1">
+        <WorkDayField label="Done" required value={day} onCorrect={(to) => moveChoreTick(choreId, day, to)} />
+      </div>
       <Tip label={`Remove the tick of ${formatHuman(day)}`}>
         <Button variant="ghost" size={narrow ? "touch" : "icon"} className="shrink-0" onClick={() => void remove()}>
           <X />
