@@ -70,10 +70,16 @@ export function ThemeScope({
  * Puts the surrounding scope on its one child, for content portalled out of the
  * area (an overlay's Content, the editor's key bar): `data-theme`, the scheme's
  * class and the theme's tokens, merged with the child's own class and style.
- * Outside any scope it is the child, untouched.
+ * Outside any scope it adds nothing. Either way it hands on what its parent gives
+ * it, the ref above all: a Radix Portal holds its content through the exit
+ * animation by a ref to it, and without one an overlay leaves at once, its focus
+ * scope with it.
  */
-export function ThemeScopeSlot({ children }: { children: ReactElement }) {
+export function ThemeScopeSlot({ children, ...props }: ComponentProps<typeof Slot.Root> & { children: ReactElement }) {
   const scope = useThemeScope();
-  if (!scope) return children;
-  return <Slot.Root {...scopeProps(scope)}>{children}</Slot.Root>;
+  return (
+    <Slot.Root {...props} {...(scope ? scopeProps(scope) : {})}>
+      {children}
+    </Slot.Root>
+  );
 }

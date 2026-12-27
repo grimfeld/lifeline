@@ -168,6 +168,76 @@ describe("ThemeScopeSlot", () => {
   });
 });
 
+/**
+ * An overlay's Portal (Radix Presence) holds its content until the exit animation
+ * ends, through a ref to the element; the slot must hand that ref on, or the
+ * overlay leaves at once and its focus scope with it (a dialog opened as a
+ * popover closes then loses its focus).
+ */
+describe("a closing overlay, through ThemeScopeSlot", () => {
+  const animated = ["popover-content", "dialog-content", "dialog-overlay"];
+  let real: typeof window.getComputedStyle;
+  beforeEach(() => {
+    real = window.getComputedStyle;
+    // jsdom runs no CSS animations: an animated slot reports one while it is closed.
+    window.getComputedStyle = ((el: Element, pseudo?: string | null) => {
+      const slotName = el.getAttribute("data-slot");
+      if (!slotName || !animated.includes(slotName)) return real(el, pseudo);
+      return {
+        get animationName() {
+          return el.getAttribute("data-state") === "closed" ? "exit" : "none";
+        },
+        display: "block",
+      } as unknown as CSSStyleDeclaration;
+    }) as typeof window.getComputedStyle;
+  });
+  afterEach(() => {
+    window.getComputedStyle = real;
+  });
+
+  const cases: { kind: string; slots: string[]; overlay: (open: boolean) => ReactNode }[] = [
+    {
+      kind: "popover",
+      slots: ["popover-content"],
+      overlay: (open) => (
+        <Popover open={open}>
+          <PopoverAnchor />
+          <PopoverContent>Body</PopoverContent>
+        </Popover>
+      ),
+    },
+    {
+      kind: "dialog",
+      slots: ["dialog-content", "dialog-overlay"],
+      overlay: (open) => (
+        <Dialog open={open}>
+          <DialogContent aria-describedby={undefined}>
+            <DialogTitle>Title</DialogTitle>
+          </DialogContent>
+        </Dialog>
+      ),
+    },
+  ];
+
+  describe.each(cases)("$kind", ({ slots, overlay }) => {
+    it.each([
+      ["outside any scope", (n: ReactNode) => n],
+      ["in a themed area", (n: ReactNode) => <ThemeScope theme={paper} scheme="light">{n}</ThemeScope>],
+    ])("%s, stays until its exit animation ends", (_where, wrap) => {
+      render(wrap(overlay(true)));
+      act(() => root!.render(wrap(overlay(false))));
+      for (const name of slots) expect(slot(name), `${name} plays its exit`).toBeTruthy();
+      for (const name of slots) {
+        const el = slot(name);
+        act(() => {
+          el.dispatchEvent(Object.assign(new Event("animationend"), { animationName: "exit" }));
+        });
+      }
+      for (const name of slots) expect(document.querySelector(`[data-slot=${name}]`), `${name} has gone`).toBeNull();
+    });
+  });
+});
+
 /** Each overlay kind, opened; `slot` names the element that must carry the theme. */
 const overlays: { kind: string; slots: string[]; open: () => ReactNode; afterRender?: () => void }[] = [
   {
