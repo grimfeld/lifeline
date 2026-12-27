@@ -87,8 +87,9 @@ whatever draws with a token inside follows it.
   `globals.css`, slots and charts included), fonts (`font-sans`, `font-heading`,
   `font-mono`; the heading font follows `font-sans` unless named), `radius`, titles'
   weight and sizes (`title-weight`, `page-title-*`, `stage-title-*`), the type scale's
-  `text-*` tokens, and the shading of drawn objects (`paper`, `deck-*`,
-  `book-*`, `plank*`, `poster-*`, `case*`, `record-label`…). It never sets layout:
+  `text-*` tokens, the shading of drawn objects (`paper*`, `deck-*`,
+  `book-*`, `plank*`, `poster-*`, `case*`, `record-*`, `handheld*`…) and the strength of
+  the layer over the stage's cover (`stage-layer-strength`). It never sets layout:
   spacing, widths, breakpoints, positions or which component is used.
 - A theme with no light version yet leaves out `light`: it is worn dark whatever the
   Workspace's light or dark, its `dark:` variants and overlays included (`ThemeScope`).

@@ -15,7 +15,7 @@ export function Cover({ item, className, size = "thumb" }: { item: Pick<Work, "t
     return <img src={item.coverUrl} alt="" className={cn(shape, "shrink-0 rounded object-cover", className)} loading="lazy" />;
   }
   return (
-    <div className={cn(shape, text, "bg-muted text-muted-foreground flex shrink-0 items-center justify-center overflow-hidden rounded border text-center", className)}>
+    <div className={cn(shape, text, "bg-cover-missing text-muted-foreground flex shrink-0 items-center justify-center overflow-hidden rounded border text-center", className)}>
       <span className={size === "fill" ? "line-clamp-4" : "line-clamp-3"}>{item.title}</span>
     </div>
   );

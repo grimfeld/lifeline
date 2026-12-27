@@ -37,7 +37,7 @@ export function ScreenPlayer({ work }: { work: StageEntry }) {
         <CoverArt work={work} size="screen" />
       </div>
       {medium && strip.parts.length > 0 && (
-        <div role="group" aria-label={stripName} className="bg-screen text-screen-foreground ring-screen-bezel flex min-w-0 items-center gap-2 rounded-md p-2 ring-4">
+        <div role="group" aria-label={stripName} className="bg-screen-bar text-screen-foreground ring-screen-bezel flex min-w-0 items-center gap-2 rounded-md p-2 ring-4">
           <span aria-hidden="true" className="text-screen-muted-foreground shrink-0 text-xs">
             {stripName}
           </span>
@@ -50,7 +50,7 @@ export function ScreenPlayer({ work }: { work: StageEntry }) {
                   className={cn(
                     "focus-visible:ring-screen-foreground flex min-w-11 items-center justify-center rounded-sm border px-1.5 text-xs tabular-nums focus-visible:ring-2 focus-visible:outline-none",
                     narrow ? "min-h-11" : "min-h-7",
-                    p.read ? "bg-screen-foreground text-screen border-screen-foreground" : "border-screen-muted-foreground hover:bg-screen-foreground/15",
+                    p.read ? "bg-screen-foreground text-screen-bar border-screen-foreground" : "border-screen-muted-foreground hover:bg-screen-foreground/15",
                     p.next && "border-screen-foreground border-2 font-semibold",
                   )}
                 >
