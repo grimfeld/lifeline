@@ -48,9 +48,10 @@ export function correctedProjectDays(p: Project, changes: ProjectDayChanges, tod
   for (const [field, day] of Object.entries(changes) as [ProjectDay, DateStr][]) {
     if (!projectDayApplies(p, field)) throw new Error(`This Project hasn't ${field === "endedOn" ? "ended" : "started"}, so it has no ${PROJECT_DAY_LABEL[field]} day.`);
     refuseUnusableDay(day, today);
-    if (!after.startedOn || !after.endedOn || after.endedOn >= after.startedOn) continue;
-    if (field === "endedOn") throw new Error(`Ended can't be before Started (${formatHuman(after.startedOn)}).`);
-    throw new Error(`Started can't be after Ended (${formatHuman(after.endedOn)}).`);
+    if (after.startedOn && after.endedOn && after.endedOn < after.startedOn) {
+      if (field === "endedOn") throw new Error(`Ended can't be before Started (${formatHuman(after.startedOn)}).`);
+      throw new Error(`Started can't be after Ended (${formatHuman(after.endedOn)}).`);
+    }
   }
   return { ...changes };
 }
