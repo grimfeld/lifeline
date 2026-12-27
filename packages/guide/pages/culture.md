@@ -163,7 +163,8 @@ Library, Cinema, Discotheque and Arcade work the same way. A book, film, album o
     it for you.
 - A work *In progress* is on the stage on **Now**, where you can do its next Part or finish it.
   Its Work page shows the same player in place of its cover.
-- Starting, finishing, buying and Parts read show up in that day's Daylog.
+- Starting, finishing, buying and Parts read show up in that day's Daylog. Tap such a line to open
+  the work's page.
 
 ## Library
 
