@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { documentsOf, editQueue, getDocument, normalizeTags, putDocument, removeDocument, useLiveQuery } from "@lifeline/core";
+import { documentsOf, editQueue, getDocument, normalizeTags, patchDocument, putDocument, removeDocument, todayStr, useLiveQuery } from "@lifeline/core";
+import { refuseDayToCome } from "@lifeline/parts";
 import { damageForNegativeCompletion, xpGainForPositiveCompletion } from "../domain/difficulty";
 import { computeProgression } from "../domain/progression";
 import { diffHabit } from "../domain/progressionDiff";
@@ -244,5 +245,26 @@ export function editNegative(id: string, patch: Partial<Pick<NegativeInput, "gra
     if (!n || n.type !== NEGATIVE) return;
     const negative = normalizeNegative(n);
     await updateNegative(negative, { title: negative.title, gravity: negative.gravity, affectsHabitId: negative.affectsHabitId, tags: negative.tags ?? [], ...patch });
+  });
+}
+
+/**
+ * Correct when a Completion happened, or a Negative was logged (ADR 0142).
+ * Refuses a day after today or a time later than now. Only the moment moves:
+ * the Habit a Negative hit is a fact, never re-rolled (ADR 0026).
+ */
+export function setCompletionWhen(id: string, occurredAt: string): Promise<void> {
+  return inTurn(async () => {
+    const at = new Date(occurredAt);
+    if (Number.isNaN(at.getTime())) throw new Error("That isn't a day and time.");
+    const row = await getDocument<HabitCompletion | NegativeCompletion>(id);
+    if (!row || (row.type !== HABIT_COMPLETION && row.type !== NEGATIVE_COMPLETION)) throw new Error("That Completion is gone");
+    const verb = row.type === HABIT_COMPLETION ? "Done" : "Logged";
+    // Judged and written in the Document's patch queue, over the row as stored then.
+    await patchDocument(id, () => {
+      refuseDayToCome(todayStr(at));
+      if (at > new Date()) throw new Error("A time still to come can't be picked.");
+      return { title: `${verb} ${occurredAt.slice(0, 10)}`, occurredAt: at.toISOString() };
+    });
   });
 }

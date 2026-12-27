@@ -1,5 +1,6 @@
-import { documentsOf, documentsWhere, editQueue, getDocument, normalizeTags, putDocument, removeDocument, useLiveQuery } from "@lifeline/core";
-import { cleanItemList, dayAmount, dayKey, formatValue, isMet, normalizeItem, quotaOf } from "../domain/aggregate";
+import { documentsOf, documentsWhere, editQueue, getDocument, normalizeTags, patchDocument, putDocument, removeDocument, useLiveQuery } from "@lifeline/core";
+import { refuseDayToCome } from "@lifeline/parts";
+import { cleanItemList, dayAmount, dayKey, formatValue, isMet, noonOf, normalizeItem, quotaOf } from "../domain/aggregate";
 import { STAT, STAT_ENTRY, type ColorSlot, type Entry, type Stat, type StatKind } from "../domain/types";
 
 /**
@@ -145,6 +146,27 @@ export function logAmount(stat: Stat, value: number, ts: string): Promise<string
     const after = dayAmount([...before, { ts, value }], today);
     if (isMet(dayAmount(before, today), stat.quota) || !isMet(after, stat.quota)) return null;
     return `${stat.title}: daily quota met, ${formatValue(after)} / ${formatValue(stat.quota)}`;
+  });
+}
+
+/**
+ * Correct when an Entry happened (ADR 0142), from its Stat's page; `ts` is an
+ * ISO instant. Refuses (throws, the stored moment staying) a time later than
+ * now; a yes/no Entry is a day, kept at noon as when logged, so only a day
+ * after today is refused. The plain "When" Field is not guarded: the connector
+ * still writes it.
+ */
+export async function changeEntryWhen(entryId: string, ts: string): Promise<void> {
+  const entry = await getDocument<Entry>(entryId);
+  if (!entry || entry.type !== STAT_ENTRY) throw new Error("That entry is gone");
+  const when = new Date(ts);
+  if (Number.isNaN(when.getTime())) throw new Error("Pick a day");
+  const yesNo = (await getDocument<Stat>(entry.statId))?.kind === "boolean";
+  // Judged and written in the Document's patch queue: only `ts` changes, over the Entry as stored then.
+  await patchDocument(entryId, () => {
+    refuseDayToCome(dayKey(when));
+    if (!yesNo && when.getTime() > Date.now()) throw new Error("A time still to come can't be picked.");
+    return { ts: yesNo ? noonOf(dayKey(when)) : when.toISOString() };
   });
 }
 

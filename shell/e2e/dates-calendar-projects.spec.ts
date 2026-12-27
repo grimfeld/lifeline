@@ -6,7 +6,8 @@ import { openCalendar } from "./support/date-picker";
 /**
  * Projects' dates are picked from the kit's Date picker (ADR 0087): an optional
  * Deadline is cleared from it, and a to-date disables the days before its
- * from-date. An all-day Event's last day does the same: `date-picker.test.tsx`
+ * from-date. The days it started, ended and reached a Milestone are corrected
+ * there too (ADR 0142). An all-day Event's last day does the same: `date-picker.test.tsx`
  * pins down the disabled days.
  */
 
@@ -66,4 +67,36 @@ test("Projects: a Project opened from its Deadline marker shows one Deadline con
   await expect(peek.getByLabel("Deadline")).toHaveCount(1);
   await expect(peek.getByLabel("Day", { exact: true })).toHaveCount(0);
   await expect(peek.getByRole("region", { name: "Timing" })).toHaveCount(0);
+});
+
+test("Projects: a finished Project's Ended day and a Milestone's Reached day are corrected on its page; the Daylog follows (ADR 0142)", { tag: "@also-phone" }, async ({ page }) => {
+  await page.goto("/calendar");
+  await workLocally(page);
+  const title = `Shipped ${Date.now()}`;
+  const ids = await inCore(page, async (core, t: string) => {
+    const project = await core.putDocument({ type: "project", title: t, body: "", stage: "done", startedOn: "2026-11-05", endedOn: "2026-11-12" });
+    const milestone = await core.putDocument({ type: "project_milestone", title: `${t} phase`, body: "", project: project.id, reachedOn: "2026-11-12" });
+    return { project: project.id as string, milestone: milestone.id as string };
+  }, title);
+
+  await go(page, `/app/projects/p/${ids.project}`);
+  await page.getByRole("button", { name: /^Ended, / }).click();
+  const calendar = openCalendar(page);
+  await day(calendar, "2026-11-10").click();
+  await expect.poll(() => field(page, ids.project, "endedOn")).toBe("2026-11-10");
+
+  await page.getByRole("button", { name: "Milestone options" }).click();
+  await page.getByRole("menuitem", { name: "Edit" }).click();
+  const dialog = page.getByRole("dialog", { name: "Edit milestone" });
+  await dialog.getByRole("button", { name: /^Reached, / }).click();
+  await day(openCalendar(page), "2026-11-09").click();
+  await dialog.getByRole("button", { name: "Save" }).click();
+  await expect.poll(() => field(page, ids.milestone, "reachedOn")).toBe("2026-11-09");
+
+  // That Day, written, so its Daylog shows.
+  await inCore(page, async (core, d: string) => {
+    if (!(await core.documentsOf("daily")).some((n: { title: string }) => n.title === d)) await core.createDocument({ type: "daily", title: d, body: "```daylog\n```\n" });
+  }, "2026-11-10");
+  await go(page, "/app/journal?d=2026-11-10");
+  await expect(page.getByRole("listitem").filter({ hasText: title }).filter({ hasText: "Finished" })).toBeVisible();
 });

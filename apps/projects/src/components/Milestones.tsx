@@ -13,6 +13,7 @@ import {
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
+  Field,
   Input,
   Label,
   toast,
@@ -22,7 +23,7 @@ import { todayStr } from "@lifeline/core";
 import { CheckCircle2, Circle, Flag, MoreHorizontal, Plus, Repeat } from "lucide-react";
 import { byRank, progressOf } from "../domain/board";
 import type { Milestone, Project } from "../domain/types";
-import { addMilestone, deleteMilestone, setReached, shiftMilestone, updateMilestone } from "../data/repo";
+import { addMilestone, correctReached, deleteMilestone, setReached, shiftMilestone, updateMilestone } from "../data/repo";
 import { Deadline, Progress } from "./parts";
 
 /**
@@ -166,15 +167,28 @@ function MilestoneDialog({ milestone, onOpenChange }: { milestone?: Milestone; o
   const [title, setTitle] = useState("");
   const [start, setStart] = useState("");
   const [deadline, setDeadline] = useState("");
+  const [reached, setReachedDay] = useState("");
+  const [refusal, setRefusal] = useState("");
   useEffect(() => {
     setTitle(milestone?.title ?? "");
     setStart(milestone?.start ?? "");
     setDeadline(milestone?.deadline ?? "");
+    setReachedDay(milestone?.reachedOn ?? "");
+    setRefusal("");
   }, [milestone]);
 
   async function save() {
     if (!milestone || !title.trim()) return;
-    await updateMilestone(milestone, { title, start: start || null, deadline: deadline || null });
+    // The reached day first (ADR 0142): refused, nothing is written and the dialog stays.
+    if (milestone.reachedOn && reached !== milestone.reachedOn) {
+      try {
+        await correctReached(milestone.id, reached);
+      } catch (err) {
+        setRefusal(err instanceof Error ? err.message : String(err));
+        return;
+      }
+    }
+    await updateMilestone({ ...milestone, reachedOn: reached || null }, { title, start: start || null, deadline: deadline || null });
     onOpenChange(false);
   }
 
@@ -199,6 +213,11 @@ function MilestoneDialog({ milestone, onOpenChange }: { milestone?: Milestone; o
               <DatePicker id="ms-deadline" value={deadline} min={start || undefined} onChange={setDeadline} />
             </div>
           </div>
+          {milestone?.reachedOn && (
+            <Field label="Reached" error={refusal && <span role="alert">{refusal}</span>}>
+              <DatePicker aria-label="Reached" value={reached} required max={todayStr()} onChange={setReachedDay} />
+            </Field>
+          )}
         </div>
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>
