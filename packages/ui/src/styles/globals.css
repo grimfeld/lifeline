@@ -74,7 +74,8 @@
  * The fonts, as variables a ThemeScope re-declares (`--font-sans`, `--font-heading`,
  * and Tailwind's `--font-mono`): not `inline`, so `font-sans` reads `var(--font-sans)`
  * where it is drawn. `--font-heading` follows `--font-sans` unless a theme names one
- * (re-derived on each scope, `[data-theme]` below).
+ * (re-derived on each scope, with the other values that don't depend on light or
+ * dark, `:root, [data-theme]` below).
  */
 @theme {
     --font-sans: 'Geist Variable', sans-serif;
@@ -197,51 +198,45 @@
     --radius-4xl: calc(var(--radius) * 2.6);
 }
 
-/* The light set: the page's by default, and any area that wears the `light` class (a ThemeScope, ADR 0143) inside a dark page. */
+/*
+ * What Lifeline's theme sets the same in light and dark: its fonts, radius, type
+ * scale and the shading of the drawn objects. The page's, and re-declared on every
+ * themed area (`[data-theme]`, a ThemeScope, ADR 0143), so an area set back to
+ * Lifeline's theme inside a themed one takes Lifeline's again: its theme sets none
+ * of its own. A theme's own values, set inline on its scope, still win. Tailwind's
+ * defaults (`--font-mono`, the `--text-*` scale) are copied here for that reason.
+ */
 :root,
-.light {
-    --background: oklch(1 0 0);
-    --foreground: oklch(0.145 0 0);
-    --card: oklch(1 0 0);
-    --card-foreground: oklch(0.145 0 0);
-    --popover: oklch(1 0 0);
-    --popover-foreground: oklch(0.145 0 0);
-    --primary: oklch(0.205 0 0);
-    --primary-foreground: oklch(0.985 0 0);
-    --secondary: oklch(0.97 0 0);
-    --secondary-foreground: oklch(0.205 0 0);
-    --muted: oklch(0.97 0 0);
-    --muted-foreground: oklch(0.542 0 0);
-    --accent: oklch(0.97 0 0);
-    --accent-foreground: oklch(0.205 0 0);
-    --destructive: oklch(0.577 0.245 27.325);
-    --success: oklch(0.533 0.194 149.214);
-    --success-foreground: oklch(0.985 0 0);
-    --warning: oklch(0.574 0.179 58.318);
-    --warning-foreground: oklch(0.985 0 0);
-    --border: oklch(0.922 0 0);
-    --input: oklch(0.922 0 0);
-    --ring: oklch(0.66 0 0);
-    --chart-1: oklch(0.87 0 0);
-    --chart-2: oklch(0.556 0 0);
-    --chart-3: oklch(0.439 0 0);
-    --chart-4: oklch(0.371 0 0);
-    --chart-5: oklch(0.269 0 0);
-    /*
-     * Named accent palette (from notch): Apps and Stats reference slots, never hexes.
-     * Each is text-safe on the background: ≥ 4.5:1 here, and on the Card in .dark.
-     */
-    --chart-blue: #2674d2;
-    --chart-orange: #cb4b0c;
-    --chart-aqua: #008654;
-    --chart-yellow: #ab6300;
-    --chart-magenta: #b9517b;
-    --chart-green: #008300;
-    --chart-violet: #4a3aa7;
-    --chart-red: #d53b3d;
-    --chart-grid: #e1e0d9;
-    --chart-baseline: #c3c2b7;
-    --chart-muted: #898781;
+[data-theme] {
+    --font-sans: 'Geist Variable', sans-serif;
+    --font-heading: var(--font-sans);
+    --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace;
+    --text-xs: 0.75rem;
+    --text-xs--line-height: calc(1 / 0.75);
+    --text-sm: 0.875rem;
+    --text-sm--line-height: calc(1.25 / 0.875);
+    --text-base: 1rem;
+    --text-base--line-height: calc(1.5 / 1);
+    --text-lg: 1.125rem;
+    --text-lg--line-height: calc(1.75 / 1.125);
+    --text-xl: 1.25rem;
+    --text-xl--line-height: calc(1.75 / 1.25);
+    --text-2xl: 1.5rem;
+    --text-2xl--line-height: calc(2 / 1.5);
+    --text-3xl: 1.875rem;
+    --text-3xl--line-height: calc(2.25 / 1.875);
+    --text-4xl: 2.25rem;
+    --text-4xl--line-height: calc(2.5 / 2.25);
+    --text-5xl: 3rem;
+    --text-5xl--line-height: 1;
+    --text-6xl: 3.75rem;
+    --text-6xl--line-height: 1;
+    --text-7xl: 4.5rem;
+    --text-7xl--line-height: 1;
+    --text-8xl: 6rem;
+    --text-8xl--line-height: 1;
+    --text-9xl: 8rem;
+    --text-9xl--line-height: 1;
     --radius: 0.625rem;
     /*
      * The book player's paper and ink (ADR 0140): a warm page in either theme.
@@ -319,6 +314,53 @@
     --case-band: oklch(0.33 0.04 268);
     /* The Discotheque's drawn record (#809): a warm label at its middle. No text on it. */
     --record-label: oklch(0.62 0.12 40);
+}
+
+/* The light set: the page's by default, and any area that wears the `light` class (a ThemeScope, ADR 0143) inside a dark page. */
+:root,
+.light {
+    --background: oklch(1 0 0);
+    --foreground: oklch(0.145 0 0);
+    --card: oklch(1 0 0);
+    --card-foreground: oklch(0.145 0 0);
+    --popover: oklch(1 0 0);
+    --popover-foreground: oklch(0.145 0 0);
+    --primary: oklch(0.205 0 0);
+    --primary-foreground: oklch(0.985 0 0);
+    --secondary: oklch(0.97 0 0);
+    --secondary-foreground: oklch(0.205 0 0);
+    --muted: oklch(0.97 0 0);
+    --muted-foreground: oklch(0.542 0 0);
+    --accent: oklch(0.97 0 0);
+    --accent-foreground: oklch(0.205 0 0);
+    --destructive: oklch(0.577 0.245 27.325);
+    --success: oklch(0.533 0.194 149.214);
+    --success-foreground: oklch(0.985 0 0);
+    --warning: oklch(0.574 0.179 58.318);
+    --warning-foreground: oklch(0.985 0 0);
+    --border: oklch(0.922 0 0);
+    --input: oklch(0.922 0 0);
+    --ring: oklch(0.66 0 0);
+    --chart-1: oklch(0.87 0 0);
+    --chart-2: oklch(0.556 0 0);
+    --chart-3: oklch(0.439 0 0);
+    --chart-4: oklch(0.371 0 0);
+    --chart-5: oklch(0.269 0 0);
+    /*
+     * Named accent palette (from notch): Apps and Stats reference slots, never hexes.
+     * Each is text-safe on the background: ≥ 4.5:1 here, and on the Card in .dark.
+     */
+    --chart-blue: #2674d2;
+    --chart-orange: #cb4b0c;
+    --chart-aqua: #008654;
+    --chart-yellow: #ab6300;
+    --chart-magenta: #b9517b;
+    --chart-green: #008300;
+    --chart-violet: #4a3aa7;
+    --chart-red: #d53b3d;
+    --chart-grid: #e1e0d9;
+    --chart-baseline: #c3c2b7;
+    --chart-muted: #898781;
     --sidebar: oklch(0.985 0 0);
     --sidebar-foreground: oklch(0.145 0 0);
     --sidebar-primary: oklch(0.205 0 0);
@@ -390,7 +432,6 @@
     }
   /* A ThemeScope's text takes its own fonts: the page's font is inherited as a name, not as the variable. */
   [data-theme] {
-    --font-heading: var(--font-sans);
     font-family: var(--font-sans);
     }
 

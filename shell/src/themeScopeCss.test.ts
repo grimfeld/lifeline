@@ -119,7 +119,7 @@ describe("a ThemeScope's tokens reach what draws with them", () => {
   const drawn = ["book-page-edges", "book-spine", "poster-lit", "case-rim", "record-grooves"];
   let sheet: Rule[];
   beforeAll(async () => {
-    sheet = rules(await build([...drawn, "font-sans", "font-heading", "font-mono", "dark:bg-red-500"]));
+    sheet = rules(await build([...drawn, "font-sans", "font-heading", "font-mono", "text-xl", "dark:bg-red-500"]));
   });
 
   const area = (theme: Record<string, string>, inner: string) => {
@@ -175,6 +175,58 @@ describe("a ThemeScope's tokens reach what draws with them", () => {
     const { inside, outside } = area({ [utility]: "Paper Face" }, `<span class="${utility}"></span>`);
     expect(resolved(inside, "font-family", sheet)).toBe("Paper Face");
     expect(resolved(outside, "font-family", sheet)).not.toBe("Paper Face");
+  });
+
+  // Lifeline's theme sets no values of its own: an area set back to it inside a
+  // themed one (an App choosing Lifeline's inside a themed Module) must take the
+  // page's fonts, radius, type sizes and shading again, as its dialogs at the body do.
+  describe.each(["dark", "light"])("an area set back to Lifeline's theme inside a themed one (%s)", (scheme) => {
+    const themed = {
+      "font-sans": "Paper Sans",
+      "font-mono": "Paper Mono",
+      "font-heading": "Paper Display",
+      radius: "2rem",
+      "text-xl": "3rem",
+      "text-xl--line-height": "1.1",
+      paper: "red",
+      "screen-bezel": "red",
+      deck: "red",
+      handheld: "red",
+      wall: "red",
+      frame: "red",
+      "book-page": "red",
+      plank: "red",
+      "poster-rim": "red",
+      case: "red",
+      "record-label": "red",
+    };
+    const nest = () => {
+      document.documentElement.className = scheme;
+      document.body.innerHTML = `<div data-theme="paper" class="${scheme}" style="${tokens(themed)}"><div data-theme="lifeline" class="${scheme}" id="lifeline"><h2 class="font-heading"></h2></div></div>`;
+      return document.getElementById("lifeline")!;
+    };
+
+    it("takes the page's value of every token a theme may set beyond its colours", () => {
+      const lifeline = nest();
+      const page = computedVars(document.documentElement, sheet);
+      const own = computedVars(lifeline, sheet);
+      for (const name of Object.keys(themed)) {
+        expect(page.get(`--${name}`), name).toBeTruthy();
+        expect(own.get(`--${name}`), name).toBe(page.get(`--${name}`));
+      }
+    });
+
+    it("sets its text and headings in the page's font", () => {
+      const lifeline = nest();
+      expect(resolved(lifeline, "font-family", sheet)).toMatch(/Geist/);
+      expect(resolved(lifeline.firstElementChild!, "font-family", sheet)).toMatch(/Geist/);
+    });
+
+    it("leaves the themed area its own values", () => {
+      const outer = nest().parentElement!;
+      const own = computedVars(outer, sheet);
+      for (const [name, value] of Object.entries(themed)) expect(own.get(`--${name}`), name).toBe(value);
+    });
   });
 
   describe("the dark: variant follows the nearest light or dark choice", () => {
