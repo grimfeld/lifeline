@@ -31,6 +31,8 @@ The choice belongs to the Workspace, so it holds on every device in it; another 
 own. A Module with a theme of its own follows the choice too; one with no light version yet, like
 Culture's, stays dark.
 
+The Graph, the Map and the little messages that pop up change with it, without reloading.
+
 ## Phone bar
 
 The five slots at the foot of the phone. Calendar, Capture and Hub are fixed; the other two are
