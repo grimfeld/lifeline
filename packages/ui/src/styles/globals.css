@@ -446,17 +446,6 @@
     --record-disc: oklch(0.17 0.005 260);
     --record-groove: oklch(0.17 0.005 260);
     --record-groove-light: oklch(0.3 0.005 260);
-    /*
-     * The Marks (#849): a rose heart and amber stars, white words on a pressed
-     * Liked chip (its count at 70%), the same in either scheme but on a tile.
-     */
-    --love: oklch(64.5% 0.246 16.439);
-    --love-soft: oklch(71.2% 0.194 13.428);
-    --love-foreground: #ffffff;
-    --love-muted-foreground: #ffffffb3;
-    --star: oklch(82.8% 0.189 84.429);
-    --star-hover: oklch(87.9% 0.169 91.605);
-    --star-glance: oklch(76.9% 0.188 70.08);
     /* How strong a shelf tab's count is beside its label (ShelfControl). */
     --count-opacity: 60%;
     /* The layer over the stage's cover: its strength (its colour is the light or dark set's). */
@@ -481,13 +470,17 @@
     --accent: oklch(0.97 0 0);
     --accent-foreground: oklch(0.205 0 0);
     --destructive: oklch(0.577 0.245 27.325);
-    --success: oklch(0.533 0.194 149.214);
+    --success: oklch(0.527 0.154 150.069);
     --success-foreground: oklch(0.985 0 0);
-    --warning: oklch(0.574 0.179 58.318);
+    --warning: oklch(0.555 0.163 48.998);
     --warning-foreground: oklch(0.985 0 0);
+    /*
+     * Dividers and cards keep a faint line; a control's edge (`border-input`) and a
+     * focus ring (drawn at 50%) reach 3:1 on every surface (WCAG 1.4.11, #850).
+     */
     --border: oklch(0.922 0 0);
-    --input: oklch(0.922 0 0);
-    --ring: oklch(0.66 0 0);
+    --input: oklch(0.6 0 0);
+    --ring: oklch(0.205 0 0);
     --chart-1: oklch(0.87 0 0);
     --chart-2: oklch(0.556 0 0);
     --chart-3: oklch(0.439 0 0);
@@ -515,7 +508,7 @@
     --sidebar-accent: oklch(0.97 0 0);
     --sidebar-accent-foreground: oklch(0.205 0 0);
     --sidebar-border: oklch(0.922 0 0);
-    --sidebar-ring: oklch(0.66 0 0);
+    --sidebar-ring: oklch(0.205 0 0);
     /*
      * The stage (ADR 0140, #861): the layer over its cover (the background), its
      * second lines (darker than muted-foreground, to keep 4.5:1 over a black cover
@@ -526,8 +519,20 @@
     --stage-muted-foreground: oklch(0.5 0 0);
     --stage-current: oklch(0.145 0 0);
     --cover-missing: oklch(0.97 0 0);
-    /* The Marks on a Gallery's tile (#849): the red and yellow slots' colours. */
+    /*
+     * The Marks (#849): a rose heart and amber stars, white words on a pressed
+     * Liked chip (its count at 85%), on a Gallery's tile the red and yellow slots'
+     * colours. Darker than dark's, to read on white: the heart and stars at 4.5:1,
+     * the hovers at 3:1 (#850).
+     */
+    --love: oklch(0.514 0.222 16.935);
+    --love-soft: oklch(0.586 0.253 17.585);
+    --love-foreground: #ffffff;
+    --love-muted-foreground: #ffffffd9;
     --love-tile: #d53b3d;
+    --star: oklch(0.555 0.163 48.998);
+    --star-hover: oklch(0.6 0.16 62);
+    --star-glance: oklch(0.473 0.137 46.201);
     --star-tile: #ab6300;
 }
 
@@ -582,7 +587,15 @@
     --stage-muted-foreground: oklch(0.708 0 0);
     --stage-current: oklch(0.985 0 0);
     --cover-missing: oklch(0.269 0 0);
+    /* The Marks (#849): white words on a pressed Liked chip, its count at 70%. */
+    --love: oklch(64.5% 0.246 16.439);
+    --love-soft: oklch(71.2% 0.194 13.428);
+    --love-foreground: #ffffff;
+    --love-muted-foreground: #ffffffb3;
     --love-tile: #e66767;
+    --star: oklch(82.8% 0.189 84.429);
+    --star-hover: oklch(87.9% 0.169 91.605);
+    --star-glance: oklch(76.9% 0.188 70.08);
     --star-tile: #c98500;
 }
 
