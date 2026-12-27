@@ -108,6 +108,8 @@ test("Cinema: a film finished from its tile is put on an earlier Day through the
   await page.getByRole("button", { name: "Another day" }).click();
   const dialog = page.getByRole("dialog", { name: "Another day" });
   await expect(dialog).toContainText(title);
+  // The dialog fits the phone: nothing scrolls sideways.
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
   await pickInCalendar(dialog.locator('[data-slot="calendar"]'), earlier);
   await expect(dialog).toBeHidden();
   await expect.poll(() => fieldOf(page, id, "finishedOn")).toBe(earlier);
