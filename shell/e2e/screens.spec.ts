@@ -27,14 +27,22 @@ interface ScreenCase {
   params?: Record<string, string>;
   /** What to do once the screen is open, before it is checked — open a dialog. */
   afterOpen?: (page: Page) => Promise<void>;
-  /** Keep Lifeline's theme on a page of Culture's, which is otherwise checked in its own (`CULTURE_PAGE`). */
-  lifelineTheme?: boolean;
+  /** Check the page in Culture's theme: set on the rows generated for Culture's pages (`CULTURE_PAGE`). */
+  cultureTheme?: boolean;
 }
 
 /** Dismisses the "You're signed out" notice a fresh store greets with, so the page under it is checked. */
 async function workLocally(page: Page) {
+  // Once dismissed it stays away until the page loads again: don't wait for it a second time.
+  if (await page.evaluate(() => "__workingLocally" in window)) return;
   const local = page.getByRole("button", { name: "Work locally" });
-  await local.waitFor({ timeout: 3000 }).then(() => local.click(), () => {});
+  await local.waitFor({ timeout: 3000 }).then(
+    async () => {
+      await local.click();
+      await page.evaluate(() => Object.assign(window, { __workingLocally: true }));
+    },
+    () => {},
+  );
 }
 
 /** A Prices Product page → Edit: the Product dialog, its Measure controls included. */
@@ -1656,8 +1664,7 @@ const SCREENS: ScreenCase[] = [
   { name: "Culture · the longest film", path: "/module/culture", afterOpen: cultureLongest("film") },
   { name: "Culture · the longest album", path: "/module/culture", afterOpen: cultureLongest("album") },
   { name: "Culture · the longest game", path: "/module/culture", afterOpen: cultureLongest("game") },
-  { name: "Culture · Settings", path: "/module/culture/settings", afterOpen: workLocally, lifelineTheme: true },
-  { name: "Culture · Settings, in Culture's theme", path: "/module/culture/settings" },
+  { name: "Culture · Settings", path: "/module/culture/settings", afterOpen: workLocally },
   { name: "Money", path: "/module/money", afterOpen: workLocally },
   { name: "Progress", path: "/module/progress", afterOpen: workLocally },
   { name: "Knowledge · Today", path: "/module/languages", afterOpen: workLocally },
@@ -2139,7 +2146,13 @@ async function expectNamedControls(page: Page, screen: string) {
   expect(found, `${screen}: form controls without a name or with invalid ARIA:\n  ${found.join("\n  ")}`).toEqual([]);
 }
 
-for (const screen of SCREENS) {
+/** Every screen in Lifeline's theme, and each of Culture's pages once more in Culture's. */
+const CASES: ScreenCase[] = [
+  ...SCREENS,
+  ...SCREENS.filter((s) => CULTURE_PAGE.test(s.path)).map((s) => ({ ...s, name: `${s.name}, in Culture's theme`, cultureTheme: true })),
+];
+
+for (const screen of CASES) {
   test(`${screen.name} holds long content`, async ({ page }) => {
     const errors: string[] = [];
     page.on("pageerror", (e) => errors.push(e.message));
@@ -2152,7 +2165,7 @@ for (const screen of SCREENS) {
     }
     for (const [k, v] of Object.entries(screen.params ?? {})) path = path.replace(`:${k}`, v);
     await open(page, path);
-    if (CULTURE_PAGE.test(screen.path) && !screen.lifelineTheme) await cultureInItsTheme(page);
+    if (screen.cultureTheme) await cultureInItsTheme(page);
     await screen.afterOpen?.(page);
     await expectNoBrokenLayout(page, screen.name);
     await expectNamedControls(page, screen.name);
