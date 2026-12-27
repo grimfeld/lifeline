@@ -22,6 +22,11 @@ export interface WorkDays {
   acquiredOn?: DateStr;
 }
 
+/** No day a thing happened is one still to come (ADR 0142): throws on a day after today. "" passes. */
+export function refuseDayToCome(day: DateStr, today: DateStr = todayStr()): void {
+  if (day > today) throw new Error("A day still to come can't be picked.");
+}
+
 /**
  * The patch that sets `day` ("" clears it) on the work, or a refusal (throw)
  * whose message names the other day: never after today, Finished never before
@@ -29,8 +34,8 @@ export interface WorkDays {
  * impossible order is refused, never repaired by moving the other day.
  */
 export function correctWorkDay(work: WorkDays, field: WorkDay, day: DateStr, today: DateStr = todayStr()): Partial<Record<WorkDay, DateStr>> {
+  refuseDayToCome(day, today);
   if (day) {
-    if (day > today) throw new Error("A day still to come can't be picked.");
     if (field === "finishedOn" && work.startedOn && day < work.startedOn) throw new Error(`Finished can't be before Started (${formatHuman(work.startedOn)}).`);
     if (field === "startedOn" && work.finishedOn && day > work.finishedOn) throw new Error(`Started can't be after Finished (${formatHuman(work.finishedOn)}).`);
   }

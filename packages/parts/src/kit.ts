@@ -39,6 +39,7 @@ import {
   type RunInput,
 } from "./domain";
 import { partsByWork, runStrip, type TileRun } from "./tile";
+import { refuseDayToCome } from "./days";
 
 /** A work as the Parts see it: the Parts fields plus where it stands on the Shelf. */
 export interface PartsWork extends PartsHolder {
@@ -225,6 +226,7 @@ export function createPartsKit<W extends PartsWork>(cfg: PartsKitConfig<W>) {
 
   /** Mark one Part read on a day (today by default). */
   async function markRead(stale: W, pos: Pos, day: DateStr = todayStr()): Promise<ReadOutcome> {
+    refuseDayToCome(day);
     const input = await inputFor(stale);
     const work = input.work;
     await writePart(work, input.medium, input.parts, pos, { readOn: day });
@@ -272,6 +274,7 @@ export function createPartsKit<W extends PartsWork>(cfg: PartsKitConfig<W>) {
   }
 
   async function patchPart(stale: W, pos: Pos, patch: PartPatch): Promise<void> {
+    if (patch.readOn) refuseDayToCome(patch.readOn);
     const input = await inputFor(stale);
     const work = input.work;
     await writePart(work, input.medium, input.parts, pos, patch);

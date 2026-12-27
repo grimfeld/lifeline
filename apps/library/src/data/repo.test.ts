@@ -7,7 +7,7 @@ import { workTypeDefs, authorRole, authorTypeDef } from "../types";
 import { libraryParts } from "../parts";
 import type { Work } from "../domain/types";
 import { sortGallery } from "../domain/browse";
-import { addWork, allAuthors, allWorks, deleteAuthor, ensureAuthor, normalize, patchWork, quickAddWork, restoreAuthor } from "./repo";
+import { addWork, allAuthors, allWorks, correctDay, deleteAuthor, ensureAuthor, normalize, patchWork, quickAddWork, restoreAuthor } from "./repo";
 
 // A Person stand-in (the Library never imports Contacts), to wear the Author Role.
 const personType: DocumentTypeDef = { id: PERSON_TYPE, label: "People", singular: "Person", titleRule: "name", body: "optional", fields: [], linkable: true, builtIn: true };
@@ -186,3 +186,23 @@ describe("a work written without an added day", () => {
   });
 });
 
+
+describe("correctDay (ADR 0142)", () => {
+  it("writes the corrected day onto the stored work, its Shelf, slot and Acquisition kept", async () => {
+    const id = await addWork({ medium: "book", title: "Dune", acquisition: "OWNED", reason: "" });
+    await patchDocument(id, { engagement: "IN_PROGRESS", slot: 2, slottedOn: "2026-01-02", startedOn: "2026-01-02" });
+    await correctDay(await work(id), "acquiredOn", "2026-01-01");
+    await correctDay(await work(id), "startedOn", "");
+    const now = await work(id);
+    expect([now.engagement, now.slot, now.slottedOn, now.acquisition, now.acquiredOn, now.startedOn]).toEqual(["IN_PROGRESS", 2, "2026-01-02", "OWNED", "2026-01-01", ""]);
+  });
+
+  it("judges against the stored days, not a copy read earlier", async () => {
+    const id = await addWork({ medium: "book", title: "Dune", acquisition: "OWNED", reason: "" });
+    await patchDocument(id, { engagement: "DONE", startedOn: "2026-01-02", finishedOn: "2026-01-09" });
+    const stale = await work(id);
+    await patchDocument(id, { startedOn: "2026-01-08" });
+    await expect(correctDay(stale, "finishedOn", "2026-01-05")).rejects.toThrow("Finished can't be before Started");
+    expect((await work(id)).finishedOn).toBe("2026-01-09");
+  });
+});
