@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 import { onShelf, shelfLabel } from "./browse";
 import { parseQuickTitle } from "../data/repo";
 import type { Work } from "./types";
-import { abandon, finish, rate, showsRating, start, toggleDone, toggleLiked, correctDay } from "./rules";
+import { abandon, finish, rate, showsRating, start, toggleDone, toggleLiked } from "./rules";
+import { correctWorkDay } from "@lifeline/parts";
 
 function item(p: Partial<Work>): Work {
   return {
@@ -64,13 +65,13 @@ describe("correcting a day (ADR 0142)", () => {
   const today = "2026-12-20";
 
   it("moves only the day: never the Shelf, Marks or Review", () => {
-    expect(correctDay(done, "finishedOn", "2026-12-10", today)).toEqual({ finishedOn: "2026-12-10" });
-    expect(correctDay(done, "startedOn", "", today)).toEqual({ startedOn: "" });
+    expect(correctWorkDay(done, "finishedOn", "2026-12-10", today)).toEqual({ finishedOn: "2026-12-10" });
+    expect(correctWorkDay(done, "startedOn", "", today)).toEqual({ startedOn: "" });
   });
 
   it("refuses what the shared rule refuses", () => {
-    expect(() => correctDay(done, "finishedOn", "2026-12-21", today)).toThrow("still to come");
-    expect(() => correctDay(done, "finishedOn", "2026-10-31", today)).toThrow("Finished can't be before Started");
-    expect(() => correctDay(done, "startedOn", "2026-12-21", "2026-12-31")).toThrow("Started can't be after Finished");
+    expect(() => correctWorkDay(done, "finishedOn", "2026-12-21", today)).toThrow("still to come");
+    expect(() => correctWorkDay(done, "finishedOn", "2026-10-31", today)).toThrow("Finished can't be before Started");
+    expect(() => correctWorkDay(done, "startedOn", "2026-12-21", "2026-12-31")).toThrow("Started can't be after Finished");
   });
 });

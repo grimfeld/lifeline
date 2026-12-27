@@ -1,9 +1,10 @@
 import { useMemo } from "react";
-import { documentsOf, getDocument, normalizeTags, patchDocument, putDocument, removeDocument, removeDocumentsWhere, todayStr, useDocuments, useLiveQuery } from "@lifeline/core";
+import { documentsOf, normalizeTags, patchDocument, putDocument, removeDocument, removeDocumentsWhere, todayStr, useDocuments, useLiveQuery, type DateStr } from "@lifeline/core";
+import { correctStoredWorkDay, type StreamedWorkDay } from "@lifeline/parts";
 import { PLAYLIST, WORK_TYPE_IDS, type Playlist, type Work } from "../domain/types";
 import { removeFromPlaylist } from "../domain/playlist";
 import type { WorkTypeId } from "../domain/workTypes";
-import { correctDay as correctDayPatch, type DiscothequeDay, type Patch } from "../domain/rules";
+import type { Patch } from "../domain/rules";
 
 /**
  * PocketBase stores absent text/number fields as ""/0 and hands them back
@@ -86,15 +87,8 @@ export async function patchWork(item: Work, patch: Patch): Promise<void> {
   await patchDocument(item.id, Array.isArray(patch.tags) ? { ...patch, tags: normalizeTags(patch.tags) } : patch);
 }
 
-/**
- * The Discotheque's operation for correcting a day (ADR 0142), what the Work page
- * goes through: judged against the work as stored now, then only that day is
- * written. A refusal (throw) leaves the stored day as it was.
- */
-export async function correctDay(item: Work, field: DiscothequeDay, day: string): Promise<void> {
-  const stored = await getDocument<Work>(item.id);
-  await patchWork(item, correctDayPatch(stored ? normalize(stored) : item, field, day));
-}
+/** The Discotheque's operation for correcting a day (ADR 0142), for the Work page and the Peek: the Parts kit's, on the work as stored. */
+export const correctDay = (item: Work, field: StreamedWorkDay, day: DateStr): Promise<void> => correctStoredWorkDay(item.id, normalize, field, day);
 
 /** The Notes App's Quote type (ADR 0070): a passage that cannot outlive its Source — here, the Work. */
 const QUOTE = "quote";

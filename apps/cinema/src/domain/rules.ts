@@ -1,5 +1,5 @@
-import { todayStr, type DateStr } from "@lifeline/core";
-import { correctWorkDay } from "@lifeline/parts";
+import { todayStr } from "@lifeline/core";
+import type { StreamedWorkDay } from "@lifeline/parts";
 import { RATING_MAX, type Work } from "./types";
 
 /** A partial change to an item. Transitions return patches, never whole records. */
@@ -23,15 +23,7 @@ export const toggleDone = (item: Work, today = todayStr()): Patch => (item.engag
 // --- correcting a day (ADR 0142) --------------------------------------------
 
 /** The days a film or series can have corrected: no Acquisition in the Cinema. */
-export type CinemaDay = "startedOn" | "finishedOn";
-export const CINEMA_DAYS: CinemaDay[] = ["startedOn", "finishedOn"];
-
-/**
- * Correct (or clear, "") the Started or Finished day, as the Parts kit's shared
- * rule allows: only the day moves, never the Shelf, Marks or Review. Throws the
- * rule's refusal, naming the other day.
- */
-export const correctDay = (item: Work, field: CinemaDay, day: DateStr, today = todayStr()): Patch => correctWorkDay(item, field, day, today);
+export const CINEMA_DAYS: StreamedWorkDay[] = ["startedOn", "finishedOn"];
 
 // --- marks (ADR 0035) ------------------------------------------------------
 

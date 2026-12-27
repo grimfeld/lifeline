@@ -1,4 +1,4 @@
-import { formatHuman, isDateStr, todayStr, type DateStr } from "@lifeline/core";
+import { formatHuman, isDateStr, patchDocument, todayStr, type DateStr } from "@lifeline/core";
 import type { Engagement } from "./shelf";
 
 /**
@@ -12,6 +12,9 @@ import type { Engagement } from "./shelf";
 
 /** A work's days that can be corrected (Acquired only where the medium keeps copies). */
 export type WorkDay = "startedOn" | "finishedOn" | "acquiredOn";
+
+/** The days a streamed medium's work can have corrected (Cinema, Discothèque): no Acquisition. */
+export type StreamedWorkDay = Exclude<WorkDay, "acquiredOn">;
 
 /** How History and a refusal name each day. */
 export const WORK_DAY_LABEL: Record<WorkDay, string> = { startedOn: "Started", finishedOn: "Finished", acquiredOn: "Acquired" };
@@ -45,6 +48,18 @@ export function correctWorkDay(work: WorkDays, field: WorkDay, day: DateStr, tod
     if (field === "startedOn" && work.finishedOn && day > work.finishedOn) throw new Error(`Started can't be after Finished (${formatHuman(work.finishedOn)}).`);
   }
   return { [field]: day };
+}
+
+/**
+ * Every App's operation for correcting a day (ADR 0142), what the Work page and
+ * the Peek go through: inside the work's patch queue, the day is judged
+ * (`correctWorkDay`) against the work as stored now, through the App's
+ * `normalize`, then only that day is written. Each correction so reads what
+ * the last one wrote, so two in flight never store Finished before Started. A
+ * refusal (throw) leaves the stored day as it was; a deleted work is left alone.
+ */
+export function correctStoredWorkDay<W extends WorkDays>(id: string, normalize: (work: W) => W, field: WorkDay, day: DateStr, today: DateStr = todayStr()): Promise<void> {
+  return patchDocument(id, (current) => correctWorkDay(normalize(current as unknown as W), field, day, today));
 }
 
 /** Whether and how I have access to a copy, for the media that keep copies (Library, Arcade). */

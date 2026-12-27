@@ -1,5 +1,5 @@
-import { todayStr, type DateStr } from "@lifeline/core";
-import { correctWorkDay } from "@lifeline/parts";
+import { todayStr } from "@lifeline/core";
+import type { StreamedWorkDay } from "@lifeline/parts";
 import { RATING_MAX, type Work } from "./types";
 
 /** A partial change to an item. Transitions return patches, never whole records. */
@@ -20,16 +20,8 @@ export const unfinish = (): Patch => ({ engagement: "UNSTARTED", finishedOn: "" 
 export const resume = (): Patch => ({ engagement: "IN_PROGRESS", finishedOn: "" });
 export const toggleDone = (item: Work, today = todayStr()): Patch => (item.engagement === "DONE" ? (item.startedOn ? resume() : unfinish()) : finish(today));
 
-/** The days an album can have corrected: no Acquisition in the Discotheque. */
-export type DiscothequeDay = "startedOn" | "finishedOn";
-export const DISCOTHEQUE_DAYS: DiscothequeDay[] = ["startedOn", "finishedOn"];
-
-/**
- * Correct (or clear, "") the Started or Finished day, as the Parts kit's shared
- * rule allows (ADR 0142): only the day moves, never the Shelf, Marks or Review.
- * Throws the rule's refusal, naming the other day.
- */
-export const correctDay = (item: Work, field: DiscothequeDay, day: DateStr, today = todayStr()): Patch => correctWorkDay(item, field, day, today);
+/** The days an album can have corrected (ADR 0142): no Acquisition in the Discotheque. */
+export const DISCOTHEQUE_DAYS: StreamedWorkDay[] = ["startedOn", "finishedOn"];
 
 // --- marks (ADR 0035) ------------------------------------------------------
 

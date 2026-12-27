@@ -1,5 +1,5 @@
-import { todayStr, type DateStr } from "@lifeline/core";
-import { correctWorkDay, type WorkDay } from "@lifeline/parts";
+import { todayStr } from "@lifeline/core";
+import type { WorkDay } from "@lifeline/parts";
 import type { Acquisition, Work } from "./types";
 
 /** A partial change to an item. Transitions return patches, never whole records. */
@@ -21,13 +21,6 @@ export const reshelve = (): Patch => ({ engagement: "UNSTARTED", startedOn: "", 
 
 /** The days a game can have corrected (ADR 0142). */
 export const ARCADE_DAYS: WorkDay[] = ["acquiredOn", "startedOn", "finishedOn"];
-
-/**
- * Correct (or clear, "") the Acquired, Started or Finished day, as the Parts
- * kit's shared rule allows (ADR 0142): only the day moves, never the Shelf
- * or the Acquisition. Throws the rule's refusal, naming the other day.
- */
-export const correctDay = (item: Work, field: WorkDay, day: DateStr, today = todayStr()): Patch => correctWorkDay(item, field, day, today);
 
 /** Owned moves through the Arcade's own transitions (ADR 0019): acquiring stamps the day, Wanted clears it. */
 export function acquisitionPatch(to: Acquisition, today = todayStr()): Patch {

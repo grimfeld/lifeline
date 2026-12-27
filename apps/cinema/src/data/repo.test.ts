@@ -44,6 +44,16 @@ describe("correctDay (ADR 0142)", () => {
     await expect(correctDay(stale, "finishedOn", "2026-01-05")).rejects.toThrow("Finished can't be before Started");
     expect((await work(id)).finishedOn).toBe("2026-01-09");
   });
+
+  it("two corrections in flight are judged one after the other, so Finished never lands before Started", async () => {
+    const id = await addWork({ medium: "movie", title: "Dune", reason: "" });
+    await patchDocument(id, { engagement: "DONE", startedOn: "2026-01-02", finishedOn: "2026-01-09" });
+    const copy = await work(id);
+    const [started, finished] = await Promise.allSettled([correctDay(copy, "startedOn", "2026-01-08"), correctDay(copy, "finishedOn", "2026-01-05")]);
+    expect([started.status, finished.status]).toEqual(["fulfilled", "rejected"]);
+    const now = await work(id);
+    expect([now.startedOn, now.finishedOn]).toEqual(["2026-01-08", "2026-01-09"]);
+  });
 });
 
 describe("deleting a work", () => {

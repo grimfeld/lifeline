@@ -1,5 +1,5 @@
 import { diffDays, todayStr, type DateStr } from "@lifeline/core";
-import { correctWorkDay, type WorkDay } from "@lifeline/parts";
+import type { WorkDay } from "@lifeline/parts";
 import { workType, type WorkTypeId } from "./workTypes";
 import type { Acquisition, Engagement, Work } from "./types";
 
@@ -106,14 +106,6 @@ export const toggleDone = (item: Work, today = todayStr()): Patch => (item.engag
 
 /** The days a book, comic or manga can have corrected (ADR 0142). */
 export const LIBRARY_DAYS: WorkDay[] = ["acquiredOn", "startedOn", "finishedOn"];
-
-/**
- * Correct (or clear, "") the Acquired, Started or Finished day, as the Parts
- * kit's shared rule allows (ADR 0142): only the day moves, never the Shelf,
- * the Nightstand slot or the Acquisition. Throws the rule's refusal, naming
- * the other day.
- */
-export const correctDay = (item: Work, field: WorkDay, day: DateStr, today = todayStr()): Patch => correctWorkDay(item, field, day, today);
 
 /**
  * A move to a Shelf by name (the `library.shelf` Command), through the same
