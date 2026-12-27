@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { parts, todayStr, type DateStr } from "@lifeline/core";
-import { Button, PhoneDock, Tabs, TabsList, TabsTrigger } from "@lifeline/ui";
+import { Button, PhoneDock, ToggleGroup, ToggleGroupItem } from "@lifeline/ui";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { MonthGrid, MoodLegend, YearGrid } from "../components/MoodGrid";
 import { clearMood, setMood, useMoodsByDate } from "../data/repo";
@@ -66,12 +66,14 @@ export function MoodScreen() {
       <div className="flex flex-wrap items-center gap-2">
         <h1 className="text-lg font-semibold">Mood</h1>
         <PhoneDock order={1}>
-          <Tabs value={layout} onValueChange={(v) => chooseLayout(v as Layout)} className="max-md:contents">
-            <TabsList>
-              <TabsTrigger value="month">Month</TabsTrigger>
-              <TabsTrigger value="year">Year</TabsTrigger>
-            </TabsList>
-          </Tabs>
+          <ToggleGroup value={layout} onValueChange={(v) => chooseLayout(v as Layout)} aria-label="Layout">
+            <ToggleGroupItem value="month" aria-label="Month">
+              Month
+            </ToggleGroupItem>
+            <ToggleGroupItem value="year" aria-label="Year">
+              Year
+            </ToggleGroupItem>
+          </ToggleGroup>
           <div className="flex items-center gap-1 max-md:contents">
             <Button variant="ghost" size="icon" aria-label="Previous" onClick={() => step(-1)}>
               <ChevronLeft className="size-4" />
