@@ -94,6 +94,10 @@ Milestones.
   **Done** (the last 30 days) and **Archived**. The box at the top adds a Task to Unassigned on
   Enter. Where: the Tasks place.
 - **A Task's menu (…)** — Edit, **Push**, **Move to day…**, Unassign, Archive or Restore, Delete.
+- **Ticking a Task** — the circle on the Tasks page, on the Tasks Cards and in **Complete a task**
+  ticks it done today. Done it another day? Tap **Another day** in the toast and pick the day; days
+  after today can't be picked. Ticks from the [Calendar](calendar.md), the Today Card or a Project's
+  Board are plain ticks: correct their day in the Task's Peek.
 - **New task** — title, type (one-time or weekly / monthly / yearly recurring), day, Project and
   Milestone, Estimate (minutes), notes, **For** and Tags. **For** is who the Task is for ("buy
   Anne's present"): type a name or an alias from People and pick it; the Task then shows on that
@@ -115,7 +119,12 @@ Milestones.
 - **Quick add** — a Card: one box, Enter adds a Task to the Unassigned pool or to Today (you
   choose). Where: a Card you can place.
 - **Peek** — a Task opened from anywhere: Done / Not done, Push, Archive, and its fields (day, Project,
-  Estimate, notes, For (picked People, saved at once) and Tags) edited in place. Opened from a Time
+  Estimate, notes, For (picked People, saved at once) and Tags) edited in place. A done Task shows
+  **Done** with its day: tap it to pick the day you really did it (never after today). **Not done**
+  is how you undo it; the day itself has no Clear. A recurring Task lists its **Completed** repeats,
+  the latest due first, 10 at a time with **Show more**: each shows the day it was due and the day it
+  was done, which you can change the same way, the day it was due staying put. The Daylog, **Done**
+  and **Completed recently** follow at once. Opened from a Time
   block on the [Calendar](calendar.md), it has the block's **Time block** section above them: its
   day, start (15 minutes earlier / later, **Tomorrow**) and length, and **Remove block**, which keeps
   the Task. Opened from an untimed chip, **Give it a time** makes a new block, the chip staying.
@@ -137,7 +146,9 @@ Through the Lifeline connector, Claude can:
   "Remind me to buy Zoé's present": each person by name, alias or id, each found once in People.
   A name that is no one, or more than one person, refuses the whole call and no Task is made; the
   answer says whom it found, and the Task shows on their Timeline "via For".
-- See and tick off what is due — "What's on today?", `agenda` then `complete_item`.
+- See and tick off what is due — "What's on today?", `agenda` then `complete_item`. "I did it
+  yesterday" ticks it on that day; asked again for a Task already done, it moves the Task's done day.
+  A day still to come is refused.
 - Move a Task to another day or back to the pool — "Move the plumber call to Monday",
   `move_item`.
 - Read a Project's whole Board — its stage, Outcome and dates, its Milestones with their progress,

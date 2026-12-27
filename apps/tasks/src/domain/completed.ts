@@ -70,6 +70,30 @@ export function completedInRange(
   );
 }
 
+/**
+ * A recurring Task's completed Occurrences (its Peek's list, ADR 0142), the
+ * newest due first: ordered by the day each was due, which a corrected
+ * completed day never moves, so a row stays put while its day is changed.
+ * A one-time Task has none.
+ */
+export function completedOccurrencesOf(task: Task, overrides: OccurrenceOverride[]): (CompletedEntry & { sourceDate: DateStr })[] {
+  if (!task.recurrence) return [];
+  const out: (CompletedEntry & { sourceDate: DateStr })[] = [];
+  for (const o of overrides) {
+    if (o.deleted || o.taskId !== task.id || !o.completedOn) continue;
+    out.push({
+      key: occurrenceItemId(o.taskId, o.sourceDate),
+      taskId: o.taskId,
+      title: task.title,
+      sourceDate: o.sourceDate,
+      completedOn: o.completedOn,
+      recurring: true,
+      tags: task.tags ?? [],
+    });
+  }
+  return out.sort((a, b) => b.sourceDate.localeCompare(a.sourceDate));
+}
+
 /** Groups (already sorted) entries by completion day, preserving order. */
 export function groupByDay(entries: CompletedEntry[]): CompletedGroup[] {
   const groups: CompletedGroup[] = [];
