@@ -19,6 +19,9 @@ export const resume = (): Patch => ({ engagement: "IN_PROGRESS", finishedOn: "" 
 /** Back to unstarted: every playing day cleared. */
 export const reshelve = (): Patch => ({ engagement: "UNSTARTED", startedOn: "", finishedOn: "" });
 
+/** The days a game can have corrected (ADR 0142). */
+export const ARCADE_DAYS: WorkDay[] = ["acquiredOn", "startedOn", "finishedOn"];
+
 /**
  * Correct (or clear, "") the Acquired, Started or Finished day, as the Parts
  * kit's shared rule allows (ADR 0142): only the day moves, never the Shelf

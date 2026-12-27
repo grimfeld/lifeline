@@ -2,11 +2,11 @@ import { useMemo } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { useDocument } from "@lifeline/core";
 import { Button, Page, Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@lifeline/ui";
-import { LookupActions, WORK_DAY_LABEL, WorkPage, workDayApplies, type WorkDay } from "@lifeline/parts";
+import { LookupActions, WORK_DAY_LABEL, WorkPage, workDayApplies } from "@lifeline/parts";
 import { ArrowLeft, ChevronDown } from "lucide-react";
 import { workType } from "../domain/workTypes";
 import { ACQ_LABEL, ACQUISITION, WORK_TYPE_IDS, type Acquisition, type Work } from "../domain/types";
-import { acquisitionPatch } from "../domain/rules";
+import { acquisitionPatch, ARCADE_DAYS } from "../domain/rules";
 import { correctDay, normalize, patchWork, useLookupSettings } from "../data/repo";
 import { APP_HREF } from "../constants";
 import { Cover } from "../components/Cover";
@@ -16,9 +16,6 @@ import { refreshFromSource } from "../data/enrichActions";
 import { FindMetadataDialog } from "../components/FindMetadataDialog";
 import { ArcadeWorkFields } from "../components/ArcadePeeks";
 import { useArcadeWorkPlayer } from "../stage";
-
-/** The days of a game History lets be corrected. */
-const ARCADE_DAYS: WorkDay[] = ["acquiredOn", "startedOn", "finishedOn"];
 
 const back = (
   <Link to={APP_HREF} className="text-muted-foreground inline-flex items-center gap-1 text-sm hover:underline">

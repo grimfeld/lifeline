@@ -6,7 +6,7 @@ import { LookupActions, PartsSection, PlaylistsSection, WORK_DAY_LABEL, WorkPage
 import { ArrowLeft, ChevronDown } from "lucide-react";
 import { workType } from "../domain/workTypes";
 import { WORK_TYPE_IDS, type Work } from "../domain/types";
-import type { DiscothequeDay } from "../domain/rules";
+import { DISCOTHEQUE_DAYS } from "../domain/rules";
 import { playlistsWith } from "../domain/playlist";
 import { correctDay, normalize, patchWork, usePlaylists } from "../data/repo";
 import { APP_HREF } from "../constants";
@@ -22,9 +22,6 @@ import { useDiscothequeWorkPlayer } from "../stage";
 
 /** MusicBrainz is keyless — one stable empty-keys object. */
 const NO_KEYS = {};
-
-/** The days of an album History lets be corrected: no Acquisition in the Discotheque. */
-const DISCOTHEQUE_DAYS: DiscothequeDay[] = ["startedOn", "finishedOn"];
 
 const back = (
   <Link to={APP_HREF} className="text-muted-foreground inline-flex items-center gap-1 text-sm hover:underline">

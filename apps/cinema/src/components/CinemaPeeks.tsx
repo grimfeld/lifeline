@@ -1,19 +1,20 @@
 import { useId } from "react";
 import { Button, Checkbox, Label, CommitField, Field, TagInput } from "@lifeline/ui";
 import { normalizeTag, useOpenPeek, useTagVocabulary, type PeekProps } from "@lifeline/core";
-import { PEEK_WRITE_DELAY, WorkPeekFields } from "@lifeline/parts";
+import { PEEK_WRITE_DELAY, WorkPeekDays, WorkPeekFields } from "@lifeline/parts";
 import { ChevronDown } from "lucide-react";
 import { workType } from "../domain/workTypes";
 import type { Playlist, Work } from "../domain/types";
+import { CINEMA_DAYS } from "../domain/rules";
 import { worksOf } from "../domain/playlist";
-import { normalize, normalizePlaylist, patchPlaylist, patchWork, useWorks } from "../data/repo";
+import { correctDay, normalize, normalizePlaylist, patchPlaylist, patchWork, useWorks } from "../data/repo";
 import { WorkActionsMenu } from "./WorkActions";
 import { PlaylistWorks } from "./Playlists";
 
 /**
  * A film's or series' editable Peek (ADR 0085): where it stands on the Shelf,
- * the Cinema's own transitions for it (the Shelf is guarded), and its plain
- * Fields edited in place. The body (its Review), title and the user's own
+ * the Cinema's own transitions for it (the Shelf is guarded), its days
+ * corrected through the Cinema (ADR 0142), and its plain Fields edited in place. The body (its Review), title and the user's own
  * Fields are Core's.
  */
 export function WorkPeek({ doc }: PeekProps) {
@@ -32,6 +33,7 @@ export function WorkPeek({ doc }: PeekProps) {
           }
         />
       </div>
+      <WorkPeekDays work={item} days={CINEMA_DAYS} onCorrect={(field, day) => correctDay(item, field, day)} />
       <CinemaWorkFields item={item} />
     </div>
   );

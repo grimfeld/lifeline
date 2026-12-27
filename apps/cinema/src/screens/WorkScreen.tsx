@@ -6,7 +6,7 @@ import { LookupActions, PartsSection, PlaylistsSection, WORK_DAY_LABEL, WorkPage
 import { ArrowLeft, ChevronDown } from "lucide-react";
 import { workType } from "../domain/workTypes";
 import { WORK_TYPE_IDS, type Work } from "../domain/types";
-import { setReview, type CinemaDay } from "../domain/rules";
+import { CINEMA_DAYS, setReview } from "../domain/rules";
 import { playlistsWith } from "../domain/playlist";
 import { correctDay, normalize, patchWork, usePlaylists, useLookupSettings } from "../data/repo";
 import { APP_HREF } from "../constants";
@@ -19,9 +19,6 @@ import { FindMetadataDialog } from "../components/FindMetadataDialog";
 import { CinemaWorkFields } from "../components/CinemaPeeks";
 import { AddToPlaylistDialog } from "../components/AddToPlaylistDialog";
 import { useCinemaWorkPlayer } from "../stage";
-
-/** The days of a film or series History lets be corrected: no Acquisition in the Cinema. */
-const CINEMA_DAYS: CinemaDay[] = ["startedOn", "finishedOn"];
 
 const back = (
   <Link to={APP_HREF} className="text-muted-foreground inline-flex items-center gap-1 text-sm hover:underline">

@@ -924,13 +924,15 @@ function longBook(peek: boolean) {
   return async (page: Page) => {
     await workLocally(page);
     await page.evaluate(
-      async ({ coreUrl, peek, long, word }) => {
+      async ({ coreUrl, peek, long, word, days }) => {
         const core = await import(/* @vite-ignore */ coreUrl);
         const [doc] = await core.documentsOf("book");
         await core.patchDocument(doc.id, { synopsis: `${long}\n\n${word}${word} ${long}`, series: long, seriesNumber: 12.5, originalTitle: long, originalLanguage: word });
+        // Its days too, so the Peek draws all three day fields.
+        if (peek) await core.patchDocument(doc.id, days);
         if (peek) core.openPeek(doc.id);
       },
-      { coreUrl: CORE_URL, peek, long: longText("A synopsis"), word: LONG_WORD },
+      { coreUrl: CORE_URL, peek, long: longText("A synopsis"), word: LONG_WORD, days: { engagement: "DONE", acquisition: "OWNED", startedOn: "2026-09-30", ...HISTORY_DAYS } },
     );
     if (peek) await page.getByRole("dialog").waitFor();
     else await expect(page.getByLabel("Synopsis")).toHaveValue(new RegExp(`^${longText("A synopsis")}`));

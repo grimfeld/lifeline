@@ -1,6 +1,7 @@
 import { useId, useState } from "react";
 import { todayStr, type DateStr } from "@lifeline/core";
 import { DatePicker, Label } from "@lifeline/ui";
+import { WORK_DAY_LABEL, workDayApplies, type WorkDay, type WorkDays } from "../days";
 
 /**
  * A work's day that can be corrected (ADR 0142): Started, Finished or
@@ -52,6 +53,35 @@ export function WorkDayField({
           {error}
         </p>
       )}
+    </div>
+  );
+}
+
+/**
+ * A work's days in its Peek (ADR 0142): of `days`, those History would show
+ * (`workDayApplies`), each a labelled `WorkDayField` handed to the App's
+ * operation. `acquisition` only for a medium that keeps one. Draws nothing
+ * when none applies.
+ */
+export function WorkPeekDays<F extends WorkDay>({
+  work,
+  days,
+  acquisition,
+  onCorrect,
+}: {
+  work: WorkDays & { id: string; engagement: string };
+  days: readonly F[];
+  acquisition?: string;
+  onCorrect: (field: F, day: DateStr) => unknown;
+}) {
+  const shown = days.filter((field) => workDayApplies(work, field, acquisition));
+  if (shown.length === 0) return null;
+  return (
+    <div className="grid grid-cols-2 items-start gap-2">
+      {shown.map((field) => (
+        // Keyed by the work too: a refusal stays with the work it was about.
+        <WorkDayField key={`${work.id}-${field}`} showLabel label={WORK_DAY_LABEL[field]} value={work[field] ?? ""} onCorrect={(day) => onCorrect(field, day)} />
+      ))}
     </div>
   );
 }
