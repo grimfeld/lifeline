@@ -1582,6 +1582,24 @@ async function todayAtItsLongest(page: Page) {
 /** A work's correctable days (ADR 0142), each a September day: the widest a month is written. */
 const HISTORY_DAYS = { acquiredOn: "2026-09-30", finishedOn: "2026-09-30" };
 
+/** Log a Completion for every Habit and a slip for every Negative, long notes, then tap a row's date and time: the popover that corrects it (ADR 0142). */
+async function openRowMoment(page: Page) {
+  await workLocally(page);
+  await page.evaluate(
+    async ([coreUrl, note]) => {
+      const core = await import(/* @vite-ignore */ coreUrl);
+      const occurredAt = new Date().toISOString();
+      const habits = await core.documentsOf("habit");
+      for (const h of habits) await core.putDocument({ type: "habit_completion", title: "Done", habitId: h.id, occurredAt, note });
+      for (const n of await core.documentsOf("negative"))
+        await core.putDocument({ type: "negative_completion", title: "Logged", negativeId: n.id, affectedHabitId: habits[0].id, occurredAt, note });
+    },
+    [CORE_URL, longText("A note on the log")] as const,
+  );
+  await page.getByRole("button", { name: /^When, / }).first().click();
+  await expect(page.getByRole("dialog", { name: "When it happened" })).toBeVisible();
+}
+
 const SCREENS: ScreenCase[] = [
   // Core destinations.
   { name: "Calendar · Upcoming", path: "/calendar?view=upcoming" },
@@ -1866,6 +1884,17 @@ const SCREENS: ScreenCase[] = [
   { name: "Stat · seven-digit Daily quota", path: "/app/stats/:id", type: "stat", afterOpen: sevenDigitQuota(false) },
   { name: "Life Level", path: "/app/lifelevel" },
   { name: "Habit", path: "/app/lifelevel/:id", type: "habit" },
+  // A logged row's date and time open over it, in the Habit's ledger and in a Negative's dialog (ADR 0142).
+  { name: "Habit · a row's date and time", path: "/app/lifelevel/:id", type: "habit", afterOpen: openRowMoment },
+  {
+    name: "Life Level · a Negative's dialog, a log's date and time",
+    path: "/app/lifelevel",
+    afterOpen: async (page) => {
+      await workLocally(page);
+      await page.getByRole("button", { name: "Edit or delete" }).first().click();
+      await openRowMoment(page);
+    },
+  },
   { name: "Library", path: "/app/library", afterOpen: libraryGallery },
   { name: "Library · Nightstand", path: "/app/library", afterOpen: libraryNightstand },
   { name: "Author", path: "/app/library/authors/:id", type: "author" },

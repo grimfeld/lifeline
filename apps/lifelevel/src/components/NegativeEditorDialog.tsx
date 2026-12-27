@@ -4,6 +4,7 @@ import { Button, Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle,
 import { Trash2 } from "lucide-react";
 import type { Gravity, Negative } from "../domain/types";
 import { GravityField, RivalHabitField } from "./ActivityFields";
+import { WhenField } from "./WhenField";
 import { addNegative, deleteCompletion, deleteNegative, updateNegative, useHabits, useNegativeCompletions } from "../data/repo";
 
 export function NegativeEditorDialog({ open, onOpenChange, negative }: { open: boolean; onOpenChange: (o: boolean) => void; negative?: Negative }) {
@@ -92,10 +93,10 @@ export function NegativeEditorDialog({ open, onOpenChange, negative }: { open: b
                 <ul className="grid max-h-40 gap-1 overflow-y-auto">
                   {logs.slice(0, 50).map((c) => (
                     <li key={c.id} className="bg-muted/40 flex items-center gap-2 rounded-md px-2 py-1 text-xs">
-                      <span className="min-w-0 flex-1 truncate">
-                        <span className="tabular-nums">{new Date(c.occurredAt).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}</span>
-                        <span className="text-muted-foreground"> · hit {habitById.get(c.affectedHabitId)?.title ?? "a deleted habit"}</span>
-                        {c.note && <span className="text-muted-foreground"> · {c.note}</span>}
+                      <WhenField id={c.id} occurredAt={c.occurredAt} />
+                      <span className="text-muted-foreground min-w-0 flex-1 truncate">
+                        · hit {habitById.get(c.affectedHabitId)?.title ?? "a deleted habit"}
+                        {c.note && ` · ${c.note}`}
                       </span>
                       <Tip label="Delete log">
                         <Button size="icon-xs" variant="ghost" className="shrink-0" onClick={() => void removeLog(c.id)}>
