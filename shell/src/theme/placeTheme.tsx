@@ -2,16 +2,14 @@ import { useEffect, useSyncExternalStore, type ComponentProps, type ReactNode } 
 import { ThemeScope, type ThemeScheme } from "@lifeline/ui";
 import {
   appById,
+  appOfPath,
   LIFELINE_THEME,
   moduleById,
   moduleOfPath,
-  MODULES,
   peekOrigin,
   readPeekOpenedIn,
   resolveTheme,
   schemeOf,
-  screenRoute,
-  screensOf,
   themeById,
   useCurrentWorkspace,
   usePeekedId,
@@ -30,22 +28,10 @@ export interface ThemePlace {
  * Core's pages and Surfaces name nothing, so they wear Lifeline's.
  */
 export function placeOfPath(pathname: string): ThemePlace {
-  const under = (root: string) => pathname === root || pathname.startsWith(root + "/");
-  // The longest App route holding the path wins ("/app/ledger/budget" over "/app/ledger"), as in `moduleOfPath`.
-  let appId: string | undefined;
-  let best = -1;
-  for (const s of screensOf()) {
-    const full = screenRoute(s);
-    const param = full.indexOf("/:");
-    const route = param < 0 ? full : full.slice(0, param);
-    if (route.startsWith("/app/") && under(route) && route.length > best) {
-      best = route.length;
-      appId = s.appId;
-    }
-  }
+  const appId = pathname.startsWith("/app/") ? appOfPath(pathname) : undefined;
   if (appId) {
     const m = appById(appId)?.module;
-    return m && MODULES.some((x) => x.id === m) ? { moduleId: m, appId } : { appId };
+    return m && moduleById(m) ? { moduleId: m, appId } : { appId };
   }
   const moduleId = moduleOfPath(pathname);
   return moduleId ? { moduleId } : {};
