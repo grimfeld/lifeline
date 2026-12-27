@@ -1,5 +1,5 @@
 import { pickLinked, type CommandDef } from "@lifeline/core";
-import { caughtUpOf, correctWorkDay, nextPart, partName, progressOf, setDaysCommand } from "@lifeline/parts";
+import { caughtUpOf, correctWorkDay, nextPart, partName, progressOf, refuseDay, setDaysCommand, setPartDayCommand } from "@lifeline/parts";
 import { allAuthors, allWorks, correctDays, patchWork } from "./data/repo";
 import { libraryParts } from "./parts";
 import { acquisitionPatch, evict, freeSlots, LIBRARY_DAYS, nightstand, promote, shelfMove } from "./domain/rules";
@@ -14,15 +14,6 @@ async function pickWork(raw: unknown): Promise<Work> {
   const works = await allWorks();
   const id = pickLinked({ key: "work", label: "Work", kind: "link" }, String(raw ?? ""), works);
   return works.find((w) => w.id === id)!;
-}
-
-/** A finished day the Parts kit's rule refuses (ADR 0142: never to come, never before Started), said with what was left undone. */
-export function refuseDay(judge: () => unknown, outcome: string): void {
-  try {
-    judge();
-  } catch (e) {
-    throw new Error(`${(e as Error).message} ${outcome}`);
-  }
 }
 
 /** The Shelves and Acquisitions as Command options, in the Library's own words (shared with `library.add`). */
@@ -119,6 +110,7 @@ export const libraryStateCommands: CommandDef[] = [
       return { id: w.id, message: `${w.title}: caught up to ${partName(medium, { group, number })}${out.started ? " · started" : ""}${out.complete ? " · that was the last one — offer to mark it done" : ""}` };
     },
   },
+  setPartDayCommand({ app: "library", noun: "book, comic or manga", dayLabel: "Read on", works: allWorks, kit: libraryParts }),
   setDaysCommand({ app: "library", noun: "book, comic or manga", days: LIBRARY_DAYS, works: allWorks, correctDays, shelfLabel: (w, e) => shelfLabel(e, w.type as WorkTypeId), acquisitionLabel: ACQ_LABEL }),
   {
     id: "library.get",

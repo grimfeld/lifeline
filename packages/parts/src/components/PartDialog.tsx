@@ -79,7 +79,7 @@ export function PartDialog<W extends PartsWork>({ kit, work, medium, pos, parts,
               value={part?.readOn ?? ""}
               max={todayStr()}
               align="start"
-              onPick={(day) => void attempt(() => (part?.readOn ? kit.patchPart(work, pos, { readOn: day }) : kit.markRead(work, pos, day)))}
+              onPick={(day) => void attempt(() => kit.setPartDay(work, pos, day))}
             />
           </div>
           <MarksControls liked={part?.liked ?? false} rating={part?.rating ?? 0} onChange={(p) => void attempt(() => kit.patchPart(work, pos, p))} />

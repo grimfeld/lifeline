@@ -93,6 +93,10 @@ const NOT_THE_TYPES_ADD: Record<string, string> = {
   "cinema.next-part": "moves an existing Work on to its next part (episode, volume, disc), a transition; returns it",
   "discotheque.mark-listened": "marks an existing Album listened, a transition; returns it",
   "discotheque.next-part": "moves an existing Work on to its next part (episode, volume, disc), a transition; returns it",
+  "library.set-part-day": "sets the day of an existing Work's Part (ADR 0142); returns the Work",
+  "cinema.set-part-day": "sets the day of an existing Series' Episode (ADR 0142); returns the Work",
+  "discotheque.set-part-day": "sets the day of an existing Album's Track (ADR 0142); returns the Work",
+  "arcade.mark-finished": "marks an existing Game finished, a transition; returns it",
   "knowledge.draft-change": "drafts a change to an existing Word, Sentence or Fact for the user to accept; adds nothing",
 };
 
@@ -249,7 +253,7 @@ describe("a type's add Command", () => {
 });
 
 /** Commands for Claude and Macros only: headless, so the palette lists no entry of their own (it lists those with a dialog or a `run`). */
-const HEADLESS_ONLY = ["library.set-days", "cinema.set-days", "discotheque.set-days", "arcade.set-days"];
+const HEADLESS_ONLY = ["library.set-days", "cinema.set-days", "discotheque.set-days", "arcade.set-days", "arcade.mark-finished", "library.set-part-day", "cinema.set-part-day", "discotheque.set-part-day"];
 
 describe("a Command for Claude and Macros only", () => {
   it("is in the register, runs headless, and has no palette entry of its own", () => {
