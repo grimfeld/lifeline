@@ -1,5 +1,7 @@
 import { pickLinked, type CommandArg, type CommandDef, type DateStr } from "@lifeline/core";
-import { WORK_DAY_LABEL, workDayApplies, type WorkAcquisition, type WorkDay, type WorkDayChanges, type WorkDaysShown } from "./days";
+import { correctWorkDay, WORK_DAY_LABEL, workDayApplies, type WorkAcquisition, type WorkDay, type WorkDayChanges, type WorkDays, type WorkDaysShown } from "./days";
+import { partName } from "./domain";
+import type { PartsKit, PartsWork } from "./kit";
 import type { Engagement } from "./shelf";
 
 /**
@@ -8,6 +10,25 @@ import type { Engagement } from "./shelf";
  * the Parts kit's rule, so it refuses what the work's page refuses. It has no
  * dialog and no `run`, so the palette lists no entry of its own for it.
  */
+
+/** A day the kit's rule refuses (a throw from `judge`), said with what was left undone. */
+export function refuseDay(judge: () => unknown, outcome: string): void {
+  try {
+    judge();
+  } catch (e) {
+    throw new Error(`${(e as Error).message} ${outcome}`);
+  }
+}
+
+/** The optional day of a Command that finishes a work ("Mark watched"): today when left out. */
+export const FINISH_DAY_ARG: CommandArg = { key: "finishedOn", label: "Finished on", kind: "date", hint: "YYYY-MM-DD, today at the latest and never before Started. Defaults to today." };
+
+/** The day a finishing Command was given (undefined: today), refused as the work's page refuses it. */
+export function finishDay(work: WorkDays, raw: unknown): DateStr | undefined {
+  const day = raw as DateStr | undefined;
+  if (day) refuseDay(() => correctWorkDay(work, "finishedOn", day), "Nothing was changed.");
+  return day;
+}
 
 /** What the Command reads of a work. */
 export interface DatedWork extends WorkDaysShown {
@@ -87,6 +108,54 @@ export function setDaysCommand<W extends DatedWork>(cfg: SetDaysCommandConfig<W>
       }
       const said = cfg.days.filter((d) => d in changes).map((d) => `${WORK_DAY_LABEL[d]} ${changes[d] || "cleared"}`);
       return { id, message: `${work.title}: ${said.join(" · ")}` };
+    },
+  };
+}
+
+export interface SetPartDayCommandConfig<W extends PartsWork> {
+  /** The App's id: the Command is `<app>.set-part-day`. */
+  app: string;
+  /** What the App's works with Parts are, for the work argument's hint ("series"). */
+  noun: string;
+  /** How the day argument is named ("Watched on"). */
+  dayLabel: string;
+  works: () => Promise<W[]>;
+  /** The App's Parts kit: the Command goes through its `setPartDay`, as the Part's dialog does. */
+  kit: PartsKit<W>;
+}
+
+/** The Command an App with Parts offers to set the day of one named Part, for Claude and Macros: headless, as `setDaysCommand` is. */
+export function setPartDayCommand<W extends PartsWork>(cfg: SetPartDayCommandConfig<W>): CommandDef {
+  return {
+    id: `${cfg.app}.set-part-day`,
+    title: "Set a Part's day",
+    keywords: ["day", "date", "part", "correct", "backdate", cfg.app],
+    agentDescription: "Sets the day one Part was read, watched or heard, as the Part's dialog does: moves the day of a Part already ticked (keeping its title, Marks and Review), and ticks any other on that day, which starts an unstarted work. No day after today; a Part's day can't be cleared. A refusal changes nothing.",
+    args: [
+      { key: "work", label: "Work", kind: "text", required: true, hint: `Id or exact title of a ${cfg.noun} already on the shelf.` },
+      { key: "part", label: "Part", kind: "number", required: true, hint: "The Part's number, from 1." },
+      { key: "group", label: "Group", kind: "number", hint: "The Season, Disc, Section or Volume, for works whose Parts restart in each; ignored when numbering runs on." },
+      { key: "readOn", label: cfg.dayLabel, kind: "date", required: true, hint: "YYYY-MM-DD, today at the latest." },
+    ],
+    returnsDocument: true,
+    async invoke(a) {
+      const works = await cfg.works();
+      const id = pickLinked({ key: "work", label: "Work", kind: "link" }, String(a.work ?? ""), works);
+      const work = works.find((w) => w.id === id)!;
+      const medium = cfg.kit.config.mediumOf(work);
+      if (!medium) throw new Error(`“${work.title}” has no parts; tell the user — nothing was changed`);
+      const number = a.part as number;
+      if (!Number.isInteger(number) || number < 1) throw new Error(`${medium.part}: a whole number from 1; nothing was changed`);
+      const group = medium.numbering === "restart" ? ((a.group as number | undefined) ?? 0) : 0;
+      if (!Number.isInteger(group) || group < 0) throw new Error(`${medium.group}: a whole number; nothing was changed`);
+      const day = a.readOn as DateStr;
+      let read;
+      try {
+        read = await cfg.kit.setPartDay(work, { group, number }, day);
+      } catch (e) {
+        throw new Error(`${(e as Error).message} Nothing was changed.`);
+      }
+      return { id, message: `${work.title}: ${partName(medium, { group, number })} ${medium.verb.toLowerCase()} ${day}${read?.started ? " · started" : ""}${read?.complete ? " · that was the last one — offer to mark it done" : ""}` };
     },
   };
 }

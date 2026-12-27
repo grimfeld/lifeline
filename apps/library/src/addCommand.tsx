@@ -7,8 +7,8 @@ import { shelfLabel } from "./domain/cardQueries";
 import { splitAuthorNames } from "./domain/authors";
 import { addWork, allWorks, ensureAuthorNames, ensureAuthorRefs, findByExternalKey, lookupSettings } from "./data/repo";
 import { resolveHit } from "./data/lookup";
-import { ACQUISITION_OPTIONS, refuseDay, SHELF_OPTIONS } from "./stateCommands";
-import { refuseDayToCome } from "@lifeline/parts";
+import { ACQUISITION_OPTIONS, SHELF_OPTIONS } from "./stateCommands";
+import { refuseDay, refuseDayToCome } from "@lifeline/parts";
 import { fetchHitByKey, shelfTwinOf } from "./data/lookupCandidates";
 import type { WorkHit } from "./data/openlibrary";
 

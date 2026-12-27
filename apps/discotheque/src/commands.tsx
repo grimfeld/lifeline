@@ -1,5 +1,5 @@
 import { initialText, pickLinked, type CommandDef, type CommandDialogProps } from "@lifeline/core";
-import { NextPartDialog, partName, quickAddFromLine, setDaysCommand } from "@lifeline/parts";
+import { FINISH_DAY_ARG, finishDay, NextPartDialog, partName, quickAddFromLine, setDaysCommand, setPartDayCommand } from "@lifeline/parts";
 import { discothequeParts } from "./parts";
 import { matchesSearch } from "./domain/browse";
 import { Cover } from "./components/Cover";
@@ -87,6 +87,7 @@ export const discothequeCommands: CommandDef[] = [
       { key: "work", label: "Work", kind: "text", required: true, hint: "Id or exact title of a work already on the shelf." },
       { key: "rating", label: "Stars", kind: "number", hint: `Whole stars, 1–${RATING_MAX}.` },
       { key: "liked", label: "Liked", kind: "boolean" },
+      FINISH_DAY_ARG,
     ],
     returnsDocument: true,
     async invoke(a) {
@@ -97,8 +98,9 @@ export const discothequeCommands: CommandDef[] = [
       if (work.engagement === "DONE") throw new Error(`“${work.title}” is already ${done}; tell the user — nothing was changed`);
       const stars = a.rating as number | undefined;
       if (stars !== undefined && (!Number.isInteger(stars) || stars < 1 || stars > RATING_MAX)) throw new Error(`Stars: a whole number from 1 to ${RATING_MAX}`);
-      await patchWork(work, { ...finish(), ...(stars !== undefined ? { rating: stars } : {}), ...(a.liked !== undefined ? { liked: !!a.liked } : {}) });
-      return { id, message: `${work.title}: ${done}${stars ? ` · ${"★".repeat(stars)}` : ""}${a.liked ? " · liked" : ""}` };
+      const day = finishDay(work, a.finishedOn);
+      await patchWork(work, { ...finish(day), ...(stars !== undefined ? { rating: stars } : {}), ...(a.liked !== undefined ? { liked: !!a.liked } : {}) });
+      return { id, message: `${work.title}: ${done}${day ? ` ${day}` : ""}${stars ? ` · ${"★".repeat(stars)}` : ""}${a.liked ? " · liked" : ""}` };
     },
   },
   {
@@ -122,6 +124,7 @@ export const discothequeCommands: CommandDef[] = [
       return { id, message: `${work.title}: ${partName(medium, outcome.pos)} heard${outcome.started ? " · started" : ""}${outcome.complete ? " · that was the last one — offer to mark it done" : ""}` };
     },
   },
+  setPartDayCommand({ app: "discotheque", noun: "album", dayLabel: "Heard on", works: allWorks, kit: discothequeParts }),
   setDaysCommand({ app: "discotheque", noun: "album", days: DISCOTHEQUE_DAYS, works: allWorks, correctDays, shelfLabel: (w, e) => shelfLabel(e, w.type as WorkTypeId) }),
   { id: "discotheque.new-playlist", title: "New playlist…", keywords: ["playlist", "list", "collection", "discotheque", "albums"], icon: ListPlus, dialog: PlaylistDialog },
   { id: "discotheque.add", title: "Add album with details", keywords: ["album", "music", "listen", "details", "discotheque"], icon: SlidersHorizontal, dialog: AddWorkDialog },

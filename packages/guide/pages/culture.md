@@ -285,6 +285,8 @@ Commands (Ctrl+K):
   it. For Claude.
 - **Set a work's days**: set or clear a book's Started, Finished and Acquired days, as on its page.
   For Claude.
+- **Set a Part's day**: the day you read one chapter or issue, today at the latest. It moves the day
+  of a chapter already ticked, or ticks it on that day. For Claude.
 - **Show a work**: its fields, Authors, Shelf, Acquisition, slot and Parts progress. For Claude.
 - **Go to Library**: opens the Library.
 - **Resolve authors…**: matches your Authors to Open Library. A single exact-name match is applied
@@ -340,11 +342,15 @@ Commands (Ctrl+K):
 - **Add movie…**: one line (title, director, movie or series) onto *To watch*. Also in the Capture
   sheet.
 - **Mark watched…**: pick a film or series, mark it watched, then give it stars or a heart. Also
-  in the Capture sheet.
+  in the Capture sheet. Claude and Macros can name the day you finished it: today when left out,
+  never after today or before the day you started it.
 - **Watch next episode…**: pick a series; its next episode is watched today. Also in the Capture
   sheet.
 - **Set a work's days**: set or clear a film's or series' Started and Finished days, as on its
   page. For Claude.
+- **Set a Part's day**: the day you watched one episode, today at the latest. It moves the day of
+  an episode already ticked, or ticks it on that day. On a series with Seasons, say which. For
+  Claude.
 - **New playlist…**: starts a Playlist.
 - **Add movie with details**: the full form.
 - **Go to Cinema**: opens the Cinema.
@@ -385,10 +391,13 @@ Commands (Ctrl+K):
 
 - **Add album…**: one line (album, artist) onto *To listen*. Also in the Capture sheet.
 - **Mark listened…**: pick an album, mark it listened, then give it stars or a heart. Also in the
-  Capture sheet.
+  Capture sheet. Claude and Macros can name the day you finished it: today when left out, never
+  after today or before the day you started it.
 - **Hear next track…**: pick an album; its next track is heard today. Also in the Capture sheet.
 - **Set a work's days**: set or clear an album's Started and Finished days, as on its page. For
   Claude.
+- **Set a Part's day**: the day you heard one track, today at the latest. It moves the day of a
+  track already ticked, or ticks it on that day. On an album with Discs, say which. For Claude.
 - **New playlist…**: starts a Playlist.
 - **Add album with details**: the full form.
 - **Go to Discotheque**: opens the Discotheque.
@@ -428,6 +437,8 @@ Commands (Ctrl+K):
 
 - **Add game…**: one line (title, developer) onto *To play*. Also in the Capture sheet.
 - **Add game with details**: the full form.
+- **Mark finished**: mark a game *Played*, today or on a day you name, never after today or before
+  the day you started it. For Claude.
 - **Set a work's days**: set or clear a game's Started, Finished and Acquired days, as on its page.
   For Claude.
 - **Go to Arcade**: opens the Arcade.
@@ -497,7 +508,8 @@ Through the Lifeline connector, Claude can:
   too: each person by name, alias or id, each found once in People. A name that is no one, or
   more than one person, refuses the whole call and nothing is added; the answer says whom it found.
 - Mark something watched or listened, with stars or a like: `cinema_mark_watched`,
-  `discotheque_mark_listened`.
+  `discotheque_mark_listened`. A game is marked finished with `arcade_mark_finished`. Each takes
+  the day you finished it ("I finished it on Saturday"), today when you give none.
 - Read the next Part: "Next episode of Severance" (`cinema_next_part`), `library_next_part`,
   `discotheque_next_part`. It tells you when that was the last one, so you can mark the work done.
 - Correct when you started, finished or acquired a work: "I finished Dune last Sunday"
@@ -507,6 +519,9 @@ Through the Lifeline connector, Claude can:
   dropped, Finished once it is done, Acquired once it is owned, borrowed or gone. Otherwise it
   tells you which Shelf the day needs and changes nothing. A day you leave out stays as it was;
   Claude clears one only when you ask. The Shelf never moves.
+- Set the day of one Part: "I watched episode 2 of season 1 last Friday" (`cinema_set_part_day`),
+  `library_set_part_day`, `discotheque_set_part_day`. No day after today. A Part you hadn't ticked
+  is ticked on that day, which starts a work you hadn't started. A Part's day can't be cleared.
 - Add an artwork to the Museum: `museum_add`.
 - Find or read any work with `search_documents` and `get_document`.
 
