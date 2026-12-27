@@ -2,7 +2,7 @@ import { afterEach, beforeAll, vi } from "vitest";
 import { act, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { MemoryRouter } from "react-router";
-import { documentsTable, getDocument, initApps, peekPartOf, putDocument, useDocument, useDocumentType, type AppManifest, type Document } from "@lifeline/core";
+import { documentsTable, getDocument, initApps, peekPartOf, putDocument, useDocument, useDocumentType, type AppManifest, type DaylogProvider, type DateStr, type Document } from "@lifeline/core";
 import { PEEK_WRITE_DELAY } from "./components/WorkPeekFields";
 
 /**
@@ -207,4 +207,27 @@ export async function pickDay(label: string, day: string): Promise<void> {
   if (!target) throw new Error(`The calendar of ${label} doesn't offer ${day || "Clear"}`);
   await click(target);
   await settle();
+}
+
+/**
+ * Draw `daylog`'s lines of `day` as links, as the Daylog Surface draws them,
+ * and return their targets once `count` have drawn (sorted), for a test that
+ * a work's line opens its page.
+ */
+export async function daylogLinks(daylog: DaylogProvider, day: DateStr, count: number): Promise<(string | null)[]> {
+  function Lines() {
+    return (
+      <ul>
+        {daylog.useItems(day).map((it) => (
+          <li key={it.key}>
+            <a href={it.href}>{`${it.kind} ${it.title}`}</a>
+          </li>
+        ))}
+      </ul>
+    );
+  }
+  const hrefs = () => [...document.querySelectorAll("a")].map((a) => a.getAttribute("href"));
+  await show(<Lines />);
+  if (!(await until(() => hrefs().length === count))) throw new Error(`The Daylog drew ${hrefs().length} lines, not ${count}`);
+  return hrefs().sort();
 }
