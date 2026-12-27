@@ -151,7 +151,7 @@ export function TimerScreen() {
   }
 
   const total = intervals.reduce((n, iv) => n + iv.seconds, 0);
-  const color = !current ? "" : current.kind === "rest" ? "text-sky-500" : current.kind === "prep" ? "text-amber-500" : "text-emerald-500";
+  const color = !current ? "" : current.kind === "rest" ? "text-slot-blue" : current.kind === "prep" ? "text-warning" : "text-success";
   const movementName = current?.movement ? exById.get(current.movement.exerciseId)?.title : undefined;
   const dose = current?.movement
     ? [current.movement.reps && `${current.movement.reps} reps`, current.movement.load && `${current.movement.load} kg`, current.movement.seconds && `${current.movement.seconds} s`, current.movement.distance && `${current.movement.distance} m`, current.movement.calories && `${current.movement.calories} cal`, current.movement.cue].filter(Boolean).join(" · ")

@@ -82,7 +82,7 @@ export function HabitTileCard({ settings, configure }: CardProps) {
         <Badge variant="secondary" className="tabular-nums">Lv {state.level}</Badge>
       </div>
       <div className="flex items-baseline justify-between">
-        <span className={cn("text-2xl font-semibold tabular-nums", debt && "text-rose-500")}>{Math.round(state.rawXp)}</span>
+        <span className={cn("text-2xl font-semibold tabular-nums", debt && "text-destructive")}>{Math.round(state.rawXp)}</span>
         <span className="text-muted-foreground text-xs">{state.nextDecayAt ? `decay in ${formatTimeUntil(state.nextDecayAt, now)}` : "safe"}</span>
       </div>
       <XpBar state={state} />

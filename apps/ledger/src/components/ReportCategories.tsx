@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { cn } from "@lifeline/ui";
 import { Bar, BarChart, CartesianGrid, Cell, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { formatCents } from "../domain/money";
 import { CATEGORY_SORTS, categoryReport, groupReport, sortByMonth, stackedByMonth, topSlices, type CategoryReportRow } from "../domain/report";
@@ -201,7 +202,7 @@ export function ReportCategories({ data }: { data: ReportData }) {
 function CategoryRow({ row, months, monthTotals, mode }: { row: CategoryReportRow; months: string[]; monthTotals: number[]; mode: TableMode }) {
   const uncategorized = row.categoryId === "";
   return (
-    <tr className={`border-t ${uncategorized ? "text-amber-600" : ""}`}>
+    <tr className={cn("border-t", uncategorized ? "text-warning" : "")}>
       <td className="max-w-48 truncate py-1 pr-2" title={row.title}>
         {row.title}
         {row.accumulating && <span className="text-muted-foreground ml-1.5 text-xs">(pot)</span>}
@@ -221,7 +222,7 @@ function CategoryRow({ row, months, monthTotals, mode }: { row: CategoryReportRo
       <td className="px-2 py-1 text-right font-medium tabular-nums">{formatCents(row.total)}</td>
       <td className="text-muted-foreground px-2 py-1 text-right tabular-nums">{formatCents(row.average)}</td>
       <td className="text-muted-foreground px-2 py-1 text-right tabular-nums">{formatPercent(row.share)}</td>
-      <td className={`px-2 py-1 text-right tabular-nums ${row.change > 0 ? "text-destructive" : row.change < 0 ? "text-green-600 dark:text-green-500" : "text-muted-foreground/40"}`}>
+      <td className={cn("px-2 py-1 text-right tabular-nums", row.change > 0 ? "text-destructive" : row.change < 0 ? "text-success" : "text-muted-foreground/40")}>
         {row.change === 0 ? "·" : `${row.change > 0 ? "▲" : "▼"} ${formatCents(Math.abs(row.change))}`}
       </td>
     </tr>

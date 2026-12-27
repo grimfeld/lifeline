@@ -519,6 +519,8 @@
     --stage-muted-foreground: oklch(0.5 0 0);
     --stage-current: oklch(0.145 0 0);
     --cover-missing: oklch(0.97 0 0);
+    /* The pale fleck in Life Level's confetti (#869): white would not show on a light page. */
+    --confetti-spark: var(--chart-violet);
     /*
      * The Marks (#849): a rose heart and amber stars, white words on a pressed
      * Liked chip (its count at 85%), on a Gallery's tile the red and yellow slots'
@@ -587,6 +589,7 @@
     --stage-muted-foreground: oklch(0.708 0 0);
     --stage-current: oklch(0.985 0 0);
     --cover-missing: oklch(0.269 0 0);
+    --confetti-spark: #ffffff;
     /* The Marks (#849): white words on a pressed Liked chip, its count at 70%. */
     --love: oklch(64.5% 0.246 16.439);
     --love-soft: oklch(71.2% 0.194 13.428);

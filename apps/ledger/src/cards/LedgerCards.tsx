@@ -65,7 +65,7 @@ export function BudgetMonthCard(_props: CardProps) {
   return (
     <div className="grid content-start gap-1 overflow-y-auto p-2">
       {inbox > 0 && (
-        <button className="rounded-sm bg-amber-500/10 px-2 py-1 text-left text-xs text-amber-600" onClick={() => navigate(BUDGET_HREF)}>
+        <button type="button" className="rounded-sm bg-warning/10 px-2 py-1 text-left text-xs text-foreground dark:text-warning" onClick={() => navigate(BUDGET_HREF)}>
           Uncategorized: {formatCents(inbox)}
         </button>
       )}

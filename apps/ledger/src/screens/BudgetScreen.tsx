@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { Button, Card, CardContent, Input, PhoneDock, toast } from "@lifeline/ui";
+import { Button, Card, CardContent, Input, PhoneDock, toast, cn } from "@lifeline/ui";
 import { todayStr } from "@lifeline/core";
 import { ChevronLeft, ChevronRight, PiggyBank, Plus } from "lucide-react";
 import type { Allocation, LedgerCategory, MonthStr } from "../domain/types";
@@ -69,7 +69,7 @@ export function BudgetScreen() {
       </div>
 
       {inbox > 0 && (
-        <div className="rounded-md border border-amber-500/50 bg-amber-500/10 px-3 py-2 text-sm">
+        <div className="rounded-md border border-warning/50 bg-warning/10 px-3 py-2 text-sm">
           Uncategorized spending this month: <span className="font-medium tabular-nums">{formatCents(inbox)}</span> — categorize it in the Register, it counts nowhere yet.
         </div>
       )}
@@ -171,7 +171,7 @@ function BudgetRowLine({ row, month, allocations, onEdit }: { row: BudgetRow; mo
           {row.available === null ? (
             <span className="text-muted-foreground w-24 shrink-0 text-right text-xs">no target</span>
           ) : (
-            <span className={`w-24 shrink-0 text-right font-medium tabular-nums ${over ? "text-destructive" : "text-green-600 dark:text-green-500"}`}>{formatCents(row.available)}</span>
+            <span className={cn("w-24 shrink-0 text-right font-medium tabular-nums", over ? "text-destructive" : "text-success")}>{formatCents(row.available)}</span>
           )}
         </div>
         <div className="bg-muted h-1.5 overflow-hidden rounded-full">

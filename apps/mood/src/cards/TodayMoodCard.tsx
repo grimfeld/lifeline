@@ -34,7 +34,7 @@ export function TodayMoodCard() {
             style={{ background: s.color }}
           >
             <span>{s.emoji}</span>
-            <span className="text-[9px] leading-none text-white/90">{s.label}</span>
+            <span className="text-2xs leading-none text-white dark:text-white/90">{s.label}</span>
           </button>
         ))}
       </div>

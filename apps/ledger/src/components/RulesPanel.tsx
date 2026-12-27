@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { Badge, Button, Card, CardContent, Input, toast, Tip } from "@lifeline/ui";
+import { Badge, Button, Card, CardContent, Input, toast, Tip, cn } from "@lifeline/ui";
 import { Ban, History, Pencil, Pin, Plus, Wand2 } from "lucide-react";
 import type { CategorizeRule, Transaction } from "../domain/types";
 import { matchRule, normalizePayee, payeeCategoryIndex, ruleCoverage } from "../domain/suggest";
@@ -117,7 +117,7 @@ export function RulesPanel() {
                   {r.mode}
                 </Badge>
                 {r.never ? (
-                  <Badge variant="outline" className="ml-1 border-amber-500/60 text-amber-600">
+                  <Badge variant="outline" className="ml-1 border-warning/60 text-warning">
                     never
                   </Badge>
                 ) : (
@@ -167,7 +167,7 @@ export function RulesPanel() {
                     </Badge>
                   )}
                   {ruled && (
-                    <Badge variant="outline" className={`ml-2 ${ruled.never ? "border-amber-500/60 text-amber-600" : ""}`}>
+                    <Badge variant="outline" className={cn("ml-2", ruled.never ? "border-warning/60 text-warning" : "")}>
                       {ruled.never ? `never · ${ruled.match}` : `rule · ${ruled.match}`}
                     </Badge>
                   )}
@@ -181,7 +181,7 @@ export function RulesPanel() {
                   <Button size="sm" variant="ghost" title="Pin this reading as a rule — it stops moving with the ledger" onClick={() => void run(pinRule(h.payee, h.categoryId), `“${h.payee}” pinned to ${categoryLabelById(categories, h.categoryId)}`)}>
                     <Pin /> Pin
                   </Button>
-                  <Button size="sm" variant="ghost" className="text-amber-600" title="Never auto-categorize this payee" onClick={() => void run(neverRule(h.payee), `“${h.payee}” is never auto-categorized`)}>
+                  <Button size="sm" variant="ghost" className="text-warning" title="Never auto-categorize this payee" onClick={() => void run(neverRule(h.payee), `“${h.payee}” is never auto-categorized`)}>
                     <Ban /> Never
                   </Button>
                 </>
