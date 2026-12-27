@@ -2,7 +2,7 @@
 import "fake-indexeddb/auto";
 import { expect, it, vi } from "vitest";
 import { putDocument, useDocument } from "@lifeline/core";
-import { click, control, has, peekTests, show, stored, until } from "@lifeline/parts/testing";
+import { click, control, has, offersAnotherDay, peekTests, show, showWithToasts, stored, until } from "@lifeline/parts/testing";
 import { arcadeApp } from "../index";
 import { normalize } from "../data/repo";
 import type { Work } from "../domain/types";
@@ -43,4 +43,21 @@ it("pressing the work opens it, by a button named Open <title>; the case, develo
   expect(control("Open Outer Wilds", "button").querySelector("[data-drawn-case]")).not.toBeNull();
   expect(document.body.textContent).toContain("Mobius · 2019");
   expect(document.body.textContent).toContain("Added 3 Nov");
+});
+
+it("Finish from the ⋯ menu offers Another day; Start offers none", async () => {
+  const { id } = await game({ engagement: "IN_PROGRESS", acquisition: "OWNED", startedOn: "2026-11-01" });
+  await showWithToasts(<Live id={id} />);
+  expect(await until(() => has("More", "button"))).toBe(true);
+  await click(control("More", "button"));
+  await click(control("Finish", "menuitem"));
+  expect(await until(offersAnotherDay)).toBe(true);
+
+  const other = (await game({ title: "Celeste", acquisition: "OWNED" })).id;
+  await showWithToasts(<Live id={other} />);
+  expect(await until(() => has("More", "button"))).toBe(true);
+  await click(control("More", "button"));
+  await click(control("Start", "menuitem"));
+  expect(await until(async () => (await stored(other, "engagement")) === "IN_PROGRESS")).toBe(true);
+  expect(offersAnotherDay()).toBe(false);
 });

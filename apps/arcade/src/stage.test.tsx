@@ -47,6 +47,8 @@ it("finishing a game from the stage shows no sheet, and the toast's Undo brings 
   expect((await storedAs(id, "DONE")).engagement).toBe("DONE");
   for (let i = 0; i < 50 && !has("Undo", "button"); i++) await settle(10);
   expect(document.querySelector('[role="dialog"]')).toBeNull();
+  // The stage's toast keeps Undo alone: no Another day (ADR 0142).
+  expect(has("Another day", "button")).toBe(false);
   await click(control("Undo", "button"));
   const back = await storedAs(id, "IN_PROGRESS");
   expect([back.engagement, back.startedOn, back.finishedOn]).toEqual(["IN_PROGRESS", "2026-11-01", ""]);

@@ -6,6 +6,7 @@ import type { Work } from "../domain/types";
 import { RATING_MAX } from "../domain/types";
 import { rate, toggleDone, toggleLiked } from "../domain/rules";
 import { patchWork } from "../data/repo";
+import { finishOn } from "./WorkActions";
 
 /**
  * The Marks (CONTEXT.md, ADR 0035) as one-click controls, shared by the
@@ -26,8 +27,9 @@ export function ListenedToggle({ item }: { item: Work }) {
       pressed={done}
       className={cn(done && "text-success hover:text-success")}
       onPress={() => {
+        if (!done) return finishOn(item, `${item.title} — ${def.engagement.DONE.toLowerCase()}.`)();
         void patchWork(item, toggleDone(item));
-        toast.success(done ? `${item.title} — back on the shelf` : `${item.title} — ${def.engagement.DONE.toLowerCase()}.`);
+        toast.success(`${item.title} — back on the shelf`);
       }}
     >
       <Headphones className="size-4" />

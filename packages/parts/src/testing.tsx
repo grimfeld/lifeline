@@ -3,6 +3,7 @@ import { act, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { MemoryRouter } from "react-router";
 import { documentsTable, getDocument, initApps, peekPartOf, putDocument, useDocument, useDocumentType, type AppManifest, type DaylogProvider, type DateStr, type Document } from "@lifeline/core";
+import { toast, Toaster } from "@lifeline/ui";
 import { PEEK_WRITE_DELAY } from "./components/WorkPeekFields";
 
 /**
@@ -230,4 +231,38 @@ export async function daylogLinks(daylog: DaylogProvider, day: DateStr, count: n
   await show(<Lines />);
   if (!(await until(() => hrefs().length === count))) throw new Error(`The Daylog drew ${hrefs().length} lines, not ${count}`);
   return hrefs().sort();
+}
+
+/** As `show`, with the kit's Toaster beside it and earlier toasts gone: for a test that reads a toast or uses its action. */
+export async function showWithToasts(node: ReactNode): Promise<void> {
+  act(() => void toast.dismiss());
+  await show(
+    <>
+      {node}
+      <Toaster />
+    </>,
+  );
+}
+
+/** Whether a toast offers Another day (ADR 0142), as after a finish. Needs `showWithToasts`. */
+export const offersAnotherDay = (): boolean => has("Another day", "button");
+
+/**
+ * Correct what a toast just reported through its Another day (ADR 0142):
+ * press it (the latest, when several toasts offer one), then pick `day` in its
+ * dialog's calendar, which opens on the stamped day's month; a `day` in the
+ * month before is reached with its Previous month button.
+ */
+export async function anotherDay(day: DateStr): Promise<void> {
+  if (!(await until(offersAnotherDay))) throw new Error("No toast offers Another day");
+  await click(controls("Another day", "button").at(-1)!);
+  const cell = () => document.querySelector<HTMLElement>(`[role="dialog"] [role="gridcell"][data-day="${day}"]:not([data-outside]) button`);
+  await until(() => !!document.querySelector('[role="dialog"] [role="grid"]'));
+  if (!cell()) {
+    const previous = [...document.querySelectorAll<HTMLElement>('[role="dialog"] button')].find((b) => /previous/i.test(b.getAttribute("aria-label") ?? ""));
+    if (previous) await click(previous);
+  }
+  if (!cell()) throw new Error(`The Another day calendar doesn't offer ${day}`);
+  await click(cell()!);
+  await settle();
 }

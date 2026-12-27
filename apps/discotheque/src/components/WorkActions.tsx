@@ -1,11 +1,12 @@
+import { todayStr } from "@lifeline/core";
 import { useState } from "react";
-import { Button, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger, Tip, toast } from "@lifeline/ui";
+import { Button, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger, Tip, toast, toastWithAnotherDay } from "@lifeline/ui";
 import { BookOpenCheck, Check, Eye, ListPlus, MoreHorizontal, Play, Trash2, X } from "lucide-react";
 import { TrackPartsItem } from "@lifeline/parts";
 import { workType } from "../domain/workTypes";
 import type { Work } from "../domain/types";
 import { abandon, finish, start, unfinish, type Patch } from "../domain/rules";
-import { deleteWork, patchWork } from "../data/repo";
+import { correctDay, deleteWork, patchWork } from "../data/repo";
 import { discothequeParts } from "../parts";
 import { AddToPlaylistDialog } from "./AddToPlaylistDialog";
 
@@ -14,6 +15,19 @@ export function actOn(item: Work) {
   return (label: string, patch: Patch) => () => {
     void patchWork(item, patch);
     toast.success(label);
+  };
+}
+
+/**
+ * Finishes an item, stamped today, and toasts with Another day (ADR 0142): the
+ * day can be put right at once, through the App's operation for correcting it.
+ * Every finish outside the finish sheet and its stars step goes through it.
+ */
+export function finishOn(item: Work, label: string) {
+  return () => {
+    const today = todayStr();
+    void patchWork(item, finish(today));
+    toastWithAnotherDay(label, { title: item.title, day: today, correct: (day) => correctDay(item, "finishedOn", day) });
   };
 }
 
@@ -49,13 +63,13 @@ export function WorkActionsMenu({ item, onDeleted, onOpenChange, trigger }: { it
           </DropdownMenuItem>
         )}
         {item.engagement !== "DONE" && (
-          <DropdownMenuItem onClick={act(def.engagement.DONE, finish())}>
+          <DropdownMenuItem onClick={finishOn(item, def.engagement.DONE)}>
             <Eye /> Mark {def.engagement.DONE.toLowerCase()}
           </DropdownMenuItem>
         )}
         {reading && (
           <>
-            <DropdownMenuItem onClick={act(def.engagement.DONE, finish())}>
+            <DropdownMenuItem onClick={finishOn(item, def.engagement.DONE)}>
               <Check /> {def.finishVerb}
             </DropdownMenuItem>
             <DropdownMenuItem onClick={act("Abandoned", abandon())}>

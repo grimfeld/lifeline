@@ -2,12 +2,14 @@
 
 import { useTheme } from "next-themes"
 import { Toaster as Sonner, type ToasterProps } from "sonner"
+import { AnotherDayHost } from "../../lib/anotherDay"
 import { CircleCheckIcon, InfoIcon, TriangleAlertIcon, OctagonXIcon, Loader2Icon } from "lucide-react"
 
 const Toaster = ({ ...props }: ToasterProps) => {
   const { theme = "system" } = useTheme()
 
   return (
+    <>
     <Sonner
       theme={theme as ToasterProps["theme"]}
       className="toaster group"
@@ -43,6 +45,9 @@ const Toaster = ({ ...props }: ToasterProps) => {
       }}
       {...props}
     />
+    {/* The dialog a toast's Another day opens (`toastWithAnotherDay`): it outlives the toast. */}
+    <AnotherDayHost />
+    </>
   )
 }
 

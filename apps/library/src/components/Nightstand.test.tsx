@@ -3,7 +3,7 @@ import "fake-indexeddb/auto";
 import { expect, it } from "vitest";
 import { addDays, documentsWhere, getDocument, putDocument, todayStr, type Document } from "@lifeline/core";
 import type { Part } from "@lifeline/parts";
-import { click, control, fill, has, peekTests, settle, show, until } from "@lifeline/parts/testing";
+import { click, control, fill, has, offersAnotherDay, peekTests, settle, show, showWithToasts, until } from "@lifeline/parts/testing";
 import { libraryApp } from "../index";
 import { LibraryScreen } from "../screens/LibraryScreen";
 
@@ -154,6 +154,14 @@ it("a work in progress whose Parts aren't tracked finishes from the plank, with 
   expect([done.engagement, done.slot]).toEqual(["DONE", 0]);
   await settle(50);
   expect(document.querySelector('[role="dialog"]')).toBeNull();
+});
+
+it("finishing from the plank offers Another day in its toast", async () => {
+  await work("Dune", { slot: 1, engagement: "IN_PROGRESS", startedOn: "2026-11-01", partsTracked: false });
+  await showWithToasts(<LibraryScreen />);
+  await until(() => planks().length > 0);
+  await click(await mainButton("Dune", "Finish"));
+  expect(await until(offersAnotherDay)).toBe(true);
 });
 
 it("a work whose every known Part is read finishes from the plank", async () => {

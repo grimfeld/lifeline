@@ -45,7 +45,11 @@ is fine too.
 - **Not done yet** takes the finish back: the work is in progress again, with the day you started it.
   A Nightstand slot it freed stays free.
 - Finishing any other way (the **⋯** menu, a tile, the In progress row, a Command, **Mark done**
-  in a toast) shows no sheet.
+  in a toast) shows no sheet. It is stamped today, and when you finish from the **⋯** menu, a tile,
+  the In progress row or the work's page, its toast has **Another day**: it opens a calendar named
+  for the work, and the day you tap becomes its Finished day at once, as if you had picked it in the
+  work's **History**. Days after today can't be picked, and a day before the Started day is refused
+  with a note naming it. Starting, dropping, buying and undoing a finish have no **Another day**.
 
 A game has no finish sheet. Its toast has **Undo** instead, which puts it back to *Playing* with the
 day you started it.
@@ -405,7 +409,8 @@ Games: bought, played, finished. There is no Nightstand, no Parts and no Marks.
   added it). Its **⋯** is always in view (on a phone, beside the title) and opens the menu the
   game's page has: start, finish, abandon, **Got it (owned)**, **Gone**, delete.
 - **What you're playing** is in the **In progress** row at the top of the page, each game with
-  **Finish**. Its toast has **Undo**, back to *Playing*.
+  **Finish**. Its toast has **Another day**, as from the ⋯ menu; finished from the stage on **Now**, it
+  has **Undo** instead, back to *Playing*.
 - A game can be Wanted or Owned. Use **Got it (owned)** or **Gone** in its ⋯ menu.
 - **Every game has its own page**: tap its cover in the Gallery. It shows the cover and developer,
   where it stands, and every field, edited in place: title, developer, year, hours, reason, cover
