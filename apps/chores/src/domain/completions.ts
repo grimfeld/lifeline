@@ -31,6 +31,15 @@ export function ticksOf(completions: Completion[], choreId: string): Completion[
   return completions.filter((c) => c.choreId === choreId).sort((a, b) => b.doneOn.localeCompare(a.doneOn));
 }
 
+/** The Chore's tick on `day`, of its ticks (`uniqueCompletions`); throws, naming the day, when it has none. */
+export function tickOn(ticks: readonly Completion[], day: DateStr): Completion {
+  const tick = ticks.find((c) => c.doneOn === day);
+  if (!tick) throw notDoneOn(day);
+  return tick;
+}
+
+const notDoneOn = (day: DateStr) => new Error(`Not done on ${formatHuman(day)}.`);
+
 /**
  * Whether the Chore's tick on `from` may move to `to` (`days`: the days it
  * was done): throws, naming the day, when `to` is still to come, when the
@@ -39,6 +48,6 @@ export function ticksOf(completions: Completion[], choreId: string): Completion[
  */
 export function checkTickMove(days: readonly DateStr[], from: DateStr, to: DateStr, today: DateStr = todayStr()): void {
   refuseDayToComeOrNone(to, today);
-  if (!days.includes(from)) throw new Error(`Not done on ${formatHuman(from)}.`);
+  if (!days.includes(from)) throw notDoneOn(from);
   if (to !== from && days.includes(to)) throw new Error(`Already done on ${formatHuman(to)}.`);
 }

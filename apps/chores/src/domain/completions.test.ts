@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { formatHuman } from "@lifeline/core";
-import { checkTickMove, isDoneOn, ticksOf, uniqueCompletions } from "./completions";
+import { checkTickMove, isDoneOn, tickOn, ticksOf, uniqueCompletions } from "./completions";
 import type { Completion } from "./types";
 
 function done(choreId: string, doneOn: string, id: string, recordedAt = `${doneOn}T10:00:00.000Z`): Completion {
@@ -64,5 +64,15 @@ describe("checkTickMove", () => {
   });
   it("refuses to move a tick the Chore doesn't have", () => {
     expect(() => checkTickMove(days, "2026-08-11", "2026-08-09", "2026-08-12")).toThrow(`Not done on ${formatHuman("2026-08-11")}`);
+  });
+});
+
+describe("tickOn", () => {
+  const tick = { id: "t1", type: "chore_completion", choreId: "c", doneOn: "2026-08-12", recordedAt: "2026-08-12T10:00:00Z" } as Completion;
+  it("finds the tick of the day", () => {
+    expect(tickOn([tick], "2026-08-12")).toBe(tick);
+  });
+  it("refuses a day without one, naming it", () => {
+    expect(() => tickOn([tick], "2026-08-11")).toThrow(`Not done on ${formatHuman("2026-08-11")}.`);
   });
 });

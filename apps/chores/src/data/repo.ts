@@ -13,7 +13,7 @@ import {
 } from "@lifeline/core";
 import { useMemo } from "react";
 import { refuseDayToComeOrNone } from "@lifeline/parts";
-import { checkTickMove, uniqueCompletions } from "../domain/completions";
+import { checkTickMove, tickOn, uniqueCompletions } from "../domain/completions";
 import { anchorAfterMove } from "../domain/schedule";
 import { CHORE, COMPLETION, type Chore, type Completion, type Schedule } from "../domain/types";
 
@@ -100,11 +100,12 @@ export async function moveChoreTick(choreId: string, from: DateStr, to: DateStr)
   checkTickMove(days, from, to);
   if (to === from) return chore;
   const anchorDate = anchorAfterMove(chore, days, from, to);
-  const tick = ticks.find((c) => c.doneOn === from)!;
-  await patchDocument(tick.id, { doneOn: to });
-  // The same tick told twice on `from` (another device): it goes with the move, not left behind.
+  const tick = tickOn(ticks, from);
+  // Each write leaves a state a second try finishes from, should the move stop partway:
+  // the same tick told twice on `from` (another device) goes first, the anchor next, the tick's day last.
   for (const twice of raw) if (twice.doneOn === from && twice.id !== tick.id) await removeDocument(twice.id);
   if (anchorDate !== chore.anchorDate) await patchDocument(choreId, { anchorDate });
+  await patchDocument(tick.id, { doneOn: to });
   return chore;
 }
 
