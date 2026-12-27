@@ -1,11 +1,11 @@
 // @vitest-environment jsdom
 import "fake-indexeddb/auto";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
-import { act, type ReactNode } from "react";
+import { act, useState, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { closePeek, createWorkspace, initApps, LIFELINE_THEME, openPeek, openDb, registerTheme, saveAppTheme, saveModuleTheme, type AppManifest, type Theme } from "@lifeline/core";
 import { LIFELINE_THEME_ID, Popover, PopoverAnchor, PopoverContent } from "@lifeline/ui";
-import { PeekTheme, PlaceTheme, placeOfPath, windowPlace } from "./placeTheme";
+import { PeekTheme, PlaceTheme, placeOfPath, ThemeWorkspaceProvider, windowPlace } from "./placeTheme";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -95,7 +95,7 @@ describe("PlaceTheme", () => {
     const host = document.body.appendChild(document.createElement("div"));
     root = createRoot(host);
     // The Workspace is a live query: let it land.
-    await act(async () => root!.render(node));
+    await act(async () => root!.render(<ThemeWorkspaceProvider>{node}</ThemeWorkspaceProvider>));
     await act(async () => new Promise((r) => setTimeout(r, 20)));
     return host;
   }
@@ -164,6 +164,19 @@ describe("PlaceTheme", () => {
     expect(wears(area("house")).theme).toBe("lettered");
     expect(lettered.fonts).toHaveBeenCalledTimes(1);
     expect(unworn.fonts).not.toHaveBeenCalled();
+  });
+
+  it("dresses a Window opened later in its theme from its first render", async () => {
+    let show: (on: boolean) => void = () => {};
+    function Later() {
+      const [on, setOn] = useState(false);
+      show = setOn;
+      return on ? <Area name="culture" place={windowPlace("culture")} /> : null;
+    }
+    await render(<Later />);
+    // No wait: the Workspace is read once, above every place, so the new one has it at once.
+    act(() => show(true));
+    expect(wears(area("culture")).theme).toBe("paper");
   });
 
   it("leaves Core's full-screen pages in Lifeline's", async () => {

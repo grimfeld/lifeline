@@ -1,4 +1,4 @@
-import { useEffect, useSyncExternalStore, type ComponentProps, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useSyncExternalStore, type ComponentProps, type ReactNode } from "react";
 import { LIFELINE_THEME_ID, ThemeScope, type ThemeScheme } from "@lifeline/ui";
 import {
   appById,
@@ -11,6 +11,7 @@ import {
   resolveTheme,
   schemeOf,
   type Theme,
+  type WorkspaceRecord,
   themeById,
   useCurrentWorkspace,
   usePeekOrigin,
@@ -44,6 +45,18 @@ export function windowPlace(target: string): ThemePlace {
   return m ? { moduleId: m.id } : {};
 }
 
+/** The current Workspace, read once for every place (`ThemeWorkspaceProvider`); none outside it, so Lifeline's. */
+const ThemeWorkspace = createContext<WorkspaceRecord | undefined>(undefined);
+
+/**
+ * Reads the current Workspace once, above every place that wears a theme (the
+ * app's root), so a Window or a Peek opened later has its choice on its first
+ * render instead of wearing Lifeline's for a frame while a query of its own lands.
+ */
+export function ThemeWorkspaceProvider({ children }: { children: ReactNode }) {
+  return <ThemeWorkspace.Provider value={useCurrentWorkspace()}>{children}</ThemeWorkspace.Provider>;
+}
+
 const DARK = "(prefers-color-scheme: dark)";
 
 function subscribeDevice(cb: () => void) {
@@ -64,7 +77,7 @@ function useDeviceDark(follow: boolean): boolean {
 const noSubscription = () => () => {};
 
 /** The Workspace's light or dark, as worn: `device` follows the device. Dark until it chooses. */
-function useSchemeOf(ws: ReturnType<typeof useCurrentWorkspace>): ThemeScheme {
+function useSchemeOf(ws: WorkspaceRecord | undefined): ThemeScheme {
   const scheme = schemeOf(ws);
   const deviceDark = useDeviceDark(scheme === "device");
   if (scheme === "device") return deviceDark ? "dark" : "light";
@@ -85,7 +98,7 @@ function useThemeFonts(theme: Theme) {
  * nothing: a page or a Window paints itself (`bg-background text-foreground`).
  */
 export function PlaceTheme({ place, ...props }: { place: ThemePlace } & Omit<ComponentProps<typeof ThemeScope>, "theme" | "scheme">) {
-  const ws = useCurrentWorkspace();
+  const ws = useContext(ThemeWorkspace);
   const scheme = useSchemeOf(ws);
   const theme = resolveTheme(ws, place);
   useThemeFonts(theme);
@@ -126,7 +139,7 @@ function useSetPeekThemeReader() {
  */
 export function PeekTheme({ children }: { children: ReactNode }) {
   useSetPeekThemeReader();
-  const scheme = useSchemeOf(useCurrentWorkspace());
+  const scheme = useSchemeOf(useContext(ThemeWorkspace));
   const theme = themeById(usePeekOrigin().theme) ?? LIFELINE_THEME;
   useThemeFonts(theme);
   return (

@@ -18,7 +18,7 @@ import { DemoBanner, DemoFilling } from "./demo/DemoBanner";
 import { RouteBoundary } from "./components/ErrorBoundary";
 import { Places } from "./Places";
 import { Hub } from "./hub/Hub";
-import { PlaceTheme, placeOfPath } from "./theme/placeTheme";
+import { PlaceTheme, placeOfPath, ThemeWorkspaceProvider } from "./theme/placeTheme";
 
 /**
  * Once the first page has painted and the browser is idle, fetch every lazy
@@ -62,44 +62,47 @@ export default function App() {
     void ensureBuiltinMacros();
   }, [syncState]);
   return (
-    <PushProvider>
-      {/* The page root is a content container: on a phone it is the place's; on the
-          desk each Window is its own, inside it. */}
-      <ContentContainer className="bg-background text-foreground flex h-dvh flex-col overflow-hidden">
-        {backgroundApps().map((a) => (
-          <AppBackground key={a.id} app={a} />
-        ))}
-        {/* Above everything, the Phone header included: ADR 0064 keeps banners at the top. */}
-        {isDemo() && <DemoBanner />}
-        {isDemo() && <DemoFilling />}
-        {phone ? (
-          <>
-            {/* The page and its title bar wear its place's theme (ADR 0143); the Phone bar keeps Lifeline's. */}
-            <PlaceTheme place={placeOfPath(pathname)} className="bg-background text-foreground flex min-h-0 flex-1 flex-col">
-              <PhoneHeader />
-              <div className="flex min-h-0 flex-1 overflow-hidden">
-                {/* Each place has its own boundary (#301), inside its Module's chrome; this one catches the chrome. */}
-                <RouteBoundary>
-                  <Places />
-                </RouteBoundary>
-              </div>
-            </PlaceTheme>
-            <MobileNav />
-          </>
-        ) : (
-          // The desk is the Hub (ADR 0133): its index, and a stage of Windows, each its own container.
-          <Hub />
-        )}
-        <CommandPalette />
-        <KeyBindingHost />
-        <PeekHost />
-        <MacroHost />
-        <SelectionMenu />
-        <PrivateDialogs />
-        {/* The Demo never signs in (ADR 0077): no sign-in, no signed-out notice, no account switch. */}
-        {!isDemo() && <AccountDialogs />}
-        <Toaster position="bottom-right" />
-      </ContentContainer>
-    </PushProvider>
+    // Every place below wears its theme from the one read of the Workspace here (ADR 0143).
+    <ThemeWorkspaceProvider>
+      <PushProvider>
+        {/* The page root is a content container: on a phone it is the place's; on the
+            desk each Window is its own, inside it. */}
+        <ContentContainer className="bg-background text-foreground flex h-dvh flex-col overflow-hidden">
+          {backgroundApps().map((a) => (
+            <AppBackground key={a.id} app={a} />
+          ))}
+          {/* Above everything, the Phone header included: ADR 0064 keeps banners at the top. */}
+          {isDemo() && <DemoBanner />}
+          {isDemo() && <DemoFilling />}
+          {phone ? (
+            <>
+              {/* The page and its title bar wear its place's theme (ADR 0143); the Phone bar keeps Lifeline's. */}
+              <PlaceTheme place={placeOfPath(pathname)} className="bg-background text-foreground flex min-h-0 flex-1 flex-col">
+                <PhoneHeader />
+                <div className="flex min-h-0 flex-1 overflow-hidden">
+                  {/* Each place has its own boundary (#301), inside its Module's chrome; this one catches the chrome. */}
+                  <RouteBoundary>
+                    <Places />
+                  </RouteBoundary>
+                </div>
+              </PlaceTheme>
+              <MobileNav />
+            </>
+          ) : (
+            // The desk is the Hub (ADR 0133): its index, and a stage of Windows, each its own container.
+            <Hub />
+          )}
+          <CommandPalette />
+          <KeyBindingHost />
+          <PeekHost />
+          <MacroHost />
+          <SelectionMenu />
+          <PrivateDialogs />
+          {/* The Demo never signs in (ADR 0077): no sign-in, no signed-out notice, no account switch. */}
+          {!isDemo() && <AccountDialogs />}
+          <Toaster position="bottom-right" />
+        </ContentContainer>
+      </PushProvider>
+    </ThemeWorkspaceProvider>
   );
 }
