@@ -124,6 +124,10 @@ nearest existing pattern and don't hand-roll a new one.
   classes: `<body>` is a `content` container too, so there they measure the viewport.
   Where it must follow its opener's Window, it asks `useNarrow()` (context crosses the
   portal), as `AlertDialog` does.
+- Content portalled into `<body>` wears its opener's theme (ADR 0143): the kit's overlays
+  wrap their Content in `ThemeScopeSlot`, which puts the nearest `ThemeScope` on it
+  (context crosses the portal). A new `createPortal` does the same; outside any scope the
+  slot changes nothing.
 - The viewport's `md:` is kept only for phone navigation (the Phone bar, the Phone dock
   and what moves into it, `max-md:contents` wrappers). Mark such a line
   `ui-allow: viewport-breakpoint`. `sm:` is only for dialog widths (`sm:max-w-md`).

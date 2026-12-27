@@ -7,6 +7,7 @@ import { cn } from "../../lib/utils"
 import { Input } from "./input"
 import { matchOptions, offersCreate, type ComboboxMatchable } from "./combobox-match"
 import { CommandItem } from "./command"
+import { ThemeScopeSlot } from "./theme-scope"
 
 export { comboboxKey, matchOptions, offersCreate } from "./combobox-match"
 
@@ -231,41 +232,43 @@ function Combobox<T extends ComboboxOption>({
           </div>
         </PopoverPrimitive.Anchor>
         <PopoverPrimitive.Portal>
-          <PopoverPrimitive.Content
-            data-slot="combobox-content"
-            side="bottom"
-            align="start"
-            sideOffset={4}
-            collisionPadding={8}
-            onOpenAutoFocus={(e) => e.preventDefault()}
-            onCloseAutoFocus={(e) => e.preventDefault()}
-            onInteractOutside={(e) => {
-              if (anchorRef.current?.contains(e.target as Node)) e.preventDefault()
-            }}
-            // Keep the caret in the input while a row is pressed.
-            onMouseDown={(e) => e.preventDefault()}
-            className="bg-popover text-popover-foreground z-50 w-(--radix-popover-trigger-width) max-w-[calc(100vw-1rem)] overflow-hidden rounded-lg border p-0 shadow-md outline-none data-open:animate-in data-open:fade-in-0"
-          >
-            <CommandPrimitive.List
-              ref={setList}
-              data-slot="command-list"
-              label={listLabel}
-              className="max-h-[min(18rem,var(--radix-popover-content-available-height))] scroll-py-1 overflow-x-hidden overflow-y-auto p-1"
+          <ThemeScopeSlot>
+            <PopoverPrimitive.Content
+              data-slot="combobox-content"
+              side="bottom"
+              align="start"
+              sideOffset={4}
+              collisionPadding={8}
+              onOpenAutoFocus={(e) => e.preventDefault()}
+              onCloseAutoFocus={(e) => e.preventDefault()}
+              onInteractOutside={(e) => {
+                if (anchorRef.current?.contains(e.target as Node)) e.preventDefault()
+              }}
+              // Keep the caret in the input while a row is pressed.
+              onMouseDown={(e) => e.preventDefault()}
+              className="bg-popover text-popover-foreground z-50 w-(--radix-popover-trigger-width) max-w-[calc(100vw-1rem)] overflow-hidden rounded-lg border p-0 shadow-md outline-none data-open:animate-in data-open:fade-in-0"
             >
-              {createPosition === "first" && createRow}
-              {rows.map((o) => (
-                <ComboboxRow key={o.value} value={o.value} disabled={o.disabled} onSelect={pick}>
-                  {o.icon}
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate">{o.label}</span>
-                    {o.description && <span className="text-muted-foreground block truncate text-xs">{o.description}</span>}
-                  </span>
-                  {value != null && o.value === value && <Check className="ml-auto" />}
-                </ComboboxRow>
-              ))}
-              {createPosition === "last" && createRow}
-            </CommandPrimitive.List>
-          </PopoverPrimitive.Content>
+              <CommandPrimitive.List
+                ref={setList}
+                data-slot="command-list"
+                label={listLabel}
+                className="max-h-[min(18rem,var(--radix-popover-content-available-height))] scroll-py-1 overflow-x-hidden overflow-y-auto p-1"
+              >
+                {createPosition === "first" && createRow}
+                {rows.map((o) => (
+                  <ComboboxRow key={o.value} value={o.value} disabled={o.disabled} onSelect={pick}>
+                    {o.icon}
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate">{o.label}</span>
+                      {o.description && <span className="text-muted-foreground block truncate text-xs">{o.description}</span>}
+                    </span>
+                    {value != null && o.value === value && <Check className="ml-auto" />}
+                  </ComboboxRow>
+                ))}
+                {createPosition === "last" && createRow}
+              </CommandPrimitive.List>
+            </PopoverPrimitive.Content>
+          </ThemeScopeSlot>
         </PopoverPrimitive.Portal>
       </PopoverPrimitive.Root>
     </CommandPrimitive>

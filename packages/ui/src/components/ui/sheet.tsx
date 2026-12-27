@@ -3,6 +3,7 @@ import { Dialog as SheetPrimitive } from "radix-ui"
 
 import { cn } from "../../lib/utils"
 import { useReturnFocus } from "../../lib/useReturnFocus"
+import { ThemeScopeSlot } from "./theme-scope"
 
 /** Off-canvas panel (phone drawer, capture sheet). Radix Dialog under the hood, like dialog.tsx. */
 function Sheet({ ...props }: React.ComponentProps<typeof SheetPrimitive.Root>) {
@@ -56,24 +57,28 @@ function SheetContent({
   }, [])
   return (
     <SheetPrimitive.Portal data-slot="sheet-portal">
-      <SheetPrimitive.Overlay
-        ref={overlayRef}
-        data-slot="sheet-overlay"
-        className="fixed inset-0 z-50 bg-black/40 duration-150 data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0"
-      />
-      <SheetPrimitive.Content
-        data-slot="sheet-content"
-        className={cn(
-          "bg-background text-foreground fixed z-50 flex flex-col overflow-y-auto shadow-lg outline-none duration-200 data-open:animate-in data-closed:animate-out",
-          sides[side],
-          className,
-        )}
-        {...props}
-        {...returnFocus}
-        ref={contentRef}
-      >
-        {children}
-      </SheetPrimitive.Content>
+      <ThemeScopeSlot>
+        <SheetPrimitive.Overlay
+          ref={overlayRef}
+          data-slot="sheet-overlay"
+          className="fixed inset-0 z-50 bg-black/40 duration-150 data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0"
+        />
+      </ThemeScopeSlot>
+      <ThemeScopeSlot>
+        <SheetPrimitive.Content
+          data-slot="sheet-content"
+          className={cn(
+            "bg-background text-foreground fixed z-50 flex flex-col overflow-y-auto shadow-lg outline-none duration-200 data-open:animate-in data-closed:animate-out",
+            sides[side],
+            className,
+          )}
+          {...props}
+          {...returnFocus}
+          ref={contentRef}
+        >
+          {children}
+        </SheetPrimitive.Content>
+      </ThemeScopeSlot>
     </SheetPrimitive.Portal>
   )
 }
