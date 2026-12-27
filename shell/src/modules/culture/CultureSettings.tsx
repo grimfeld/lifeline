@@ -23,9 +23,9 @@ export function CultureSettings() {
   const id = useId();
   const current = ws?.appearance?.modules?.culture === CULTURE_THEME.id ? CULTURE_THEME.id : LIFELINE_THEME.id;
 
-  async function choose(id: string) {
+  async function choose(themeId: string) {
     try {
-      await saveModuleTheme("culture", id === CULTURE_THEME.id ? id : undefined);
+      await saveModuleTheme("culture", themeId === CULTURE_THEME.id ? themeId : undefined);
     } catch (err) {
       console.error("[culture] the theme was not saved", err);
       toast.error("The theme couldn't be saved. Try again.");

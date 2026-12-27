@@ -55,6 +55,7 @@ export function LikeToggle({ item, size = "sm", className }: { item: Work; size?
       <button
         type="button"
         aria-pressed={item.liked}
+        // ui-allow: raw-colour — over a cover image
         className={cn("flex items-center justify-center rounded-full transition-colors", item.liked ? "text-love-soft" : "text-white/80 hover:text-white", className)}
         onClick={(e) => {
           e.stopPropagation();

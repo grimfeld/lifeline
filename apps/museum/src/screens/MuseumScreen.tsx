@@ -35,7 +35,7 @@ function FormChips({ value, onChange, counts }: { value: FormFilter; onChange: (
 function Poster({ show, image, roomCount, workCount, onEnter }: { show: Exhibition; image: Artwork | undefined; roomCount: number; workCount: number; onEnter: () => void }) {
   return (
     <button type="button" className="hover:bg-accent/50 flex w-44 flex-col gap-2 rounded-lg border p-3 text-left" onClick={onEnter}>
-      {image ? <ArtworkImage artwork={image} size="tile" /> : <div className="bg-muted text-muted-foreground flex aspect-square w-full items-center justify-center rounded text-xs">No image yet</div>}
+      {image ? <ArtworkImage artwork={image} size="tile" /> : <div className="bg-cover-missing text-muted-foreground flex aspect-square w-full items-center justify-center rounded text-xs">No image yet</div>}
       <div className="min-w-0">
         <div className="truncate text-sm font-medium">{show.title}</div>
         <div className="text-muted-foreground text-xs">
