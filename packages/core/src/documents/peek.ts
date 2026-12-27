@@ -50,7 +50,7 @@ export interface PeekOrigin {
   /**
    * The id of the theme worn where it was opened (ADR 0143): the Peek is drawn
    * once for the whole app, so it wears this one. None is Lifeline's (the Hub,
-   * an app-wide part). Read from `readPeekOpenedIn`'s reader when not given.
+   * an app-wide part). Read from `setPeekThemeReader`'s reader when not given.
    */
   theme?: string;
 }
@@ -63,7 +63,7 @@ let openedIn: () => string | undefined = () => undefined;
  * saying: the shell hands in a reader of where the last press or key landed.
  * Returns its removal.
  */
-export function readPeekOpenedIn(read: () => string | undefined): () => void {
+export function setPeekThemeReader(read: () => string | undefined): () => void {
   openedIn = read;
   return () => {
     if (openedIn === read) openedIn = () => undefined;

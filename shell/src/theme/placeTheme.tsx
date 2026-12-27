@@ -7,7 +7,7 @@ import {
   loadThemeFonts,
   moduleById,
   moduleOfPath,
-  readPeekOpenedIn,
+  setPeekThemeReader,
   resolveTheme,
   schemeOf,
   type Theme,
@@ -108,7 +108,7 @@ function themeAt(el: Element | null): string | undefined {
  * Window, or a menu opened from it, wears its theme, and one opened from the
  * Hub or an app-wide part (the command palette) wears Lifeline's.
  */
-function useReadPeekOpenedIn() {
+function useSetPeekThemeReader() {
   useEffect(() => {
     let last: Element | null = null;
     const note = (e: Event) => {
@@ -116,7 +116,7 @@ function useReadPeekOpenedIn() {
     };
     const events = ["pointerdown", "keydown", "click"] as const;
     for (const type of events) document.addEventListener(type, note, true);
-    const stop = readPeekOpenedIn(() => themeAt(last));
+    const stop = setPeekThemeReader(() => themeAt(last));
     return () => {
       stop();
       for (const type of events) document.removeEventListener(type, note, true);
@@ -129,7 +129,7 @@ function useReadPeekOpenedIn() {
  * it was opened in, which its store records, in the Workspace's light or dark.
  */
 export function PeekTheme({ children }: { children: ReactNode }) {
-  useReadPeekOpenedIn();
+  useSetPeekThemeReader();
   const scheme = useWornScheme();
   const theme = themeById(usePeekOrigin().theme) ?? LIFELINE_THEME;
   useThemeFonts(theme);

@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { initApps } from "../registry";
 import type { AppManifest } from "../manifest";
 import type { Document, DocumentTypeDef } from "./types";
-import { backPeek, closePeek, forgetTiming, homeModuleOf, noteTiming, onPeekClosed, openDocument, openPeek, opensInPlace, peekOrigin, peekStack, peekTapped, pushPeek, readPeekOpenedIn, type TimingChange } from "./peek";
+import { backPeek, closePeek, forgetTiming, homeModuleOf, noteTiming, onPeekClosed, openDocument, openPeek, opensInPlace, peekOrigin, peekStack, peekTapped, pushPeek, setPeekThemeReader, type TimingChange } from "./peek";
 
 const type = (id: string): DocumentTypeDef => ({ id, label: id, titleRule: "name", body: "optional", fields: [], builtIn: true });
 
@@ -105,7 +105,7 @@ describe("the theme a Peek was opened in (ADR 0143)", () => {
   beforeEach(() => {
     closePeek();
     here = undefined;
-    stop = readPeekOpenedIn(() => here);
+    stop = setPeekThemeReader(() => here);
     return () => stop();
   });
 
