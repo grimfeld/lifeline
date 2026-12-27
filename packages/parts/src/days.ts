@@ -1,4 +1,4 @@
-import { formatHuman, todayStr, type DateStr } from "@lifeline/core";
+import { formatHuman, isDateStr, todayStr, type DateStr } from "@lifeline/core";
 
 /**
  * The shared rule for a work's days (ADR 0142), for every shelved medium
@@ -22,8 +22,12 @@ export interface WorkDays {
   acquiredOn?: DateStr;
 }
 
-/** No day a thing happened is one still to come (ADR 0142): throws on a day after today. "" passes. */
+/**
+ * No day a thing happened is one still to come (ADR 0142): throws on a day
+ * after today, and on a value that isn't a `YYYY-MM-DD` day at all. "" passes.
+ */
 export function refuseDayToCome(day: DateStr, today: DateStr = todayStr()): void {
+  if (day && !isDateStr(day)) throw new Error("That isn't a day (YYYY-MM-DD).");
   if (day > today) throw new Error("A day still to come can't be picked.");
 }
 

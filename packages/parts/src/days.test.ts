@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { formatHuman } from "@lifeline/core";
-import { correctWorkDay, workDayApplies } from "./days";
+import { correctWorkDay, refuseDayToCome, workDayApplies } from "./days";
 
 /** The shared rule for a work's days (ADR 0142): never after today, Finished never before Started, clearable. */
 
@@ -19,6 +19,14 @@ describe("correctWorkDay", () => {
     for (const field of ["startedOn", "finishedOn", "acquiredOn"] as const) {
       expect(() => correctWorkDay(work(), field, "2026-12-21", TODAY)).toThrow("A day still to come can't be picked.");
     }
+  });
+
+  it("refuses a value that isn't a YYYY-MM-DD day, though it sorts before today", () => {
+    for (const bad of ["0", "2026-1", "2026-1-05", "26-01-05", "yesterday", "2026-01-05T10:00"]) {
+      expect(() => correctWorkDay(work(), "startedOn", bad, TODAY)).toThrow("isn't a day");
+      expect(() => refuseDayToCome(bad, TODAY)).toThrow("isn't a day");
+    }
+    expect(() => refuseDayToCome("", TODAY)).not.toThrow();
   });
 
   it("refuses a Finished day before the Started day, naming it", () => {
