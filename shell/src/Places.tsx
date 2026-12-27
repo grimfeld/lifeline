@@ -17,6 +17,7 @@ import { FALLBACK_PLACE, lastPlace } from "./nav/resume";
 import { HandoffPage, HandoffSaved } from "./handoff/HandoffPage";
 import { RouteBoundary } from "./components/ErrorBoundary";
 import { PhoneHub } from "./mobile/PhoneHub";
+import { PlaceTheme } from "./theme/placeTheme";
 
 // The heavier Surfaces load when first visited, not with the shell (CR-23).
 const MapPage = lazyChunk(() => import("./surfaces/MapPage").then((m) => ({ default: m.MapPage })));
@@ -84,6 +85,19 @@ function AppScreen({ screen }: { screen: AppScreenDef }) {
   );
 }
 
+/**
+ * An App's own page (`/app/…`) wears the App's theme, else its Module's, else
+ * Lifeline's (ADR 0143), painted over the Window's: the Calendar App's, which
+ * has no Module, its own else Lifeline's.
+ */
+function AppPage({ appId, moduleId, children }: { appId: string; moduleId?: string; children: ReactNode }) {
+  return (
+    <PlaceTheme place={{ appId, moduleId }} className="bg-background text-foreground flex min-h-0 min-w-0 flex-1 overflow-hidden">
+      {children}
+    </PlaceTheme>
+  );
+}
+
 /** The routes of a hand-written Module layout (the Vault), below its path. */
 function FrameRoutes({ frame }: { frame: FrameDef }) {
   return (
@@ -133,7 +147,11 @@ export function Places() {
           <Route
             key={s.id}
             path={`/app/${s.path}`}
-            element={known ? <ModuleLayout moduleId={moduleId}><RouteBoundary><AppScreen screen={s} /></RouteBoundary></ModuleLayout> : <CorePage><AppScreen screen={s} /></CorePage>}
+            element={
+              <AppPage appId={s.appId} moduleId={known ? moduleId : undefined}>
+                {known ? <ModuleLayout moduleId={moduleId}><RouteBoundary><AppScreen screen={s} /></RouteBoundary></ModuleLayout> : <CorePage><AppScreen screen={s} /></CorePage>}
+              </AppPage>
+            }
           />
         );
       })}
