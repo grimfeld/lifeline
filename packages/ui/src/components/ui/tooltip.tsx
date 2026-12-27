@@ -2,6 +2,7 @@ import * as React from "react"
 import { Slot, Tooltip as TooltipPrimitive } from "radix-ui"
 
 import { cn } from "../../lib/utils"
+import { ThemeScopeSlot } from "./theme-scope"
 
 /** A mouse (or pen) that can hover: the only pointer a tooltip is for. A touch screen gets none — it would sit in the way of taps. */
 const FINE = "(hover: hover) and (pointer: fine)"
@@ -55,18 +56,20 @@ function TooltipContent({ className, sideOffset = 4, children, ...props }: React
   if (!enabled) return null
   return (
     <TooltipPrimitive.Portal>
-      <TooltipPrimitive.Content
-        data-slot="tooltip-content"
-        sideOffset={sideOffset}
-        collisionPadding={8}
-        className={cn(
-          "bg-foreground text-background z-50 w-fit max-w-xs rounded-md px-2 py-1 text-xs text-balance animate-in fade-in-0 zoom-in-95 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95",
-          className,
-        )}
-        {...props}
-      >
-        {children}
-      </TooltipPrimitive.Content>
+      <ThemeScopeSlot>
+        <TooltipPrimitive.Content
+          data-slot="tooltip-content"
+          sideOffset={sideOffset}
+          collisionPadding={8}
+          className={cn(
+            "bg-foreground text-background z-50 w-fit max-w-xs rounded-md px-2 py-1 text-xs text-balance animate-in fade-in-0 zoom-in-95 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95",
+            className,
+          )}
+          {...props}
+        >
+          {children}
+        </TooltipPrimitive.Content>
+      </ThemeScopeSlot>
     </TooltipPrimitive.Portal>
   )
 }

@@ -1,4 +1,4 @@
-import { DASHBOARD_FRAME, MODULES, type AppManifest, type AppScreenDef, type CardDef, type DocumentPanelDef, type ModuleDef, type FrameDef } from "./manifest";
+import { DASHBOARD_FRAME, MODULES, moduleById, type AppManifest, type AppScreenDef, type CardDef, type DocumentPanelDef, type ModuleDef, type FrameDef } from "./manifest";
 import type { SchedulableProvider } from "./contracts/schedulable";
 import type { TimedProvider } from "./contracts/timed";
 import type { DaylogProvider } from "./contracts/daylog";
@@ -224,18 +224,31 @@ export function moduleOfPath(pathname: string): string | undefined {
   for (const m of MODULES) if (m.home && under(m.home)) return m.id;
   const direct = /^\/module\/([^/]+)/.exec(pathname);
   if (direct) return MODULES.some((m) => m.id === direct[1]) ? direct[1] : undefined;
-  // An App screen: the longest registered route that holds the path wins
-  // ("/app/ledger/budget" over "/app/ledger"), and it is in its App's Module.
+  // An App screen is in its App's Module.
+  const app = appOfPath(pathname);
+  const found = app ? appById(app)?.module : undefined;
+  return found && moduleById(found) ? found : undefined;
+}
+
+/**
+ * Which App's screen a pathname is on: the longest registered route that holds
+ * it wins ("/app/ledger/budget" over "/app/ledger"), a route counted up to its
+ * first parameter. Undefined where no App's screen holds it.
+ */
+export function appOfPath(pathname: string): string | undefined {
+  const under = (root: string) => pathname === root || pathname.startsWith(root + "/");
   let best = -1;
   let found: string | undefined;
   for (const s of screensOf()) {
-    const route = screenRoute(s).replace(/\/:[^/]+.*$/, "");
+    const full = screenRoute(s);
+    const param = full.indexOf("/:");
+    const route = param < 0 ? full : full.slice(0, param);
     if (under(route) && route.length > best) {
       best = route.length;
-      found = appById(s.appId)?.module;
+      found = s.appId;
     }
   }
-  return found && MODULES.some((m) => m.id === found) ? found : undefined;
+  return found;
 }
 
 /** The listed screens of a Module's Apps, in registry order — what its stand-in layout lists. */

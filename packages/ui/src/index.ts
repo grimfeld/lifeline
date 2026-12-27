@@ -43,6 +43,7 @@ export * from "./components/ui/length-picker";
 export * from "./components/ui/quick-timing";
 export * from "./components/ui/phone-dock";
 export * from "./components/ui/content-container";
+export * from "./components/ui/theme-scope";
 export * from "./components/ui/focus-mode";
 export * from "./components/ui/page";
 export * from "./typeIcons";

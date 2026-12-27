@@ -33,6 +33,7 @@ import { useNow } from "../components/useNow";
 import { isPageRoute } from "./desk";
 import { hubTakesEscape } from "./escape";
 import { setDeskControls } from "./windowCommands";
+import { PlaceTheme, windowPlace } from "../theme/placeTheme";
 
 /** A Window's title: its Module's or Surface's, or the page's. Fixed in code, never user text. */
 export function windowTitle(win: Pick<WindowState, "target" | "route">): string {
@@ -449,82 +450,85 @@ function WindowFrame({
   };
 
   return (
-    <section
-      id={windowDomId(win.id)}
-      aria-label={title}
-      tabIndex={-1}
-      data-window={win.target}
-      data-front={front ? "" : undefined}
-      inert={covered || undefined}
-      onPointerDownCapture={() => !front && onFocus()}
-      onFocusCapture={() => !front && onFocus()}
-      style={{ left: shown.x, top: shown.y, width: shown.w, height: shown.h, zIndex: z }}
-      className={cn(
-        "bg-background absolute flex flex-col overflow-hidden rounded-lg border shadow-lg outline-none",
-        front ? "ring-primary/30 shadow-xl ring-1" : "",
-        filling && "rounded-none border-0 shadow-none ring-0",
-      )}
-    >
-      <div
-        data-window-bar=""
-        onPointerDown={(e) => startDrag(e, "move")}
-        onDoubleClick={(e) => {
-          if (!onButton(e) && !full) onToggleMaximise();
-        }}
-        // The bar's height is core's BAR_HEIGHT: the part of a Window always kept on the stage.
-        style={{ height: BAR_HEIGHT }}
-        className={cn("bg-sidebar flex shrink-0 cursor-default touch-none items-center gap-2 border-b pr-1 pl-3 select-none", front && "border-t-primary border-t-2")}
+    // A Module's Window wears the Module's theme, its bar and all it opens included; a Surface's, Lifeline's (ADR 0143).
+    <PlaceTheme place={windowPlace(win.target)} asChild>
+      <section
+        id={windowDomId(win.id)}
+        aria-label={title}
+        tabIndex={-1}
+        data-window={win.target}
+        data-front={front ? "" : undefined}
+        inert={covered || undefined}
+        onPointerDownCapture={() => !front && onFocus()}
+        onFocusCapture={() => !front && onFocus()}
+        style={{ left: shown.x, top: shown.y, width: shown.w, height: shown.h, zIndex: z }}
+        className={cn(
+          "bg-background text-foreground absolute flex flex-col overflow-hidden rounded-lg border shadow-lg outline-none",
+          front ? "ring-primary/30 shadow-xl ring-1" : "",
+          filling && "rounded-none border-0 shadow-none ring-0",
+        )}
       >
-        <span className="min-w-0 flex-1 truncate text-sm font-medium">{title}</span>
-        {!full && (
-          <Tip label="Snap left half">
-            <Button size="icon-sm" variant="ghost" onClick={() => onSnap(LEFT_HALF)}>
-              <PanelLeft />
-            </Button>
-          </Tip>
-        )}
-        {!full && (
-          <Tip label="Snap right half">
-            <Button size="icon-sm" variant="ghost" onClick={() => onSnap(RIGHT_HALF)}>
-              <PanelRight />
-            </Button>
-          </Tip>
-        )}
-        {!full && (
-          <Tip label={win.mode === "maximised" ? "Restore" : "Maximise"}>
-            <Button size="icon-sm" variant="ghost" onClick={onMaximise}>
-              {win.mode === "maximised" ? <Minimize2 /> : <Maximize2 />}
-            </Button>
-          </Tip>
-        )}
-        {/* One button both ways, so focus stays on it: in full screen it names the way back. */}
-        <Tip label={full ? "Hub · Esc" : "Full screen"}>
-          <Button size={full ? "sm" : "icon-sm"} variant={full ? "outline" : "ghost"} aria-keyshortcuts={full ? "Escape" : undefined} onClick={onFullScreen}>
-            {full ? "Hub · Esc" : <Expand />}
-          </Button>
-        </Tip>
-        <Tip label={`Close ${title}`}>
-          <Button size="icon-sm" variant="ghost" onClick={onClose}>
-            <X />
-          </Button>
-        </Tip>
-      </div>
-      <ContentContainer className="flex min-h-0 flex-1 overflow-hidden">
-        <WindowRouter route={win.route} onNavigate={onNavigate}>
-          {/* A Module that throws breaks its own Window, never the Hub or the others (#301). */}
-          <RouteBoundary>
-            <Places />
-          </RouteBoundary>
-        </WindowRouter>
-      </ContentContainer>
-      {!filling && (
         <div
-          aria-hidden
-          data-window-corner=""
-          onPointerDown={(e) => startDrag(e, "size")}
-          className="absolute right-0 bottom-0 size-4 cursor-se-resize touch-none"
-        />
-      )}
-    </section>
+          data-window-bar=""
+          onPointerDown={(e) => startDrag(e, "move")}
+          onDoubleClick={(e) => {
+            if (!onButton(e) && !full) onToggleMaximise();
+          }}
+          // The bar's height is core's BAR_HEIGHT: the part of a Window always kept on the stage.
+          style={{ height: BAR_HEIGHT }}
+          className={cn("bg-sidebar flex shrink-0 cursor-default touch-none items-center gap-2 border-b pr-1 pl-3 select-none", front && "border-t-primary border-t-2")}
+        >
+          <span className="min-w-0 flex-1 truncate text-sm font-medium">{title}</span>
+          {!full && (
+            <Tip label="Snap left half">
+              <Button size="icon-sm" variant="ghost" onClick={() => onSnap(LEFT_HALF)}>
+                <PanelLeft />
+              </Button>
+            </Tip>
+          )}
+          {!full && (
+            <Tip label="Snap right half">
+              <Button size="icon-sm" variant="ghost" onClick={() => onSnap(RIGHT_HALF)}>
+                <PanelRight />
+              </Button>
+            </Tip>
+          )}
+          {!full && (
+            <Tip label={win.mode === "maximised" ? "Restore" : "Maximise"}>
+              <Button size="icon-sm" variant="ghost" onClick={onMaximise}>
+                {win.mode === "maximised" ? <Minimize2 /> : <Maximize2 />}
+              </Button>
+            </Tip>
+          )}
+          {/* One button both ways, so focus stays on it: in full screen it names the way back. */}
+          <Tip label={full ? "Hub · Esc" : "Full screen"}>
+            <Button size={full ? "sm" : "icon-sm"} variant={full ? "outline" : "ghost"} aria-keyshortcuts={full ? "Escape" : undefined} onClick={onFullScreen}>
+              {full ? "Hub · Esc" : <Expand />}
+            </Button>
+          </Tip>
+          <Tip label={`Close ${title}`}>
+            <Button size="icon-sm" variant="ghost" onClick={onClose}>
+              <X />
+            </Button>
+          </Tip>
+        </div>
+        <ContentContainer className="flex min-h-0 flex-1 overflow-hidden">
+          <WindowRouter route={win.route} onNavigate={onNavigate}>
+            {/* A Module that throws breaks its own Window, never the Hub or the others (#301). */}
+            <RouteBoundary>
+              <Places />
+            </RouteBoundary>
+          </WindowRouter>
+        </ContentContainer>
+        {!filling && (
+          <div
+            aria-hidden
+            data-window-corner=""
+            onPointerDown={(e) => startDrag(e, "size")}
+            className="absolute right-0 bottom-0 size-4 cursor-se-resize touch-none"
+          />
+        )}
+      </section>
+    </PlaceTheme>
   );
 }

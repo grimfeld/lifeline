@@ -90,6 +90,7 @@
   color: #0b5cad;
 }
 
-.dark .leaflet-tile-pane {
+/* Darkened under the nearest dark choice (ADR 0143), as the kit's `dark:` variant (globals.css). */
+.leaflet-tile-pane:is(.dark *):where(:not(.light, .light *), :is(.light .dark *):not(.light .dark .light *)) {
   filter: brightness(0.7) contrast(1.05) saturate(0.85);
 }
