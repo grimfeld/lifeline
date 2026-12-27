@@ -35,3 +35,33 @@ test("Stats: a Stat's unit is edited in its Peek; its kind stays fixed", async (
   await expect.poll(() => field(page, id, "unit")).toBe("sets");
   expect(await field(page, id, "kind")).toBe("additive");
 });
+
+/** When an Entry happened is corrected from its row on the Stat's page (ADR 0142). */
+test("Stats: an Entry's day and time are changed from its Stat's page", { tag: "@also-phone" }, async ({ page }) => {
+  await page.goto("/vault");
+  await workLocally(page);
+  const { statId, entryId } = await inCore(
+    page,
+    async (core, stamp: number) => {
+      const stat = await core.putDocument({ type: "stat", title: `Push-ups ${stamp}`, kind: "additive", unit: "reps", color: "blue" });
+      const entry = await core.putDocument({ type: "stat_entry", statId: stat.id, value: 20, item: "", ts: new Date(2025, 2, 10, 8, 0).toISOString() });
+      return { statId: stat.id, entryId: entry.id };
+    },
+    Date.now(),
+  );
+  await page.goto(`/app/stats/${statId}`);
+  await workLocally(page);
+
+  const when = page.getByRole("button", { name: /^Change when, / });
+  await when.click();
+  const dialog = page.getByRole("dialog", { name: "Change when" });
+  await dialog.getByRole("button", { name: /^When, / }).click();
+  await page.locator('[role="gridcell"][data-day="2025-03-04"] button').click();
+  await dialog.getByRole("combobox", { name: "Time" }).fill("18:30");
+  await dialog.getByRole("button", { name: "Save" }).click();
+  await expect(dialog).toBeHidden();
+  await expect(when).toHaveAccessibleName(/Mar 4, 2025|4 Mar 2025/);
+  await expect(when).toBeFocused();
+  await expect.poll(() => field(page, entryId, "ts")).toBe(await page.evaluate(() => new Date(2025, 2, 4, 18, 30).toISOString()));
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+});

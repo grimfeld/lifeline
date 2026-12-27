@@ -44,6 +44,10 @@ amount. A tile shows the year's total, the latest reading, the days marked or th
 collected; with a Daily quota, today's amount against it instead. Tap a tile (or, by keyboard, its Stat's name) for its own page: the chart over a week, month, year or all time, every
 Entry, what mentions it, and edit or delete.
 
+Logged on the wrong day? On the Stat's page, tap an Entry's date and time, change it and **Save**:
+a day for a yes/no Stat, a day and time for the others. The totals, streak, charts and the Daylog
+follow. A day or time still to come is refused.
+
 ### Daily quota
 
 An Additive Stat can carry a **Daily quota**: an amount to reach each day, in the Stat's unit —
