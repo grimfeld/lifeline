@@ -1,10 +1,10 @@
 import { Button, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger, Tip, toast } from "@lifeline/ui";
 import { ArrowDownToLine, BookOpenCheck, Check, MoreHorizontal, Play, ShoppingCart, Square, Trash2, X } from "lucide-react";
-import { TrackPartsItem } from "@lifeline/parts";
+import { finishWithAnotherDay, TrackPartsItem } from "@lifeline/parts";
 import { workType } from "../domain/workTypes";
 import type { Work } from "../domain/types";
 import { abandon, acquire, evict, finish, freeSlotsOf, isBuySignal, promote, release, reshelve, start, type Patch } from "../domain/rules";
-import { deleteWork, patchWork } from "../data/repo";
+import { correctDay, deleteWork, patchWork } from "../data/repo";
 import { libraryParts } from "../parts";
 
 /** Applies a transition patch to an item and toasts. A plain function, not a hook. */
@@ -13,6 +13,16 @@ export function actOn(item: Work) {
     void patchWork(item, patch);
     toast.success(label);
   };
+}
+
+/**
+ * Finishes an item, stamped today, and toasts with Another day (ADR 0142): the
+ * day can be put right at once, through the Library's operation for correcting
+ * it (never the slot: correcting is not finishing). Every finish outside the
+ * finish sheet goes through it.
+ */
+export function finishOn(item: Work, label: string) {
+  return () => void finishWithAnotherDay({ title: item.title, label, finish: (today) => patchWork(item, finish(today)), correct: (day) => correctDay(item, "finishedOn", day) });
 }
 
 /**
@@ -54,7 +64,7 @@ export function WorkActionsMenu({ item, all, onDeleted, onOpenChange, trigger }:
                 <Play /> {def.startVerb}
               </DropdownMenuItem>
             )}
-            <DropdownMenuItem onClick={act("Slot freed", finish())}>
+            <DropdownMenuItem onClick={finishOn(item, "Slot freed")}>
               <Check /> {def.finishVerb}
             </DropdownMenuItem>
             <DropdownMenuItem onClick={act("Abandoned — slot freed", abandon())}>

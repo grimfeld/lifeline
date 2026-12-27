@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 import "fake-indexeddb/auto";
-import { expect, it, vi } from "vitest";
-import { putDocument, useDocument } from "@lifeline/core";
-import { click, control, has, peekTests, show, stored, until } from "@lifeline/parts/testing";
+import { describe, expect, it, vi } from "vitest";
+import { addDays, putDocument, todayStr, useDocument } from "@lifeline/core";
+import { anotherDay, click, control, has, offersAnotherDay, peekTests, settle, show, showWithToasts, stored, until } from "@lifeline/parts/testing";
 import { discothequeApp } from "../index";
 import { normalize } from "../data/repo";
 import type { Work } from "../domain/types";
@@ -86,4 +86,47 @@ it("the Gallery reads Parts once and says an album's next track", async () => {
   await putDocument({ type: "discotheque_part", title: "", body: "", work: id, group: 0, number: 4, name: "", readOn: "2026-12-01" } as never);
   await show(<DiscothequeScreen />);
   expect(await until(() => document.body.textContent!.includes("Next: track 5"))).toBe(true);
+});
+
+describe("Another day (ADR 0142)", () => {
+  it("Mark listened on the tile offers Another day, which corrects the Finished day through the Discotheque", async () => {
+    const { id } = await album({ engagement: "IN_PROGRESS", startedOn: addDays(todayStr(), -20) });
+    await showWithToasts(<Live id={id} />);
+    expect(await until(() => has("Mark listened", "button"))).toBe(true);
+    await click(control("Mark listened", "button"));
+    expect(await until(async () => (await stored(id, "finishedOn")) === todayStr())).toBe(true);
+    const earlier = addDays(todayStr(), -3);
+    await anotherDay(earlier);
+    expect(await until(async () => (await stored(id, "finishedOn")) === earlier)).toBe(true);
+    expect(await stored(id, "engagement")).toBe("DONE");
+  });
+
+  it("undoing Listened on the tile offers none", async () => {
+    const { id } = await album({ engagement: "DONE", finishedOn: todayStr() });
+    await showWithToasts(<Live id={id} />);
+    expect(await until(() => has("Listened — click to undo", "button"))).toBe(true);
+    await click(control("Listened — click to undo", "button"));
+    expect(await until(async () => (await stored(id, "engagement")) !== "DONE")).toBe(true);
+    await settle(50);
+    expect(offersAnotherDay()).toBe(false);
+  });
+
+  it.each(["Mark listened", "Finish"])("%s from the ⋯ menu offers Another day", async (item) => {
+    const { id } = await album({ engagement: "IN_PROGRESS", startedOn: "2026-11-01" });
+    await showWithToasts(<Live id={id} />);
+    expect(await until(() => has("More", "button"))).toBe(true);
+    await click(control("More", "button"));
+    await click(control(item, "menuitem"));
+    expect(await until(offersAnotherDay)).toBe(true);
+  });
+
+  it("Start from the ⋯ menu offers none", async () => {
+    const { id } = await album();
+    await showWithToasts(<Live id={id} />);
+    expect(await until(() => has("More", "button"))).toBe(true);
+    await click(control("More", "button"));
+    await click(control(/^Start/, "menuitem"));
+    expect(await until(async () => (await stored(id, "engagement")) === "IN_PROGRESS")).toBe(true);
+    expect(offersAnotherDay()).toBe(false);
+  });
 });

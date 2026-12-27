@@ -42,10 +42,17 @@ until you close the sheet, then the next one in the strip comes on. Whatever you
 kept when you close it, a Review you're still writing included, and closing without setting anything
 is fine too.
 
+- Under the title, the day it was finished on: today. Watched it last week? Tap the day and pick
+  another from the calendar; it's saved at once. Days after today can't be picked, and a day before
+  the day you started it is refused, with a message under the day naming it.
 - **Not done yet** takes the finish back: the work is in progress again, with the day you started it.
   A Nightstand slot it freed stays free.
 - Finishing any other way (the **⋯** menu, a tile, the In progress row, a Command, **Mark done**
-  in a toast) shows no sheet.
+  in a toast) shows no sheet. It is stamped today, and when you finish from the **⋯** menu, a tile,
+  the In progress row, the work's page or **Mark done** (after the last Part, on a Card or anywhere
+  else), its toast has **Another day**: it opens a calendar named for the work, and the day you tap
+  becomes its Finished day at once, as if you had picked it in the work's **History**. Days after today can't be picked, and a day before the Started day is refused
+  with a note naming it. Starting, dropping, buying and undoing a finish have no **Another day**.
 
 A game has no finish sheet. Its toast has **Undo** instead, which puts it back to *Playing* with the
 day you started it.
@@ -341,9 +348,10 @@ Commands (Ctrl+K):
 
 - **Add movie…**: one line (title, director, movie or series) onto *To watch*. Also in the Capture
   sheet.
-- **Mark watched…**: pick a film or series, mark it watched, then give it stars or a heart. Also
-  in the Capture sheet. Claude and Macros can name the day you finished it: today when left out,
-  never after today or before the day you started it.
+- **Mark watched…**: pick a film or series, mark it watched, then give it stars or a heart, and
+  tap the day to move it if you watched it on another. Also in the Capture sheet. Claude and
+  Macros can name the day you finished it: today when left out, never after today or before the
+  day you started it.
 - **Watch next episode…**: pick a series; its next episode is watched today. Also in the Capture
   sheet.
 - **Set a work's days**: set or clear a film's or series' Started and Finished days, as on its
@@ -390,9 +398,10 @@ Albums, streamed rather than owned. Lookup comes from MusicBrainz and needs no k
 Commands (Ctrl+K):
 
 - **Add album…**: one line (album, artist) onto *To listen*. Also in the Capture sheet.
-- **Mark listened…**: pick an album, mark it listened, then give it stars or a heart. Also in the
-  Capture sheet. Claude and Macros can name the day you finished it: today when left out, never
-  after today or before the day you started it.
+- **Mark listened…**: pick an album, mark it listened, then give it stars or a heart, and tap the
+  day to move it if you heard it on another. Also in the Capture sheet. Claude and Macros can name
+  the day you finished it: today when left out, never after today or before the day you started
+  it.
 - **Hear next track…**: pick an album; its next track is heard today. Also in the Capture sheet.
 - **Set a work's days**: set or clear an album's Started and Finished days, as on its page. For
   Claude.
@@ -421,7 +430,8 @@ Games: bought, played, finished. There is no Nightstand, no Parts and no Marks.
   added it). Its **⋯** is always in view (on a phone, beside the title) and opens the menu the
   game's page has: start, finish, abandon, **Got it (owned)**, **Gone**, delete.
 - **What you're playing** is in the **In progress** row at the top of the page, each game with
-  **Finish**. Its toast has **Undo**, back to *Playing*.
+  **Finish**. Its toast has **Another day**, as from the ⋯ menu; finished from the stage on **Now**, it
+  has **Undo** instead, back to *Playing*.
 - A game can be Wanted or Owned. Use **Got it (owned)** or **Gone** in its ⋯ menu.
 - **Every game has its own page**: tap its cover in the Gallery. It shows the cover and developer,
   where it stands, and every field, edited in place: title, developer, year, hours, reason, cover

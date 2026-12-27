@@ -5,7 +5,7 @@ import { Route, Routes } from "react-router";
 import { documentsWhere, getDocument, patchDocument, putDocument } from "@lifeline/core";
 import type { Part } from "@lifeline/parts";
 import type { Work } from "../domain/types";
-import { click, control, has, peekTests, pickDay, settle, show, until } from "@lifeline/parts/testing";
+import { click, control, has, offersAnotherDay, peekTests, pickDay, settle, show, showWithToasts, until } from "@lifeline/parts/testing";
 import { cinemaApp } from "../index";
 import { WorkScreen } from "./WorkScreen";
 
@@ -34,6 +34,14 @@ it("a work in progress shows its player with the main button, until it is finish
   await patchDocument(id, { engagement: "DONE" });
   expect(await until(() => !player())).toBe(true);
   expect(document.querySelector("[data-work-player]")).toBeNull();
+});
+
+it("finishing a film from its page's player offers Another day in its toast", async () => {
+  const { id } = await work();
+  await showWithToasts(page(id));
+  expect(await until(() => !!player())).toBe(true);
+  await click(control("Finish", "button"));
+  expect(await until(offersAnotherDay)).toBe(true);
 });
 
 it("a series in progress: the main button watches the next Episode, and the Seasons section and the player stay in step", async () => {

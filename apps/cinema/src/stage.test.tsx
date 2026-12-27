@@ -1,9 +1,9 @@
 // @vitest-environment jsdom
 import "fake-indexeddb/auto";
 import { expect, it } from "vitest";
-import { documentsWhere, getDocument, putDocument, todayStr, type Document } from "@lifeline/core";
+import { addDays, documentsWhere, getDocument, putDocument, todayStr, type Document } from "@lifeline/core";
 import { ScreenPlayer, Stage, type Part } from "@lifeline/parts";
-import { click, control, has, peekTests, settle, show, until } from "@lifeline/parts/testing";
+import { click, control, has, peekTests, pickDay, pickerShows, settle, show, until } from "@lifeline/parts/testing";
 import { cinemaApp } from "./index";
 import { useCinemaStage, useCinemaWaiting } from "./stage";
 
@@ -67,12 +67,25 @@ it("finishing from the stage opens the finish sheet; its stars are kept, and Not
   await show(<OnStage />);
   await click(await drawn("Finish"));
   await storedWhen(id, (w) => w.engagement === "DONE");
-  expect(document.querySelector('[role="dialog"]')?.textContent).toContain("Watched today");
+  // Finished today, and moved to another day from the sheet through the App's operation.
+  expect(await until(() => pickerShows("Watched", todayStr()))).toBe(true);
+  await pickDay("Watched", addDays(todayStr(), -1));
+  expect((await storedWhen(id, (w) => w.finishedOn !== todayStr())).finishedOn).toBe(addDays(todayStr(), -1));
   await click(control("3 stars", "radio"));
   expect((await storedWhen(id, (w) => w.rating === 3)).rating).toBe(3);
   await click(control("Not done yet", "button"));
   const back = await storedWhen(id, (w) => w.engagement === "IN_PROGRESS");
   expect([back.engagement, back.startedOn, back.finishedOn, back.rating]).toEqual(["IN_PROGRESS", "2026-11-01", "", 3]);
+});
+
+it("a day before the work's Started day is refused under the day in the finish sheet, and Finished stays", async () => {
+  const { id } = await work("movie", "Heat", { startedOn: todayStr() });
+  await show(<OnStage />);
+  await click(await drawn("Finish"));
+  await storedWhen(id, (w) => w.engagement === "DONE");
+  await pickDay("Watched", addDays(todayStr(), -1));
+  expect(document.querySelector('[role="alert"]')?.textContent).toMatch(/^Finished can't be before Started/);
+  expect((await getDocument<Stored>(id))!.finishedOn).toBe(todayStr());
 });
 
 it("Not done yet keeps a work with no started day in progress", async () => {

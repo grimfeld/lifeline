@@ -3,6 +3,7 @@ import { act, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { MemoryRouter } from "react-router";
 import { documentsTable, getDocument, initApps, peekPartOf, putDocument, useDocument, useDocumentType, type AppManifest, type DaylogProvider, type DateStr, type Document } from "@lifeline/core";
+import { toast, Toaster } from "@lifeline/ui";
 import { PEEK_WRITE_DELAY } from "./components/WorkPeekFields";
 
 /**
@@ -195,15 +196,40 @@ export async function choose(name: string, option: string | RegExp): Promise<voi
 export const datePicker = (label: string): HTMLElement => control(new RegExp(`^${label.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}, `), "button");
 
 /**
+ * Whether the Date picker named `label` shows `day` (`YYYY-MM-DD`), read from
+ * its name as the picker writes it ("Finished, Tue 3 Nov 2026", the browser's
+ * locale): a required picker reads "Pick a day" when empty, never "No date".
+ */
+export function pickerShows(label: string, day: DateStr): boolean {
+  const [y, m, d] = day.split("-").map(Number) as [number, number, number];
+  const shown = new Intl.DateTimeFormat(undefined, { weekday: "short", day: "numeric", month: "short", year: "numeric" }).format(new Date(y, m - 1, d)).replace(/,/g, "");
+  return has(`${label}, ${shown}`, "button");
+}
+
+/**
+ * The kit's calendar inside `scope` (a selector and a space, or "" for the
+ * page), stepped to `day`'s month with its arrows: `day`'s button, or null
+ * when the calendar can't reach it (an arrow disabled on the way).
+ */
+async function calendarDay(scope: string, day: DateStr): Promise<HTMLElement | null> {
+  const cell = () => document.querySelector<HTMLElement>(`${scope}[role="gridcell"][data-day="${day}"]:not([data-outside]) button`);
+  for (let i = 0; !cell() && i < 24; i++) {
+    const shown = document.querySelector<HTMLElement>(`${scope}[role="gridcell"]:not([data-outside])`)?.dataset.day ?? "";
+    const name = day < shown ? "Go to the Previous Month" : "Go to the Next Month";
+    const arrow = [...document.querySelectorAll<HTMLButtonElement>(`${scope}button`)].find((b) => b.getAttribute("aria-label") === name);
+    if (!arrow || arrow.disabled || arrow.getAttribute("aria-disabled") === "true") break;
+    await click(arrow);
+  }
+  return cell();
+}
+
+/**
  * Pick `day` (`YYYY-MM-DD`, or "" for Clear) with the Date picker named
- * `label`: open its calendar, click the day. The calendar opens on the shown
- * day's month (else today's), so `day` must be in that month.
+ * `label`: open its calendar, step to `day`'s month with its arrows, click the day.
  */
 export async function pickDay(label: string, day: string): Promise<void> {
   await click(datePicker(label));
-  const target = day
-    ? document.querySelector<HTMLElement>(`[role="gridcell"][data-day="${day}"]:not([data-outside]) button`)
-    : [...document.querySelectorAll<HTMLElement>('[data-slot="date-picker-panel"] button')].find((b) => b.textContent === "Clear");
+  const target = day ? await calendarDay("", day) : [...document.querySelectorAll<HTMLElement>('[data-slot="date-picker-panel"] button')].find((b) => b.textContent === "Clear");
   if (!target) throw new Error(`The calendar of ${label} doesn't offer ${day || "Clear"}`);
   await click(target);
   await settle();
@@ -230,4 +256,34 @@ export async function daylogLinks(daylog: DaylogProvider, day: DateStr, count: n
   await show(<Lines />);
   if (!(await until(() => hrefs().length === count))) throw new Error(`The Daylog drew ${hrefs().length} lines, not ${count}`);
   return hrefs().sort();
+}
+
+/** As `show`, with the kit's Toaster beside it and earlier toasts gone: for a test that reads a toast or uses its action. */
+export async function showWithToasts(node: ReactNode): Promise<void> {
+  act(() => void toast.dismiss());
+  await show(
+    <>
+      {node}
+      <Toaster />
+    </>,
+  );
+}
+
+/** Whether a toast offers Another day (ADR 0142), as after a finish. Needs `showWithToasts`. */
+export const offersAnotherDay = (): boolean => has("Another day", "button");
+
+/**
+ * Correct what a toast just reported through its Another day (ADR 0142):
+ * press it (the latest, when several toasts offer one), then pick `day` in its
+ * dialog's calendar, which opens on the stamped day's month and steps to
+ * `day`'s with its arrows.
+ */
+export async function anotherDay(day: DateStr): Promise<void> {
+  if (!(await until(offersAnotherDay))) throw new Error("No toast offers Another day");
+  await click(controls("Another day", "button").at(-1)!);
+  await until(() => !!document.querySelector('[role="dialog"] [role="grid"]'));
+  const cell = await calendarDay('[role="dialog"] ', day);
+  if (!cell) throw new Error(`The Another day calendar doesn't offer ${day}`);
+  await click(cell);
+  await settle();
 }

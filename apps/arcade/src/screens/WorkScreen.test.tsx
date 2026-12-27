@@ -3,7 +3,7 @@ import "fake-indexeddb/auto";
 import { describe, expect, it } from "vitest";
 import { Route, Routes } from "react-router";
 import { getDocument, patchDocument, putDocument } from "@lifeline/core";
-import { has, peekTests, pickDay, settle, show, until } from "@lifeline/parts/testing";
+import { click, control, has, offersAnotherDay, peekTests, pickDay, settle, show, showWithToasts, until } from "@lifeline/parts/testing";
 import type { Work } from "../domain/types";
 import { arcadeApp } from "../index";
 import { WorkScreen } from "./WorkScreen";
@@ -30,6 +30,15 @@ it("a work in progress shows its player with the main button, until it is finish
   await patchDocument(id, { engagement: "DONE" });
   expect(await until(() => !player())).toBe(true);
   expect(document.querySelector("[data-work-player]")).toBeNull();
+});
+
+it("finishing a game from its page's player offers Another day, not the stage's Undo", async () => {
+  const { id } = await work();
+  await showWithToasts(page(id));
+  expect(await until(() => !!player())).toBe(true);
+  await click(control("Finish", "button"));
+  expect(await until(offersAnotherDay)).toBe(true);
+  expect(has("Undo", "button")).toBe(false);
 });
 
 it.each(["UNSTARTED", "DONE", "ABANDONED"])("a work %s shows its plain cover, no player", async (engagement) => {
