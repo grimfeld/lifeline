@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { todayStr, type DateStr } from "@lifeline/core";
-import { DatePicker, Field } from "@lifeline/ui";
+import { DatePicker, Field, useNarrow } from "@lifeline/ui";
 import { WORK_DAY_LABEL, workDayApplies, type WorkDay, type WorkDaysShown } from "../days";
 import type { HistoryDay } from "./WorkPage";
 
@@ -18,7 +18,9 @@ import type { HistoryDay } from "./WorkPage";
  * stays once another work shows or the other day has moved.
  *
  * A kit `Field`: the picker is named by `label` and the day it shows
- * ("Finished, Tue 3 Nov 2026"). `showLabel` draws the label above it, as a
+ * ("Finished, Tue 3 Nov 2026"). In a narrow container (a phone) it shows the
+ * day without its weekday ("3 Nov 2026"), so History's and the Peek's two
+ * columns keep the whole day, year included. `showLabel` draws the label above it, as a
  * Peek's Fields have theirs; History hides it, its own `<dt>` names the day.
  */
 export function WorkDayField({
@@ -34,6 +36,7 @@ export function WorkDayField({
   judgedAgainst?: string;
   showLabel?: boolean;
 }) {
+  const narrow = useNarrow();
   const [refusal, setRefusal] = useState<{ message: string; value: DateStr; against: string } | null>(null);
   const error = refusal && refusal.value === value && refusal.against === judgedAgainst ? refusal.message : "";
   const pick = async (day: DateStr) => {
@@ -46,7 +49,7 @@ export function WorkDayField({
   };
   return (
     <Field label={label} hideLabel={!showLabel} error={error && <span role="alert">{error}</span>} className="min-w-0 gap-1">
-      <DatePicker aria-label={label} value={value} max={todayStr()} onChange={(day) => void pick(day)} />
+      <DatePicker aria-label={label} value={value} weekday={!narrow} max={todayStr()} onChange={(day) => void pick(day)} />
     </Field>
   );
 }

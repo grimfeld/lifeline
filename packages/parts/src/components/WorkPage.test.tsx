@@ -2,6 +2,7 @@
 import "fake-indexeddb/auto";
 import { describe, expect, it, vi } from "vitest";
 import { useState } from "react";
+import { ContentContainer } from "@lifeline/ui";
 import { WorkPage } from "./WorkPage";
 import type { StageEntry } from "./Stage";
 import { click, control, datePicker, has, peekTests, pickDay, show } from "../testing";
@@ -161,5 +162,22 @@ describe("History (ADR 0142)", () => {
     expect(document.body.textContent).toContain("Finished can't be before Started.");
     await click(control("Move Started", "button"));
     expect(document.body.textContent).not.toContain("Finished can't be before Started.");
+  });
+
+  it("on a phone a day shows without its weekday, so the whole day fits History's column; its name keeps the weekday", async () => {
+    const dates = [{ label: "Finished", value: "2026-12-20", correct: () => {} }];
+    const shown = () => datePicker("Finished").querySelector("span")?.textContent;
+    await show(<History dates={dates} />);
+    expect(shown()).toMatch(/^(Sun|Sunday)\b/);
+    // jsdom lays nothing out: a content container measures 0 px wide, a phone's narrow layout.
+    await show(
+      <ContentContainer>
+        <History dates={dates} />
+      </ContentContainer>,
+    );
+    expect(shown()).not.toMatch(/Sun/);
+    expect(shown()).toMatch(/20/);
+    expect(shown()).toMatch(/2026/);
+    expect(datePicker("Finished").getAttribute("aria-label")).toMatch(/^Finished, Sun/);
   });
 });
