@@ -75,6 +75,27 @@ nearest existing pattern and don't hand-roll a new one.
 - White or black text over a cover image is the one palette exception; mark it
   `ui-allow: raw-colour — over a cover image`.
 - Dark mode is the tokens' job; `dark:` variants only patch something the tokens can't.
+  `dark:` follows the nearest light or dark choice, a `ThemeScope`'s included, so a
+  light area inside a dark page takes none of them.
+
+### Themes
+
+A theme (ADR 0143) re-declares the kit's tokens on the `ThemeScope` that wears it, so
+whatever draws with a token inside follows it.
+
+- A theme may set, as tokens only: colours (every token of the light and dark sets in
+  `globals.css`, slots and charts included), fonts (`font-sans`, `font-heading`,
+  `font-mono`; the heading font follows `font-sans` unless named), `radius`, title sizes
+  (the type scale's `text-*` tokens) and the shading of drawn objects (`paper`, `deck-*`,
+  `book-*`, `plank*`, `poster-*`, `case*`, `record-label`…). It never sets layout:
+  spacing, widths, breakpoints, positions or which component is used.
+- A style that should follow a theme reads the raw token where it is drawn
+  (`var(--book-page)`), never a variable derived from it at the page root
+  (`--color-book-page`, or `--x: var(--background)` in `:root`): that one is resolved
+  once, for the page, and a scope can't reach it.
+- A selector for dark or light follows the nearest choice too: use the `dark:` variant,
+  never `.dark .x` in plain CSS (the Map's tiles copy the variant's selector, `map.css`).
+- No `color-scheme` for dark: it would change today's form controls and scrollbars.
 
 ### Type
 
