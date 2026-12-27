@@ -2,7 +2,7 @@ import { useMemo } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { useDocument } from "@lifeline/core";
 import { Button, Page, Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@lifeline/ui";
-import { LookupActions, WORK_DAY_LABEL, WorkPage, workDayApplies } from "@lifeline/parts";
+import { LookupActions, WorkPage, workHistoryDays } from "@lifeline/parts";
 import { ArrowLeft, ChevronDown } from "lucide-react";
 import { workType } from "../domain/workTypes";
 import { ACQ_LABEL, ACQUISITION, WORK_TYPE_IDS, type Acquisition, type Work } from "../domain/types";
@@ -99,11 +99,7 @@ export function WorkScreen() {
       dates={[
         { label: "Added", value: item.addedOn },
         // Each can be corrected where it applies (ADR 0142), through the Arcade's operation.
-        ...ARCADE_DAYS.filter((field) => workDayApplies(item, field)).map((field) => ({
-          label: WORK_DAY_LABEL[field],
-          value: item[field],
-          correct: (day: string) => correctDay(item, field, day),
-        })),
+        ...workHistoryDays(item, ARCADE_DAYS, (field, day) => correctDay(item, field, day)),
       ]}
     />
   );

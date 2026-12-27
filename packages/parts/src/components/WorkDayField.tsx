@@ -2,6 +2,7 @@ import { useId, useState } from "react";
 import { todayStr, type DateStr } from "@lifeline/core";
 import { DatePicker, Label } from "@lifeline/ui";
 import { WORK_DAY_LABEL, workDayApplies, type WorkDay, type WorkDaysShown } from "../days";
+import type { HistoryDay } from "./WorkPage";
 
 /**
  * A work's day that can be corrected (ADR 0142): Started, Finished or
@@ -81,4 +82,13 @@ export function WorkPeekDays<F extends WorkDay>({
       ))}
     </div>
   );
+}
+
+/**
+ * A work's days in its Work page's History (ADR 0142), as `WorkPeekDays` shows
+ * them in its Peek: of `days`, in that order, those that apply
+ * (`workDayApplies`), each corrected through the App's operation.
+ */
+export function workHistoryDays<F extends WorkDay>(work: WorkDaysShown, days: readonly F[], correct: (field: F, day: DateStr) => unknown): HistoryDay[] {
+  return days.filter((field) => workDayApplies(work, field)).map((field) => ({ label: WORK_DAY_LABEL[field], value: work[field] ?? "", correct: (day: string) => correct(field, day) }));
 }

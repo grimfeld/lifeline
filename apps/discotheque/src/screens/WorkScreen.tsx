@@ -2,7 +2,7 @@ import { useMemo } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { useDocument } from "@lifeline/core";
 import { Button, Page } from "@lifeline/ui";
-import { LookupActions, PartsSection, PlaylistsSection, WORK_DAY_LABEL, WorkPage, workDayApplies } from "@lifeline/parts";
+import { LookupActions, PartsSection, PlaylistsSection, WorkPage, workHistoryDays } from "@lifeline/parts";
 import { ArrowLeft, ChevronDown } from "lucide-react";
 import { workType } from "../domain/workTypes";
 import { WORK_TYPE_IDS, type Work } from "../domain/types";
@@ -93,11 +93,7 @@ export function WorkScreen() {
       dates={[
         { label: "Added", value: item.addedOn },
         // Started and Finished can be corrected where they apply (ADR 0142), through the Discotheque's operation.
-        ...DISCOTHEQUE_DAYS.filter((field) => workDayApplies(item, field)).map((field) => ({
-          label: WORK_DAY_LABEL[field],
-          value: item[field],
-          correct: (day: string) => correctDay(item, field, day),
-        })),
+        ...workHistoryDays(item, DISCOTHEQUE_DAYS, (field, day) => correctDay(item, field, day)),
       ]}
     >
       <PlaylistsSection titles={inLists.map((p) => p.title)} addDialog={(open, onOpenChange) => <AddToPlaylistDialog item={item} open={open} onOpenChange={onOpenChange} />} />

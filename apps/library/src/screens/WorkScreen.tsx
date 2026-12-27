@@ -2,7 +2,7 @@ import { useMemo } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { useDocument } from "@lifeline/core";
 import { Button, cn, Page, Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@lifeline/ui";
-import { LookupActions, PartsSection, Section, WORK_DAY_LABEL, WorkPage, workDayApplies, type WorkDay } from "@lifeline/parts";
+import { LookupActions, PartsSection, Section, WorkPage, workHistoryDays, type WorkDay } from "@lifeline/parts";
 import { ArrowLeft, ChevronDown } from "lucide-react";
 import { workType } from "../domain/workTypes";
 import { ACQ_LABEL, ACQUISITION, WORK_TYPE_IDS, type Acquisition, type Work } from "../domain/types";
@@ -84,8 +84,7 @@ export function WorkScreen() {
   const def = workType(item.type);
   const age = slotAge(item);
   // Acquired, Started and Finished can be corrected where they apply (ADR 0142), through the Library's operation.
-  const correctable = (field: WorkDay) =>
-    workDayApplies(item, field) ? [{ label: WORK_DAY_LABEL[field], value: item[field], correct: (day: string) => correctDay(item, field, day) }] : [];
+  const correct = (field: WorkDay, day: string) => correctDay(item, field, day);
   const status = [def.label, def.engagement[item.engagement], item.slot > 0 ? `Nightstand #${item.slot}${age !== null ? `, ${age}d` : ""}` : ""].filter(Boolean).join(" · ");
 
   return (
@@ -139,10 +138,9 @@ export function WorkScreen() {
       parts={<PartsSection kit={libraryParts} work={item} />}
       dates={[
         { label: "Added", value: item.addedOn },
-        ...correctable("acquiredOn"),
+        ...workHistoryDays(item, ["acquiredOn"], correct),
         { label: "Slotted", value: item.slottedOn },
-        ...correctable("startedOn"),
-        ...correctable("finishedOn"),
+        ...workHistoryDays(item, ["startedOn", "finishedOn"], correct),
       ]}
     >
       <SeriesList work={item} all={all} />
