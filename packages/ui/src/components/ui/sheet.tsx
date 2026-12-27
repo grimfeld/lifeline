@@ -3,6 +3,7 @@ import { Dialog as SheetPrimitive } from "radix-ui"
 
 import { cn } from "../../lib/utils"
 import { useReturnFocus } from "../../lib/useReturnFocus"
+import { keepToastsInside } from "../../lib/keepToastsInside"
 
 /** Off-canvas panel (phone drawer, capture sheet). Radix Dialog under the hood, like dialog.tsx. */
 function Sheet({ ...props }: React.ComponentProps<typeof SheetPrimitive.Root>) {
@@ -30,6 +31,7 @@ function SheetContent({
   side = "left",
   onOpenAutoFocus,
   onCloseAutoFocus,
+  onInteractOutside,
   ref,
   ...props
 }: React.ComponentProps<typeof SheetPrimitive.Content> & { side?: keyof typeof sides }) {
@@ -70,6 +72,7 @@ function SheetContent({
         )}
         {...props}
         {...returnFocus}
+        onInteractOutside={keepToastsInside(onInteractOutside)}
         ref={contentRef}
       >
         {children}
