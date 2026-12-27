@@ -18,6 +18,7 @@ import { DemoBanner, DemoFilling } from "./demo/DemoBanner";
 import { RouteBoundary } from "./components/ErrorBoundary";
 import { Places } from "./Places";
 import { Hub } from "./hub/Hub";
+import { PlaceTheme, placeOfPath } from "./theme/placeTheme";
 
 /**
  * Once the first page has painted and the browser is idle, fetch every lazy
@@ -45,7 +46,8 @@ function AppBackground({ app }: { app: AppManifest }) {
 export default function App() {
   useResume();
   // The tab names the place; a page's PageHeader names it more closely (WCAG 2.4.2).
-  useDocumentTitle(placeTitle(useLocation().pathname), { fallback: true });
+  const { pathname } = useLocation();
+  useDocumentTitle(placeTitle(pathname), { fallback: true });
   usePreloadChunks();
   const phone = usePhone();
   // A genuinely empty account makes its one Workspace here; an existing one was
@@ -72,13 +74,16 @@ export default function App() {
         {isDemo() && <DemoFilling />}
         {phone ? (
           <>
-            <PhoneHeader />
-            <div className="flex min-h-0 flex-1 overflow-hidden">
-              {/* Each place has its own boundary (#301), inside its Module's chrome; this one catches the chrome. */}
-              <RouteBoundary>
-                <Places />
-              </RouteBoundary>
-            </div>
+            {/* The page and its title bar wear its place's theme (ADR 0143); the Phone bar keeps Lifeline's. */}
+            <PlaceTheme place={placeOfPath(pathname)} className="bg-background text-foreground flex min-h-0 flex-1 flex-col">
+              <PhoneHeader />
+              <div className="flex min-h-0 flex-1 overflow-hidden">
+                {/* Each place has its own boundary (#301), inside its Module's chrome; this one catches the chrome. */}
+                <RouteBoundary>
+                  <Places />
+                </RouteBoundary>
+              </div>
+            </PlaceTheme>
             <MobileNav />
           </>
         ) : (
