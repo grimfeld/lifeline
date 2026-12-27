@@ -89,6 +89,9 @@ whatever draws with a token inside follows it.
   (the type scale's `text-*` tokens) and the shading of drawn objects (`paper`, `deck-*`,
   `book-*`, `plank*`, `poster-*`, `case*`, `record-label`…). It never sets layout:
   spacing, widths, breakpoints, positions or which component is used.
+- A theme's own fonts come from the app's own files and load only while it is worn:
+  name them in its tokens and give the theme `fonts`, a dynamic import of their
+  stylesheet (`fonts: () => import("@fontsource-variable/…")`), never a global import.
 - A style that should follow a theme reads the raw token where it is drawn
   (`var(--book-page)`), never a variable derived from it at the page root
   (`--color-book-page`, or `--x: var(--background)` in `:root`): that one is resolved

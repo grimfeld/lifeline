@@ -15,6 +15,12 @@ export interface Theme {
   name: string;
   light: ThemeTokens;
   dark: ThemeTokens;
+  /**
+   * Loads the theme's own fonts, from the app's own files: a dynamic import of
+   * its font stylesheet (`() => import("@fontsource-variable/…")`). Called the
+   * first time a place wears the theme (`loadThemeFonts`), never before.
+   */
+  fonts?: () => Promise<unknown>;
 }
 
 /** Lifeline's own theme. Its token maps are empty: its values are the kit's CSS. */
@@ -37,6 +43,30 @@ export function registerTheme(theme: Theme): () => void {
     const at = registry.indexOf(theme);
     if (at >= 0) registry.splice(at, 1);
   };
+}
+
+const fontsLoading = new Map<string, Promise<void>>();
+
+/**
+ * Load a theme's own fonts, once: the shell calls it when a place first wears
+ * the theme, so a theme nobody wears costs nothing. Fonts that failed to load
+ * are tried again the next time; meanwhile its text falls back to the next
+ * font its tokens name. Lifeline's theme has none: its font is the kit's.
+ */
+export function loadThemeFonts(theme: Theme): Promise<void> {
+  if (!theme.fonts) return Promise.resolve();
+  let loading = fontsLoading.get(theme.id);
+  if (!loading) {
+    loading = theme.fonts().then(
+      () => undefined,
+      (err: unknown) => {
+        fontsLoading.delete(theme.id);
+        console.warn(`The fonts of the theme "${theme.id}" did not load`, err);
+      },
+    );
+    fontsLoading.set(theme.id, loading);
+  }
+  return loading;
 }
 
 export type Scheme = "dark" | "light" | "device";

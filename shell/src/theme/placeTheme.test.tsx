@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import "fake-indexeddb/auto";
-import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { act, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { closePeek, createWorkspace, initApps, openPeek, openDb, registerTheme, saveAppTheme, saveModuleTheme, type AppManifest, type Theme } from "@lifeline/core";
@@ -59,15 +59,19 @@ describe("windowPlace", () => {
 
 const paper: Theme = { id: "paper", name: "Paper", light: { background: "ivory" }, dark: { background: "sepia" } };
 const ink: Theme = { id: "ink", name: "Ink", light: { background: "white" }, dark: { background: "navy" } };
+// Two themes with fonts of their own: one worn by House, one by nobody.
+const lettered: Theme = { id: "lettered", name: "Lettered", light: {}, dark: {}, fonts: vi.fn(() => Promise.resolve()) };
+const unworn: Theme = { id: "unworn", name: "Unworn", light: {}, dark: {}, fonts: vi.fn(() => Promise.resolve()) };
 
 describe("PlaceTheme", () => {
   const removals: (() => void)[] = [];
   beforeAll(async () => {
-    removals.push(registerTheme(paper), registerTheme(ink));
+    removals.push(registerTheme(paper), registerTheme(ink), registerTheme(lettered), registerTheme(unworn));
     openDb([], []);
     await createWorkspace("Personal", ["culture", "money"]);
     await saveModuleTheme("culture", "paper");
     await saveAppTheme("calendar", "ink");
+    await saveModuleTheme("house", "lettered");
     globalThis.ResizeObserver = class {
       observe() {}
       disconnect() {}
@@ -144,6 +148,18 @@ describe("PlaceTheme", () => {
     expect(wears(area("events")).theme).toBe("ink");
     expect(wears(opened("events")).theme).toBe("ink");
     expect(wears(area("ledger")).theme).toBe("lifeline");
+  });
+
+  it("loads a theme's own fonts once a place wears it, once for every place, and never a theme nobody wears", async () => {
+    await render(
+      <>
+        <Area name="house" place={windowPlace("house")} />
+        <Area name="house-page" place={placeOfPath("/module/house")} />
+      </>,
+    );
+    expect(wears(area("house")).theme).toBe("lettered");
+    expect(lettered.fonts).toHaveBeenCalledTimes(1);
+    expect(unworn.fonts).not.toHaveBeenCalled();
   });
 
   it("leaves Core's full-screen pages in Lifeline's", async () => {

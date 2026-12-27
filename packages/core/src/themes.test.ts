@@ -1,5 +1,5 @@
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { LIFELINE_THEME, registerTheme, resolveTheme, schemeOf, themeById, THEMES, type Theme } from "./themes";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { LIFELINE_THEME, loadThemeFonts, registerTheme, resolveTheme, schemeOf, themeById, THEMES, type Theme } from "./themes";
 import type { WorkspaceRecord } from "./workspaces";
 
 const test: Theme = { id: "test", name: "Test", light: { background: "white" }, dark: { background: "black" } };
@@ -83,5 +83,35 @@ describe("schemeOf", () => {
   it("is the Workspace's choice", () => {
     expect(schemeOf(ws({ scheme: "light" }))).toBe("light");
     expect(schemeOf(ws({ scheme: "device" }))).toBe("device");
+  });
+});
+
+describe("a theme's own fonts", () => {
+  it("load only when a place wears the theme, and once however often it is worn", async () => {
+    const fonts = vi.fn(() => Promise.resolve());
+    const lettered: Theme = { ...test, id: "lettered", fonts };
+    const remove = registerTheme(lettered);
+    try {
+      resolveTheme({ appearance: { modules: { culture: "lettered" } } } as WorkspaceRecord, { moduleId: "culture" });
+      expect(fonts).not.toHaveBeenCalled();
+      await Promise.all([loadThemeFonts(lettered), loadThemeFonts(lettered)]);
+      await loadThemeFonts(lettered);
+      expect(fonts).toHaveBeenCalledTimes(1);
+    } finally {
+      remove();
+    }
+  });
+
+  it("are tried again the next time it is worn when they failed to load", async () => {
+    const fonts = vi.fn().mockRejectedValueOnce(new Error("offline")).mockResolvedValue(undefined);
+    const lettered: Theme = { ...test, id: "retried", fonts };
+    await loadThemeFonts(lettered);
+    await loadThemeFonts(lettered);
+    expect(fonts).toHaveBeenCalledTimes(2);
+  });
+
+  it("are none for Lifeline's, whose font is the kit's", async () => {
+    expect(LIFELINE_THEME.fonts).toBeUndefined();
+    await expect(loadThemeFonts(LIFELINE_THEME)).resolves.toBeUndefined();
   });
 });

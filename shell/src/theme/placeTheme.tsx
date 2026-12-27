@@ -4,12 +4,14 @@ import {
   appById,
   appOfPath,
   LIFELINE_THEME,
+  loadThemeFonts,
   moduleById,
   moduleOfPath,
   peekOrigin,
   readPeekOpenedIn,
   resolveTheme,
   schemeOf,
+  type Theme,
   themeById,
   useCurrentWorkspace,
   usePeekedId,
@@ -74,6 +76,13 @@ function useSchemeOf(ws: ReturnType<typeof useCurrentWorkspace>): ThemeScheme {
   return scheme;
 }
 
+/** Load a worn theme's own fonts, the first time any place wears it (`loadThemeFonts` keeps it to once). */
+function useThemeFonts(theme: Theme) {
+  useEffect(() => {
+    void loadThemeFonts(theme);
+  }, [theme]);
+}
+
 /**
  * An area that wears its place's theme (ADR 0143): the Workspace's choice for
  * its App, else its Module, else Lifeline's, in the Workspace's light or dark.
@@ -83,7 +92,9 @@ function useSchemeOf(ws: ReturnType<typeof useCurrentWorkspace>): ThemeScheme {
 export function PlaceTheme({ place, ...props }: { place: ThemePlace } & Omit<ComponentProps<typeof ThemeScope>, "theme" | "scheme">) {
   const ws = useCurrentWorkspace();
   const scheme = useSchemeOf(ws);
-  return <ThemeScope theme={resolveTheme(ws, place)} scheme={scheme} {...props} />;
+  const theme = resolveTheme(ws, place);
+  useThemeFonts(theme);
+  return <ThemeScope theme={theme} scheme={scheme} {...props} />;
 }
 
 /** The theme worn where an element stands, by the nearest area carrying one; none for Lifeline's. */
@@ -123,8 +134,10 @@ export function PeekTheme({ children }: { children: ReactNode }) {
   // Read again whenever the Peek opens or moves: its origin is set with it.
   usePeekedId();
   const scheme = useWornScheme();
+  const theme = themeById(peekOrigin().theme) ?? LIFELINE_THEME;
+  useThemeFonts(theme);
   return (
-    <ThemeScope theme={themeById(peekOrigin().theme) ?? LIFELINE_THEME} scheme={scheme} className="contents">
+    <ThemeScope theme={theme} scheme={scheme} className="contents">
       {children}
     </ThemeScope>
   );
