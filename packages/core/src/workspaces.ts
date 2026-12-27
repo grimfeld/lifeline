@@ -7,6 +7,7 @@ import { newId } from "./ids";
 import { type BarSlot } from "./manifest";
 import { inhabitedModules } from "./registry";
 import { seedBar } from "./bar";
+import type { Appearance } from "./themes";
 
 /**
  * Workspaces (ADR 0047): a user-created, named set of Modules. Every one but
@@ -44,6 +45,11 @@ export interface WorkspaceRecord extends SyncedRecord {
    * gone with the Workspace.
    */
   overviews?: Record<string, ScreenLayoutItem[]>;
+  /**
+   * The light or dark choice, and the theme chosen per Module and per App
+   * (ADR 0143). Absent until one is made: dark, and Lifeline's theme everywhere.
+   */
+  appearance?: Appearance;
   /**
    * Set on every Workspace but the default (ADR 0057): it reads and writes
    * only what it holds. The default — the one created first — reads the

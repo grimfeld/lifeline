@@ -12,6 +12,7 @@ export * from "./inline";
 export * from "./inlineDates";
 export * from "./screens";
 export * from "./overviews";
+export * from "./themes";
 export * from "./contracts/schedulable";
 export * from "./contracts/surface";
 export * from "./contracts/timed";
