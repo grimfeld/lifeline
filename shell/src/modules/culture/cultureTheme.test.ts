@@ -5,10 +5,67 @@ import { themeById } from "@lifeline/core";
 import { contrast, over, parse, wornTokens as kitWornTokens } from "@lifeline/ui/src/styles/contrast";
 import { CULTURE_THEME } from "./cultureTheme";
 
+// A theme without a light version would be worn dark always: the tests below then fail on an empty map.
+const light: Record<string, string> = CULTURE_THEME.light ?? {};
+const versions = [
+  ["dark", CULTURE_THEME.dark],
+  ["light", light],
+] as const;
+
 describe("Culture's theme", () => {
-  it("is registered, and dark whatever Lifeline's light or dark until its light version lands", () => {
+  it("is registered, with a light and a dark version that set the same tokens", () => {
     expect(themeById("culture")).toBe(CULTURE_THEME);
-    expect(CULTURE_THEME.light).toBeUndefined();
+    expect(Object.keys(light).sort()).toEqual(Object.keys(CULTURE_THEME.dark).sort());
+  });
+
+  it("wears the spec's light colours, its main button black: no lime", () => {
+    expect(light).toMatchObject({
+      background: "#f4f5f6",
+      card: "#ffffff",
+      popover: "#ffffff",
+      sidebar: "#ffffff",
+      muted: "#e9ebee",
+      accent: "#e9ebee",
+      secondary: "#e9ebee",
+      "sidebar-accent": "#e9ebee",
+      foreground: "#16181d",
+      "card-foreground": "#16181d",
+      "popover-foreground": "#16181d",
+      "secondary-foreground": "#16181d",
+      "accent-foreground": "#16181d",
+      "sidebar-foreground": "#16181d",
+      "sidebar-accent-foreground": "#16181d",
+      "muted-foreground": "#555a66",
+      border: "#dfe2e6",
+      "sidebar-border": "#dfe2e6",
+      input: "#b4b9c2",
+      primary: "#16181d",
+      "primary-foreground": "#ffffff",
+      ring: "#16181d",
+      "sidebar-ring": "#16181d",
+      destructive: "#b3261e",
+      love: "#cc2f3a",
+      "love-soft": "#cc2f3a",
+      "love-tile": "#cc2f3a",
+      star: "#8a5200",
+      "star-hover": "#8a5200",
+      "star-glance": "#8a5200",
+      "star-tile": "#8a5200",
+      "stage-current": "#425a00",
+      "plank-nightstand": "#b98d5e",
+      "frame-mat": "#ffffff",
+      frame: "#b4b9c2",
+      wall: "#eceef0",
+      "cover-missing": "#e7e9ec",
+    });
+    expect(Object.values(light)).not.toContain("#d9f253");
+  });
+
+  it("keeps the dark version's drawn objects, fonts and titles in light", () => {
+    const same = /^(book-|paper|poster-|screen-|record-|deck-|case|handheld|font-|title-|page-title-|stage-title-)/;
+    const pick = (tokens: Record<string, string>) => Object.fromEntries(Object.entries(tokens).filter(([name]) => same.test(name)));
+    expect(pick(light)).toEqual(pick(CULTURE_THEME.dark));
+    expect(Object.keys(pick(light)).length).toBeGreaterThan(40);
   });
 
   it("wears the spec's dark colours", () => {
@@ -63,15 +120,16 @@ describe("Culture's theme", () => {
     ["primary", ["background", "card"]],
     ["destructive", ["background", "card", "popover"]],
   ];
-  for (const [text, fills] of pairs)
-    for (const fill of fills)
-      it(`keeps ${text} on ${fill} at 4.5:1 or more`, () => {
-        const t = CULTURE_THEME.dark[text];
-        const f = CULTURE_THEME.dark[fill];
-        expect(t, text).toMatch(/^#[0-9a-f]{6}$/);
-        expect(f, fill).toMatch(/^#[0-9a-f]{6}$/);
-        expect(contrast(t!, f!)).toBeGreaterThanOrEqual(4.5);
-      });
+  for (const [scheme, tokens] of versions)
+    for (const [text, fills] of pairs)
+      for (const fill of fills)
+        it(`keeps ${text} on ${fill} at 4.5:1 or more in ${scheme}`, () => {
+          const t = tokens[text];
+          const f = tokens[fill];
+          expect(t, text).toMatch(/^#[0-9a-f]{6}$/);
+          expect(f, fill).toMatch(/^#[0-9a-f]{6}$/);
+          expect(contrast(t!, f!)).toBeGreaterThanOrEqual(4.5);
+        });
 });
 
 describe("Culture's theme draws", () => {
@@ -127,8 +185,8 @@ describe("Culture's theme draws", () => {
     expect(CULTURE_THEME.dark).not.toHaveProperty("poster-glow");
   });
 
-  it("the text on the open book's paper, on the screen's bar and on a missing cover at 4.5:1 or more", () => {
-    const worn = wornTokens("dark", CULTURE_THEME.dark);
+  it.each(versions)("the text on the open book's paper, on the screen's bar and on a missing cover at 4.5:1 or more in %s", (scheme, tokens) => {
+    const worn = wornTokens(scheme, tokens);
     expect(contrast(worn["paper-foreground"]!, worn.paper!)).toBeGreaterThanOrEqual(4.5);
     expect(contrast(worn["paper-muted-foreground"]!, worn.paper!)).toBeGreaterThanOrEqual(4.5);
     expect(contrast(worn["screen-foreground"]!, worn["screen-bar"]!)).toBeGreaterThanOrEqual(4.5);
@@ -137,10 +195,28 @@ describe("Culture's theme draws", () => {
   });
 });
 
+// A shelved cover's edge (DrawnBook, DrawnSleeve): a white cover on the pale page
+// would lose its edge in light, so Culture's light draws a hairline round it; the
+// kit and Culture's dark draw none, as before.
+describe("a shelved cover's edge", () => {
+  it("is drawn in Culture's light only", () => {
+    expect(wornTokens("light")["cover-edge"]).toBe("transparent");
+    expect(wornTokens("dark")["cover-edge"]).toBe("transparent");
+    expect(CULTURE_THEME.dark["cover-edge"]).toBe("transparent");
+  });
+
+  it("reads round a white cover on the page and on a card in Culture's light", () => {
+    const worn = wornTokens("light", light);
+    const edge = over(light["cover-edge"]!, 1, parse("#ffffff"));
+    for (const ground of ["background", "card"]) expect(contrast(edge, worn[ground]!), ground).toBeGreaterThanOrEqual(1.5);
+  });
+});
+
 // The heart and the stars (ADR 0035), and the chips that filter by the heart (#849).
 describe("the Marks", () => {
   const lifeline = { light: wornTokens("light"), dark: wornTokens("dark") };
   const culture = wornTokens("dark", CULTURE_THEME.dark);
+  const cultureLight = wornTokens("light", light);
 
   it("keep today's colours in Lifeline's dark, and on a Gallery's tile the red and yellow slots in either", () => {
     expect(lifeline.dark).toMatchObject({
@@ -172,6 +248,22 @@ describe("the Marks", () => {
     for (const fill of ["background", "card", "popover", "muted"]) expect(contrast(culture[mark]!, culture[fill]!), fill).toBeGreaterThanOrEqual(4.5);
   });
 
+  // In light the spec's red is 4.4:1 on the quiet fill. The heart is only ever a
+  // shape or a fill, never text, so there it needs 3:1 (WCAG 1.4.11).
+  it.each(["love", "love-soft", "love-tile", "star", "star-hover", "star-glance", "star-tile"])("read on each fill in Culture's theme, light: %s", (mark) => {
+    for (const fill of ["background", "card", "popover"]) expect(contrast(cultureLight[mark]!, cultureLight[fill]!), fill).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(cultureLight[mark]!, cultureLight.muted!), "muted").toBeGreaterThanOrEqual(mark.startsWith("love") ? 3 : 4.5);
+  });
+
+  it("keep a pressed Liked chip's words and count, and the Liked button's, at 4.5:1 or more on the love fill in Culture's theme, light", () => {
+    // Opaque words, so their contrast is what is drawn.
+    for (const text of ["love-foreground", "love-muted-foreground", "primary-foreground"]) {
+      expect(cultureLight[text], text).toMatch(/^#[0-9a-f]{6}$/);
+      expect(contrast(cultureLight[text]!, cultureLight.love!), text).toBeGreaterThanOrEqual(4.5);
+    }
+    expect(contrast(cultureLight["primary-foreground"]!, over(cultureLight.love!, 0.9, parse(cultureLight.card!)))).toBeGreaterThanOrEqual(4.5);
+  });
+
   it("keep a pressed Liked chip's words and count, and the Liked button's, at 4.5:1 or more on the love fill in Culture's theme", () => {
     // The chips of Cinema and Discotheque, then the kit's LikeButton (the primary button's text).
     for (const text of ["love-foreground", "love-muted-foreground", "primary-foreground"]) expect(contrast(culture[text]!, culture.love!), text).toBeGreaterThanOrEqual(4.5);
@@ -180,21 +272,33 @@ describe("the Marks", () => {
   });
 });
 
-describe("Culture's status words and Part squares", () => {
-  const worn = wornTokens("dark", CULTURE_THEME.dark);
+describe.each(versions)("Culture's status words, tabs and Part squares in %s", (scheme, tokens) => {
+  const worn = wornTokens(scheme, tokens);
 
   it.each(["success", "warning"])("keep %s, left as Lifeline's, at 4.5:1 or more on the page and on a card", (tone) => {
     for (const fill of ["background", "card"]) expect(contrast(worn[tone]!, worn[fill]!), fill).toBeGreaterThanOrEqual(4.5);
   });
 
+  // An unchosen tab or toggle's words (Tabs, ToggleGroup): the muted ink in dark,
+  // a share of the ink in light (60% in Lifeline's theme).
+  const idle = scheme === "dark" ? parse(worn["muted-foreground"]!) : over(worn.foreground!, parseFloat(worn["idle-text-strength"]!) / 100, parse(worn.muted!));
+  const hex = ({ rgb }: { rgb: number[] }) => `#${rgb.map((c) => Math.round(c * 255).toString(16).padStart(2, "0")).join("")}`;
+
+  it("keep an unchosen tab's words at 4.5:1 or more on the tabs' fill", () => {
+    expect(wornTokens("light")["idle-text-strength"]).toBe("60%");
+    expect(contrast(idle, worn.muted!)).toBeGreaterThanOrEqual(4.5);
+  });
+
   it("keep a shelf tab's count, set back from its label, at 4.5:1 or more on the tabs' fill (today's 60% in Lifeline's theme)", () => {
     expect(wornTokens("dark")["count-opacity"]).toBe("60%");
     const share = parseFloat(worn["count-opacity"]!) / 100;
-    expect(contrast(over(worn["muted-foreground"]!, share, parse(worn.muted!)), worn.muted!)).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(over(hex(idle), share, parse(worn.muted!)), worn.muted!)).toBeGreaterThanOrEqual(4.5);
   });
 
-  it("keep the number of a Part read with no date, on the primary at 60%, at 4.5:1 or more", () => {
-    for (const under of ["background", "card", "popover"]) expect(contrast(worn["primary-foreground"]!, over(worn.primary!, 0.6, parse(worn[under]!))), under).toBeGreaterThanOrEqual(4.5);
+  it("keep the number of a Part read with no date, on a share of the primary (60% in Lifeline's theme), at 4.5:1 or more", () => {
+    expect(wornTokens("dark")["undated-part-strength"]).toBe("60%");
+    const share = parseFloat(worn["undated-part-strength"]!) / 100;
+    for (const under of ["background", "card", "popover"]) expect(contrast(worn["primary-foreground"]!, over(worn.primary!, share, parse(worn[under]!))), under).toBeGreaterThanOrEqual(4.5);
   });
 });
 
@@ -212,6 +316,7 @@ describe.each([
   ["Lifeline's theme, light", "light", {}],
   ["Lifeline's theme, dark", "dark", {}],
   ["Culture's theme, dark", "dark", CULTURE_THEME.dark],
+  ["Culture's theme, light", "light", light],
 ] as const)("the stage in %s", (_name, scheme, own) => {
   const t = wornTokens(scheme, own);
   const strength = parseFloat(t["stage-layer-strength"]!) / 100;
@@ -236,9 +341,10 @@ describe.each([
 });
 
 describe("the stage's layer", () => {
-  it("is today's 90% of the background in Lifeline's theme, and 70% of near-black in Culture's dark", () => {
+  it("is today's 90% of the background in Lifeline's theme, 70% of near-black in Culture's dark and 80% of pale grey in its light", () => {
     expect(wornTokens("light")).toMatchObject({ "stage-layer": "oklch(1 0 0)", "stage-layer-strength": "90%" });
     expect(wornTokens("dark")).toMatchObject({ "stage-layer": "oklch(0.145 0 0)", "stage-layer-strength": "90%" });
     expect(CULTURE_THEME.dark).toMatchObject({ "stage-layer": "#0c0d10", "stage-layer-strength": "70%", "stage-muted-foreground": "#d3d4d9" });
+    expect(light).toMatchObject({ "stage-layer": "#f6f7f8", "stage-layer-strength": "80%", "stage-muted-foreground": "#3f434d" });
   });
 });

@@ -502,15 +502,19 @@ Phone dock). One choice, saved in your Workspace, so it holds after a reload and
 devices:
 
 - **Lifeline's theme**: Culture looks like the rest of Lifeline. This is where it starts.
-- **Culture's theme**: near-black with a lime accent, a coral heart and golden stars, Instrument Sans for text and Bricolage
-  Grotesque for titles, which are bolder and larger. It changes how Culture looks, never what is on
-  its pages or where.
+- **Culture's theme**: Instrument Sans for text and Bricolage Grotesque for titles, which are bolder
+  and larger, with colours of its own. It changes how Culture looks, never what is on its pages or
+  where.
+
+Culture's theme follows Lifeline's light or dark ([Settings](settings.md)), Cinema included. In dark
+it is near-black with a lime accent, a coral heart and golden stars; in light it is pale grey with a
+black accent, a deeper red heart and darker amber stars. The books, posters, records and other drawn
+objects look the same in both.
 
 Culture's theme dresses Culture's whole Window, or its page and title bar on a phone, with its
 rows in the Phone dock, and whatever opens from it: dialogs, menus, Peeks and the finish sheet. The
 Hub, the Phone bar, the Bases opened from Culture and your other Windows keep Lifeline's, and
-Culture's Cards placed on a Screen or another Module's page take that page's look. For now it is
-dark even when Lifeline is light. If its fonts can't load, text shows in your device's own font.
+Culture's Cards placed on a Screen or another Module's page take that page's look. If its fonts can't load, text shows in your device's own font.
 
 ## Capture
 

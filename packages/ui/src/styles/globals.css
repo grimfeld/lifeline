@@ -69,6 +69,21 @@
         radial-gradient(circle, var(--background) 0 3%, var(--record-label) 3.5% 17%, var(--record-disc) 17.5% 19%, transparent 19.5%),
         repeating-radial-gradient(circle, var(--record-disc) 0 1px, var(--record-groove) 1px 2px, var(--record-groove-light) 2px 3px);
 }
+/*
+ * A shelved cover's hairline (#851), laid over the cover's edge so a white cover
+ * keeps it on a pale page; `--cover-edge` is transparent in Lifeline's theme.
+ */
+@utility cover-edge {
+    position: relative;
+    &::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        border-radius: inherit;
+        box-shadow: inset 0 0 0 1px var(--cover-edge);
+        pointer-events: none;
+    }
+}
 /* The deck's plinth under its record (ADR 0140): lit from above, fading down. */
 @utility deck-plinth {
     background: linear-gradient(var(--deck-platter), var(--deck-platter-end));
@@ -446,8 +461,14 @@
     --record-disc: oklch(0.17 0.005 260);
     --record-groove: oklch(0.17 0.005 260);
     --record-groove-light: oklch(0.3 0.005 260);
+    /* How strong an unchosen tab's or toggle's words are in light (Tabs, ToggleGroup): the ink's share. Dark draws them in the muted ink. */
+    --idle-text-strength: 60%;
+    /* The hairline round a shelved cover (DrawnBook, DrawnSleeve): none in Lifeline's theme. */
+    --cover-edge: transparent;
     /* How strong a shelf tab's count is beside its label (ShelfControl). */
     --count-opacity: 60%;
+    /* How strong the fill of a Part read with no date is (PartsSection): the primary's share. */
+    --undated-part-strength: 60%;
     /* The layer over the stage's cover: its strength (its colour is the light or dark set's). */
     --stage-layer-strength: 90%;
 }

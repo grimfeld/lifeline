@@ -23,7 +23,7 @@ export function DrawnBook({ title, coverUrl, type, size, children }: { title: st
     <span aria-hidden="true" data-drawn-book data-type={type} data-cover={shown ? "shown" : "outline"} className="flex aspect-4/5 w-full items-end justify-center">
       <span className={cn("relative flex max-w-full", HEIGHT[type])}>
         {shown ? (
-          <span className="relative aspect-2/3 h-full overflow-hidden rounded-l-xs rounded-r-sm shadow-sm">
+          <span className="cover-edge relative aspect-2/3 h-full overflow-hidden rounded-l-xs rounded-r-sm shadow-sm">
             <img src={coverUrl} alt="" loading="lazy" onError={() => setFailed(coverUrl)} className="size-full object-cover" />
             <span className={cn("book-spine absolute inset-y-0 w-[7%]", type === "manga" ? "right-0 -scale-x-100" : "left-0")} />
           </span>
