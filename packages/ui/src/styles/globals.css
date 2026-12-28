@@ -448,6 +448,8 @@
     --record-groove-light: oklch(0.3 0.005 260);
     /* How strong a shelf tab's count is beside its label (ShelfControl). */
     --count-opacity: 60%;
+    /* How strong the fill of a Part read with no date is (PartsSection): the primary's share. */
+    --undated-part-strength: 60%;
     /* The layer over the stage's cover: its strength (its colour is the light or dark set's). */
     --stage-layer-strength: 90%;
 }

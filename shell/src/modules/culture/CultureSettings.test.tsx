@@ -4,7 +4,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } 
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { MemoryRouter } from "react-router";
-import { createWorkspace, currentWorkspace, initApps, openDb, saveModuleTheme, setCurrentWorkspace } from "@lifeline/core";
+import { createWorkspace, currentWorkspace, initApps, openDb, saveModuleTheme, saveScheme, setCurrentWorkspace } from "@lifeline/core";
 import { Toaster } from "@lifeline/ui";
 import { PlaceTheme, ThemeWorkspaceProvider } from "../../theme/placeTheme";
 import { cultureShell } from "./CultureModule";
@@ -42,6 +42,7 @@ beforeAll(async () => {
 let root: Root | null = null;
 beforeEach(async () => {
   await saveModuleTheme("culture", undefined);
+  await saveScheme("dark");
 });
 afterEach(() => {
   act(() => root?.unmount());
@@ -69,6 +70,7 @@ describe("Culture's Settings", () => {
     expect(document.querySelector("fieldset legend")?.textContent).toBe("Theme");
     expect(choice("Lifeline's theme")).toBeTruthy();
     expect(choice("Culture's theme")).toBeTruthy();
+    expect(document.querySelector("fieldset")?.textContent).toContain("Light or dark, as Lifeline is.");
     expect(chosen()).toEqual(["lifeline"]);
   });
 
@@ -130,5 +132,10 @@ describe("Culture's Settings place", () => {
     expect(area.getAttribute("data-theme")).toBe("culture");
     expect(area.classList.contains("dark")).toBe(true);
     expect(area.style.getPropertyValue("--background")).toBe("#121316");
+    // Culture's theme follows Lifeline's light or dark (#872).
+    await act(async () => saveScheme("light"));
+    await settle();
+    expect(area.classList.contains("light")).toBe(true);
+    expect(area.style.getPropertyValue("--background")).toBe("#f4f5f6");
   });
 });

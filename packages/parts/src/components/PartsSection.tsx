@@ -298,7 +298,7 @@ export function PartsSection<W extends PartsWork>({ kit, work }: { kit: PartsKit
                         title={`${partName(medium, pos)}${part?.name ? ` · ${part.name}` : ""}${on ? ` — ${medium.verb.toLowerCase()}${part?.readOn ? ` ${part.readOn}` : ""}` : ""}`}
                         className={cn(
                           "relative h-7 min-w-9 shrink-0 rounded border px-1 text-xs tabular-nums transition-colors",
-                          on ? (part?.readOn ? "bg-primary text-primary-foreground border-primary" : "bg-primary/60 text-primary-foreground border-transparent") : "hover:bg-accent",
+                          on ? (part?.readOn ? "bg-primary text-primary-foreground border-primary" : "bg-primary/(--undated-part-strength) text-primary-foreground border-transparent") : "hover:bg-accent",
                           isNext && !on && "border-primary border-dashed",
                         )}
                         onClick={() => onTap(pos)}
