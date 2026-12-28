@@ -9,6 +9,7 @@ import { EMPTY, WIDTHS, WRITTEN, filling } from "./support/demo";
  * Playwright's own `test`, not `./support/test`: that one clears the saved
  * Windows on every load, and they are what broke.
  */
+
 /** How long a case that has the life written twice may take. */
 const TWICE = process.env.CI ? 180_000 : 120_000;
 

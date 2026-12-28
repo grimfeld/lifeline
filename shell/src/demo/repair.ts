@@ -53,7 +53,7 @@ async function isErased(id: string): Promise<boolean> {
  * was open still names the old ones. Run before the app reads any of them, on
  * every open: a Demo left broken before this is repaired too. The addresses
  * behind this one in the tab's history can't be read, so Back may still reach an
- * erased record; Home, whose id is the same in every life, is always found.
+ * erased record. Home is found there too, unless its life was seeded before #877.
  */
 export async function repairPlaces(): Promise<void> {
   const workspaces = await allWorkspaces();

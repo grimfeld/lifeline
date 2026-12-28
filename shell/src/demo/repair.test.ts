@@ -82,7 +82,8 @@ describe("repairPlaces", () => {
 
   it("leads the address, the last place and the Windows to Home, and leaves the other Windows be", async () => {
     const money = newDesk("money", "/module/money").windows[0]!;
-    saveWindowLayout("", { ...newDesk("screens", `/screen/${ERASED}`), windows: [newDesk("screens", `/screen/${ERASED}`).windows[0]!, money] });
+    const desk = newDesk("screens", `/screen/${ERASED}`);
+    saveWindowLayout("", { ...desk, windows: [...desk.windows, money] });
     rememberPlace("", `/screen/${ERASED}`);
     history.replaceState({ idx: 3 }, "", `/screen/${ERASED}`);
     await repairPlaces();

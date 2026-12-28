@@ -58,7 +58,7 @@ export async function seedDemoIfNeeded(show: () => void): Promise<void> {
   const meta = db()._meta;
   const marker = (await meta.get(SEEDED))?.value;
   if (marker && marker !== SEEDING) {
-    // A whole life is never kept from the visitor: unrepaired, one place in it may not be found.
+    // A failed repair never stops a life already written from showing: at worst, a remembered place isn't found.
     await repairPlaces().catch((err: unknown) => console.error("The Demo's remembered places could not be repaired", err));
     return show();
   }
