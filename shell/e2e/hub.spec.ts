@@ -307,6 +307,7 @@ test.describe("The Hub", () => {
       await workLocally(page);
       await expect(page.locator("[data-full-page]")).toBeVisible();
       // The Map's Window mounts after the page here, and still leaves the tab to it.
+      await expect(page.locator('[data-window] [data-slot="page-title"]')).toBeVisible();
       await expect(page).toHaveTitle("Bases · Lifeline");
       await page.locator("[data-full-page]").getByRole("button", { name: /^Close / }).click();
       await expect(page.locator("[data-full-page]")).toHaveCount(0);
