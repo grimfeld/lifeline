@@ -137,7 +137,7 @@ export function ShelfScreen() {
         shelves.map((shelf) => (
           <section key={shelf.family} className="grid gap-2" aria-label={familyLabel(shelf.family, true, typeLabel)}>
             <h2 className="text-muted-foreground text-xs font-medium tracking-wide uppercase">
-              {familyLabel(shelf.family, true, typeLabel)} <span className="tabular-nums opacity-70">{shelf.items.length}</span>
+              {familyLabel(shelf.family, true, typeLabel)} <span className="tabular-nums dark:opacity-70">{shelf.items.length}</span>
             </h2>
             <div className="grid grid-cols-[repeat(auto-fill,minmax(14rem,1fr))] gap-2">
               {shelf.items.map((s) => {

@@ -108,7 +108,7 @@ function TimelineRow({ project, milestones, from, to, x, today }: { project: Pro
         {flags.map((m) => (
           <span
             key={m.id}
-            className={cn("absolute top-0.5 z-[5] -translate-x-1/2 text-xs", m.reachedOn ? "opacity-50" : "")}
+            className={cn("absolute top-0.5 z-[5] -translate-x-1/2 text-xs", m.reachedOn && "text-muted-foreground dark:text-inherit dark:opacity-50")}
             style={{ left: `${x(m.deadline as DateStr)}%` }}
             title={`${m.title} · ${m.deadline}${m.reachedOn ? " · reached" : ""}`}
           >

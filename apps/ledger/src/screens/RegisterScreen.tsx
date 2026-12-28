@@ -357,7 +357,7 @@ export function RegisterScreen() {
           {accounts.map((a) => {
             const balance = balanceOf(a, transactions);
             return (
-              <Card key={a.id} className={`py-3 ${a.archived ? "opacity-60" : ""}`}>
+              <Card key={a.id} className={cn("py-3", a.archived && "faded-60")}>
                 <CardContent className="flex items-center gap-3 px-4">
                   <div className="min-w-0 flex-1">
                     <div className="truncate font-medium">
@@ -436,7 +436,7 @@ function SeriesCard({ series, today, category, account, onShow }: { series: Seri
   const next = nextOccurrence(series, coveredDate(series));
   const quiet = series.muted || series.dormant;
   return (
-    <Card className={`py-3 ${quiet ? "opacity-60" : ""}`}>
+    <Card className={cn("py-3", quiet && "faded-60")}>
       <CardContent className="flex items-center gap-3 px-4">
         <div className="min-w-0 flex-1">
           <div className="truncate font-medium">

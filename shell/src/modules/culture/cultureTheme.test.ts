@@ -323,6 +323,14 @@ describe.each(versions)("Culture's status words, tabs and Part squares in %s", (
     expect(contrast(over(idle, share, parse(worn.muted!)), worn.muted!)).toBeGreaterThanOrEqual(4.5);
   });
 
+  it("keep the muted words of what is set back (`faded-*`) at 4.5:1 or more in light, and as they are in dark", () => {
+    if (scheme === "dark") return expect(worn["faded-muted-foreground"]).toBe(worn["muted-foreground"]);
+    const floor = parseFloat(worn["fade-floor"]!) / 100;
+    const page = parse(worn.background!);
+    for (const under of [page, parse(worn.card!), over(worn.accent!, 0.5, page)])
+      expect(contrast(over(over(worn["faded-muted-foreground"]!, 1, under), floor, page), over(under, floor, page))).toBeGreaterThanOrEqual(4.5);
+  });
+
   it("keep the number of a Part read with no date, on a share of the read fill (60% in Lifeline's theme), at 4.5:1 or more", () => {
     expect(wornTokens("dark")["undated-part-strength"]).toBe("60%");
     const share = parseFloat(worn["undated-part-strength"]!) / 100;

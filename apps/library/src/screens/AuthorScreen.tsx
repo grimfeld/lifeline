@@ -156,7 +156,7 @@ function Bibliography({ author, works }: { author: Author; works: Work[] }) {
             const on = ticked.has(r.externalKey);
             return (
               <li key={r.externalKey}>
-                <label className={cn("hover:bg-accent/50 flex cursor-pointer items-center gap-3 rounded-md border p-2", have && "opacity-70")}>
+                <label className={cn("hover:bg-accent/50 flex cursor-pointer items-center gap-3 rounded-md border p-2", have && "faded-70")}>
                   <Checkbox
                     checked={have ? true : on}
                     disabled={!!have}

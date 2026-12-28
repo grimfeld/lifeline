@@ -122,7 +122,7 @@ export function WordsTab({ items, others = [], decks, recalls, canAdd = true }: 
             {shown.map((i) => {
               const { main, sub } = itemLines(i);
               return (
-                <div key={i.id} className={cn("hover:bg-accent/50 flex items-center gap-2 rounded-sm px-1 py-1 text-sm", (i.paused || i.draft) && "opacity-60")}>
+                <div key={i.id} className={cn("hover:bg-accent/50 flex items-center gap-2 rounded-sm px-1 py-1 text-sm", (i.paused || i.draft) && "faded-60")}>
                   <button className="grid min-w-0 flex-1 text-left" onClick={() => setEditing(i)}>
                     <span className="truncate font-medium">{main}</span>
                     {sub && <span className="text-muted-foreground truncate text-xs">{sub}</span>}
@@ -156,7 +156,7 @@ export function WordsTab({ items, others = [], decks, recalls, canAdd = true }: 
           <Card className="py-0">
             <CardContent className="grid gap-0.5 px-2 py-2">
               {others.map((m) => (
-                <button key={m.id} className={cn("hover:bg-accent/50 flex min-w-0 items-center gap-2 rounded-sm px-1 py-1.5 text-left text-sm", !m.live && "opacity-60")} onClick={() => openPeek(m.id)}>
+                <button key={m.id} type="button" className={cn("hover:bg-accent/50 flex min-w-0 items-center gap-2 rounded-sm px-1 py-1.5 text-left text-sm", !m.live && "faded-60")} onClick={() => openPeek(m.id)}>
                   <span className="min-w-0 flex-1 truncate">{m.title || "Untitled"}</span>
                   <span className="text-muted-foreground shrink-0 text-xs">{m.live ? "" : "not kept"}</span>
                 </button>

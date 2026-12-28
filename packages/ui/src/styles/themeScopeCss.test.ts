@@ -135,7 +135,7 @@ describe("a ThemeScope's tokens reach what draws with them", () => {
   const drawn = ["book-page-edges", "book-spine", "book-fold", "poster-lit", "case-rim", "record-grooves", "deck-plinth", "handheld-body", "stage-layer", "deck-body", "image-edge"];
   let sheet: Rule[];
   beforeAll(async () => {
-    sheet = rules(await build([...drawn, "font-sans", "font-heading", "font-mono", "text-xl", "rounded-[min(var(--radius-md),10px)]", "dark:bg-red-500", "faded-60"]));
+    sheet = rules(await build([...drawn, "font-sans", "font-heading", "font-mono", "text-xl", "rounded-[min(var(--radius-md),10px)]", "dark:bg-red-500", "faded-60", "text-muted-foreground"]));
   });
 
   const area = (theme: Record<string, string>, inner: string) => {
@@ -218,6 +218,12 @@ describe("a ThemeScope's tokens reach what draws with them", () => {
     const faded = (el: Element) => resolved(el, "opacity", sheet)!.replace(/60 \* 1%/, "60%");
     expect(faded(inside)).toMatch(/^max\((calc\()?60%\)?, 90%\)$/);
     expect(faded(outside)).toMatch(/^max\((calc\()?60%\)?, 0%\)$/);
+  });
+
+  it("turns the muted text of what is set back to the scope's own grey for it", () => {
+    const { inside, outside } = area({ "faded-muted-foreground": "red" }, `<span class="faded-60"><i class="text-muted-foreground"></i></span>`);
+    expect(resolved(inside.querySelector("i") ?? inside, "color", sheet)).toBe("red");
+    expect(resolved(outside.querySelector("i") ?? outside, "color", sheet)).toBe("oklch(0.708 0 0)");
   });
 
   it("sets the scope's text in its font-sans, and headings follow it unless it names a heading font", () => {
@@ -311,6 +317,7 @@ describe("a ThemeScope's tokens reach what draws with them", () => {
       "editor-placeholder": "red",
       "tick-edge": "red",
       "tinted-muted-foreground": "red",
+      "faded-muted-foreground": "red",
     };
     const nest = () => {
       document.documentElement.className = scheme;

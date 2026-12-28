@@ -43,6 +43,8 @@ const colours = (c: Palette): Record<string, string> => ({
   "secondary-foreground": c.ink,
   muted: c.raise,
   "muted-foreground": c.mute,
+  // In what is set back (`faded-*`) too: this grey still reads at 4.5:1 there.
+  "faded-muted-foreground": c.mute,
   accent: c.raise,
   "accent-foreground": c.ink,
   destructive: c.destructive,
