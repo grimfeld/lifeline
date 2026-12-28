@@ -292,6 +292,9 @@
     --color-plank-button: var(--plank-button);
     --color-plank-button-foreground: var(--plank-button-foreground);
     --color-plank-button-edge: var(--plank-button-edge);
+    /* An open tick's edge, and muted text on a colour's tint (a Calendar row): border-tick-edge, text-tinted-muted-foreground. */
+    --color-tick-edge: var(--tick-edge);
+    --color-tinted-muted-foreground: var(--tinted-muted-foreground);
     /* A read Part's square in the Parts section: bg-part-read, text-part-read-foreground. */
     --color-part-read: var(--part-read);
     --color-part-read-foreground: var(--part-read-foreground);
@@ -604,6 +607,9 @@
     --count-opacity: 95%;
     --fade-floor: 90%;
     --editor-placeholder: oklch(0.542 0 0);
+    /* An open tick's edge, at 3:1 on a coloured row; and muted text on a colour's tint, 75% of the ink. */
+    --tick-edge: oklch(0.542 0 0);
+    --tinted-muted-foreground: oklch(0.145 0 0 / 75%);
     /* The pale fleck in Life Level's confetti (#869): white would not show on a light page. */
     --confetti-spark: var(--chart-violet);
     /*
@@ -683,6 +689,8 @@
     --count-opacity: 60%;
     --fade-floor: 0%;
     --editor-placeholder: #888888;
+    --tick-edge: oklch(1 0 0 / 10%);
+    --tinted-muted-foreground: oklch(0.708 0 0);
     --confetti-spark: #ffffff;
     /* The Marks (#849): white words on a pressed Liked chip, its count at 70%. */
     --love: oklch(64.5% 0.246 16.439);

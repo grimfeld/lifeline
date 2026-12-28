@@ -84,8 +84,8 @@ nearest existing pattern and don't hand-roll a new one.
   dark choice, a `ThemeScope`'s included, so a light area inside a dark page takes none
   of them.
 - What is set back (done, past) is faded with `faded-60`, never a bare `opacity-60`: it stops
-  at the scheme's `--fade-floor`, where the ink at 75% still reads at 4.5:1 in light. Muted
-  text takes no fade in light at all: `text-muted-foreground dark:opacity-60`.
+  at the scheme's `--fade-floor`, where `text-tinted-muted-foreground` still reads at 4.5:1 in light.
+  Other muted text takes no fade in light at all: `text-muted-foreground dark:opacity-60`.
 - What is drawn outside CSS (a canvas, a library with its own light or dark) takes the
   nearest `ThemeScope`'s scheme, else the page's (`usePageScheme`, `lib/pageScheme.ts`),
   and redraws when it changes. App-wide parts (toasts) take the page's.

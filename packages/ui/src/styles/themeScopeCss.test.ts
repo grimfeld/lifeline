@@ -135,7 +135,7 @@ describe("a ThemeScope's tokens reach what draws with them", () => {
   const drawn = ["book-page-edges", "book-spine", "book-fold", "poster-lit", "case-rim", "record-grooves", "deck-plinth", "handheld-body", "stage-layer", "deck-body", "image-edge"];
   let sheet: Rule[];
   beforeAll(async () => {
-    sheet = rules(await build([...drawn, "font-sans", "font-heading", "font-mono", "text-xl", "rounded-[min(var(--radius-md),10px)]", "dark:bg-red-500"]));
+    sheet = rules(await build([...drawn, "font-sans", "font-heading", "font-mono", "text-xl", "rounded-[min(var(--radius-md),10px)]", "dark:bg-red-500", "faded-60"]));
   });
 
   const area = (theme: Record<string, string>, inner: string) => {
@@ -211,6 +211,13 @@ describe("a ThemeScope's tokens reach what draws with them", () => {
       expect(resolved(inside, second, sheet)).toBe(value);
       expect(resolved(outside, second, sheet)).toBe("90%");
     }
+  });
+
+  it("fades what is set back no further than the nearest scope's floor", () => {
+    const { inside, outside } = area({ "fade-floor": "90%" }, `<span class="faded-60"></span>`);
+    const faded = (el: Element) => resolved(el, "opacity", sheet)!.replace(/60 \* 1%/, "60%");
+    expect(faded(inside)).toMatch(/^max\((calc\()?60%\)?, 90%\)$/);
+    expect(faded(outside)).toMatch(/^max\((calc\()?60%\)?, 0%\)$/);
   });
 
   it("sets the scope's text in its font-sans, and headings follow it unless it names a heading font", () => {
@@ -302,6 +309,8 @@ describe("a ThemeScope's tokens reach what draws with them", () => {
       "stage-pale-dim": "1%",
       "fade-floor": "1%",
       "editor-placeholder": "red",
+      "tick-edge": "red",
+      "tinted-muted-foreground": "red",
     };
     const nest = () => {
       document.documentElement.className = scheme;

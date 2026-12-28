@@ -63,7 +63,7 @@ function Tick({ item }: { item: DayWork }) {
   return (
     <button
       type="button"
-      className={cn("flex size-4 shrink-0 items-center justify-center rounded-full border transition-colors", done ? "bg-primary text-primary-foreground border-primary" : "border-muted-foreground dark:border-border hover:bg-accent")}
+      className={cn("flex size-4 shrink-0 items-center justify-center rounded-full border transition-colors", done ? "bg-primary text-primary-foreground border-primary" : "border-tick-edge hover:bg-accent")}
       disabled={done}
       aria-label={done ? "Done" : `Complete ${item.title}`}
       onClick={(e) => {
@@ -101,7 +101,7 @@ function Row({ color, lead, tick, menu, onMenu, children, onOpen, faded, late }:
         })
       }
     >
-      <span ref={leadRef} className="text-foreground/75 dark:text-muted-foreground w-16 shrink-0 py-1.5 text-xs tabular-nums">{lead}</span>
+      <span ref={leadRef} className="text-tinted-muted-foreground w-16 shrink-0 py-1.5 text-xs tabular-nums">{lead}</span>
       {tick}
       <button ref={button} type="button" className="flex min-w-0 flex-1 items-center gap-2 self-stretch py-1.5 text-left" onClick={(e) => {
         e.stopPropagation();
@@ -233,13 +233,13 @@ export function UpcomingView({ ctx }: { ctx: CalendarCtx }) {
                     title={`Open ${formatHuman(d)}`}
                     onClick={() => openDay(d)}
                   >
-                    <span className={cn("text-xs uppercase", d === today ? "text-primary font-semibold" : past ? "text-foreground/75 dark:text-muted-foreground" : "text-muted-foreground")}>{weekday(d)}</span>
+                    <span className={cn("text-xs uppercase", d === today ? "text-primary font-semibold" : past ? "text-tinted-muted-foreground" : "text-muted-foreground")}>{weekday(d)}</span>
                     <span className={cn("flex size-8 items-center justify-center rounded-full text-lg leading-none tabular-nums", d === today && "bg-primary text-primary-foreground font-semibold")}>
                       {parts(d).day}
                     </span>
                   </button>
                   <div className="flex min-w-0 flex-1 flex-col gap-1 pt-0.5">
-                    {!busy(d) && <div className="text-muted-foreground py-2 text-sm">Nothing on</div>}
+                    {!busy(d) && <div className={cn("py-2 text-sm", past ? "text-tinted-muted-foreground" : "text-muted-foreground")}>Nothing on</div>}
                     {r.allDay.map((t) => (
                       <Row key={t.key} color={t.color} lead={allDayLead(t)} late={missed(t)} onOpen={(el, at) => openItem({ kind: "timed", item: t }, el, at)}>
                         <span className="truncate font-medium">{t.title}</span>
@@ -257,7 +257,7 @@ export function UpcomingView({ ctx }: { ctx: CalendarCtx }) {
                             {e.item.title}
                           </span>
                           {/* The block is planning, never the item: its own day stays where it is (ADR 0028). */}
-                          {e.item.date && e.item.date !== d && <span className="text-foreground/75 dark:text-muted-foreground ml-auto shrink-0 text-xs">→ {shortDay(e.item.date)}</span>}
+                          {e.item.date && e.item.date !== d && <span className="text-tinted-muted-foreground ml-auto shrink-0 text-xs">→ {shortDay(e.item.date)}</span>}
                         </Row>
                       ),
                     )}
@@ -277,7 +277,7 @@ export function UpcomingView({ ctx }: { ctx: CalendarCtx }) {
                           <ItemMark mark={w.mark} />
                           {w.title}
                         </span>
-                        {(w.blocksAhead ?? 0) > 0 && <span className="text-foreground/75 dark:text-muted-foreground ml-auto shrink-0 text-xs tabular-nums">×{w.blocksAhead} planned</span>}
+                        {(w.blocksAhead ?? 0) > 0 && <span className="text-tinted-muted-foreground ml-auto shrink-0 text-xs tabular-nums">×{w.blocksAhead} planned</span>}
                       </Row>
                     ))}
                   </div>

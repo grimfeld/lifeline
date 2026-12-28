@@ -68,7 +68,7 @@ export function JournalScreen() {
                 aria-label={written.has(d) ? `${d}, written` : d}
                 className={cn(
                   "text-2xs size-6 rounded tabular-nums",
-                  d === date ? "bg-primary text-primary-foreground" : written.has(d) ? "bg-muted hover:bg-accent" : "text-muted-foreground hover:bg-accent",
+                  d === date ? "bg-primary text-primary-foreground" : written.has(d) ? "bg-muted hover:bg-accent" : cn("hover:bg-accent", d > today ? "text-muted-foreground" : "dark:text-muted-foreground"),
                   d > today && "dark:opacity-40",
                 )}
               >

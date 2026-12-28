@@ -78,6 +78,7 @@ const SHARED: Record<string, string> = {
   // The drawn objects (the spec's second table, the same in dark and light). Where
   // the design takes a colour from the cover (the record's label, the poster's and
   // the screen's glow), Lifeline's value stays: the app reads no colour from a cover.
+  // The poster's glow is a deeper amber in light, to show on the pale page.
   "book-page": "#f4eddd",
   "book-page-line": "#c9bfa8",
   "book-spine-shade": "#00000033",

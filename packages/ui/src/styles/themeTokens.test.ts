@@ -97,20 +97,19 @@ describe("the light set's contrast", () => {
     expect(contrast(light["primary-foreground"]!, over(light.love!, 0.9, parse(light.card!)))).toBeGreaterThanOrEqual(4.5);
   });
 
-  const hex = ({ rgb }: Rgba) => `#${rgb.map((c) => Math.round(c * 255).toString(16).padStart(2, "0")).join("")}`;
   const share = (name: string) => parseFloat(light[name]!) / 100;
 
   it("keeps a shelf tab's count, set back from its unchosen label, at 4.5:1 or more on the tabs' fill", () => {
     const muted = parse(light.muted!);
     const label = over(light.foreground!, share("idle-text-strength"), muted);
-    expect(contrast(over(hex(label), share("count-opacity"), muted), muted)).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(over(label, share("count-opacity"), muted), muted)).toBeGreaterThanOrEqual(4.5);
   });
 
   it("keeps the editor's placeholder at 4.5:1 or more on the page and on the line the caret is in", () => {
     for (const ground of [parse(light.background!), over(light.muted!, 0.4, parse(light.background!))]) expect(contrast(light["editor-placeholder"]!, ground)).toBeGreaterThanOrEqual(4.5);
   });
 
-  // A Calendar row or block: 75% of the ink for its times, on its colour's tint (10% in
+  // A Calendar row or block: its times in `tinted-muted-foreground`, on its colour's tint (10% in
   // Upcoming, 18% for a block), faded to the floor once done (`faded-60`), and in
   // Upcoming once more when its day is past (`faded-70`).
   const tints = ["muted-foreground", "chart-blue", "chart-orange", "chart-aqua", "chart-yellow", "chart-magenta", "chart-green", "chart-violet", "chart-red"];
@@ -125,10 +124,10 @@ describe("the light set's contrast", () => {
     const opacity = Math.max(0.6, share("fade-floor")) ** fades;
     for (const name of tints) {
       const ground = over(light[name]!, tint, page);
-      const drawn = (c: Rgba) => over(hex(c), opacity, page);
-      expect(contrast(drawn(over(light.foreground!, 0.75, ground)), drawn(ground)), name).toBeGreaterThanOrEqual(4.5);
+      const drawn = (c: Rgba) => over(c, opacity, page);
+      expect(contrast(drawn(over(light["tinted-muted-foreground"]!, 1, ground)), drawn(ground)), name).toBeGreaterThanOrEqual(4.5);
       // A done row's tick is filled, so an open one is faded once at most.
-      if (fades < 2) expect(contrast(drawn(parse(light["muted-foreground"]!)), drawn(ground)), `${name}'s tick`).toBeGreaterThanOrEqual(3);
+      if (fades < 2) expect(contrast(drawn(parse(light["tick-edge"]!)), drawn(ground)), `${name}'s tick`).toBeGreaterThanOrEqual(3);
     }
   });
 });
@@ -153,6 +152,8 @@ describe("the dark set", () => {
       "count-opacity": "60%",
       "fade-floor": "0%",
       "editor-placeholder": "#888888",
+      "tick-edge": "oklch(1 0 0 / 10%)",
+      "tinted-muted-foreground": "oklch(0.708 0 0)",
     });
   });
 

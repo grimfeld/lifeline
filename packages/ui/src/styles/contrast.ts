@@ -28,8 +28,8 @@ export function parse(colour: string): Rgba {
 }
 
 /** `colour` at `share` (0 to 1) of its own alpha, laid over the opaque `ground`: `color-mix(in oklab, colour share, transparent)` drawn over it. */
-export function over(colour: string, share: number, ground: Rgba): Rgba {
-  const { rgb, alpha } = parse(colour);
+export function over(colour: string | Rgba, share: number, ground: Rgba): Rgba {
+  const { rgb, alpha } = typeof colour === "string" ? parse(colour) : colour;
   const a = alpha * share;
   return { rgb: rgb.map((c, i) => a * c + (1 - a) * ground.rgb[i]!) as [number, number, number], alpha: 1 };
 }

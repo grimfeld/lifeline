@@ -63,8 +63,9 @@ describe("Culture's theme", () => {
 
   it("keeps the dark version's drawn objects, fonts and titles in light", () => {
     // All but what sits on the page itself: the deck's Tracks, and the light round a poster.
-    const same = /^(book-|paper|poster-(?!glow$)|screen-|record-|deck$|deck-(?!(muted-)?foreground$|heard)|case|handheld|font-|title-|page-title-|stage-title-)/;
-    const pick = (tokens: Record<string, string>) => Object.fromEntries(Object.entries(tokens).filter(([name]) => same.test(name)));
+    const drawn = /^(book-|paper|poster-|screen-|record-|deck(-|$)|case|handheld|font-|title-|page-title-|stage-title-)/;
+    const onThePage = /^(poster-glow|deck-foreground|deck-muted-foreground|deck-heard|deck-heard-foreground)$/;
+    const pick = (tokens: Record<string, string>) => Object.fromEntries(Object.entries(tokens).filter(([name]) => drawn.test(name) && !onThePage.test(name)));
     expect(pick(light)).toEqual(pick(CULTURE_THEME.dark));
     expect(Object.keys(pick(light)).length).toBeGreaterThan(40);
   });
@@ -310,7 +311,6 @@ describe.each(versions)("Culture's status words, tabs and Part squares in %s", (
   // An unchosen tab or toggle's words (Tabs, ToggleGroup): the muted ink in dark,
   // a share of the ink in light (60% in Lifeline's theme).
   const idle = scheme === "dark" ? parse(worn["muted-foreground"]!) : over(worn.foreground!, parseFloat(worn["idle-text-strength"]!) / 100, parse(worn.muted!));
-  const hex = ({ rgb }: { rgb: number[] }) => `#${rgb.map((c) => Math.round(c * 255).toString(16).padStart(2, "0")).join("")}`;
 
   it("keep an unchosen tab's words at 4.5:1 or more on the tabs' fill", () => {
     expect(wornTokens("light")["idle-text-strength"]).toBe("60%");
@@ -320,7 +320,7 @@ describe.each(versions)("Culture's status words, tabs and Part squares in %s", (
   it("keep a shelf tab's count, set back from its label, at 4.5:1 or more on the tabs' fill (today's 60% in Lifeline's theme)", () => {
     expect(wornTokens("dark")["count-opacity"]).toBe("60%");
     const share = parseFloat(worn["count-opacity"]!) / 100;
-    expect(contrast(over(hex(idle), share, parse(worn.muted!)), worn.muted!)).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(over(idle, share, parse(worn.muted!)), worn.muted!)).toBeGreaterThanOrEqual(4.5);
   });
 
   it("keep the number of a Part read with no date, on a share of the read fill (60% in Lifeline's theme), at 4.5:1 or more", () => {
@@ -375,11 +375,12 @@ describe.each([
   });
 });
 
-/** What `stage-pale-dim` (globals.css) leaves of a cover's flat colour: its inverted grey, ×3.3, multiplied over it at `share`. */
+/** What `stage-pale-dim` (globals.css) leaves of a cover's flat colour: its inverted grey, brightened, multiplied over it at `share`. */
+const paleDim = /@utility stage-pale-dim \{\s*filter: [^;]*grayscale\(1\) invert\(1\) brightness\(([\d.]+)\);\s*mix-blend-mode: multiply;\s*opacity: var\(--stage-pale-dim\);/.exec(kitCss);
 function dimmed(cover: string, share: string) {
   const { rgb, alpha } = parse(cover);
   const grey = 0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2];
-  const left = 1 - (parseFloat(share) / 100) * (1 - Math.min(1, 3.3 * (1 - grey)));
+  const left = 1 - (parseFloat(share) / 100) * (1 - Math.min(1, Number(paleDim![1]) * (1 - grey)));
   return { rgb: rgb.map((c) => c * left) as typeof rgb, alpha };
 }
 
@@ -388,7 +389,7 @@ describe("a pale cover on the stage", () => {
 
   it("stays dark in Culture's dark, and a coloured cover keeps its colour", () => {
     expect(Math.max(...ground("#ffffff").rgb)).toBeLessThan(0.21);
-    for (const cover of ["#e8b04a", "#1f5f49", "#4c8fe6"]) dimmed(cover, "46%").rgb.forEach((c, i) => expect(c).toBeCloseTo(parse(cover).rgb[i]!, 1));
+    for (const cover of ["#e8b04a", "#1f5f49", "#4c8fe6"]) dimmed(cover, CULTURE_THEME.dark["stage-pale-dim"]!).rgb.forEach((c, i) => expect(c).toBeCloseTo(parse(cover).rgb[i]!, 1));
   });
 
   it("is dimmed in no other version", () => {
