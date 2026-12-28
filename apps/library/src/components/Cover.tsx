@@ -12,7 +12,7 @@ export function Cover({ item, className, size = "thumb" }: { item: Pick<Work, "t
   const shape = size === "fill" ? (square ? "w-full aspect-square" : "w-full aspect-[2/3]") : square ? "size-12" : "h-14 w-10";
   const text = size === "fill" ? "p-2 text-xs leading-snug" : "p-0.5 text-[9px] leading-tight";
   if (item.coverUrl) {
-    return <img src={item.coverUrl} alt="" className={cn(shape, "shrink-0 rounded object-cover", className)} loading="lazy" />;
+    return <img src={item.coverUrl} alt="" className={cn(shape, "image-edge shrink-0 rounded object-cover", className)} loading="lazy" />;
   }
   return (
     <div className={cn(shape, text, "bg-cover-missing text-muted-foreground flex shrink-0 items-center justify-center overflow-hidden rounded border text-center", className)}>

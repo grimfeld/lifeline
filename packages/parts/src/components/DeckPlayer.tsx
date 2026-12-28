@@ -23,7 +23,7 @@ export function DeckPlayer({ work }: { work: StageEntry }) {
   const hasTracks = !!medium && list.parts.length > 0;
 
   return (
-    <div data-player="deck" className="bg-deck text-deck-foreground flex w-80 max-w-full items-center gap-3 rounded-lg p-3 shadow-lg cq-md:w-96 cq-md:gap-4 cq-md:p-4">
+    <div data-player="deck" className="deck-body text-deck-foreground flex w-80 max-w-full items-center gap-3 rounded-lg p-3 cq-md:w-96 cq-md:gap-4 cq-md:p-4">
       <div aria-hidden="true" className={cn("deck-plinth relative aspect-square shrink-0 rounded-md shadow-md", hasTracks ? "w-2/5" : "mx-auto w-3/5")}>
         <div data-record="" className="bg-deck-record absolute inset-2 flex items-center justify-center rounded-full motion-safe:animate-record-turn">
           {/* The grooves. */}
@@ -61,7 +61,7 @@ export function DeckPlayer({ work }: { work: StageEntry }) {
                       aria-hidden="true"
                       className={cn(
                         "flex h-6 min-w-6 shrink-0 items-center justify-center rounded-full border px-1 text-2xs tabular-nums",
-                        p.read ? "bg-deck-foreground text-deck border-deck-foreground" : "border-deck-muted-foreground",
+                        p.read ? "bg-deck-heard text-deck-heard-foreground border-deck-heard" : "border-deck-muted-foreground",
                         p.next && "border-deck-foreground border-2",
                       )}
                     >

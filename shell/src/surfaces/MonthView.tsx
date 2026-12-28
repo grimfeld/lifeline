@@ -126,7 +126,7 @@ function DayCell({ date, inMonth, today, children, onOpen }: { date: DateStr; in
     <div
       ref={setNodeRef}
       onClick={onOpen}
-      className={cn("bg-background flex min-h-0 cursor-pointer flex-col gap-0.5 p-1 cq-max-md:p-0.5", !inMonth && "bg-muted/40 text-muted-foreground", isOver && "bg-accent/50")}
+      className={cn("bg-background flex min-h-0 cursor-pointer flex-col gap-0.5 p-1 cq-max-md:p-0.5", !inMonth && "text-muted-foreground", isOver ? "bg-accent/50" : !inMonth && "bg-muted dark:bg-muted/40")}
     >
       <button
         type="button"

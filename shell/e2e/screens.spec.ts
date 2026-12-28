@@ -33,6 +33,18 @@ interface ScreenCase {
   light?: boolean;
 }
 
+/** Museum's Exhibitions: a very long name keeps room to be read beside its state, counts and buttons. */
+async function museumExhibitions(page: Page) {
+  await workLocally(page);
+  if ((page.viewportSize()?.width ?? 0) < 768) {
+    await page.getByRole("combobox").first().click();
+    await page.getByRole("option", { name: "Exhibitions" }).click();
+  } else await page.getByRole("tab", { name: "Exhibitions" }).click();
+  const title = page.getByRole("tabpanel").getByRole("listitem").first().getByRole("button").first().locator("span").first();
+  await expect(title).toBeVisible();
+  expect((await title.boundingBox())!.width).toBeGreaterThan(100);
+}
+
 /** Dismisses the "You're signed out" notice a fresh store greets with, so the page under it is checked. */
 async function workLocally(page: Page) {
   // Once dismissed it stays away until the page loads again: don't wait for it a second time.
@@ -2102,6 +2114,7 @@ const SCREENS: ScreenCase[] = [
   { name: "Arcade · Quick add", path: "/app/arcade", afterOpen: openQuickAdd },
   { name: "Quotes", path: "/app/quotes" },
   { name: "Museum", path: "/app/museum" },
+  { name: "Museum · Exhibitions", path: "/app/museum", afterOpen: museumExhibitions },
   { name: "Exhibition", path: "/app/museum/e/:id", type: "exhibition" },
   { name: "People", path: "/app/people", afterOpen: longRelationship },
   {

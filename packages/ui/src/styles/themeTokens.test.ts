@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { contrast, over, parse, wornTokens } from "./contrast";
+import { contrast, over, parse, wornTokens, type Rgba } from "./contrast";
 
 // The kit's light and dark token sets (globals.css), which a ThemeScope switches
 // between with its `light` / `dark` class (ADR 0143).
@@ -96,6 +96,40 @@ describe("the light set's contrast", () => {
     // The button under the pointer: the love fill at 90% over the card.
     expect(contrast(light["primary-foreground"]!, over(light.love!, 0.9, parse(light.card!)))).toBeGreaterThanOrEqual(4.5);
   });
+
+  const share = (name: string) => parseFloat(light[name]!) / 100;
+
+  it("keeps a shelf tab's count, set back from its unchosen label, at 4.5:1 or more on the tabs' fill", () => {
+    const muted = parse(light.muted!);
+    const label = over(light.foreground!, share("idle-text-strength"), muted);
+    expect(contrast(over(label, share("count-opacity"), muted), muted)).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it("keeps the editor's placeholder at 4.5:1 or more on the page and on the line the caret is in", () => {
+    for (const ground of [parse(light.background!), over(light.muted!, 0.4, parse(light.background!))]) expect(contrast(light["editor-placeholder"]!, ground)).toBeGreaterThanOrEqual(4.5);
+  });
+
+  // A Calendar row or block: its times in `tinted-muted-foreground`, on its colour's tint (10% in
+  // Upcoming, 18% for a block), faded to the floor once done (`faded-60`), and in
+  // Upcoming once more when its day is past (`faded-70`).
+  const tints = ["muted-foreground", "chart-blue", "chart-orange", "chart-aqua", "chart-yellow", "chart-magenta", "chart-green", "chart-violet", "chart-red"];
+  it.each([
+    ["a row of Upcoming", 0.1, 0],
+    ["a done row of Upcoming", 0.1, 1],
+    ["a done row of a past day", 0.1, 2],
+    ["a block", 0.18, 0],
+    ["a done block", 0.18, 1],
+  ] as const)("keeps the time on %s at 4.5:1 or more, and its tick's edge at 3:1", (_what, tint, fades) => {
+    const page = parse(light.background!);
+    const opacity = Math.max(0.6, share("fade-floor")) ** fades;
+    for (const name of tints) {
+      const ground = over(light[name]!, tint, page);
+      const drawn = (c: Rgba) => over(c, opacity, page);
+      expect(contrast(drawn(over(light["tinted-muted-foreground"]!, 1, ground)), drawn(ground)), name).toBeGreaterThanOrEqual(4.5);
+      // A done row's tick is filled, so an open one is faded once at most.
+      if (fades < 2) expect(contrast(drawn(parse(light["tick-edge"]!)), drawn(ground)), `${name}'s tick`).toBeGreaterThanOrEqual(3);
+    }
+  });
 });
 
 describe("the dark set", () => {
@@ -115,6 +149,11 @@ describe("the dark set", () => {
       "star-glance": "oklch(76.9% 0.188 70.08)",
       "love-tile": "#e66767",
       "star-tile": "#c98500",
+      "count-opacity": "60%",
+      "fade-floor": "0%",
+      "editor-placeholder": "#888888",
+      "tick-edge": "oklch(1 0 0 / 10%)",
+      "tinted-muted-foreground": "oklch(0.708 0 0)",
     });
   });
 

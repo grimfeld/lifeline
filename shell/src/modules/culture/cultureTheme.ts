@@ -65,6 +65,12 @@ const colours = (c: Palette): Record<string, string> => ({
   "star-hover": c.star,
   "star-glance": c.star,
   "star-tile": c.star,
+  // The Tracks beside the deck, in the page's ink.
+  "deck-foreground": c.ink,
+  // The small button on a plank: quiet, so the stage's stays the one in the accent.
+  "plank-button": c.panel,
+  "plank-button-foreground": c.ink,
+  "plank-button-edge": c.control,
 });
 
 /** What both versions share: the drawn objects, the fonts and the titles. */
@@ -72,6 +78,7 @@ const SHARED: Record<string, string> = {
   // The drawn objects (the spec's second table, the same in dark and light). Where
   // the design takes a colour from the cover (the record's label, the poster's and
   // the screen's glow), Lifeline's value stays: the app reads no colour from a cover.
+  // The poster's glow is a deeper amber in light, to show on the pale page.
   "book-page": "#f4eddd",
   "book-page-line": "#c9bfa8",
   "book-spine-shade": "#00000033",
@@ -88,9 +95,14 @@ const SHARED: Record<string, string> = {
   "screen-bezel": "#08090b",
   "screen-bar": "#08090b",
   "screen-foreground": "#f3f2ee",
+  "screen-watched": "#ffcf4a",
+  "screen-watched-foreground": "#1a1300",
   "record-disc": "#0c0d10",
   "record-groove": "#1b1c21",
   "record-groove-light": "#2c2e35",
+  // No body: the record on its plinth, and its Tracks printed on the stage.
+  deck: "transparent",
+  "deck-shadow": "none",
   "deck-platter": "#d9d5cc",
   "deck-platter-end": "#b3aea2",
   "deck-record": "#17181c",
@@ -159,6 +171,16 @@ export const CULTURE_THEME: Theme = {
     "stage-layer": "#f6f7f8",
     "stage-layer-strength": "80%",
     "stage-muted-foreground": "#3f434d",
+    "stage-pale-dim": "0%",
+    "stage-control": "#b4b9c2",
+    "deck-muted-foreground": "#3f434d",
+    // Read, or heard: the design's pale green.
+    "part-read": "#cdd8a0",
+    "part-read-foreground": "#1d2409",
+    "deck-heard": "#cdd8a0",
+    "deck-heard-foreground": "#1d2409",
+    // The light round a poster: amber deep enough to show on a pale page.
+    "poster-glow": "#a8650066",
     // What is current: the bar under the strip's chosen work.
     "stage-current": "#425a00",
     // A shelf tab's count: set back any further it reads under 4.5:1 here.
@@ -200,6 +222,17 @@ export const CULTURE_THEME: Theme = {
     "stage-layer": "#0c0d10",
     "stage-layer-strength": "70%",
     "stage-muted-foreground": "#d3d4d9",
+    // A pale cover is dimmed first: under so thin a layer it would turn the stage mid-grey.
+    "stage-pale-dim": "46%",
+    // Lighter than the page's control edge, to keep 3:1 over the palest cover.
+    "stage-control": "#8a8e99",
+    "deck-muted-foreground": "#d3d4d9",
+    // Read, or heard: the design's grey.
+    "part-read": "#565b67",
+    "part-read-foreground": "#ffffff",
+    "deck-heard": "#565b67",
+    "deck-heard-foreground": "#ffffff",
+    "poster-glow": "oklch(0.85 0.1 85 / 0.25)",
     "stage-current": "#d9f253",
     // At Lifeline's 60% the count reads under 4.5:1 here.
     "count-opacity": "85%",

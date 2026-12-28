@@ -169,7 +169,7 @@ function Tile(props: { name: string; label: string; className: string; open: boo
         className,
         open ? "bg-primary text-primary-foreground" : "hover:bg-accent",
         now && !open && "ring-primary ring-1",
-        later && "opacity-40",
+        later && cn("dark:opacity-40", !open && "text-muted-foreground dark:text-inherit"),
       )}
     >
       {label}

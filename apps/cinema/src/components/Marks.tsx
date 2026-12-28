@@ -34,7 +34,7 @@ export function WatchedToggle({ item }: { item: Work }) {
         }
       }}
     >
-      <Eye className={cn("size-4", done && "fill-current")} />
+      <Eye className={cn("size-4", done && "fill-success/25")} />
     </TileAction>
   );
 }

@@ -67,7 +67,7 @@ export function MapPage() {
                   aria-pressed={on}
                   className={cn(
                     "flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-xs transition-colors max-md:h-8 max-md:justify-center max-md:px-3",
-                    on ? "bg-accent" : "text-muted-foreground opacity-60",
+                    on ? "bg-accent" : "text-muted-foreground dark:opacity-60",
                   )}
                 >
                   <span className="size-2 rounded-full" style={{ background: color ?? "var(--chart-green)" }} />
