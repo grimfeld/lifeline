@@ -60,7 +60,7 @@ export function MarkWatchedDialog({ open, onOpenChange, initial }: CommandDialog
             </div>
             <div className="flex items-center gap-3">
               <StarRating item={picked} />
-              <LikeToggle item={picked} size="md" className="text-muted-foreground hover:text-rose-400 [&[aria-pressed=true]]:text-rose-500" />
+              <LikeToggle item={picked} size="md" className="text-muted-foreground hover:text-love-soft [&[aria-pressed=true]]:text-love" />
             </div>
             {/* The day it was finished on, moved through the App's operation (ADR 0142); today until the finish is stored. */}
             <WorkDayField

@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { useNavigate } from "react-router";
-import { Button, Card, CardContent, cn, Input, PhoneDock, PhoneFilters, usePhone, Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@lifeline/ui";
+import { Button, Card, CardContent, cn, Input, PageHeader, PhoneDock, PhoneFilters, usePhone, Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@lifeline/ui";
 import { ShelfControl } from "@lifeline/parts";
 import { todayStr } from "@lifeline/core";
 import { Heart, Plus, Settings2, SlidersHorizontal } from "lucide-react";
@@ -38,11 +38,11 @@ function TypeChips({ value, onChange, counts, liked, onLiked, likedCount }: { va
         type="button"
         aria-pressed={liked}
         title="Only what I liked"
-        className={cn("ml-1 inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs transition-colors", liked ? "border-rose-500 bg-rose-500 text-white" : "hover:bg-accent")}
+        className={cn("ml-1 inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs transition-colors", liked ? "border-love bg-love text-love-foreground" : "hover:bg-accent")}
         onClick={() => onLiked(!liked)}
       >
         <Heart className={cn("size-3", liked && "fill-current")} /> Liked
-        {likedCount ? <span className="opacity-70">{likedCount}</span> : null}
+        {likedCount ? <span className={liked ? "text-love-muted-foreground" : "opacity-70"}>{likedCount}</span> : null}
       </button>
     </div>
   );
@@ -109,8 +109,7 @@ export function CinemaScreen() {
   return (
     <div className="mx-auto grid w-full max-w-4xl gap-5 p-6">
       <div className="grid gap-3">
-        <div className="flex items-center justify-between gap-3">
-          <h1 className="text-2xl font-semibold tracking-tight">Cinema</h1>
+        <PageHeader size="lg" title="Cinema" className="gap-3">
           <PhoneDock>
             <div className="flex items-center gap-2 max-md:contents">
               {/* Phone: an icon, so search, Filters and the adds share one line. */}
@@ -122,7 +121,7 @@ export function CinemaScreen() {
               </Button>
             </div>
           </PhoneDock>
-        </div>
+        </PageHeader>
         <QuickAdd defaultType={type === "all" ? undefined : type} />
       </div>
 

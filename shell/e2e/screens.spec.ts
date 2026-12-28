@@ -27,12 +27,22 @@ interface ScreenCase {
   params?: Record<string, string>;
   /** What to do once the screen is open, before it is checked — open a dialog. */
   afterOpen?: (page: Page) => Promise<void>;
+  /** Check the page in Culture's theme: set on the rows generated for Culture's pages (`CULTURE_PAGE`). */
+  cultureTheme?: boolean;
 }
 
 /** Dismisses the "You're signed out" notice a fresh store greets with, so the page under it is checked. */
 async function workLocally(page: Page) {
+  // Once dismissed it stays away until the page loads again: don't wait for it a second time.
+  if (await page.evaluate(() => "__workingLocally" in window)) return;
   const local = page.getByRole("button", { name: "Work locally" });
-  await local.waitFor({ timeout: 3000 }).then(() => local.click(), () => {});
+  await local.waitFor({ timeout: 3000 }).then(
+    async () => {
+      await local.click();
+      await page.evaluate(() => Object.assign(window, { __workingLocally: true }));
+    },
+    () => {},
+  );
 }
 
 /** A Prices Product page → Edit: the Product dialog, its Measure controls included. */
@@ -1556,6 +1566,24 @@ async function cultureNothingInProgress(page: Page) {
   await expect(page.getByRole("heading", { level: 2, name: "Nothing in progress" })).toBeVisible();
 }
 
+/** The pages Culture's theme dresses (#849): its Module and the five Apps in it. */
+const CULTURE_PAGE = /^\/(module\/culture|app\/(library|cinema|discotheque|arcade|museum))\b/;
+
+/**
+ * Culture in its own theme (#849): saved as its Settings saves it, its fonts
+ * loaded, so a page is checked in them. After `workLocally`: a choice saved
+ * before it leaves the signed-out notice over the page.
+ */
+async function cultureInItsTheme(page: Page) {
+  await workLocally(page);
+  await page.evaluate(async (coreUrl) => {
+    const core = await import(/* @vite-ignore */ coreUrl);
+    await core.saveModuleTheme("culture", "culture");
+  }, CORE_URL);
+  await expect(page.locator("[data-theme='culture']").first()).toBeAttached();
+  await expect.poll(() => page.evaluate(() => [...document.fonts].some((f) => f.family.includes("Instrument Sans") && f.status === "loaded"))).toBe(true);
+}
+
 /** The works Culture → Now is checked with at their longest, by medium: the strip's word for each, after its title. */
 const CULTURE_LONGEST = { manga: "reading", series: "watching", film: "watching", album: "listening", game: "playing" } as const;
 
@@ -1749,6 +1777,7 @@ const SCREENS: ScreenCase[] = [
   { name: "Culture · the longest film", path: "/module/culture", afterOpen: cultureLongest("film") },
   { name: "Culture · the longest album", path: "/module/culture", afterOpen: cultureLongest("album") },
   { name: "Culture · the longest game", path: "/module/culture", afterOpen: cultureLongest("game") },
+  { name: "Culture · Settings", path: "/module/culture/settings", afterOpen: workLocally },
   { name: "Money", path: "/module/money", afterOpen: workLocally },
   { name: "Progress", path: "/module/progress", afterOpen: workLocally },
   { name: "Knowledge · Today", path: "/module/languages", afterOpen: workLocally },
@@ -2249,7 +2278,13 @@ async function expectNamedControls(page: Page, screen: string) {
   expect(found, `${screen}: form controls without a name or with invalid ARIA:\n  ${found.join("\n  ")}`).toEqual([]);
 }
 
-for (const screen of SCREENS) {
+/** Every screen in Lifeline's theme, and each of Culture's pages once more in Culture's. */
+const CASES: ScreenCase[] = [
+  ...SCREENS,
+  ...SCREENS.filter((s) => CULTURE_PAGE.test(s.path)).map((s) => ({ ...s, name: `${s.name}, in Culture's theme`, cultureTheme: true })),
+];
+
+for (const screen of CASES) {
   test(`${screen.name} holds long content`, async ({ page }) => {
     const errors: string[] = [];
     page.on("pageerror", (e) => errors.push(e.message));
@@ -2262,6 +2297,7 @@ for (const screen of SCREENS) {
     }
     for (const [k, v] of Object.entries(screen.params ?? {})) path = path.replace(`:${k}`, v);
     await open(page, path);
+    if (screen.cultureTheme) await cultureInItsTheme(page);
     await screen.afterOpen?.(page);
     await expectNoBrokenLayout(page, screen.name);
     await expectNamedControls(page, screen.name);

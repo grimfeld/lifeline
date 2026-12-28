@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { useNavigate } from "react-router";
-import { Badge, Button, Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, Input, PhoneDock, PhoneFilters, Tabs, TabsContent, TabsList, TabsTrigger, cn } from "@lifeline/ui";
+import { Badge, Button, Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, Input, PageTitle, PhoneDock, PhoneFilters, Tabs, TabsContent, TabsList, TabsTrigger, cn } from "@lifeline/ui";
 import { ArchiveRestore, DoorOpen, Eye, Hammer, Plus } from "lucide-react";
 import { ART_FORMS } from "../domain/artForms";
 import type { Artwork, Exhibition } from "../domain/types";
@@ -35,7 +35,7 @@ function FormChips({ value, onChange, counts }: { value: FormFilter; onChange: (
 function Poster({ show, image, roomCount, workCount, onEnter }: { show: Exhibition; image: Artwork | undefined; roomCount: number; workCount: number; onEnter: () => void }) {
   return (
     <button type="button" className="hover:bg-accent/50 flex w-44 flex-col gap-2 rounded-lg border p-3 text-left" onClick={onEnter}>
-      {image ? <ArtworkImage artwork={image} size="tile" /> : <div className="bg-muted text-muted-foreground flex aspect-square w-full items-center justify-center rounded text-xs">No image yet</div>}
+      {image ? <ArtworkImage artwork={image} size="tile" /> : <div className="bg-cover-missing text-muted-foreground flex aspect-square w-full items-center justify-center rounded text-xs">No image yet</div>}
       <div className="min-w-0">
         <div className="truncate text-sm font-medium">{show.title}</div>
         <div className="text-muted-foreground text-xs">
@@ -120,7 +120,7 @@ export function MuseumScreen() {
   return (
     <div className="grid content-start gap-6 p-4">
       <header className="flex flex-wrap items-center gap-2">
-        <h1 className="text-lg font-semibold">Museum</h1>
+        <PageTitle size="sm" title="Museum" />
         <PhoneDock>
           <div className="ml-auto flex gap-2 max-md:contents">
             <Button variant="outline" size="sm" onClick={() => setNewShow(true)}>

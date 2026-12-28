@@ -97,6 +97,22 @@ describe("ThemeScope", () => {
     });
   });
 
+  it("wears a theme with no light version dark in the light scheme too, dark: variants and overlays included", () => {
+    const night: ScopeTheme = { id: "night", dark: { background: "#121316" } };
+    const host = render(
+      <ThemeScope theme={night} scheme="light" data-testid="area">
+        <Dialog open>
+          <DialogContent aria-describedby={undefined}>
+            <DialogTitle>Inside</DialogTitle>
+          </DialogContent>
+        </Dialog>
+      </ThemeScope>,
+    );
+    const dark = { theme: "night", dark: true, light: false, background: "#121316" };
+    expect(wears(host.querySelector<HTMLElement>("[data-testid=area]")!)).toEqual(dark);
+    expect(wears(slot("dialog-content"))).toEqual(dark);
+  });
+
   it("with no theme is Lifeline's: the scheme class and no tokens of its own", () => {
     const host = render(<ThemeScope theme={null} scheme="light" data-testid="area" />);
     const area = host.querySelector<HTMLElement>("[data-testid=area]")!;

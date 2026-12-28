@@ -35,8 +35,18 @@ async function build(candidates: string[]) {
 
 type Rule = { selector: string; decls: [string, string][] };
 
-/** The style rules of a stylesheet, `@layer` blocks flattened, other at-rules skipped. */
-function rules(css: string): Rule[] {
+/** Whether a container query on the `content` container (`(width >= 75rem)`, or `<`) holds at `width` px. */
+const holds = (query: string, width: number) => {
+  const m = /^@container content \(width (>=|<) (\d+)rem\)$/.exec(query);
+  return !!m && (m[1] === "<" ? width < Number(m[2]) * 16 : width >= Number(m[2]) * 16);
+};
+
+/**
+ * The style rules of a stylesheet, `@layer` blocks flattened, other at-rules skipped.
+ * Given a container `width`, a container query nested in a rule that holds at it adds
+ * its declarations to that rule.
+ */
+function rules(css: string, width?: number): Rule[] {
   const src = css.replace(/\/\*[\s\S]*?\*\//g, "");
   const out: Rule[] = [];
   const walk = (s: string) => {
@@ -50,8 +60,14 @@ function rules(css: string): Rule[] {
       for (; j < s.length && depth > 0; j++) depth += s[j] === "{" ? 1 : s[j] === "}" ? -1 : 0;
       const body = s.slice(open + 1, j - 1);
       if (prelude.startsWith("@layer")) walk(body);
-      else if (!prelude.startsWith("@") && !body.includes("{")) {
-        const decls = body
+      else if (!prelude.startsWith("@") && (width !== undefined || !body.includes("{"))) {
+        const nested: string[] = [];
+        const own = body.replace(/(@container [^{]*?)\s*\{([^{}]*)\}/g, (_, query: string, inner: string) => {
+          if (width !== undefined && holds(query, width)) nested.push(inner);
+          return "";
+        });
+        const decls = [own, ...nested]
+          .join(";")
           .split(/;(?![^(]*\))/)
           .map((d) => d.trim())
           .filter(Boolean)
@@ -116,7 +132,7 @@ function resolved(el: Element, property: string, sheet: Rule[]): string | undefi
 const tokens = (t: Record<string, string>) => Object.entries(t).map(([k, v]) => `--${k}: ${v}`).join("; ");
 
 describe("a ThemeScope's tokens reach what draws with them", () => {
-  const drawn = ["book-page-edges", "book-spine", "poster-lit", "case-rim", "record-grooves"];
+  const drawn = ["book-page-edges", "book-spine", "book-fold", "poster-lit", "case-rim", "record-grooves", "deck-plinth", "handheld-body", "stage-layer"];
   let sheet: Rule[];
   beforeAll(async () => {
     sheet = rules(await build([...drawn, "font-sans", "font-heading", "font-mono", "text-xl", "rounded-[min(var(--radius-md),10px)]", "dark:bg-red-500"]));
@@ -137,17 +153,42 @@ describe("a ThemeScope's tokens reach what draws with them", () => {
     "poster-glow": "pink",
     "case-rim": "gold",
     "record-label": "lime",
-    "deck-record": "maroon",
-    "deck-groove": "silver",
+    "record-disc": "maroon",
+    "record-groove": "silver",
+    "record-groove-light": "white",
+    "book-fold": "tan",
+    "poster-glow-size": "7px",
+    "deck-platter": "beige",
+    "deck-platter-end": "khaki",
+    handheld: "plum",
+    "handheld-end": "indigo",
+    "stage-layer": "coral",
+    "stage-layer-strength": "42%",
     background: "ivory",
   };
-  const property = { "book-page-edges": "background", "book-spine": "background", "poster-lit": "box-shadow", "case-rim": "box-shadow", "record-grooves": "background" };
+  const property = {
+    "book-page-edges": "background",
+    "book-spine": "background",
+    "book-fold": "background",
+    "poster-lit": "box-shadow",
+    "case-rim": "box-shadow",
+    "record-grooves": "background",
+    "deck-plinth": "background",
+    "handheld-body": "background",
+    "stage-layer": "background",
+  };
+  /** A second property a utility draws with, and the token values it must show. */
+  const also: Record<string, [string, string]> = { "stage-layer": ["opacity", "42%"] };
   const expected: Record<string, string[]> = {
     "book-page-edges": ["red", "orange"],
     "book-spine": ["teal", "olive"],
-    "poster-lit": ["navy", "pink"],
+    "book-fold": ["tan"],
+    "poster-lit": ["navy", "pink", "7px"],
     "case-rim": ["gold"],
-    "record-grooves": ["ivory", "lime", "maroon", "silver"],
+    "record-grooves": ["ivory", "lime", "maroon", "silver", "white"],
+    "deck-plinth": ["beige", "khaki"],
+    "handheld-body": ["plum", "indigo"],
+    "stage-layer": ["coral"],
   };
 
   it.each(drawn)("draws %s with the nearest scope's shading, and the page's outside it", (utility) => {
@@ -157,7 +198,12 @@ describe("a ThemeScope's tokens reach what draws with them", () => {
       expect(resolved(inside, prop, sheet)).toContain(colour);
       expect(resolved(outside, prop, sheet)).not.toContain(colour);
     }
-    expect(resolved(outside, prop, sheet)).toMatch(/oklch/);
+    expect(resolved(outside, prop, sheet)).toMatch(/oklch|transparent/);
+    if (also[utility]) {
+      const [second, value] = also[utility];
+      expect(resolved(inside, second, sheet)).toBe(value);
+      expect(resolved(outside, second, sheet)).toBe("90%");
+    }
   });
 
   it("sets the scope's text in its font-sans, and headings follow it unless it names a heading font", () => {
@@ -201,10 +247,41 @@ describe("a ThemeScope's tokens reach what draws with them", () => {
       wall: "red",
       frame: "red",
       "book-page": "red",
-      plank: "red",
       "poster-rim": "red",
       case: "red",
       "record-label": "red",
+      "title-weight": "900",
+      "page-title-size": "5rem",
+      "page-title-lg-size": "5rem",
+      "page-title-sm-size": "5rem",
+      "stage-title-size": "5rem",
+      "stage-title-size-narrow": "5rem",
+      "stage-title-size-wide": "5rem",
+      "record-disc": "red",
+      "book-fold": "red",
+      "poster-glow-size": "1px",
+      "deck-platter-end": "red",
+      "handheld-end": "red",
+      "handheld-pad": "red",
+      "handheld-key-2": "red",
+      "screen-bar": "red",
+      "paper-line": "red",
+      "plank-nightstand": "red",
+      "stage-layer-strength": "1%",
+      "stage-layer": "red",
+      "stage-muted-foreground": "red",
+      "stage-current": "red",
+      "cover-missing": "red",
+      love: "red",
+      "love-soft": "red",
+      "love-tile": "red",
+      "love-foreground": "red",
+      "love-muted-foreground": "red",
+      star: "red",
+      "star-hover": "red",
+      "star-glance": "red",
+      "star-tile": "red",
+      "count-opacity": "1%",
     };
     const nest = () => {
       document.documentElement.className = scheme;
@@ -232,6 +309,49 @@ describe("a ThemeScope's tokens reach what draws with them", () => {
       const outer = nest().parentElement!;
       const own = computedVars(outer, sheet);
       for (const [name, value] of Object.entries(themed)) expect(own.get(`--${name}`), name).toBe(value);
+    });
+  });
+
+  // The titles' type (#849): the kit's page titles and the stage's, each in the heading font.
+  describe("a title takes its font, weight and size from the nearest scope", () => {
+    const titles = ["title-page", "title-page-lg", "title-page-sm", "title-stage"];
+    let css: string;
+    beforeAll(async () => {
+      css = await build(["title-face", ...titles]);
+    });
+
+    const size = (el: Element, width: number) => resolved(el, "font-size", rules(css, width));
+
+    it.each([
+      // Lifeline's theme: what every one of these titles was drawn at.
+      ["title-page", "1.25rem"],
+      ["title-page-lg", "1.5rem"],
+      ["title-page-sm", "1.125rem"],
+      ["title-stage", "1.5rem"],
+    ])("keeps %s at %s, 600, in the page's font, at any width", (utility, lifeline) => {
+      const { outside } = area({}, `<h1 class="title-face ${utility}"></h1>`);
+      for (const width of [360, 1000, 1600]) expect(size(outside, width)).toBe(lifeline);
+      expect(resolved(outside, "font-weight", rules(css, 1000))).toBe("600");
+      expect(resolved(outside, "font-family", rules(css, 1000))).toMatch(/Geist/);
+    });
+
+    it.each(["title-page", "title-page-lg", "title-page-sm"])("draws %s as the scope says", (utility) => {
+      const { inside } = area({ "font-heading": "Paper Display", "title-weight": "700", [`${utility.replace("title-page", "page-title")}-size`]: "2rem" }, `<h1 class="title-face ${utility}"></h1>`);
+      for (const width of [360, 1600]) expect(size(inside, width)).toBe("2rem");
+      expect(resolved(inside, "font-weight", rules(css, 1000))).toBe("700");
+      expect(resolved(inside, "font-family", rules(css, 1000))).toBe("Paper Display");
+    });
+
+    it.each([
+      [360, "28px"],
+      [767, "28px"],
+      [768, "38px"],
+      [1199, "38px"],
+      [1200, "54px"],
+      [1600, "54px"],
+    ])("draws the stage's title in a %ipx container at the scope's size for it: %s", (width, expected) => {
+      const { inside } = area({ "stage-title-size": "38px", "stage-title-size-narrow": "28px", "stage-title-size-wide": "54px" }, `<h2 class="title-stage"></h2>`);
+      expect(size(inside, width)).toBe(expected);
     });
   });
 

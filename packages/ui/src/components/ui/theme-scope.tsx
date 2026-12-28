@@ -7,9 +7,10 @@ export type ThemeTokens = Readonly<Record<string, string>>;
 
 /**
  * A theme as the kit takes it: plain data, its tokens for each scheme. The kit
- * never imports Core; Core's `Theme` fits this shape.
+ * never imports Core; Core's `Theme` fits this shape. A theme with no light
+ * version is worn dark in the light scheme too (`wornScheme`).
  */
-export type ScopeTheme = { readonly id: string; readonly light: ThemeTokens; readonly dark: ThemeTokens };
+export type ScopeTheme = { readonly id: string; readonly light?: ThemeTokens; readonly dark: ThemeTokens };
 
 export type ThemeScheme = "dark" | "light";
 
@@ -31,17 +32,23 @@ export function useThemeScope(): ThemeScopeValue | null {
   return useContext(Scope);
 }
 
+/** The scheme a theme is worn in: the one asked for, or dark for a theme that has no light version yet. */
+function wornScheme(theme: ScopeTheme | null, scheme: ThemeScheme): ThemeScheme {
+  return theme && !theme.light ? "dark" : scheme;
+}
+
 /** What an element wearing a scope carries: `data-theme`, the scheme's class and the theme's tokens as custom properties. */
 function scopeProps({ theme, scheme }: ThemeScopeValue): { "data-theme": string; className: string; style: CSSProperties } {
   const style: Record<string, string> = {};
-  if (theme) for (const [name, value] of Object.entries(theme[scheme])) style[`--${name}`] = value;
+  if (theme) for (const [name, value] of Object.entries(theme[scheme] ?? {})) style[`--${name}`] = value;
   return { "data-theme": theme?.id ?? LIFELINE_THEME_ID, className: scheme, style: style as CSSProperties };
 }
 
 /**
  * An area that wears a theme (ADR 0143): it re-declares the kit's tokens on the
  * element it renders, the light or dark set (the class `light` / `dark`) plus the
- * theme's own values, so everything below takes them. Every overlay opened from
+ * theme's own values, so everything below takes them. A theme with no light
+ * version wears its dark one whatever the scheme asked for. Every overlay opened from
  * inside carries the same theme, though it still opens at the body (ADR 0133):
  * the kit's overlays wrap their portalled content in `ThemeScopeSlot`.
  */
@@ -54,7 +61,9 @@ export function ThemeScope({
   children,
   ...props
 }: ComponentProps<"div"> & ThemeScopeValue & { asChild?: boolean }) {
-  const value = useMemo(() => ({ theme, scheme }), [theme, scheme]);
+  // The worn scheme, so the overlays opened inside (`ThemeScopeSlot`) and `useThemeScope` see it too.
+  const worn = wornScheme(theme, scheme);
+  const value = useMemo(() => ({ theme, scheme: worn }), [theme, worn]);
   const scope = scopeProps(value);
   const Comp = asChild ? Slot.Root : "div";
   return (

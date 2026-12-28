@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { useNavigate } from "react-router";
-import { Button, Card, CardContent, cn, Input, PhoneDock, PhoneFilters, usePhone, Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@lifeline/ui";
+import { Button, Card, CardContent, cn, Input, PageHeader, PhoneDock, PhoneFilters, usePhone, Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@lifeline/ui";
 import { ShelfControl } from "@lifeline/parts";
 import { todayStr } from "@lifeline/core";
 import { Heart, Plus, SlidersHorizontal, Sparkles } from "lucide-react";
@@ -23,11 +23,11 @@ function LikedChip({ value, onChange, count }: { value: boolean; onChange: (v: b
       type="button"
       aria-pressed={value}
       title="Only what I liked"
-      className={cn("inline-flex w-fit items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs transition-colors", value ? "border-rose-500 bg-rose-500 text-white" : "hover:bg-accent")}
+      className={cn("inline-flex w-fit items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs transition-colors", value ? "border-love bg-love text-love-foreground" : "hover:bg-accent")}
       onClick={() => onChange(!value)}
     >
       <Heart className={cn("size-3", value && "fill-current")} /> Liked
-      {count ? <span className="opacity-70">{count}</span> : null}
+      {count ? <span className={value ? "text-love-muted-foreground" : "opacity-70"}>{count}</span> : null}
     </button>
   );
 }
@@ -85,8 +85,7 @@ export function DiscothequeScreen() {
   return (
     <div className="mx-auto grid w-full max-w-4xl gap-5 p-6">
       <div className="grid gap-3">
-        <div className="flex items-center justify-between gap-3">
-          <h1 className="text-2xl font-semibold tracking-tight">Discotheque</h1>
+        <PageHeader size="lg" title="Discotheque" className="gap-3">
           <PhoneDock>
             <div className="flex items-center gap-2 max-md:contents">
               {/* Phone: an icon, so search, Filters and the adds share one line. */}
@@ -98,7 +97,7 @@ export function DiscothequeScreen() {
               </Button>
             </div>
           </PhoneDock>
-        </div>
+        </PageHeader>
         <QuickAdd />
       </div>
 

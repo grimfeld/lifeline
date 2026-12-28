@@ -45,7 +45,7 @@ export function CoverArt({ work, size = "player" }: { work: Pick<StageWork, "tit
     return <img src={work.coverUrl} alt="" aria-hidden="true" onError={() => setFailed(work.coverUrl)} className={cn(shape, "shrink-0 rounded-lg object-cover shadow-lg", size === "label" && "rounded-full")} />;
   }
   return (
-    <div aria-hidden="true" className={cn(shape, "bg-muted text-muted-foreground flex shrink-0 items-center justify-center overflow-hidden rounded-lg border text-center shadow-lg", size === "strip" || size === "label" ? "p-0.5 text-2xs leading-tight" : size === "page" || size === "screen" ? "p-2 text-xs" : "p-3 text-sm", size === "label" && "rounded-full")}>
+    <div aria-hidden="true" className={cn(shape, "bg-cover-missing text-muted-foreground flex shrink-0 items-center justify-center overflow-hidden rounded-lg border text-center shadow-lg", size === "strip" || size === "label" ? "p-0.5 text-2xs leading-tight" : size === "page" || size === "screen" ? "p-2 text-xs" : "p-3 text-sm", size === "label" && "rounded-full")}>
       <span className={cn("min-w-0", size === "strip" ? "line-clamp-3" : "line-clamp-5")}>{size === "label" ? initialsOf(work.title) : work.title}</span>
     </div>
   );

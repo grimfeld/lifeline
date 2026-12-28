@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { docHref } from "@lifeline/core";
-import { Button, Checkbox, cn, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger, Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, Input, Label, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, TagInput, toast } from "@lifeline/ui";
+import { Button, Checkbox, cn, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger, Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, Input, Label, PageHeader, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, TagInput, toast } from "@lifeline/ui";
 import { canTurnIntoPerson, TurnIntoPersonDialog } from "@lifeline/parts";
 import { ArrowLeft, ExternalLink, FileText, GitMerge, MoreHorizontal, Pencil, RefreshCw, Search, Trash2, UserRound } from "lucide-react";
 import { deletedAuthorMessage, foldBibliography, ownedByKey, type BibliographyRow } from "../domain/authors";
@@ -275,7 +275,7 @@ export function AuthorScreen() {
           <div className="bg-muted text-muted-foreground flex size-24 shrink-0 items-center justify-center rounded-md border text-2xl">{author.title.slice(0, 1)}</div>
         )}
         <div className="grid min-w-0 flex-1 gap-1">
-          <h1 className="text-2xl font-semibold tracking-tight">{author.title}</h1>
+          <PageHeader size="lg" title={author.title} />
           <div className="text-muted-foreground text-sm">
             {years || (author.externalKey ? "" : "Unresolved — not yet matched to Open Library")}
             {years && author.aliases.length ? " · " : ""}
