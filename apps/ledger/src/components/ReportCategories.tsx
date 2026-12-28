@@ -214,7 +214,7 @@ function CategoryRow({ row, months, monthTotals, mode }: { row: CategoryReportRo
         const total = monthTotals[i] ?? 0;
         const share = total > 0 ? v / total : 0;
         return (
-          <td key={m} className={`px-2 py-1 text-right tabular-nums ${v === 0 ? "text-muted-foreground/40" : ""}`}>
+          <td key={m} className={cn("px-2 py-1 text-right tabular-nums", v === 0 && "text-muted-foreground dark:text-muted-foreground/40")}>
             {v === 0 ? "·" : formatPercent(share)}
           </td>
         );
@@ -222,7 +222,7 @@ function CategoryRow({ row, months, monthTotals, mode }: { row: CategoryReportRo
       <td className="px-2 py-1 text-right font-medium tabular-nums">{formatCents(row.total)}</td>
       <td className="text-muted-foreground px-2 py-1 text-right tabular-nums">{formatCents(row.average)}</td>
       <td className="text-muted-foreground px-2 py-1 text-right tabular-nums">{formatPercent(row.share)}</td>
-      <td className={cn("px-2 py-1 text-right tabular-nums", row.change > 0 ? "text-destructive" : row.change < 0 ? "text-success" : "text-muted-foreground/40")}>
+      <td className={cn("px-2 py-1 text-right tabular-nums", row.change > 0 ? "text-destructive" : row.change < 0 ? "text-success" : "text-muted-foreground dark:text-muted-foreground/40")}>
         {row.change === 0 ? "·" : `${row.change > 0 ? "▲" : "▼"} ${formatCents(Math.abs(row.change))}`}
       </td>
     </tr>

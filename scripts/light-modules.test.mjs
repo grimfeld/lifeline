@@ -40,3 +40,9 @@ test("no status colour written on its own tint in light", () => {
 test("no dimmed white words over a colour in light", () => {
   assert.deepEqual(lines((line) => /(?<![:\w-])text-white\/9\d/.test(line)), []);
 });
+
+// Muted words or a control's only mark (an unset star) at part strength fall under
+// 3:1 in light: whole in light, faded on dark only (`dark:text-muted-foreground/40`).
+test("no faded muted colour in light", () => {
+  assert.deepEqual(lines((line) => /(?<![:\w-])text-muted-foreground\/\d/.test(line)), []);
+});
