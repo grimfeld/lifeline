@@ -17,12 +17,23 @@ import { TemplatesScreen } from "./TemplatesScreen";
 initApps([notesApp]);
 
 let root: Root | null = null;
-beforeAll(() => {
+beforeAll(async () => {
   (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   window.matchMedia = ((q: string) => ({ matches: false, media: q, addEventListener: () => {}, removeEventListener: () => {} })) as unknown as typeof window.matchMedia;
   globalThis.ResizeObserver = class { observe() {} unobserve() {} disconnect() {} } as unknown as typeof ResizeObserver;
   Element.prototype.scrollIntoView = () => {};
   Range.prototype.getClientRects = () => [] as unknown as DOMRectList;
+  // CodeMirror measures itself through this; jsdom answers by cascading every stylesheet again, in script.
+  window.getComputedStyle = () => document.createElement("div").style;
+  // The first week drawn loads the body's editor, which holds the thread: over a second on a busy machine, longer than
+  // `waitFor` allows, so a case timed out with its edit already stored. Load it before any case is timed.
+  await putDocument({ type: "week", title: "2026-W10", body: "" });
+  open(<PeriodScreen />);
+  while (!document.querySelector(".cm-editor")) await wait(5);
+  // Gone from the screen before it closes, so a list wrongly kept from here holds no week a case could edit.
+  await documentsTable().clear();
+  while (document.querySelector(".cm-editor")) await wait(5);
+  await close();
 });
 beforeEach(() => documentsTable().clear());
 afterEach(() => close());
