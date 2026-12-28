@@ -194,9 +194,9 @@ export function MuseumScreen() {
                 .map((e) => {
                   const { rs, workCount } = showMeta(e);
                   return (
-                    <li key={e.id} className="hover:bg-accent/50 flex items-center gap-2 rounded-md border px-2 py-1.5">
-                      <button type="button" className="flex min-w-0 flex-1 items-center gap-2 text-left" onClick={() => navigate(exhibitionHref(e.id))}>
-                        <span className="truncate text-sm font-medium">{e.title}</span>
+                    <li key={e.id} className="hover:bg-accent/50 flex items-center gap-2 rounded-md border px-2 py-1.5 cq-max-md:flex-wrap">
+                      <button type="button" className="flex min-w-0 flex-1 items-center gap-2 text-left cq-max-md:basis-full cq-max-md:flex-wrap" onClick={() => navigate(exhibitionHref(e.id))}>
+                        <span className="truncate text-sm font-medium cq-max-md:line-clamp-2 cq-max-md:w-full cq-max-md:whitespace-normal">{e.title}</span>
                         <Badge variant={e.state === "HANGING" ? "default" : "outline"} className="shrink-0 text-[10px]">
                           {STATE_LABELS[e.state]}
                         </Badge>

@@ -50,7 +50,7 @@ export function ScreenPlayer({ work }: { work: StageEntry }) {
                   className={cn(
                     "focus-visible:ring-screen-foreground flex min-w-11 items-center justify-center rounded-sm border px-1.5 text-xs tabular-nums focus-visible:ring-2 focus-visible:outline-none",
                     narrow ? "min-h-11" : "min-h-7",
-                    p.read ? "bg-screen-foreground text-screen-bar border-screen-foreground" : "border-screen-muted-foreground hover:bg-screen-foreground/15",
+                    p.read ? "bg-screen-watched text-screen-watched-foreground border-screen-watched" : "border-screen-muted-foreground hover:bg-screen-foreground/15",
                     p.next && "border-screen-foreground border-2 font-semibold",
                   )}
                 >

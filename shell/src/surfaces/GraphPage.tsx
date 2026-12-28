@@ -48,7 +48,7 @@ function Chip({ on, onClick, children }: { on: boolean; onClick: () => void; chi
       aria-pressed={on}
       className={cn(
         "flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-xs transition-colors",
-        on ? "bg-accent" : "text-muted-foreground opacity-60",
+        on ? "bg-accent" : "text-muted-foreground dark:opacity-60",
       )}
     >
       {children}

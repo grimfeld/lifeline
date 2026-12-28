@@ -42,7 +42,7 @@ export function CoverArt({ work, size = "player" }: { work: Pick<StageWork, "tit
         ? "size-14"
         : "h-16 w-11";
   if (work.coverUrl && failed !== work.coverUrl) {
-    return <img src={work.coverUrl} alt="" aria-hidden="true" onError={() => setFailed(work.coverUrl)} className={cn(shape, "shrink-0 rounded-lg object-cover shadow-lg", size === "label" && "rounded-full")} />;
+    return <img src={work.coverUrl} alt="" aria-hidden="true" onError={() => setFailed(work.coverUrl)} className={cn(shape, "image-edge shrink-0 rounded-lg object-cover shadow-lg", size === "label" && "rounded-full")} />;
   }
   return (
     <div aria-hidden="true" className={cn(shape, "bg-cover-missing text-muted-foreground flex shrink-0 items-center justify-center overflow-hidden rounded-lg border text-center shadow-lg", size === "strip" || size === "label" ? "p-0.5 text-2xs leading-tight" : size === "page" || size === "screen" ? "p-2 text-xs" : "p-3 text-sm", size === "label" && "rounded-full")}>

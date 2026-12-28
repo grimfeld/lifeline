@@ -1,4 +1,4 @@
-import { useEffect, useState, type ComponentType, type ReactElement, type ReactNode } from "react";
+import { useEffect, useState, type ComponentProps, type ComponentType, type ReactElement, type ReactNode } from "react";
 import { Button, cn, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, PhoneDock, toast, useNarrow } from "@lifeline/ui";
 import { ChevronDown, ChevronUp, MoreHorizontal, Plus } from "lucide-react";
 import { finishBeside, mainActOf, progressLine, sinceLine, stageOrder, stageShows, waitingOnStage, type StageArtwork, type StageWork, type WaitingWork } from "../stage";
@@ -85,12 +85,26 @@ export function PlainCover({ work }: { work: StageEntry }) {
  */
 export function MainActButton({ work, size, onFinish, place = "stage" }: { work: StageEntry; size: "touch" | "default" | "lg" | "sm"; onFinish?: (work: StageEntry) => Promise<void> | void; place?: "stage" | "plank" }) {
   const main = mainActOf(work, { short: place === "plank" });
-  const button = (
-    <Button size={size} className={cn("min-w-0", place === "plank" && "w-full px-1.5 tabular-nums")} onClick={() => void (main.kind === "next" ? attempt(() => work.readNext()) : onFinish ? onFinish(work) : attempt(async () => work.finish()))}>
-      <span className="truncate">{main.label}</span>
-    </Button>
+  const act = () => void (main.kind === "next" ? attempt(() => work.readNext()) : onFinish ? onFinish(work) : attempt(async () => work.finish()));
+  const label = <span className="truncate">{main.label}</span>;
+  if (place === "plank")
+    return (
+      <PlankButton size={size} className="min-w-0 px-1.5 tabular-nums" onClick={act}>
+        {label}
+      </PlankButton>
+    );
+  return (
+    <PhoneDock>
+      <Button size={size} className="min-w-0" onClick={act}>
+        {label}
+      </Button>
+    </PhoneDock>
   );
-  return place === "plank" ? button : <PhoneDock>{button}</PhoneDock>;
+}
+
+/** The one main button under a work on a plank or in an In progress row, in the theme's own colours for it (Lifeline's: the primary's). */
+export function PlankButton({ className, ...props }: ComponentProps<typeof Button>) {
+  return <Button className={cn("bg-plank-button text-plank-button-foreground border-plank-button-edge hover:bg-plank-button/80 w-full", className)} {...props} />;
 }
 
 /** Today's artwork as the Museum hands it in: the On display pick, and the opening of its Exhibition. */
@@ -268,13 +282,15 @@ export function Stage({
   }
 
   return (
-    <section aria-label="In progress" className={cn("relative isolate flex flex-col overflow-hidden rounded-lg border", isFolded ? FOLDED_HEIGHT : OPEN_HEIGHT)}>
+    <section aria-label="In progress" className={cn("stage-controls relative isolate flex flex-col overflow-hidden rounded-lg border", isFolded ? FOLDED_HEIGHT : OPEN_HEIGHT)}>
       {/*
        * The cover itself, blurred under the theme's layer (its colour and strength), which
        * keeps every text at 4.5:1 whatever the cover; no colour is read from it. Without a
-       * cover, the layer over the page: a plain surface.
+       * cover, the layer over the page: a plain surface. The same cover over it dims its
+       * palest parts, as far as the theme says.
        */}
       {backdrop && <img src={backdrop} alt="" aria-hidden="true" className="absolute inset-0 -z-20 size-full scale-110 object-cover blur-2xl" />}
+      {backdrop && <img src={backdrop} alt="" aria-hidden="true" className="stage-pale-dim absolute inset-0 -z-20 size-full scale-110 object-cover" />}
       <div aria-hidden="true" data-stage="layer" className="stage-layer absolute inset-0 -z-10" />
 
       <div className={cn(isFolded ? "flex flex-1 items-center gap-3 p-3 cq-md:gap-4 cq-md:px-6" : "grid flex-1 items-center gap-4 p-4 cq-md:grid-cols-[auto_minmax(0,1fr)] cq-md:gap-6 cq-md:p-6")}>

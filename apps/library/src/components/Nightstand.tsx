@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import type { DateStr } from "@lifeline/core";
-import { Badge, Button, cn, useNarrow } from "@lifeline/ui";
-import { DrawnBook, MainActButton, partsByWork, tileStatus, TileMoreButton, type Group, type Part } from "@lifeline/parts";
+import { Badge, cn, useNarrow } from "@lifeline/ui";
+import { DrawnBook, MainActButton, partsByWork, PlankButton, tileStatus, TileMoreButton, type Group, type Part } from "@lifeline/parts";
 import { AlertTriangle, MoreHorizontal, ShoppingCart } from "lucide-react";
 import { workType, type WorkTypeId } from "../domain/workTypes";
 import type { Author, Work } from "../domain/types";
@@ -160,13 +160,13 @@ function PlankAct({ item, all, today, reads }: { item: Work; all: Work[]; today:
     }
     case "UNSTARTED":
       return item.acquisition === "WANTED" ? (
-        <Button size={size} className="w-full" onClick={act("Got it", acquire("OWNED"))}>
+        <PlankButton size={size} onClick={act("Got it", acquire("OWNED"))}>
           Got it
-        </Button>
+        </PlankButton>
       ) : (
-        <Button size={size} className="w-full" onClick={act(`${def.engagement.IN_PROGRESS}…`, start())}>
+        <PlankButton size={size} onClick={act(`${def.engagement.IN_PROGRESS}…`, start())}>
           {def.startVerb}
-        </Button>
+        </PlankButton>
       );
     default:
       return <p className="text-muted-foreground text-xs">{tileStatus(item, { words: def.engagement, medium: def.parts, today }).text}</p>;

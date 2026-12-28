@@ -137,7 +137,7 @@ function Chip({ id, focusKey, data, title, color, done, planned, onComplete, wor
         if (k?.open) onOpen?.(ev.currentTarget);
         else if (k) onStep?.(k);
       }}
-      className={cn("group bg-card flex cursor-grab items-center gap-1.5 rounded-md border px-1.5 py-1 text-xs select-none cq-max-md:py-1.5", compact && "gap-0.5 px-0.5 text-2xs", isDragging && "opacity-40", (done || scheduled) && "opacity-60", scheduled && "border-dashed")}
+      className={cn("group bg-card flex cursor-grab items-center gap-1.5 rounded-md border px-1.5 py-1 text-xs select-none cq-max-md:py-1.5", compact && "gap-0.5 px-0.5 text-2xs", isDragging && "opacity-40", (done || scheduled) && "faded-60", scheduled && "border-dashed")}
       onClick={(ev) => onOpen?.(ev.currentTarget)}
       title={scheduled ? `${title} · ${planned} block${planned === 1 ? "" : "s"} planned — drag again for another` : title}
     >
@@ -145,7 +145,7 @@ function Chip({ id, focusKey, data, title, color, done, planned, onComplete, wor
       {onComplete && !done && !compact && (
         <button
           type="button"
-          className="hover:bg-accent flex size-4 shrink-0 items-center justify-center rounded-full border"
+          className="hover:bg-accent flex size-4 shrink-0 items-center justify-center rounded-full border border-muted-foreground dark:border-border"
           onPointerDown={(e) => e.stopPropagation()}
           onClick={(e) => {
             e.stopPropagation();
@@ -162,7 +162,7 @@ function Chip({ id, focusKey, data, title, color, done, planned, onComplete, wor
         {title}
       </span>
       {work && !compact && <PushIcon item={work} className="hidden group-hover:block max-md:block" />}
-      {scheduled && !compact && <span className="text-muted-foreground ml-auto shrink-0 tabular-nums">×{planned}</span>}
+      {scheduled && !compact && <span className="text-foreground/75 dark:text-muted-foreground ml-auto shrink-0 tabular-nums">×{planned}</span>}
       {!compact && <span className={cn("size-1.5 shrink-0 rounded-full", !scheduled && "ml-auto")} style={{ background: color ?? "var(--muted-foreground)" }} />}
     </div>
   );
@@ -204,7 +204,7 @@ function Block({ entry, from, cols, col, touch, onResize, onComplete, onRemove, 
         cut.before && "rounded-t-none",
         cut.after && "rounded-b-none",
         isDragging && "opacity-40",
-        done && "opacity-60",
+        done && "faded-60",
       )}
       style={{
         top: (s - from) * HOUR_PX + 1,
@@ -227,7 +227,7 @@ function Block({ entry, from, cols, col, touch, onResize, onComplete, onRemove, 
           // A 14px disc, with a hit area grown to 26px like the kit's Checkbox (WCAG 2.5.8).
           <button
             type="button"
-            className="hover:bg-accent focus-visible:ring-ring/50 relative flex size-3.5 shrink-0 items-center justify-center rounded-full border outline-none after:absolute after:-inset-1.5 focus-visible:ring-3"
+            className="hover:bg-accent focus-visible:ring-ring/50 relative flex size-3.5 shrink-0 items-center justify-center rounded-full border border-muted-foreground outline-none dark:border-border after:absolute after:-inset-1.5 focus-visible:ring-3"
             onPointerDown={(ev) => ev.stopPropagation()}
             onClick={(ev) => {
               ev.stopPropagation();
@@ -588,7 +588,7 @@ function TemplateChip({ template, onAdd }: { template: TimedTemplate; onAdd: () 
       {!template.background && (
       <button
         type="button"
-        className="hover:bg-accent flex size-4 shrink-0 items-center justify-center rounded-full border"
+        className="hover:bg-accent flex size-4 shrink-0 items-center justify-center rounded-full border border-muted-foreground dark:border-border"
         onPointerDown={(e) => e.stopPropagation()}
         onClick={(e) => {
           e.stopPropagation();

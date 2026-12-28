@@ -114,25 +114,23 @@ export function HabitCard({ state, now, onOpen }: { state: ComputedHabitState; n
   return (
     // The Card draws its edge as a ring, not a border — tint that, or the accent is invisible.
     <Card className={cn("gap-3", shake && "ll-shake", decayImminent ? "ring-destructive/60" : doneToday && "ring-success/60")}>
-      {/* In a narrow card the button wraps under the name, so the badges keep their width. */}
-      <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-2 space-y-0">
-        <div className="min-w-0 flex-1 basis-40">
-          <CardTitle className="min-w-0 text-base">
-            <button type="button" className="block max-w-full truncate text-left hover:underline" onClick={onOpen}>
-              {state.name}
-            </button>
-          </CardTitle>
-          <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
-            <Badge variant="secondary" className="tabular-nums">
-              Lv <span key={state.level} className="ll-pop">{state.level}</span>
-            </Badge>
-            <Badge variant="outline">{state.difficulty}</Badge>
-            <DoneTodayBadge completionsToday={state.completionsToday} />
-          </div>
-        </div>
+      {/* The button beside the name; the badges on a row of their own, so a narrow card leaves them their width. */}
+      <CardHeader className="flex flex-row flex-wrap items-start gap-x-2 gap-y-1.5 space-y-0">
+        <CardTitle className="min-w-0 flex-1 text-base">
+          <button type="button" className="block max-w-full truncate text-left hover:underline" onClick={onOpen}>
+            {state.name}
+          </button>
+        </CardTitle>
         <Button size="sm" className="shrink-0" variant={doneToday ? "secondary" : "default"} disabled={pending} onClick={() => void quickComplete()}>
           {pending ? "Logging…" : flash ? "Logged!" : doneToday ? "Complete again" : "Complete"}
         </Button>
+        <div className="flex w-full flex-wrap items-center gap-1.5">
+          <Badge variant="secondary" className="tabular-nums">
+            Lv <span key={state.level} className="ll-pop">{state.level}</span>
+          </Badge>
+          <Badge variant="outline">{state.difficulty}</Badge>
+          <DoneTodayBadge completionsToday={state.completionsToday} />
+        </div>
       </CardHeader>
       <CardContent className="grid gap-1.5">
         <div className="flex justify-between text-sm font-medium">

@@ -83,6 +83,9 @@ nearest existing pattern and don't hand-roll a new one.
   variants only patch something the tokens can't. `dark:` follows the nearest light or
   dark choice, a `ThemeScope`'s included, so a light area inside a dark page takes none
   of them.
+- What is set back (done, past) is faded with `faded-60`, never a bare `opacity-60`: it stops
+  at the scheme's `--fade-floor`, where the ink at 75% still reads at 4.5:1 in light. Muted
+  text takes no fade in light at all: `text-muted-foreground dark:opacity-60`.
 - What is drawn outside CSS (a canvas, a library with its own light or dark) takes the
   nearest `ThemeScope`'s scheme, else the page's (`usePageScheme`, `lib/pageScheme.ts`),
   and redraws when it changes. App-wide parts (toasts) take the page's.
@@ -100,9 +103,10 @@ whatever draws with a token inside follows it.
   `font-mono`; the heading font follows `font-sans` unless named), `radius`, titles'
   weight and sizes (`title-weight`, `page-title-*`, `stage-title-*`), the type scale's
   `text-*` tokens, the Marks' colours (`love*`, `star*`), the shading of drawn objects (`paper*`, `deck-*`,
-  `book-*`, `plank*`, `poster-*`, `case*`, `record-*`, `handheld*`…) and the strength of
-  the layer over the stage's cover (`stage-layer-strength`) and of a shelf tab's count
-  (`count-opacity`). It never sets layout:
+  `book-*`, `plank*`, `poster-*`, `case*`, `record-*`, `handheld*`…), a read Part
+  and a plank's button (`part-read*`, `plank-button*`), the stage's (`stage-layer-strength`,
+  `stage-pale-dim`, `stage-control`), the strength of a shelf tab's count (`count-opacity`)
+  and the least opacity of what is faded (`fade-floor`). It never sets layout:
   spacing, widths, breakpoints, positions or which component is used.
 - A theme with no light version yet leaves out `light`: it is worn dark whatever the
   Workspace's light or dark, its `dark:` variants and overlays included (`ThemeScope`).

@@ -84,6 +84,24 @@
         pointer-events: none;
     }
 }
+/* The same hairline on a bare cover image (CoverArt, the Apps' `Cover`), which takes no `::after`. */
+@utility image-edge {
+    outline: 1px solid var(--cover-edge);
+    outline-offset: -1px;
+}
+/*
+ * Set back: what is done, past or not yet. `faded-60` is 60% opacity, but never less
+ * than the scheme's `--fade-floor`, so the words in it keep 4.5:1 in light
+ * (`themeTokens.test.ts`); dark has no floor.
+ */
+@utility faded-* {
+    opacity: max(--value(integer) * 1%, var(--fade-floor));
+}
+/* The deck's body (ADR 0140): the theme's colour, and its shadow when it has one. */
+@utility deck-body {
+    background: var(--deck);
+    box-shadow: var(--deck-shadow);
+}
 /* The deck's plinth under its record (ADR 0140): lit from above, fading down. */
 @utility deck-plinth {
     background: linear-gradient(var(--deck-platter), var(--deck-platter-end));
@@ -101,6 +119,21 @@
 @utility stage-layer {
     background: var(--stage-layer);
     opacity: var(--stage-layer-strength);
+}
+/*
+ * The stage's cover again, blurred, in inverted greys and multiplied over itself: it
+ * darkens the palest parts, by `--stage-pale-dim` at pure white, and leaves the rest and
+ * its hue alone (from about 70% lightness down). So a pale cover does not turn a dark
+ * stage mid-grey. Lifeline's theme dims none.
+ */
+@utility stage-pale-dim {
+    filter: blur(var(--blur-2xl)) grayscale(1) invert(1) brightness(3.3);
+    mix-blend-mode: multiply;
+    opacity: var(--stage-pale-dim);
+}
+/* The stage's controls take their own edge, to read over any cover (`cultureTheme.test.ts`). */
+@utility stage-controls {
+    --input: var(--stage-control);
 }
 /*
  * A title's type (#849), from the tokens a theme may set: `title-face` is the
@@ -223,10 +256,15 @@
     --color-screen-bezel: var(--screen-bezel);
     --color-screen-foreground: var(--screen-foreground);
     --color-screen-muted-foreground: var(--screen-muted-foreground);
-    /* The deck: its body and the text on it, the platter, the record and its grooves, the tone arm (ADR 0140): bg-deck, text-deck-foreground. */
-    --color-deck: var(--deck);
+    /* A watched Episode in that bar: bg-screen-watched, text-screen-watched-foreground. */
+    --color-screen-watched: var(--screen-watched);
+    --color-screen-watched-foreground: var(--screen-watched-foreground);
+    /* The deck: its body and the text on it, the platter, the record and its grooves, the tone arm (ADR 0140): deck-body, text-deck-foreground. */
     --color-deck-foreground: var(--deck-foreground);
     --color-deck-muted-foreground: var(--deck-muted-foreground);
+    /* A heard Track's number: bg-deck-heard, text-deck-heard-foreground. */
+    --color-deck-heard: var(--deck-heard);
+    --color-deck-heard-foreground: var(--deck-heard-foreground);
     --color-deck-record: var(--deck-record);
     --color-deck-groove: var(--deck-groove);
     --color-deck-arm: var(--deck-arm);
@@ -250,6 +288,13 @@
      */
     --color-plank-nightstand: var(--plank-nightstand);
     --color-plank-edge: var(--plank-edge);
+    /* The small main button under a work on a plank or in an In progress row: bg-plank-button. */
+    --color-plank-button: var(--plank-button);
+    --color-plank-button-foreground: var(--plank-button-foreground);
+    --color-plank-button-edge: var(--plank-button-edge);
+    /* A read Part's square in the Parts section: bg-part-read, text-part-read-foreground. */
+    --color-part-read: var(--part-read);
+    --color-part-read-foreground: var(--part-read-foreground);
     /* The Cinema's drawn poster (#809): its dark frame, the rim and glow of its light, and the strip of how far I am. border-poster-frame, poster-lit, bg-poster-strip(-fill). */
     --color-poster-frame: var(--poster-frame);
     --color-poster-rim: var(--poster-rim);
@@ -385,23 +430,28 @@
      * The screen player's glass and the light on it (ADR 0140), for series and films:
      * a dark screen in a darker bezel, in either theme. Both lights are text-safe on
      * the glass: light 16:1, muted light 7:1 (≥ 4.5:1); a watched Episode inverts
-     * them (the glass on the light, 16:1).
+     * them (`-watched`: the glass on the light, 16:1).
      */
     --screen: oklch(0.2 0.005 260);
     --screen-bezel: oklch(0.1 0.005 260);
     --screen-foreground: oklch(0.96 0.005 90);
     --screen-muted-foreground: oklch(0.72 0.01 260);
+    --screen-watched: oklch(0.96 0.005 90);
+    --screen-watched-foreground: oklch(0.2 0.005 260);
     /* The bar of Episodes under the screen: its glass. */
     --screen-bar: oklch(0.2 0.005 260);
     /*
      * The deck (ADR 0140), for albums: a dark walnut body with the Tracks printed on
      * it, a pale platter, a black record. Both inks are text-safe on the body: ink
-     * 14:1, muted ink 7.5:1 (≥ 4.5:1); a heard Track inverts them (the body on the
-     * ink, 14:1). The platter, record, grooves and arm carry no text.
+     * 14:1, muted ink 7.5:1 (≥ 4.5:1); a heard Track inverts them (`-heard`: the
+     * body on the ink, 14:1). The platter, record, grooves and arm carry no text.
      */
     --deck: oklch(0.25 0.02 50);
     --deck-foreground: oklch(0.96 0.01 80);
     --deck-muted-foreground: oklch(0.76 0.02 70);
+    --deck-heard: oklch(0.96 0.01 80);
+    --deck-heard-foreground: oklch(0.25 0.02 50);
+    --deck-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
     --deck-platter: oklch(0.8 0.01 85);
     /* The platter's foot: the same as its top, so it is flat in Lifeline's theme (deck-plinth). */
     --deck-platter-end: oklch(0.8 0.01 85);
@@ -463,14 +513,13 @@
     --record-groove-light: oklch(0.3 0.005 260);
     /* How strong an unchosen tab's or toggle's words are in light (Tabs, ToggleGroup): the ink's share. Dark draws them in the muted ink. */
     --idle-text-strength: 60%;
-    /* The hairline round a shelved cover (DrawnBook, DrawnSleeve): none in Lifeline's theme. */
+    /* The hairline round a cover (cover-edge, image-edge): none in Lifeline's theme. */
     --cover-edge: transparent;
-    /* How strong a shelf tab's count is beside its label (ShelfControl). */
-    --count-opacity: 60%;
-    /* How strong the fill of a Part read with no date is (PartsSection): the primary's share. */
+    /* How strong the fill of a Part read with no date is (PartsSection): the read fill's share. */
     --undated-part-strength: 60%;
     /* The layer over the stage's cover: its strength (its colour is the light or dark set's). */
     --stage-layer-strength: 90%;
+    --stage-pale-dim: 0%;
 }
 
 /* The light set: the page's by default, and any area that wears the `light` class (a ThemeScope, ADR 0143) inside a dark page. */
@@ -540,6 +589,21 @@
     --stage-muted-foreground: oklch(0.5 0 0);
     --stage-current: oklch(0.145 0 0);
     --cover-missing: oklch(0.97 0 0);
+    /* The edge of the stage's controls (stage-controls): `--input`'s. */
+    --stage-control: oklch(0.6 0 0);
+    /* A read Part, and the button under a work on a plank: the primary's. */
+    --part-read: oklch(0.205 0 0);
+    --part-read-foreground: oklch(0.985 0 0);
+    --plank-button: oklch(0.205 0 0);
+    --plank-button-foreground: oklch(0.985 0 0);
+    --plank-button-edge: transparent;
+    /*
+     * What is set back still reads at 4.5:1 here: a shelf tab's count beside its label
+     * (ShelfControl), the least opacity of what is faded (`faded-*`), the editor's placeholder.
+     */
+    --count-opacity: 95%;
+    --fade-floor: 90%;
+    --editor-placeholder: oklch(0.542 0 0);
     /* The pale fleck in Life Level's confetti (#869): white would not show on a light page. */
     --confetti-spark: var(--chart-violet);
     /*
@@ -610,6 +674,15 @@
     --stage-muted-foreground: oklch(0.708 0 0);
     --stage-current: oklch(0.985 0 0);
     --cover-missing: oklch(0.269 0 0);
+    --stage-control: oklch(1 0 0 / 15%);
+    --part-read: oklch(0.922 0 0);
+    --part-read-foreground: oklch(0.205 0 0);
+    --plank-button: oklch(0.922 0 0);
+    --plank-button-foreground: oklch(0.205 0 0);
+    --plank-button-edge: transparent;
+    --count-opacity: 60%;
+    --fade-floor: 0%;
+    --editor-placeholder: #888888;
     --confetti-spark: #ffffff;
     /* The Marks (#849): white words on a pressed Liked chip, its count at 70%. */
     --love: oklch(64.5% 0.246 16.439);
