@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { createContext, useContext, useEffect } from "react";
 
 const APP = "Lifeline";
 
@@ -25,16 +25,28 @@ function apply() {
   document.title = claim ? `${claim.title} · ${APP}` : APP;
 }
 
+const InView = createContext(true);
+
+/**
+ * Whether what it wraps is the place the user stands in, so may name the tab.
+ * The desk keeps every Window mounted behind the front one, or behind a
+ * full-screen page (ADR 0133): those pass `false`, and claim nothing until they
+ * come to the front.
+ */
+export const DocumentTitleScope = InView.Provider;
+
 /**
  * Sets the tab's title to "<title> · Lifeline" while the caller is mounted
  * (WCAG 2.4.2). `PageHeader` calls it with its title; the shell calls it with
  * `fallback` for the place the user stands in, which shows when the page has
- * no title of its own. An empty title claims nothing.
+ * no title of its own. An empty title claims nothing, nor does a caller in a
+ * `DocumentTitleScope` that is out of view.
  */
 export function useDocumentTitle(title: string | undefined, { fallback = false }: { fallback?: boolean } = {}) {
+  const inView = useContext(InView);
   useEffect(() => {
     const text = title?.trim();
-    if (!text) return;
+    if (!text || !inView) return;
     const claim = { title: text, fallback };
     claims.push(claim);
     apply();
@@ -42,5 +54,5 @@ export function useDocumentTitle(title: string | undefined, { fallback = false }
       claims.splice(claims.indexOf(claim), 1);
       apply();
     };
-  }, [title, fallback]);
+  }, [title, fallback, inView]);
 }

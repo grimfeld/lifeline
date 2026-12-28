@@ -52,27 +52,30 @@ async function open(page: Page, path: string): Promise<void> {
 }
 
 /**
- * Today on the Calendar's Upcoming list — the day-by-day agenda a fresh phone
- * opens on. Its label is the browser's own human date for today, so it follows
- * a pinned clock.
+ * A day on the Calendar's Upcoming list — the day-by-day agenda a fresh phone
+ * opens on — `offset` days from the page's own today, so it follows a pinned
+ * clock. Its label is the browser's human date, which names the year only
+ * outside this one ("Fri, 1 Jan 2027" read in December), as `formatHuman` does.
  */
-async function todayOnUpcoming(page: Page) {
-  const label = await page.evaluate(() => {
+async function dayOnUpcoming(page: Page, offset: number) {
+  const label = await page.evaluate((o) => {
     const n = new Date();
-    return new Date(Date.UTC(n.getFullYear(), n.getMonth(), n.getDate())).toLocaleDateString(undefined, {
+    const day = new Date(Date.UTC(n.getFullYear(), n.getMonth(), n.getDate() + o));
+    return day.toLocaleDateString(undefined, {
       weekday: "short",
       month: "short",
       day: "numeric",
+      year: day.getUTCFullYear() === n.getFullYear() ? undefined : "numeric",
       timeZone: "UTC",
     });
-  });
+  }, offset);
   return page.getByRole("region", { name: label, exact: true });
 }
 
 /** Today's agenda holds an Event (a timed or all-day row) and work to tick (Tasks, Chores). */
 async function expectBusyToday(page: Page): Promise<void> {
   await open(page, "/calendar?view=upcoming");
-  const today = await todayOnUpcoming(page);
+  const today = await dayOnUpcoming(page, 0);
   await expect(today).toBeVisible();
   await expect(today.getByText(/^(All day|\d{1,2}:\d{2}.*)$/).first()).toBeVisible();
   await expect(today.getByRole("button", { name: /^Complete / })).not.toHaveCount(0);
@@ -363,20 +366,6 @@ const TALK = "Injury-prevention talk for the running club";
 /** The talk's deadline, in days from the visit day. */
 const TALK_DAY = 4;
 
-/** The Calendar's Upcoming day region `offset` days from the browser's today. */
-async function dayOnUpcoming(page: Page, offset: number) {
-  const label = await page.evaluate((o) => {
-    const n = new Date();
-    return new Date(Date.UTC(n.getFullYear(), n.getMonth(), n.getDate() + o)).toLocaleDateString(undefined, {
-      weekday: "short",
-      month: "short",
-      day: "numeric",
-      timeZone: "UTC",
-    });
-  }, offset);
-  return page.getByRole("region", { name: label, exact: true });
-}
-
 for (const w of WIDTHS) {
   test.describe(`Demo time and work at ${w.name} width`, () => {
     test.use({ viewport: w.viewport, isMobile: w.isMobile, hasTouch: w.hasTouch });
@@ -409,7 +398,8 @@ for (const w of WIDTHS) {
 
     test("completing an overdue Chore rolls it forward", async ({ page }) => {
       await open(page, "/app/chores");
-      const section = (name: string) => page.locator("section").filter({ has: page.getByRole("heading", { name, exact: true }) });
+      // Inside the page: on the desk the Window around it is a section too, and holds them all.
+      const section = (name: string) => page.locator("main section").filter({ has: page.getByRole("heading", { name, exact: true }) });
       const row = section("Overdue").locator('[data-slot="card"]').filter({ hasText: "Wash the car" });
       await expect(row).toBeVisible();
       await row.getByRole("button", { name: "Mark Wash the car done" }).click();
@@ -648,7 +638,7 @@ for (const w of WIDTHS) {
         await open(page, "/app/cinema");
         await page.getByRole("button", { name: "Open Derry Girls" }).first().click();
         await expect(page).toHaveURL(/\/app\/cinema\/works\//);
-        await expect(page.getByText("2027-02-26", { exact: true })).toBeVisible();
+        await expect(page.getByRole("button", { name: "Started, Fri 26 Feb 2027", exact: true })).toBeVisible();
       });
     });
   });
@@ -870,25 +860,26 @@ for (const w of WIDTHS) {
       // Loaded means every lazy chunk too (ADR 0099): they are fetched once the first page is idle.
       await page.locator("html[data-chunks=loaded]").waitFor({ state: "attached" });
       await context.setOffline(true);
-      // Moving around inside the app needs nothing from the network.
-      await page.evaluate(() => {
-        history.pushState(null, "", "/app/tasks");
-        dispatchEvent(new PopStateEvent("popstate"));
-      });
+      // Moving around inside the app needs nothing from the network. The desk has
+      // Windows, which a pushed URL doesn't move: go by the Hub there.
+      const hub = page.getByRole("navigation", { name: "Hub" });
+      const push = (to: string) =>
+        page.evaluate((path) => {
+          history.pushState(null, "", path);
+          dispatchEvent(new PopStateEvent("popstate"));
+        }, to);
+      if (w.isMobile) await push("/app/tasks");
+      else {
+        await page.keyboard.press("Escape"); // Settings covers the Hub
+        await hub.getByRole("link", { name: "Projects" }).click();
+        await page.getByRole("region", { name: "Projects", exact: true }).getByRole("link", { name: "Tasks", exact: true }).first().click();
+      }
       await expect(page.getByText("Renew the bike insurance", { exact: true }).first()).toBeVisible();
       await page.getByPlaceholder(/^Quick add/).fill("Post the birthday card");
       await page.keyboard.press("Enter");
       await expect(page.getByText("Post the birthday card", { exact: true })).toBeVisible();
-      // The desk has Windows, which a pushed URL doesn't move: go by the Hub there.
-      if (w.isMobile)
-        await page.evaluate(() => {
-          history.pushState(null, "", "/module/culture");
-          dispatchEvent(new PopStateEvent("popstate"));
-        });
-      else {
-        await page.keyboard.press("Escape"); // Settings covers the Hub
-        await page.getByRole("navigation", { name: "Hub" }).getByRole("link", { name: "Culture" }).click();
-      }
+      if (w.isMobile) await push("/module/culture");
+      else await hub.getByRole("link", { name: "Culture" }).click();
       const stage = page.getByRole("region", { name: "In progress" });
       await expect(stage.getByRole("heading", { level: 2 })).toBeVisible();
       await expect(page.locator("main").getByText("Nightstand", { exact: true }).first()).toBeVisible();
@@ -925,7 +916,8 @@ for (const w of WIDTHS) {
           continue;
         }
         await open(page, p.route);
-        const main = page.locator("main").first();
+        // The place in view: on the desk a full-screen page (Events) opens over the Hub, whose Windows stay behind it, inert.
+        const main = page.locator("main:not([inert] *)").first();
         let text = "";
         const shows = async () => {
           // What it reads, and what its icons and grid cells say on hover.
