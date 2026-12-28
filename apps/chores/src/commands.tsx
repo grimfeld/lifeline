@@ -5,13 +5,13 @@ import {
   DialogContent,
   DialogHeader,
   DialogTitle,
-  toast,
 } from "@lifeline/ui";
-import { todayStr } from "@lifeline/core";
+import { pickLinked, todayStr, type DateStr } from "@lifeline/core";
 import type { CommandDef, CommandDialogProps } from "@lifeline/core";
 import { Check, ClipboardCheck, Plus } from "lucide-react";
 import { ChoreDialog } from "./components/ChoreDialog";
-import { addChore, completeChore, lastDoneMap, useChores, useCompletions } from "./data/repo";
+import { tickWithAnotherDay } from "./tick";
+import { addChore, allChores, lastDoneMap, moveChoreTick, useChores, useCompletions } from "./data/repo";
 import { readSchedule, SCHEDULE_HINT } from "./domain/readSchedule";
 import { describeSchedule } from "./domain/schedule";
 import { dueState } from "./domain/schedule";
@@ -56,9 +56,7 @@ function CompleteChoreCommandDialog({
                   disabled={done.includes(chore.id)}
                   onClick={() => {
                     setDone((d) => [...d, chore.id]);
-                    void completeChore(chore.id, today).then((recorded) => {
-                      if (recorded) toast.success(`${chore.title} done`);
-                    });
+                    void tickWithAnotherDay(chore);
                   }}
                 >
                   <Check className={done.includes(chore.id) ? "" : "opacity-30"} />
@@ -104,5 +102,32 @@ export const choreCommands: CommandDef[] = [
     keywords: ["done", "tick", "finish"],
     icon: ClipboardCheck,
     dialog: CompleteChoreCommandDialog,
+  },
+  {
+    // For Claude and Macros only (ADR 0142): headless, so the palette lists no entry of its own.
+    id: "chores.move-tick",
+    title: "Move a chore's tick",
+    keywords: ["day", "date", "correct", "backdate", "tick", "chore"],
+    agentDescription:
+      "Moves a chore's tick from the day it was done on to another day, as its Peek does, keeping the tick's record. No day after today, and never onto a day the chore already has a tick on. The chore's next due day follows. A refusal changes nothing.",
+    args: [
+      { key: "chore", label: "Chore", kind: "text", required: true, hint: "Id or exact name of an existing chore." },
+      { key: "from", label: "Done on", kind: "date", required: true, hint: "YYYY-MM-DD: the day the tick is on now." },
+      { key: "to", label: "Move to", kind: "date", required: true, hint: "YYYY-MM-DD, today at the latest." },
+    ],
+    returnsDocument: true,
+    async invoke(a) {
+      const chores = await allChores();
+      const id = pickLinked({ key: "chore", label: "Chore", kind: "link" }, String(a.chore ?? ""), chores);
+      const from = a.from as DateStr;
+      const to = a.to as DateStr;
+      let chore;
+      try {
+        chore = await moveChoreTick(id, from, to);
+      } catch (e) {
+        throw new Error(`${(e as Error).message} Nothing was changed.`);
+      }
+      return { id, message: `${chore.title}: done on ${to}, not ${from}` };
+    },
   },
 ];

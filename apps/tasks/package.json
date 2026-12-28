@@ -16,6 +16,7 @@
   "dependencies": {
     "@lifeline/core": "workspace:*",
     "@lifeline/editor": "workspace:*",
+    "@lifeline/parts": "workspace:*",
     "@lifeline/ui": "workspace:*",
     "lucide-react": "catalog:"
   },
@@ -25,6 +26,7 @@
   "devDependencies": {
     "@types/react": "catalog:",
     "fake-indexeddb": "catalog:",
+    "jsdom": "catalog:",
     "typescript": "catalog:",
     "vitest": "catalog:"
   }

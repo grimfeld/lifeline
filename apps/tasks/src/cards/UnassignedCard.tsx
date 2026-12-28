@@ -1,8 +1,9 @@
 import { useState } from "react";
-import { Button, Input, toast } from "@lifeline/ui";
+import { Button, Input } from "@lifeline/ui";
 import { matchesTagFilter, todayStr, useTagFilter } from "@lifeline/core";
 import { CalendarPlus, Check } from "lucide-react";
-import { addTask, moveItem, setCompleted, useTasks } from "../data/repo";
+import { addTask, moveItem, useTasks } from "../data/repo";
+import { tickWithAnotherDay } from "../tick";
 
 /** Card: the Unassigned pool with quick add; "→ today" schedules a task for today. */
 export function UnassignedCard() {
@@ -44,10 +45,7 @@ export function UnassignedCard() {
                 variant="outline"
                 className="size-6 shrink-0 rounded-full"
                 title="Done"
-                onClick={() => {
-                  void setCompleted(t.id, todayStr());
-                  toast.success(`${t.title} done`);
-                }}
+                onClick={() => void tickWithAnotherDay({ itemId: t.id, title: t.title })}
               >
                 <Check className="size-3" />
               </Button>

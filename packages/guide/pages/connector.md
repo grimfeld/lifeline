@@ -37,7 +37,9 @@ Lifeline's own tools, the same for every Module:
 
 With **Allow changes**:
 
-- `complete_item` — tick off a task, a chore or anything else from the agenda.
+- `complete_item` — tick off a task, a chore or anything else from the agenda, today or on a day
+  that has passed (never one still to come). A task already done, ticked again on another day,
+  moves to that day.
 - `move_item` — move a task or an event to another day, or a task back to the unplanned pool.
 - `reschedule_timed` — give an event or a one-off time block a new day and time, or make it all
   day.

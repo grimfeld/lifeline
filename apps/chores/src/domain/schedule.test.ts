@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { addDays, clampedDate, diffDays, weekdayOf } from "@lifeline/core";
 import {
+  anchorAfterMove,
   dueCountsByDay,
   dueDate,
   dueState,
@@ -223,5 +224,39 @@ describe("dueCountsByDay", () => {
       { date: "2026-07-13", count: 2 }, // + b due Monday
       { date: "2026-07-14", count: 2 },
     ]);
+  });
+});
+
+describe("anchorAfterMove: a tick moved before an interval Chore's anchor", () => {
+  const weekly7 = chore({ schedule: { kind: "interval", days: 7 }, anchorDate: "2026-07-10", createdAt: "2026-07-10" });
+
+  it("brings the anchor back to the corrected day, so the Chore is next due an interval after it", () => {
+    const anchor = anchorAfterMove(weekly7, ["2026-07-10"], "2026-07-10", "2026-07-09");
+    expect(anchor).toBe("2026-07-09");
+    expect(dueDate({ ...weekly7, anchorDate: anchor }, "2026-07-09")).toBe("2026-07-16");
+  });
+
+  it("does the same for the tick after a resume, the anchor being the resume day", () => {
+    const resumed = chore({ schedule: { kind: "interval", days: 7 }, anchorDate: "2026-07-20", createdAt: "2026-07-01" });
+    expect(anchorAfterMove(resumed, ["2026-07-02", "2026-07-21"], "2026-07-21", "2026-07-19")).toBe("2026-07-19");
+  });
+
+  it("leaves the anchor while another tick is still on or after it", () => {
+    expect(anchorAfterMove(weekly7, ["2026-07-10", "2026-07-12"], "2026-07-12", "2026-07-05")).toBe("2026-07-10");
+  });
+
+  it("leaves the anchor when the tick lands on or after it", () => {
+    expect(anchorAfterMove(weekly7, ["2026-07-12"], "2026-07-12", "2026-07-10")).toBe("2026-07-10");
+  });
+
+  it("leaves the anchor when the moved tick was already before it", () => {
+    expect(anchorAfterMove(weekly7, ["2026-07-08"], "2026-07-08", "2026-07-05")).toBe("2026-07-10");
+  });
+
+  it("leaves a calendar Chore's and an anchorless Chore's anchor alone", () => {
+    const weekly = chore({ schedule: { kind: "weekly", weekdays: [1] }, anchorDate: null });
+    expect(anchorAfterMove(weekly, ["2026-07-13"], "2026-07-13", "2026-07-01")).toBeNull();
+    const anchorless = chore({ schedule: { kind: "interval", days: 3 }, anchorDate: null });
+    expect(anchorAfterMove(anchorless, ["2026-07-13"], "2026-07-13", "2026-07-01")).toBeNull();
   });
 });

@@ -412,7 +412,7 @@ for (const w of WIDTHS) {
       const section = (name: string) => page.locator("section").filter({ has: page.getByRole("heading", { name, exact: true }) });
       const row = section("Overdue").locator('[data-slot="card"]').filter({ hasText: "Wash the car" });
       await expect(row).toBeVisible();
-      await row.getByTitle("Mark done").click();
+      await row.getByRole("button", { name: "Mark Wash the car done" }).click();
       await expect(section("Overdue").getByText("Wash the car")).toHaveCount(0);
       await expect(section("Upcoming").getByText("Wash the car")).toBeVisible();
     });

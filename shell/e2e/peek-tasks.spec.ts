@@ -2,7 +2,7 @@ import { expect, type Page } from "@playwright/test";
 import { test } from "./support/test";
 import type { Placement } from "@lifeline/core";
 import { inCore } from "./support/core";
-import { openCalendar, pickDate, pickInCalendar } from "./support/date-picker";
+import { datePickerLabelled, dayFromToday, openCalendar, pickDate, pickInCalendar } from "./support/date-picker";
 import { setTime } from "./support/time-field";
 
 /**
@@ -119,6 +119,86 @@ test("a Task is moved by tapping a day in the Move dialog, and Cancel backs out"
   await expect(dialog).toBeHidden();
   await expect(page.getByText(/Moved to .*(9 Mar|Mar 9)/)).toBeVisible();
   await expect.poll(async () => (await field(page, id)).date).toBe("2026-03-09");
+});
+
+// --- the day a Task was done is corrected through the Tasks App (ADR 0142) ---
+
+test("a Task ticked on the Tasks page is put on an earlier day through the toast's Another day, and the Daylog follows", { tag: "@also-phone" }, async ({ page }) => {
+  const title = `Return the drill ${Date.now()}`;
+  const earlier = dayFromToday(-2);
+  await page.goto("/app/tasks");
+  await workLocally(page);
+  const id = await inCore(
+    page,
+    async (core, a: { title: string; today: string; day: string }) => {
+      const task = await core.putDocument({ type: "task", title: a.title, status: "active", date: a.today, completedOn: null, recurrence: null, notes: "", tags: [] });
+      // The earlier Day, written, so its Daylog shows.
+      if (!(await core.documentsOf("daily")).some((d: { title: string }) => d.title === a.day)) await core.createDocument({ type: "daily", title: a.day, body: "```daylog\n```\n" });
+      return task.id as string;
+    },
+    { title, today: dayFromToday(0), day: earlier },
+  );
+
+  const row = page.locator("div").filter({ hasText: title, has: page.getByRole("button", { name: "More" }) }).last();
+  await row.getByRole("button", { name: "Mark done" }).click();
+  await expect.poll(async () => (await field(page, id)).completedOn).toBe(dayFromToday(0));
+
+  await page.locator("[data-sonner-toast]", { hasText: `${title} done` }).getByRole("button", { name: "Another day" }).click();
+  const dialog = page.getByRole("dialog", { name: "Another day" });
+  await expect(dialog).toContainText(title);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), "nothing scrolls sideways").toBe(true);
+  await pickInCalendar(dialog.locator('[data-slot="calendar"]'), earlier);
+  await expect(dialog).toBeHidden();
+  await expect.poll(async () => (await field(page, id)).completedOn).toBe(earlier);
+
+  await page.goto(`/app/journal?d=${earlier}`);
+  await workLocally(page);
+  await expect(page.getByRole("listitem").filter({ hasText: title })).toContainText("Completed");
+});
+
+test("a done Task's day, and each completed repeat's of a recurring one, is changed in its Peek", { tag: "@also-phone" }, async ({ page }) => {
+  const stamp = Date.now();
+  await page.goto("/vault");
+  await workLocally(page);
+  // Twelve repeats done, a week apart: the Peek lists ten, then the rest with Show more.
+  const due = Array.from({ length: 12 }, (_, k) => dayFromToday(-7 * (k + 1)));
+  const { once, weekly } = await inCore(
+    page,
+    async (core, a: { stamp: number; done: string; due: string[] }) => {
+      const once = await core.putDocument({ type: "task", title: `Call the bank ${a.stamp}`, status: "active", date: a.done, completedOn: a.done, recurrence: null, notes: "", tags: [] });
+      const weekly = await core.putDocument({ type: "task", title: `Water the plants ${a.stamp}`, status: "active", date: null, createdAt: a.due[a.due.length - 1], completedOn: null, recurrence: { kind: "weekly", weekdays: [0, 1, 2, 3, 4, 5, 6] }, notes: "", tags: [] });
+      for (const d of a.due) await core.putDocument({ type: "task_occurrence", title: "", taskId: weekly.id, sourceDate: d, movedTo: null, completedOn: d });
+      return { once: once.id as string, weekly: weekly.id as string };
+    },
+    { stamp, done: dayFromToday(-1), due },
+  );
+
+  // A one-time Task: Done shows its day, ready to change; it has no Clear.
+  let dialog = await peek(page, once);
+  await pickDate(page, datePickerLabelled(dialog, "Done"), dayFromToday(-3));
+  await expect.poll(async () => { const d = await field(page, once); return { completedOn: d.completedOn, date: d.date }; }).toEqual({ completedOn: dayFromToday(-3), date: dayFromToday(-1) });
+  await datePickerLabelled(dialog, "Done").click();
+  await expect(openCalendar(page)).toBeVisible();
+  await expect(page.getByRole("button", { name: "Clear" })).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await expect(openCalendar(page)).toBeHidden();
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeHidden();
+
+  // A recurring Task: its completed repeats, the latest due first, ten at a time.
+  dialog = await peek(page, weekly);
+  const completed = dialog.getByRole("region", { name: "Completed" });
+  await expect(completed.getByRole("listitem")).toHaveCount(10);
+  await completed.getByRole("button", { name: /^Show more/ }).click();
+  await expect(completed.getByRole("listitem")).toHaveCount(12);
+  await expect(completed.getByRole("button", { name: /^Show more/ })).toHaveCount(0);
+
+  // The latest repeat was done the day before it was due: the day it was due stays.
+  const [latest] = due;
+  await pickDate(page, completed.getByRole("listitem").first().getByLabel(/^Done, due /), dayFromToday(-8));
+  const stored = () => inCore(page, async (core, a: { id: string; day: string }) => (await core.documentsOf("task_occurrence")).find((o) => o.taskId === a.id && o.sourceDate === a.day)?.completedOn, { id: weekly, day: latest! });
+  await expect.poll(stored).toBe(dayFromToday(-8));
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), "nothing scrolls sideways").toBe(true);
 });
 
 test("an Event peeked from the Vault gets a time there", { tag: "@also-phone" }, async ({ page }) => {
