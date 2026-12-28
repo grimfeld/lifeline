@@ -85,7 +85,8 @@ nearest existing pattern and don't hand-roll a new one.
   of them.
 - What is set back (done, past, paused) is faded with `faded-60`, never a bare `opacity-60`: it stops
   at the scheme's `--fade-floor`, and turns the `text-muted-foreground` inside it to
-  `faded-muted-foreground`, which still reads at 4.5:1 there in light. A label muted without being
+  `faded-muted-foreground`, which still reads at 4.5:1 there in light. On a
+  colour's tint (a Calendar row or block) muted text is `text-tinted-muted-foreground`, faded or not. A label muted without being
   set back takes no fade in light at all: `text-muted-foreground dark:opacity-60`.
 - What is drawn outside CSS (a canvas, a library with its own light or dark) takes the
   nearest `ThemeScope`'s scheme, else the page's (`usePageScheme`, `lib/pageScheme.ts`),
