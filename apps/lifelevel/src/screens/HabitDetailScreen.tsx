@@ -12,6 +12,7 @@ import {
   TagChips,
   toast,
   Tip,
+  cn,
 } from "@lifeline/ui";
 import { ArrowLeft, Check, Pencil, Skull, Trash2 } from "lucide-react";
 import { computeProgression } from "../domain/progression";
@@ -137,8 +138,7 @@ export function HabitDetailScreen() {
 
       <div className="flex min-w-0 flex-wrap items-end gap-x-4 gap-y-1">
         <div className="flex items-baseline gap-1">
-          {/* ui-allow: raw-colour — the debt state keeps its rose; ui-allow: class-template — one conditional colour */}
-          <span className={`text-3xl font-semibold tabular-nums cq-sm:text-4xl ${debt ? "text-rose-500" : ""}`}>{Math.round(state.rawXp)}</span>
+          <span className={cn("text-3xl font-semibold tabular-nums cq-sm:text-4xl", debt && "text-destructive")}>{Math.round(state.rawXp)}</span>
           <span className="text-muted-foreground text-sm">raw XP</span>
         </div>
         <span className="text-muted-foreground text-sm tabular-nums">
@@ -156,14 +156,14 @@ export function HabitDetailScreen() {
         <ul className="grid gap-1">
           {ledger.slice(0, 200).map((r) => (
             <li key={r.id} className="bg-card flex items-center gap-2 rounded-md border px-3 py-1.5 text-sm cq-sm:gap-3">
-              {r.kind === "completion" ? <Check className="size-4 shrink-0 text-emerald-600" /> : <Skull className="size-4 shrink-0 text-rose-500" />}
+              {r.kind === "completion" ? <Check className="size-4 shrink-0 text-success" /> : <Skull className="size-4 shrink-0 text-destructive" />}
               <div className="flex min-w-0 flex-1 flex-col gap-0.5 cq-sm:flex-row cq-sm:items-center cq-sm:gap-3">
                 <span className="min-w-0 flex-1 truncate">
                   {r.label}
                   {r.note && <span className="text-muted-foreground ml-2 text-xs">{r.note}</span>}
                 </span>
                 <span className="flex shrink-0 items-center gap-2 text-xs cq-sm:gap-3">
-                  <span className={`tabular-nums ${r.delta < 0 ? "text-rose-500" : "text-emerald-600"}`}>
+                  <span className={cn("tabular-nums", r.delta < 0 ? "text-destructive" : "text-success")}>
                     {r.delta < 0 ? "−" : "+"}
                     {Math.round(Math.abs(r.delta))} XP
                   </span>

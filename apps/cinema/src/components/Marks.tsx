@@ -80,7 +80,7 @@ export function StarRating({ item, size = "md", className }: { item: Work; size?
               type="button"
               role="radio"
               aria-checked={item.rating === n}
-              className={cn("rounded transition-colors", on ? "text-star" : "text-muted-foreground/40 hover:text-star-hover")}
+              className={cn("rounded transition-colors", on ? "text-star" : "text-muted-foreground dark:text-muted-foreground/40 hover:text-star-hover dark:hover:text-star-hover")}
               onClick={(e) => {
                 e.stopPropagation();
                 void patchWork(item, rate(item, n));

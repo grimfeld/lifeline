@@ -32,7 +32,7 @@ export function Stars({ rating, onRate, size = "md", className, touch = false }:
               type="button"
               role="radio"
               aria-checked={rating === n}
-              className={cn("rounded transition-colors", touch && "flex size-11 items-center justify-center", on ? "text-star" : "text-muted-foreground/40 hover:text-star-hover")}
+              className={cn("rounded transition-colors", touch && "flex size-11 items-center justify-center", on ? "text-star" : "text-muted-foreground dark:text-muted-foreground/40 hover:text-star-hover dark:hover:text-star-hover")}
               onClick={(e) => {
                 e.stopPropagation();
                 onRate(n === rating ? 0 : n);

@@ -15,7 +15,7 @@ export function HandOffMenu({ handoff }: { handoff: () => Handoff }) {
       handoff={handoff}
       last={last}
       onChoose={(key) => rememberIntake(APP_ID, key)}
-      className="text-amber-600 dark:text-amber-500"
+      className="text-warning"
     />
   );
 }

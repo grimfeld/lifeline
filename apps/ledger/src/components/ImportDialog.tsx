@@ -266,7 +266,7 @@ export function ImportDialog({ open, onOpenChange, account }: { open: boolean; o
               </>
             )}
             <div className="text-muted-foreground text-xs">
-              {preview.length} rows · {dupCount > 0 && <span className="text-amber-600">{dupCount} probable duplicates unticked · </span>}
+              {preview.length} rows · {dupCount > 0 && <span className="text-warning">{dupCount} probable duplicates unticked · </span>}
               {badCount > 0 && <span className="text-destructive">{badCount} not importable · </span>}
               negative = expense, positive = income; categories marked <span className="text-foreground">auto</span> come from how you categorized the payee before, <span className="text-foreground">rule</span> from a Categorize rule of yours, and <span className="text-foreground">never</span> is a payee you told the ledger not to guess — adjust any, the rest land uncategorized.
               {paypalMatches.size > 0 && <> Rows marked <span className="text-foreground">paypal</span> take their payee from the activity file; where two merchants fit the same amount and day, pick one.</>}

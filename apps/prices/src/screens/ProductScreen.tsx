@@ -99,13 +99,13 @@ export function ProductScreen() {
             .map(([sid, pts]) => ({ sid, usual: latestUsual(pts), n: pts.length, otherUsual: latestUsual(otherHistory?.get(sid) ?? []) }))
             .sort((a, b) => (a.usual?.unit ?? Infinity) - (b.usual?.unit ?? Infinity))
             .map(({ sid, usual, n, otherUsual }) => (
-              <Card key={sid} className={cn(best?.shopId === sid && "border-emerald-600/50")}>
+              <Card key={sid} className={cn(best?.shopId === sid && "border-success/50")}>
                 <CardContent className="grid gap-0.5 p-3">
                   <div className="flex items-center gap-1.5 text-sm font-medium">
                     <Dot shopId={sid} shops={shops} />
                     {shopName(sid)}
                     {best?.shopId === sid && (
-                      <Badge variant="outline" className="ml-auto border-emerald-600/50 text-emerald-600">
+                      <Badge variant="outline" className="ml-auto border-success/50 text-success">
                         cheapest
                       </Badge>
                     )}

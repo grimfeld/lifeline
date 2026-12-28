@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useSyncExternalStore, type ComponentProps, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useSyncExternalStore, type ComponentProps, type ReactNode } from "react";
 import { LIFELINE_THEME_ID, ThemeScope, type ThemeScheme } from "@lifeline/ui";
 import {
   appById,
@@ -14,8 +14,10 @@ import {
   type WorkspaceRecord,
   themeById,
   useCurrentWorkspace,
+  useCurrentWorkspaceId,
   usePeekOrigin,
 } from "@lifeline/core";
+import { rememberedScheme, rememberScheme, wearPageScheme } from "./pageScheme";
 
 /** Where a theme is chosen for a place (ADR 0143): its Module, and on an App's own page its App. Neither: Lifeline's. */
 export interface ThemePlace {
@@ -45,18 +47,6 @@ export function windowPlace(target: string): ThemePlace {
   return m ? { moduleId: m.id } : {};
 }
 
-/** The current Workspace, read once for every place (`ThemeWorkspaceProvider`); none outside it, so Lifeline's. */
-const ThemeWorkspace = createContext<WorkspaceRecord | undefined>(undefined);
-
-/**
- * Reads the current Workspace once, above every place that wears a theme (the
- * app's root), so a Window or a Peek opened later has its choice on its first
- * render instead of wearing Lifeline's for a frame while a query of its own lands.
- */
-export function ThemeWorkspaceProvider({ children }: { children: ReactNode }) {
-  return <ThemeWorkspace.Provider value={useCurrentWorkspace()}>{children}</ThemeWorkspace.Provider>;
-}
-
 const DARK = "(prefers-color-scheme: dark)";
 
 function subscribeDevice(cb: () => void) {
@@ -76,12 +66,49 @@ function useDeviceDark(follow: boolean): boolean {
 
 const noSubscription = () => () => {};
 
-/** The Workspace's light or dark, as worn: `device` follows the device. Dark until it chooses. */
-function useSchemeOf(ws: WorkspaceRecord | undefined): ThemeScheme {
-  const scheme = schemeOf(ws);
-  const deviceDark = useDeviceDark(scheme === "device");
-  if (scheme === "device") return deviceDark ? "dark" : "light";
-  return scheme;
+/** What every place reads of the Workspace: the record, and its light or dark as worn. */
+interface Worn {
+  ws: WorkspaceRecord | undefined;
+  scheme: ThemeScheme;
+}
+
+/** The current Workspace, read once for every place (`ThemeWorkspaceProvider`); none outside it, so Lifeline's, dark. */
+const ThemeWorkspace = createContext<Worn>({ ws: undefined, scheme: "dark" });
+
+/**
+ * Reads the current Workspace once, above every place that wears a theme (the
+ * app's root), so a Window or a Peek opened later has its choice on its first
+ * render instead of wearing Lifeline's for a frame while a query of its own lands.
+ *
+ * It also wears the Workspace's light or dark on the page itself (#850): the
+ * page root's class and the browser's theme colour (`wearPageScheme`), and
+ * remembers the choice on the device for the next first paint. While the
+ * Workspace loads, the remembered choice stands in for it, the one
+ * `public/scheme.js` painted, so nothing flashes dark first.
+ */
+export function ThemeWorkspaceProvider({ children }: { children: ReactNode }) {
+  const id = useCurrentWorkspaceId();
+  const ws = useCurrentWorkspace();
+  const choice = ws ? schemeOf(ws) : (rememberedScheme(id) ?? "dark");
+  const deviceDark = useDeviceDark(choice === "device");
+  const scheme: ThemeScheme = choice === "device" ? (deviceDark ? "dark" : "light") : choice;
+  useLayoutEffect(() => wearPageScheme(scheme), [scheme]);
+  useEffect(() => {
+    // Not while a switch to another Workspace is still answered by the last one.
+    if (ws && (!id || ws.id === id)) rememberScheme(id, choice);
+  }, [ws, id, choice]);
+  const worn = useMemo(() => ({ ws, scheme }), [ws, scheme]);
+  return <ThemeWorkspace.Provider value={worn}>{children}</ThemeWorkspace.Provider>;
+}
+
+/**
+ * The page's light or dark as worn: the Workspace's choice, `device` resolved
+ * live, the device's remembered one while the Workspace loads, dark when
+ * neither. What the page root wears; a themed area may wear dark inside it
+ * (a theme with no light version). Dark outside `ThemeWorkspaceProvider`.
+ */
+function useWorkspaceScheme(): ThemeScheme {
+  return useContext(ThemeWorkspace).scheme;
 }
 
 /** Load a worn theme's own fonts, the first time any place wears it (`loadThemeFonts` keeps it to once). */
@@ -98,8 +125,7 @@ function useThemeFonts(theme: Theme) {
  * nothing: a page or a Window paints itself (`bg-background text-foreground`).
  */
 export function PlaceTheme({ place, ...props }: { place: ThemePlace } & Omit<ComponentProps<typeof ThemeScope>, "theme" | "scheme">) {
-  const ws = useContext(ThemeWorkspace);
-  const scheme = useSchemeOf(ws);
+  const { ws, scheme } = useContext(ThemeWorkspace);
   const theme = resolveTheme(ws, place);
   useThemeFonts(theme);
   return <ThemeScope theme={theme} scheme={scheme} {...props} />;
@@ -139,7 +165,7 @@ function useSetPeekThemeReader() {
  */
 export function PeekTheme({ children }: { children: ReactNode }) {
   useSetPeekThemeReader();
-  const scheme = useSchemeOf(useContext(ThemeWorkspace));
+  const scheme = useWorkspaceScheme();
   const theme = themeById(usePeekOrigin().theme) ?? LIFELINE_THEME;
   useThemeFonts(theme);
   return (

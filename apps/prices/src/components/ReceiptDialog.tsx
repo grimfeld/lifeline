@@ -208,7 +208,7 @@ export function ReceiptDialog({ open, onOpenChange, receipt, initial }: { open: 
               </div>
               <div className="grid gap-1.5">
                 <Label htmlFor="rc-total">Printed total</Label>
-                <Input id="rc-total" value={total} onChange={(e) => setTotal(e.target.value)} inputMode="decimal" placeholder="none" className={cn(mismatch && "border-amber-500")} />
+                <Input id="rc-total" value={total} onChange={(e) => setTotal(e.target.value)} inputMode="decimal" placeholder="none" className={cn(mismatch && "border-warning")} />
               </div>
             </div>
 
@@ -271,7 +271,7 @@ export function ReceiptDialog({ open, onOpenChange, receipt, initial }: { open: 
                 Lines <span className="font-medium">{formatCents(sum)}</span>
               </span>
               {mismatch && (
-                <span className="flex items-center gap-1 text-amber-600 dark:text-amber-500">
+                <span className="flex items-center gap-1 text-warning">
                   <TriangleAlert className="size-3.5" /> printed total is {formatCents(totalCents ?? 0)} — {formatCents(Math.abs((totalCents ?? 0) - sum))} {sum > (totalCents ?? 0) ? "over" : "missing"}
                 </span>
               )}

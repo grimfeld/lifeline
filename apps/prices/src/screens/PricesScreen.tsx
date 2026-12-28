@@ -33,7 +33,7 @@ const SPANS = [
 
 function Pct({ v }: { v: number }) {
   const sign = v > 0 ? "+" : "";
-  return <span className={cn("font-medium tabular-nums", v > 0.5 && "text-rose-600/90", v < -0.5 && "text-emerald-600/90")}>{`${sign}${v.toFixed(1)}%`}</span>;
+  return <span className={cn("font-medium tabular-nums", v > 0.5 && "text-destructive dark:text-destructive/90", v < -0.5 && "text-success dark:text-success/90")}>{`${sign}${v.toFixed(1)}%`}</span>;
 }
 
 /**
@@ -200,7 +200,7 @@ export function PricesScreen() {
 
         <TabsContent value="receipts" className="grid gap-3">
           {unmatchedTotal > 0 && (
-            <button type="button" className="flex items-center gap-2 rounded-md border border-amber-500/50 bg-amber-500/10 px-3 py-1.5 text-left text-sm" onClick={() => setOnlyUnmatched(true)}>
+            <button type="button" className="flex items-center gap-2 rounded-md border border-warning/50 bg-warning/10 px-3 py-1.5 text-left text-sm" onClick={() => setOnlyUnmatched(true)}>
               <Inbox className="size-4" /> {unmatchedTotal} unmatched line{unmatchedTotal === 1 ? "" : "s"} — the inbox. Open a receipt to match them to products.
             </button>
           )}
@@ -240,11 +240,11 @@ export function PricesScreen() {
                       {r.branch && <span className="text-muted-foreground truncate text-xs">· {r.branch}</span>}
                     </span>
                     {unmatched > 0 && (
-                      <Badge variant="outline" className="border-amber-500/60 text-amber-600 dark:text-amber-500">
+                      <Badge variant="outline" className="border-warning/60 text-warning">
                         {unmatched} unmatched
                       </Badge>
                     )}
-                    {mismatch && <TriangleAlert className="size-3.5 text-amber-600" aria-label="Printed total differs from the lines" />}
+                    {mismatch && <TriangleAlert className="size-3.5 text-warning" aria-label="Printed total differs from the lines" />}
                     {/* A Sighting is one shelf price: its marker stands where the line count would. */}
                     {r.noticed ? (
                       <Badge variant="outline" className="text-muted-foreground shrink-0" title="Noticed, not bought — a Sighting">

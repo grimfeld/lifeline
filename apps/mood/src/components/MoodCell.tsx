@@ -45,7 +45,7 @@ export function MoodCell({ date, level, today, size, onSet, onClear, showDay }: 
           className={cn(
             "flex items-center justify-center rounded-[3px] text-[9px] leading-none transition-opacity hover:opacity-70",
             level === null && "text-muted-foreground",
-            level !== null && "text-white/90",
+            level !== null && "text-white dark:text-white/90",
             date === today && "ring-foreground ring-2",
           )}
           style={squareStyle(level, size)}

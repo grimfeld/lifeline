@@ -9,6 +9,9 @@ import { test as base } from "@playwright/test";
 export const test = base.extend({
   page: async ({ page }, use) => {
     await page.addInitScript(() => {
+      // The desk is the page's own: an embedded frame (a Web link's preview, whose page may not
+      // load and then may not read storage at all) has none to clear.
+      if (window !== window.top) return;
       for (const key of Object.keys(localStorage)) if (key.startsWith("lifeline:windows:")) localStorage.removeItem(key);
     });
     await use(page);

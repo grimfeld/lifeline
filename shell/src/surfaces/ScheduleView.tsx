@@ -209,7 +209,9 @@ function Block({ entry, from, cols, col, touch, onResize, onComplete, onRemove, 
       style={{
         top: (s - from) * HOUR_PX + 1,
         height: Math.max(18, (e - s) * HOUR_PX - 2),
-        left: `calc(${(col / cols) * 100}% + 2px)`,
+        // A block is never narrower than its padding and edge (14px): in a narrow day with
+        // several side by side, the last one stops short of the day's edge instead of past it.
+        left: `min(calc(${(col / cols) * 100}% + 2px), calc(100% - 16px))`,
         width: `calc(${100 / cols}% - 4px)`,
         background: `color-mix(in oklab, ${color} ${isBlock ? "18%" : "28%"}, var(--card))`,
         borderLeftColor: color,
@@ -260,11 +262,11 @@ function Block({ entry, from, cols, col, touch, onResize, onComplete, onRemove, 
         )}
       </div>
       {!short && (
-        <div className="text-muted-foreground truncate text-2xs">
+        <div className="text-foreground/75 dark:text-muted-foreground truncate text-2xs">
           {cut.before ?? (cut.after ? formatTime(entry.start) : `${formatTime(entry.start)}–${formatTime(entry.end)}`)}
         </div>
       )}
-      {cut.after && !short && <div className="text-muted-foreground absolute inset-x-1.5 bottom-0.5 truncate text-2xs">{cut.after}</div>}
+      {cut.after && !short && <div className="text-foreground/75 dark:text-muted-foreground absolute inset-x-1.5 bottom-0.5 truncate text-2xs">{cut.after}</div>}
       {/* On a phone the edge was a 12px target that fought the scroll: length is set in the Peek there. A piece that carries on into the next day has no end of its own to drag. */}
       {!touch && !cut.after && (
       <div

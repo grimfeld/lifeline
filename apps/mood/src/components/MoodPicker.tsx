@@ -16,7 +16,7 @@ export function MoodPicker({ current, onPick }: { current: MoodLevel | null; onP
           style={{ background: s.color }}
         >
           <span>{s.emoji}</span>
-          <span className="text-2xs max-w-full truncate leading-none text-white/90">{s.label}</span>
+          <span className="text-2xs max-w-full truncate leading-none text-white dark:text-white/90">{s.label}</span>
         </button>
       ))}
     </div>

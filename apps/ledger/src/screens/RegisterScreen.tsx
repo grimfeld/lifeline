@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { useSearchParams } from "react-router";
-import { Badge, Button, Card, CardContent, Input, PhoneDock, PhoneFilters, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, TagChips, Tabs, TabsContent, TabsList, TabsTrigger, toast, usePhone, Tip } from "@lifeline/ui";
+import { Badge, Button, Card, CardContent, Input, PhoneDock, PhoneFilters, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, TagChips, Tabs, TabsContent, TabsList, TabsTrigger, toast, usePhone, Tip, cn } from "@lifeline/ui";
 import { formatHuman, todayStr } from "@lifeline/core";
 import { ArrowLeftRight, Bell, BellOff, Import, Inbox, Landmark, ListChecks, Pencil, Plus, Scale, Search, Wand2 } from "lucide-react";
 import type { LedgerAccount, Series, Transaction } from "../domain/types";
@@ -201,7 +201,7 @@ export function RegisterScreen() {
 
         <TabsContent value="transactions" className="grid gap-3">
           {uncategorized.length > 0 && (
-            <div className="flex items-center gap-2 rounded-md border border-amber-500/50 bg-amber-500/10 px-3 py-1.5 text-sm">
+            <div className="flex items-center gap-2 rounded-md border border-warning/50 bg-warning/10 px-3 py-1.5 text-sm">
               <button className="min-w-0 flex-1 text-left" onClick={() => setOnlyUncategorized(true)}>
                 {uncategorized.length} uncategorized transaction{uncategorized.length === 1 ? "" : "s"} — the import inbox. Click to clear it.
               </button>
@@ -324,14 +324,14 @@ export function RegisterScreen() {
                           {t.payee || d.what}
                           {t.payee && <span className="text-muted-foreground"> · {d.what}</span>}
                           {isUncategorized(t) && (
-                            <Badge variant="outline" className="ml-2 border-amber-500/60 text-amber-600">
+                            <Badge variant="outline" className="ml-2 border-warning/60 text-warning">
                               uncategorized
                             </Badge>
                           )}
                           <TagChips tags={t.tags} size="xs" className="ml-1 inline-flex" />
                         </span>
                         <span className="text-muted-foreground hidden w-28 shrink-0 truncate text-right text-xs cq-sm:block">{t.kind === "transfer" ? "" : (byAccount.get(t.accountId)?.title ?? "")}</span>
-                        <span className={`w-28 shrink-0 text-right tabular-nums ${t.kind === "expense" ? "" : t.kind === "income" ? "text-green-600 dark:text-green-500" : "text-muted-foreground"}`}>{d.sign}</span>
+                        <span className={cn("w-28 shrink-0 text-right tabular-nums", t.kind === "expense" ? "" : t.kind === "income" ? "text-success" : "text-muted-foreground")}>{d.sign}</span>
                       </button>
                     </li>
                   );

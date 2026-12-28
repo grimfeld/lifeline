@@ -1,11 +1,12 @@
 // @vitest-environment jsdom
 import "fake-indexeddb/auto";
-import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, useState, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
-import { closePeek, createWorkspace, initApps, LIFELINE_THEME, openPeek, openDb, registerTheme, saveAppTheme, saveModuleTheme, type AppManifest, type Theme } from "@lifeline/core";
+import { closePeek, createWorkspace, currentWorkspace, initApps, LIFELINE_THEME, openPeek, openDb, registerTheme, saveAppTheme, saveModuleTheme, saveScheme, saveWorkspace, type AppManifest, type Theme } from "@lifeline/core";
 import { LIFELINE_THEME_ID, Popover, PopoverAnchor, PopoverContent } from "@lifeline/ui";
 import { PeekTheme, PlaceTheme, placeOfPath, ThemeWorkspaceProvider, windowPlace } from "./placeTheme";
+import { rememberedScheme, rememberScheme } from "./pageScheme";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -182,6 +183,95 @@ describe("PlaceTheme", () => {
   it("leaves Core's full-screen pages in Lifeline's", async () => {
     await render(<Area name="settings" place={placeOfPath("/settings")} />);
     expect(wears(area("settings")).theme).toBe("lifeline");
+  });
+
+  describe("the page's light or dark (#850)", () => {
+    // The device's own setting, which a test switches as a person would.
+    let deviceDark = true;
+    const listeners = new Set<() => void>();
+    const setDevice = (dark: boolean) => {
+      deviceDark = dark;
+      act(() => listeners.forEach((l) => l()));
+    };
+    beforeAll(() => {
+      window.matchMedia = ((query: string) => ({
+        get matches() {
+          return query.includes("dark") ? deviceDark : false;
+        },
+        media: query,
+        addEventListener: (_: string, l: () => void) => listeners.add(l),
+        removeEventListener: (_: string, l: () => void) => listeners.delete(l),
+      })) as unknown as typeof window.matchMedia;
+    });
+    beforeEach(() => {
+      document.documentElement.className = "dark";
+      document.head.innerHTML = `<meta name="theme-color" content="#18181b" />`;
+      deviceDark = true;
+      localStorage.clear();
+    });
+    afterEach(async () => {
+      // Back to a Workspace that never chose.
+      const ws = (await currentWorkspace())!;
+      const { scheme: _dropped, ...rest } = ws.appearance ?? {};
+      await saveWorkspace({ ...ws, appearance: rest });
+    });
+
+    const pageRoot = () => document.documentElement.className;
+    let root_: Root | null = null;
+    const colour = () => document.querySelector('meta[name="theme-color"]')?.getAttribute("content");
+    const settle = () => act(async () => new Promise((r) => setTimeout(r, 20)));
+
+    it("is dark on the page root, the theme colour and every place while the Workspace never chose", async () => {
+      await render(<Area name="culture" place={windowPlace("culture")} />);
+      expect(pageRoot()).toBe("dark");
+      expect(colour()).toBe("#18181b");
+      expect(area("culture")!.classList.contains("dark")).toBe(true);
+    });
+
+    it("puts the Workspace's light on the page root, the theme colour and every place at once, and remembers it on the device", async () => {
+      await render(<Area name="money" place={windowPlace("money")} />);
+      await act(async () => saveScheme("light"));
+      await settle();
+      expect(pageRoot()).toBe("light");
+      expect(colour()).toBe("#ffffff");
+      expect(area("money")!.classList.contains("light")).toBe(true);
+      expect(opened("money")!.closest(".light, .dark")!.classList.contains("light")).toBe(true);
+      expect(rememberedScheme("")).toBe("light");
+    });
+
+    it("follows the device while open for Match my device, and remembers the choice rather than what it showed", async () => {
+      await saveScheme("device");
+      await render(<Area name="money" place={windowPlace("money")} />);
+      expect(pageRoot()).toBe("dark");
+      setDevice(false);
+      expect(pageRoot()).toBe("light");
+      expect(area("money")!.classList.contains("light")).toBe(true);
+      setDevice(true);
+      expect(pageRoot()).toBe("dark");
+      expect(rememberedScheme("")).toBe("device");
+    });
+
+    it("wears the device's remembered light while the Workspace loads, not dark", async () => {
+      await saveScheme("light");
+      rememberScheme("", "light");
+      document.documentElement.className = "light";
+      const host = document.body.appendChild(document.createElement("div"));
+      // The first render, before the Workspace's query answers.
+      act(() => {
+        root_ = createRoot(host);
+        root_.render(
+          <ThemeWorkspaceProvider>
+            <Area name="money" place={windowPlace("money")} />
+          </ThemeWorkspaceProvider>,
+        );
+      });
+      expect(area("money")!.classList.contains("light")).toBe(true);
+      expect(pageRoot()).toBe("light");
+      await settle();
+      expect(area("money")!.classList.contains("light")).toBe(true);
+      act(() => root_!.unmount());
+      root_ = null;
+    });
   });
 
   describe("the Peek", () => {

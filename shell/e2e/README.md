@@ -160,6 +160,11 @@ and never change that directory. The two Demo builds start only when the run inc
   Text that overhangs its box on purpose opts out with `data-layout-ignore`
   (and a comment saying why).
 - Each screen also gets an axe scan, limited to the `label` and `aria-valid-attr-value` rules: every form control has an accessible name, and its ARIA attributes (an `aria-describedby` naming a hint, say) point at something real.
+- **In light** (#850): `SCREENS_LIGHT=1` adds every row again as `<row>, in light`, with
+  Lifeline's Theme set to Light, and those rows also run axe's `color-contrast` (text at
+  4.5:1, large text 3:1). The nightly run leaves them out: the layout is the same in both
+  schemes. A change to colours or tokens runs the light rows of the screens it touches:
+  `SCREENS_LIGHT=1 pnpm --filter @lifeline/shell test:e2e --project=nightly-mobile -g "Ledger, in light"`.
 
   Each line names the element whose text is out of place and the box it left.
   The element at fault is often a sibling: a long label without `min-w-0`

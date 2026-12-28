@@ -75,9 +75,20 @@ nearest existing pattern and don't hand-roll a new one.
   3:1 (WCAG 1.4.3). Every token is text-safe at 4.5:1 on its background.
 - White or black text over a cover image is the one palette exception; mark it
   `ui-allow: raw-colour — over a cover image`.
-- Dark mode is the tokens' job; `dark:` variants only patch something the tokens can't.
-  `dark:` follows the nearest light or dark choice, a `ThemeScope`'s included, so a
-  light area inside a dark page takes none of them.
+- Light and dark are both real (a Workspace chooses, #850), and telling them apart is the
+  tokens' job: every token has a light and a dark value, each passing contrast in its own
+  set (`themeTokens.test.ts`). So a status colour is `text-success` / `text-warning` /
+  `bg-success`, a heart or a star a Mark's token, never a fixed pair like
+  `text-amber-600 dark:text-amber-500`: that pair was only ever judged on dark. `dark:`
+  variants only patch something the tokens can't. `dark:` follows the nearest light or
+  dark choice, a `ThemeScope`'s included, so a light area inside a dark page takes none
+  of them.
+- What is drawn outside CSS (a canvas, a library with its own light or dark) takes the
+  nearest `ThemeScope`'s scheme, else the page's (`usePageScheme`, `lib/pageScheme.ts`),
+  and redraws when it changes. App-wide parts (toasts) take the page's.
+- A control's edge is `border-input` (3:1 in light), a divider's `border-border` (a faint
+  line); a focus ring is `ring-ring`, whole or at 50%. A new token set, or a theme's,
+  proves its pairs with the kit's contrast helper (`packages/ui/src/styles/contrast.ts`).
 
 ### Themes
 
@@ -202,7 +213,8 @@ A screen is not done until it survives the longest content a person could type (
 (1280px) width over a store seeded with very long titles, fields, folders, tags and
 unbroken words, and fails when text spills out of its box, is cut off without an ellipsis,
 or makes a box scroll sideways that was not meant to. It runs nightly, not at delivery
-(ADR 0129), so run the rows of the screens you touch before pushing. How to run it, and the rules for writing a spec (what a wait targets, what to wait for
+(ADR 0129), so run the rows of the screens you touch before pushing; a change to colours
+also runs them in light (`SCREENS_LIGHT=1`, which checks text contrast too). How to run it, and the rules for writing a spec (what a wait targets, what to wait for
 before a read, what the seed holds): `shell/e2e/README.md`.
 
 - **Narrow is the container's, not the screen's.** A Module can sit in a 320px Window on a

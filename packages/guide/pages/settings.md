@@ -18,6 +18,21 @@ on its Base. Settings holds the rest.
   and it says how many.
 - The same sync status sits in the Hub's top bar on the desk.
 
+## Theme
+
+Dark or light, for the Hub, every Module and every page at once.
+
+- **Dark** — light text on a dark page. Until you choose, Lifeline is dark.
+- **Light** — dark text on a light page.
+- **Match my device** — dark or light as the device is set, and it changes when the device does,
+  without reloading.
+
+The choice belongs to the Workspace, so it holds on every device in it; another Workspace keeps its
+own. A Module with a theme of its own follows the choice too; one with no light version yet, like
+Culture's, stays dark.
+
+The Graph, the Map and the little messages that pop up change with it, without reloading.
+
 ## Phone bar
 
 The five slots at the foot of the phone. Calendar, Capture and Hub are fixed; the other two are
