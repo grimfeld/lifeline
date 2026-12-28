@@ -4,7 +4,6 @@ import {
   defaultOverview,
   saveOverview,
   type OverviewSlot,
-  newId,
   parts,
   put,
   saveWorkspace,
@@ -16,6 +15,12 @@ import { rememberPlace } from "../../nav/resume";
 import type { LifeClock } from "../persona";
 import { idOf } from "./act";
 import { FINISHED } from "./media";
+
+/**
+ * Home's id, the same in every life: a reload that starts the life over, and
+ * Back after it, still find Home at its address.
+ */
+const HOME_ID = "demohomescreen1";
 
 /**
  * Where the Demo opens: a Screen of Cards over the whole seeded life (CONTEXT.md
@@ -51,7 +56,7 @@ export async function seedHome(_c: LifeClock): Promise<void> {
     card("thoughts.recent", 0, 17, 6, 5, { settings: { count: 4, kind: "" } }),
     card("commonplace.quote-day", 6, 17, 6, 5),
   ];
-  const id = newId();
+  const id = HOME_ID;
   await put<UserScreen>("screens", { id, name: "Home", layout, sort: 0, workspace: ws.id });
 
   // The slot left of capture on the Phone bar; the first seeded Module moves right of it.

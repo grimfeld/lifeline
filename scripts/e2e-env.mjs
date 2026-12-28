@@ -12,11 +12,13 @@ export const PW_BROWSERS = "/opt/pw-browsers";
  * widths in their own projects, never in the delivery gate.
  */
 export const UI_CHECK_SPECS = ["screens.spec.ts", "a11y-names.spec.ts"];
+/** The Demo's specs (ADR 0077), run nightly in the `demo` project against a build of the Demo. */
+export const DEMO_SPECS = ["demo.spec.ts", "demo-interrupted.spec.ts"];
 /**
  * Every spec the gate projects never run: the UI checks and the Demo. Read by
  * playwright.config.ts, scripts/e2e-widths.test.mjs and e2e-runners.yml's e2e-plan.
  */
-export const NIGHTLY_SPECS = [...UI_CHECK_SPECS, "demo.spec.ts"];
+export const NIGHTLY_SPECS = [...UI_CHECK_SPECS, ...DEMO_SPECS];
 
 /**
  * Resolves whether nothing listens on `port` at `host`. A machine without that

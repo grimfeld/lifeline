@@ -1,6 +1,6 @@
 import { defineConfig, devices } from "@playwright/test";
 import { fileURLToPath } from "node:url";
-import { NIGHTLY_SPECS, UI_CHECK_SPECS, free, preinstalledChromium, slotCount, takeSlot } from "../scripts/e2e-env.mjs";
+import { DEMO_SPECS, NIGHTLY_SPECS, UI_CHECK_SPECS, free, preinstalledChromium, slotCount, takeSlot } from "../scripts/e2e-env.mjs";
 
 /**
  * End-to-end tests (see e2e/README.md). The delivery gate (`mobile`, `desktop`) runs
@@ -137,10 +137,10 @@ export default defineConfig({
     },
     {
       // The Demo (never the layout seed), nightly only; phone and desktop widths are
-      // set per test in demo.spec.ts. Cases start from the seeded life; those about a
+      // set per test in the specs. Cases start from the seeded life; those about a
       // stranger's first open start from an empty store instead.
       name: "demo",
-      testMatch: /demo\.spec\.ts/,
+      testMatch: specs(DEMO_SPECS),
       dependencies: ["demo-setup"],
       timeout: 30_000,
       workers: 2,
