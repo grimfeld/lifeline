@@ -16,6 +16,11 @@ import { TemplatesScreen } from "./TemplatesScreen";
 
 initApps([notesApp]);
 
+// A busy CI runner can hold the page's thread for over a second while the editor loads, more than
+// `vi.waitFor` allows by default: it then gave up before its first look at the store had finished.
+const SLOW = { timeout: 10_000 };
+vi.setConfig({ testTimeout: 30_000 });
+
 let root: Root | null = null;
 beforeAll(() => {
   (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -44,7 +49,7 @@ const shown = <E extends HTMLElement>(selector: string) =>
     if (!el) await wait(1);
     expect(el).not.toBeNull();
     return el!;
-  });
+  }, SLOW);
 function type(el: HTMLInputElement, text: string) {
   act(() => {
     Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(el, text);
@@ -66,7 +71,7 @@ it("a reopened week, edited as soon as it shows, keeps a line written while it w
   await vi.waitFor(async () => {
     await wait(5);
     expect((await getDocument("w"))?.tags).toEqual(["trip"]);
-  });
+  }, SLOW);
   expect((await getDocument("w"))?.body).toBe("Monday\nTuesday, from the phone");
 });
 
@@ -91,7 +96,7 @@ it("says there is nothing only once the store has been read", async () => {
   await vi.waitFor(async () => {
     await wait(5);
     expect(document.body.textContent).toContain("Kept");
-  });
+  }, SLOW);
   watch.disconnect();
   expect(said.join("\n")).not.toMatch(/No notes yet|No notes to draw from|no longer exists|Nothing from earlier years/);
   // What is true once read is said.
