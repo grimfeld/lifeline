@@ -1,4 +1,5 @@
 import { expect, type Locator, type Page } from "@playwright/test";
+import { EMPTY, WIDTHS, WRITTEN, filling } from "./support/demo";
 import { test } from "./support/test";
 import { layoutProblems } from "./support/layout";
 import type {} from "../src/demo/inspect"; // window.lifelineDemo
@@ -12,27 +13,12 @@ import type {} from "../src/demo/inspect"; // window.lifelineDemo
  * Those about a first open, a pinned clock, a reload or Reset start from an
  * empty store (`test.use({ storageState: EMPTY })`) and seed it themselves.
  */
-const WIDTHS = [
-  { name: "phone", viewport: { width: 360, height: 780 }, isMobile: true, hasTouch: true },
-  { name: "desktop", viewport: { width: 1280, height: 800 }, isMobile: false, hasTouch: false },
-] as const;
-
-/** A browser that has never opened the Demo: the app seeds the life on first open. */
-const EMPTY = { cookies: [], origins: [] };
 
 /**
- * Writing the life behind the first screen takes about ten seconds here, but two
- * to three times that on a 2-core CI runner. WRITTEN is the wait for it to end;
- * SEEDING, the time a case that seeds the life itself may take (the project's
- * 30 seconds is for cases that start from the seeded life).
+ * The time a case that seeds the life itself may take: WRITTEN and its own steps
+ * (the project's 30 seconds is for cases that start from the seeded life).
  */
-const WRITTEN = process.env.CI ? 70_000 : 40_000;
 const SEEDING = process.env.CI ? 90_000 : 60_000;
-
-/** The line the shell shows while the rest of the Demo life is written behind the first screen. */
-function filling(page: Page) {
-  return page.getByRole("status").filter({ hasText: /^Filling in the rest of the Demo/ });
-}
 
 /**
  * Wait until the app is up and the whole Demo life is written. A first open

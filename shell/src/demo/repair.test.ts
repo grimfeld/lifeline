@@ -1,12 +1,28 @@
-import { JSDOM } from "jsdom";
-import { beforeAll, describe, expect, it, vi } from "vitest";
-import { initApps, MODULES, newId, registeredApps, builtinTypes, routeTarget, screenRoute } from "@lifeline/core";
-import { idsIn, placeInstead } from "./repair";
+// @vitest-environment jsdom
+import "fake-indexeddb/auto";
+import { beforeAll, beforeEach, describe, expect, it } from "vitest";
+import {
+  builtinTypes,
+  createWorkspace,
+  db,
+  initApps,
+  loadWindowLayout,
+  MODULES,
+  newDesk,
+  newId,
+  put,
+  registeredApps,
+  remove,
+  routeTarget,
+  saveWindowLayout,
+  screenRoute,
+  setCurrentWorkspace,
+  type UserScreen,
+} from "@lifeline/core";
+import { lastPlace, rememberPlace } from "../nav/resume";
+import { idsIn, placeInstead, repairPlaces } from "./repair";
 
-// The registry as the browser loads it, a DOM first (as guide.test.ts does).
 beforeAll(async () => {
-  const { window } = new JSDOM("<!doctype html>", { url: "http://localhost/" });
-  for (const name of ["window", "document", "navigator", "HTMLElement", "Element"] as const) vi.stubGlobal(name, name === "window" ? window : window[name]);
   initApps((await import("../apps")).APPS);
 }, 180_000);
 
@@ -45,5 +61,54 @@ describe("placeInstead", () => {
       const from = routeTarget(route);
       if (from.kind === "window") expect(routeTarget(placeInstead(route, "home")), route).toEqual(from);
     }
+  });
+});
+
+describe("repairPlaces", () => {
+  let first = "";
+  let second = "";
+  const screen = (id: string, workspace: string) => put<UserScreen>("screens", { id, name: id, layout: [], sort: 0, workspace });
+
+  beforeEach(async () => {
+    localStorage.clear();
+    setCurrentWorkspace("");
+    history.replaceState(null, "", "/calendar");
+    await Promise.all(db().tables.map((t) => t.clear()));
+    first = (await createWorkspace("Personal", ["money"])).id;
+    second = (await createWorkspace("Work", ["money"])).id;
+    await screen("firsthomescreen", first);
+    await screen("secondhomescree", second);
+  });
+
+  it("leads the address, the last place and the Windows to Home, and leaves the other Windows be", async () => {
+    const money = newDesk("money", "/module/money").windows[0]!;
+    saveWindowLayout("", { ...newDesk("screens", `/screen/${ERASED}`), windows: [newDesk("screens", `/screen/${ERASED}`).windows[0]!, money] });
+    rememberPlace("", `/screen/${ERASED}`);
+    history.replaceState({ idx: 3 }, "", `/screen/${ERASED}`);
+    await repairPlaces();
+    expect(location.pathname).toBe("/screen/firsthomescreen");
+    expect(history.state).toEqual({ idx: 3 });
+    expect(lastPlace("")).toBe("/screen/firsthomescreen");
+    expect(loadWindowLayout("")!.windows.map((w) => w.route)).toEqual(["/screen/firsthomescreen", "/module/money"]);
+  });
+
+  it("leads each Workspace's to its own first Screen, and an id that names none to the first Workspace's", async () => {
+    setCurrentWorkspace("goneworkspace01");
+    for (const id of ["goneworkspace01", second]) rememberPlace(id, `/screen/${ERASED}`);
+    await repairPlaces();
+    expect(lastPlace("goneworkspace01")).toBe("/screen/firsthomescreen");
+    expect(lastPlace(second)).toBe("/screen/secondhomescree");
+  });
+
+  it("changes nothing that names a record still there, deleted ones included", async () => {
+    await screen("deletedscreen01", first);
+    await remove("screens", "deletedscreen01");
+    saveWindowLayout("", newDesk("screens", "/screen/firsthomescreen"));
+    rememberPlace("", "/screen/deletedscreen01");
+    history.replaceState(null, "", "/screen/deletedscreen01?x=1");
+    const before = JSON.stringify({ ...localStorage });
+    await repairPlaces();
+    expect(JSON.stringify({ ...localStorage })).toBe(before);
+    expect(location.pathname + location.search).toBe("/screen/deletedscreen01?x=1");
   });
 });

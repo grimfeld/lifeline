@@ -37,6 +37,7 @@ export function placeInstead(route: string, screen: string | undefined): string 
 
 /** Whether the store never held this record, or was erased since: a deleted one still has its row. */
 async function isErased(id: string): Promise<boolean> {
+  // Around Core's gates on purpose: a Private Document while locked, or another Workspace's, is still there.
   const rows = await Promise.all(
     db()
       .tables.filter((t) => !t.name.startsWith("_"))
@@ -50,7 +51,9 @@ async function isErased(id: string): Promise<boolean> {
  * the last place, the address itself — to a record that exists. A reload while
  * the life is being written erases the store and seeds new records, and what
  * was open still names the old ones. Run before the app reads any of them, on
- * every open: a Demo left broken before this is repaired too.
+ * every open: a Demo left broken before this is repaired too. The addresses
+ * behind this one in the tab's history can't be read, so Back may still reach an
+ * erased record; Home, whose id is the same in every life, is always found.
  */
 export async function repairPlaces(): Promise<void> {
   const workspaces = await allWorkspaces();

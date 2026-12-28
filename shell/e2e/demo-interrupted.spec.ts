@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { EMPTY, WIDTHS, WRITTEN, filling } from "./support/demo";
 
 /**
  * A first open of the Demo cut short (#877): the reload erases the
@@ -8,17 +9,9 @@ import { expect, test, type Page } from "@playwright/test";
  * Playwright's own `test`, not `./support/test`: that one clears the saved
  * Windows on every load, and they are what broke.
  */
-const WIDTHS = [
-  { name: "phone", viewport: { width: 360, height: 780 }, isMobile: true, hasTouch: true },
-  { name: "desktop", viewport: { width: 1280, height: 800 }, isMobile: false, hasTouch: false },
-] as const;
-
-const EMPTY = { cookies: [], origins: [] };
-/** As in demo.spec.ts: how long the rest of the life may take to write, and a case that has it written twice. */
-const WRITTEN = process.env.CI ? 70_000 : 40_000;
+/** How long a case that has the life written twice may take. */
 const TWICE = process.env.CI ? 180_000 : 120_000;
 
-const filling = (page: Page) => page.getByRole("status").filter({ hasText: /^Filling in the rest of the Demo/ });
 const loading = (page: Page) => page.getByRole("status").filter({ hasText: /^Loading…$/ });
 const home = (page: Page) => page.getByRole("heading", { name: "Home", exact: true });
 const hub = (page: Page) => page.getByRole("navigation", { name: "Hub" });
@@ -36,15 +29,15 @@ async function neverFinish(page: Page, at: "loading" | "filling"): Promise<void>
   await page.addInitScript((stage) => {
     if (window !== window.top || sessionStorage.getItem("interrupted")) return;
     const put = IDBObjectStore.prototype.put;
-    IDBObjectStore.prototype.put = function (this: IDBObjectStore, value: { key?: string; value?: string }, ...key: [IDBValidKey?]) {
-      if (this.name !== "_meta" || value.key !== "demo:seeded") return put.call(this, value, ...key);
+    IDBObjectStore.prototype.put = function (this: IDBObjectStore, value: { key?: string; value?: string }, ...rest: [IDBValidKey?]) {
+      if (this.name !== "_meta" || value.key !== "demo:seeded") return put.call(this, value, ...rest);
       if (stage === "loading") {
         // A write transaction kept busy: every later one on the Documents waits behind it.
         const held = this.transaction.db.transaction("documents", "readwrite").objectStore("documents");
         const spin = () => void (held.count().onsuccess = spin);
         spin();
       }
-      return put.call(this, { ...value, value: "seeding" }, ...key);
+      return put.call(this, { ...value, value: "seeding" }, ...rest);
     };
   }, at);
 }
@@ -216,9 +209,10 @@ for (const w of WIDTHS) {
       await expect(place(page, w.isMobile, "Calendar")).toBeVisible();
       await go(page, w.isMobile, "Money");
       // Remembered before it is changed, or the app's own write lands on top.
-      const remembers = (key: string) => page.evaluate((k) => Object.keys(localStorage).some((x) => x.startsWith(k) && localStorage.getItem(x)!.includes("/module/money")), key);
-      await expect.poll(() => remembers("lifeline:last:")).toBe(true);
-      if (!w.isMobile) await expect.poll(() => remembers("lifeline:windows:")).toBe(true);
+      const remembersMoney = (prefix: string) =>
+        page.evaluate((p) => Object.entries(localStorage).some(([key, value]) => key.startsWith(p) && String(value).includes("/module/money")), prefix);
+      await expect.poll(() => remembersMoney("lifeline:last:")).toBe(true);
+      if (!w.isMobile) await expect.poll(() => remembersMoney("lifeline:windows:")).toBe(true);
       await page.evaluate((route) => {
         const box = { x: 0.2, y: 0.2, w: 0.6, h: 0.6 };
         const screens = { id: "screens:1", target: "screens", route, box, mode: "maximised", restore: box };

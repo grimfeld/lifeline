@@ -172,7 +172,7 @@ and never change that directory. The two Demo builds start only when the run inc
 
 ## The Demo
 
-`demo.spec.ts` runs nightly in its own `demo` project, against a production build of
+`demo.spec.ts` and `demo-interrupted.spec.ts` run nightly in their own `demo` project, against a production build of
 the Demo (`vite build` with `VITE_DEMO=1`, served by `vite preview` on
 the port after the app's, 1422 by default) — never the layout seed. Each case runs at
 phone (360px) and desktop (1280px) width. Run it before pushing a change that
