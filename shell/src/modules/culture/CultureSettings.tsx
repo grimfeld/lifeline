@@ -7,7 +7,7 @@ const CHOICES = [
   {
     id: CULTURE_THEME.id,
     name: "Culture's theme",
-    blurb: "Near-black with a lime accent and fonts of its own, in Culture and what opens from it. Dark for now.",
+    blurb: "Colours and fonts of its own, in Culture and what opens from it. Light or dark, as Lifeline is.",
   },
 ] as const;
 
