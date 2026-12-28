@@ -8,6 +8,7 @@ const docs = new Map<string, Document>();
 const macros: MacroRecord[] = [];
 const commands: OwnedCommand[] = [];
 const agendaItems: import("@lifeline/core").TimedItem[] = [];
+const schedulables: Pick<import("@lifeline/core").SchedulableProvider, "appId" | "complete">[] = [];
 const core = vi.hoisted(() => ({
   saveMacro: vi.fn(),
   createDocument: vi.fn(),
@@ -30,6 +31,7 @@ vi.mock("@lifeline/core", async (importOriginal) => {
     allDocuments: async () => [...docs.values()],
     allMacros: async () => macros,
     allCommands: () => commands,
+    schedulableProviders: () => schedulables,
     timedProviders: () => [{ appId: "calendar", useItems: () => [], reschedule: core.reschedule, itemsIn: async () => agendaItems }],
   };
 });
@@ -109,6 +111,27 @@ describe("update_document", () => {
     expect(core.renameDocument).toHaveBeenCalled();
     expect(core.patchDocument).toHaveBeenCalledWith("d1", { mood: 3 });
     expect(result.message).toBe("Updated folder, title, mood");
+  });
+});
+
+describe("complete_item", () => {
+  it("hands the App's refusal back to Claude, as its own mistake to read", async () => {
+    schedulables.splice(0, schedulables.length, {
+      appId: "tasks",
+      complete: async () => {
+        throw new Error("A day still to come can't be picked.");
+      },
+    });
+    const done = runTool("complete_item", { appId: "tasks", itemId: "t1", on: "2099-01-01" });
+    await expect(done).rejects.toBeInstanceOf(ToolError);
+    await expect(done).rejects.toThrow("A day still to come can't be picked.");
+  });
+
+  it("completes through the App on the day asked", async () => {
+    const complete = vi.fn().mockResolvedValue(undefined);
+    schedulables.splice(0, schedulables.length, { appId: "tasks", complete });
+    await expect(runTool("complete_item", { appId: "tasks", itemId: "t1", on: "2026-01-02" })).resolves.toEqual({ message: "Completed tasks/t1 on 2026-01-02" });
+    expect(complete).toHaveBeenCalledWith("t1", "2026-01-02");
   });
 });
 

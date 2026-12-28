@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { completedInRange, dayLabel, groupByDay } from "./completed";
+import { completedInRange, completedOccurrencesOf, dayLabel, groupByDay } from "./completed";
 import type { OccurrenceOverride, Task } from "./types";
 
 const base = { updatedAt: "2026-01-01T00:00:00.000Z", deleted: 0 as const, notes: "", tags: [] as string[], folder: "", estimate: null, project: null, milestone: null, lane: null, rank: null };
@@ -101,6 +101,27 @@ describe("completedInRange", () => {
     ];
     const keys = completedInRange(tasks, overrides, "2026-08-01", "2026-08-16").map((e) => e.key);
     expect(keys).toEqual(["ok"]);
+  });
+});
+
+describe("completedOccurrencesOf", () => {
+  it("lists a recurring Task's completed Occurrences, the newest due first, whatever day each was done", () => {
+    const gym = weekly("gym", { title: "Gym" });
+    const overrides = [
+      ov("gym", "2026-08-03", { completedOn: "2026-08-03" }),
+      ov("gym", "2026-08-10", { completedOn: "2026-08-02" }), // done ahead, its day corrected
+      ov("gym", "2026-08-12", { movedTo: "2026-08-13" }), // moved, not done
+      ov("gym", "2026-08-05", { completedOn: "2026-08-06", deleted: 1 }),
+      ov("other", "2026-08-17", { completedOn: "2026-08-17" }),
+    ];
+    expect(completedOccurrencesOf(gym, overrides).map((e) => [e.key, e.sourceDate, e.completedOn])).toEqual([
+      ["gym|2026-08-10", "2026-08-10", "2026-08-02"],
+      ["gym|2026-08-03", "2026-08-03", "2026-08-03"],
+    ]);
+  });
+
+  it("lists nothing for a one-time Task", () => {
+    expect(completedOccurrencesOf(oneTime("mail", "2026-08-15"), [ov("mail", "2026-08-10", { completedOn: "2026-08-10" })])).toEqual([]);
   });
 });
 

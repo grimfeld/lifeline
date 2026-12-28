@@ -4,8 +4,10 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { toast } from "sonner";
 import { Toaster } from "../components/ui/sonner";
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from "../components/ui/dialog";
 import { dayValueOf } from "../components/ui/date-value";
 import { toastWithAnotherDay } from "./anotherDay";
+import { keepToastsInside } from "./keepToastsInside";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -110,4 +112,37 @@ it("closing the dialog puts focus back where it was before the toast's button", 
   expect(await until(() => dialog() === null)).toBe(true);
   expect(await until(() => document.activeElement === opener)).toBe(true);
   opener.remove();
+});
+
+it("over an open modal Dialog (a Peek, a palette dialog), which turns the page's pointer events off, the toasts still take a press", async () => {
+  act(() =>
+    root.render(
+      <>
+        <Dialog open>
+          <DialogContent>
+            <DialogTitle>Water the plants</DialogTitle>
+            <DialogDescription>A Peek</DialogDescription>
+          </DialogContent>
+        </Dialog>
+        <Toaster />
+      </>,
+    ),
+  );
+  act(() => toastWithAnotherDay("Water the plants done", { title: "Water the plants", day: "2026-03-10", correct: () => {} }));
+  expect(await until(() => !!button("Another day"))).toBe(true);
+  expect(document.body.style.pointerEvents).toBe("none");
+  expect(document.querySelector<HTMLElement>("[data-sonner-toaster]")!.style.pointerEvents).toBe("auto");
+});
+
+it("a press on a toast is inside every kit Dialog and Sheet: it doesn't close them", () => {
+  const press = (target: Element) => {
+    const e = { target, defaultPrevented: false, preventDefault() { this.defaultPrevented = true; } };
+    keepToastsInside()(e);
+    return e.defaultPrevented;
+  };
+  const toaster = document.querySelector("[data-sonner-toaster]") ?? document.body.appendChild(Object.assign(document.createElement("section"), {}));
+  toaster.setAttribute("data-sonner-toaster", "");
+  const inToast = toaster.appendChild(document.createElement("button"));
+  expect(press(inToast)).toBe(true);
+  expect(press(document.body)).toBe(false);
 });

@@ -19,7 +19,7 @@ import {
   type Milestone,
   type Project,
 } from "./domain/types";
-import { addProject, lanesOf, dropTask, milestonesOf } from "./data/repo";
+import { addProject, lanesOf, dropTask, milestonesOf, setStage } from "./data/repo";
 
 initApps([
   {
@@ -403,5 +403,43 @@ describe("Clearing fields, run headless", () => {
     expect([t.project, t.milestone]).toEqual([pid, null]);
     await expect(run("projects.task.place", { task: id, milestone: "M", clear: ["milestone"] })).rejects.toThrow(/both given and cleared/);
     await expect(run("projects.task.place", { task: id, loose: true, clear: ["milestone"] })).rejects.toThrow(/Loose/);
+  });
+});
+
+describe("a Project's days through Claude and Macros (ADR 0142)", () => {
+  const stored = async () => (await documentsOf<Project>(PROJECT))[0]!;
+  const finished = async () => {
+    const pid = await addProject({ title: "Trip", stage: "active" });
+    await setStage(pid, "done");
+    await documentsTable().update(pid, { startedOn: "2026-03-05", endedOn: "2026-03-09" });
+    return pid;
+  };
+
+  it("Edit project takes the started and ended days, with its other fields", async () => {
+    await finished();
+    await run("projects.edit", { project: "trip", outcome: "Seen Lisbon", started: "2026-03-01", ended: "2026-03-07" });
+    const p = await stored();
+    expect([p.startedOn, p.endedOn, p.outcome, p.stage]).toEqual(["2026-03-01", "2026-03-07", "Seen Lisbon", "done"]);
+  });
+
+  it("Edit project refuses an impossible order or a day to come, writing nothing", async () => {
+    await finished();
+    await expect(run("projects.edit", { project: "trip", title: "Renamed", ended: "2026-03-01" })).rejects.toThrow("Ended can't be before Started");
+    await expect(run("projects.edit", { project: "trip", title: "Renamed", ended: "9999-01-01" })).rejects.toThrow("still to come");
+    const p = await stored();
+    expect([p.title, p.endedOn]).toEqual(["Trip", "2026-03-09"]);
+  });
+
+  it("Edit project refuses an ended day on a Project that hasn't ended", async () => {
+    await addProject({ title: "Trip", stage: "active" });
+    await expect(run("projects.edit", { project: "trip", ended: "2026-03-01" })).rejects.toThrow("hasn't ended");
+    expect((await stored()).endedOn).toBeNull();
+  });
+
+  it("Reach milestone refuses a future day", async () => {
+    const pid = await addProject({ title: "Trip" });
+    await run("projects.milestone.add", { project: pid, title: "Phase" });
+    await expect(run("projects.milestone.reach", { project: pid, milestone: "Phase", on: "9999-01-01" })).rejects.toThrow("still to come");
+    expect((await milestonesOf(pid))[0]!.reachedOn).toBeNull();
   });
 });

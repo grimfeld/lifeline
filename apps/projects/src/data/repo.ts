@@ -3,6 +3,7 @@ import {
   getDocument,
   newId,
   normalizeTags,
+  patchDocument,
   putDocument,
   removeDocument,
   removeDocumentsWhere,
@@ -12,6 +13,7 @@ import {
 } from "@lifeline/core";
 import { placeTask, setArchived, settleForLane, setTaskProject, TASK, type Task } from "@lifeline/app-tasks/data";
 import { boardTasks, byRank, rankBetween } from "../domain/board";
+import { correctedProjectDays, refuseUnusableDay, type ProjectDayChanges } from "../domain/days";
 import {
   PROJECT,
   PROJECT_LANE,
@@ -160,6 +162,15 @@ export async function setStage(projectId: string, stage: Stage, on: DateStr = to
   });
 }
 
+/**
+ * Correct the days a Project started or ended (ADR 0142): judged inside its
+ * patch queue on the Project as stored now, then only those days are written.
+ * A refusal (throw) writes nothing.
+ */
+export function correctProjectDays(projectId: string, changes: ProjectDayChanges, today: DateStr = todayStr()): Promise<void> {
+  return patchDocument(projectId, (current) => correctedProjectDays(normalizeProject(current as unknown as Project), changes, today));
+}
+
 /** What becomes of a Project's open Tasks when it is finished or dropped: the stage dialog's three choices. */
 export type OpenTasks = "leave" | "archive" | "loose";
 
@@ -231,8 +242,21 @@ export async function updateMilestone(m: Milestone, patch: Partial<Pick<Mileston
 }
 
 /** Declare a Milestone reached (a day) or not yet (null) — never because its Tasks are ticked. */
-export async function setReached(m: Milestone, on: DateStr | null): Promise<void> {
+export async function setReached(m: Milestone, on: DateStr | null, today: DateStr = todayStr()): Promise<void> {
+  if (on) refuseUnusableDay(on, today);
   if (m.reachedOn !== on) await putDocument<Milestone>({ ...m, reachedOn: on });
+}
+
+/**
+ * Correct the day a reached Milestone was reached (ADR 0142), writing only that
+ * day. It can't be cleared here: un-reaching is `setReached`.
+ */
+export function correctReached(id: string, day: DateStr, today: DateStr = todayStr()): Promise<void> {
+  return patchDocument(id, (current) => {
+    refuseUnusableDay(day, today);
+    if (!(current as unknown as Milestone).reachedOn) throw new Error("This Milestone isn't reached.");
+    return { reachedOn: day };
+  });
 }
 
 export async function setMilestoneDeadline(id: string, deadline: DateStr | null): Promise<void> {

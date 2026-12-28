@@ -147,7 +147,7 @@ const GENERIC: ToolSpec[] = [
   {
     name: "complete_item",
     title: "Complete an item",
-    description: "Tick off a Schedulable item from the agenda (a task, a chore occurrence…). The owning App decides what completing means.",
+    description: "Tick off a Schedulable item from the agenda (a task, a chore occurrence…). The owning App decides what completing means, and refuses a day still to come. A task already done, completed again on another day, moves to that day.",
     input: { appId: z.string(), itemId: z.string(), on: date().optional().describe("Day it was done. Default: today."), workspace },
     write: true,
   },

@@ -9,19 +9,21 @@ Projects has three places: **Projects**, **Timeline** and **Tasks**.
 
 A Project is an outcome you can declare finished — "Renovate the bathroom", "Plan the Lisbon
 trip". It has a stage (**Planned**, **Active**, **Paused**, **Done**, **Dropped**), an optional
-start and Deadline, Milestones, a Board, and the material that links to it.
+planned start and Deadline, Milestones, a Board, and the material that links to it. The planned
+start and Deadline are your plan; **Started** and **Ended** are what happened.
 
 - **The Projects page** — every Project by stage. As a **List**: Active ones large, with progress,
   Deadline and the **next Task**; Planned & paused below; Done & dropped folded away. As a
   **Board**: one column per stage — drag a Project to change its stage. Where: the first place in
   Projects.
-- **New project** — name, **Outcome** (one line: what finished looks like), stage, start,
+- **New project** — name, **Outcome** (one line: what finished looks like), stage, planned start,
   Deadline, a face (emoji and colour, shown on its Tasks) and Tags. A Project made without the
   dialog, by Claude or a Macro, starts with To do, Doing and Done lanes like one made by hand.
   Where: **Project** on the Projects page, or the palette (Ctrl+K).
-- **Edit project** — changes a Project's name, Outcome, start, Deadline, emoji or colour: only the
-  fields you give, and you can name fields to **clear** (empty) instead; a field cannot be both
-  given and cleared. Where: the palette, and Claude or a Macro.
+- **Edit project** — changes a Project's name, Outcome, planned start, Deadline, emoji or colour:
+  only the fields you give, and you can name fields to **clear** (empty) instead; a field cannot be
+  both given and cleared. It also takes the **Started** and **Ended** days, to correct them.
+  Where: the palette, and Claude or a Macro.
 - **Move project to stage** — moves a Project to Planned, Active, Paused, Done or Dropped.
   Finishing or dropping one with open Tasks is refused, naming how many are open, unless you say
   what becomes of them: leave them open, archive them, or keep them as loose Tasks (the same
@@ -31,8 +33,8 @@ start and Deadline, Milestones, a Board, and the material that links to it.
   refused with the candidates. Where: the palette, and Claude or a Macro.
 - **Edit milestone** — title, start, Deadline and position, with start and Deadline clearable.
   Where: the palette, and Claude or a Macro.
-- **Reach milestone** — declare it reached (today, or a day you give), or un-reach it. Where: the
-  palette, and Claude or a Macro.
+- **Reach milestone** — declare it reached (today, or a past day you give), or un-reach it. Where:
+  the palette, and Claude or a Macro.
 - **Delete milestone** — its Tasks stay in the Project. Where: the palette, and Claude or a Macro.
 - **Add lane** — title and position. Where: the palette, and Claude or a Macro.
 - **Edit lane** — title, position, and whether it is the **done lane** (making one unmarks any
@@ -51,7 +53,8 @@ start and Deadline, Milestones, a Board, and the material that links to it.
   - **Milestones** — the Project's checkpoints in your order, each with its progress and Tasks,
     then the Tasks under none. Type a name in **New milestone** and press Enter. Tick the circle
     to declare a Milestone reached; its menu edits (name, start, Deadline), moves it up or down,
-    or deletes it (its Tasks stay in the Project).
+    or deletes it (its Tasks stay in the Project). A reached Milestone's **Edit** also has its
+    **Reached** day, to put right if you ticked it late.
   - **Board** — the Project's Tasks across its **Lanes** (it starts with To do, Doing, Done). Drag
     a Task between Lanes; order within a Lane is priority. **Add task** at the foot of a Lane adds
     one there. A Lane's menu renames it, makes it the **done lane** (a Task dropped there is
@@ -61,6 +64,11 @@ start and Deadline, Milestones, a Board, and the material that links to it.
   - **Material** — every Note, clipping, Receipt or Event that links to the Project, by type.
     Write `[[the Project's name]]` anywhere and it gathers here.
   - **Plan** — the Project's body, when it has one. **Plan** at the top opens it in the Vault.
+- **Started and Ended** — becoming Active stamps the day a Project started; finishing or dropping
+  it, the day it ended. A Project's page and Peek show both (Ended once it is Done or Dropped):
+  tap one to pick another day. A day to come can't be picked, Ended can't be before Started, and
+  neither can be cleared. **No date** means none was stamped; pick one. Changing a day changes no
+  stage and touches no Task, and the Daylog follows.
 - **Changing stage** — tap the stage badge on a Project's page. Finishing or dropping a Project
   with open Tasks asks what becomes of them: leave them open, archive them, or keep them as loose
   Tasks.
@@ -71,7 +79,7 @@ start and Deadline, Milestones, a Board, and the material that links to it.
 - **Deadlines on the Calendar** — while a Project is Planned, Active or Paused, its Deadline (and
   each open Milestone's) shows as an all-day flag. Drag it to another day to change the Deadline,
   or tap it: its Peek opens with the Deadline's day on top, to move it there.
-- **Timeline** — Projects across the months, each a bar from start to Deadline with Milestone
+- **Timeline** — Projects across the months, each a bar from planned start to Deadline with Milestone
   Deadlines flagged and today as a line. Page with the arrows or **Today**; **Done & dropped**
   shows ended ones. Where: the Timeline place.
 - **Go to project timeline** — opens the Timeline. Where: the palette.
@@ -81,8 +89,8 @@ start and Deadline, Milestones, a Board, and the material that links to it.
   place (pick the Project).
 - **Project board** — a Card: one Project's Board, compact, still draggable. Where: a Card you can
   place (pick the Project).
-- **Peek** — a Project opened from a link: change its stage, edit Outcome, start and Deadline, see
-  its progress, next Task and Milestones, and go on to its page.
+- **Peek** — a Project opened from a link: change its stage, edit Outcome, planned start and Deadline,
+  correct its Started and Ended days, see its progress, next Task and Milestones, and go on to its page.
 
 ## Tasks
 
@@ -94,6 +102,10 @@ Milestones.
   **Done** (the last 30 days) and **Archived**. The box at the top adds a Task to Unassigned on
   Enter. Where: the Tasks place.
 - **A Task's menu (…)** — Edit, **Push**, **Move to day…**, Unassign, Archive or Restore, Delete.
+- **Ticking a Task** — the circle on the Tasks page, on the Tasks Cards and in **Complete a task**
+  ticks it done today. Done it another day? Tap **Another day** in the toast and pick the day; days
+  after today can't be picked. Ticks from the [Calendar](calendar.md), the Today Card or a Project's
+  Board are plain ticks: correct their day in the Task's Peek.
 - **New task** — title, type (one-time or weekly / monthly / yearly recurring), day, Project and
   Milestone, Estimate (minutes), notes, **For** and Tags. **For** is who the Task is for ("buy
   Anne's present"): type a name or an alias from People and pick it; the Task then shows on that
@@ -115,7 +127,12 @@ Milestones.
 - **Quick add** — a Card: one box, Enter adds a Task to the Unassigned pool or to Today (you
   choose). Where: a Card you can place.
 - **Peek** — a Task opened from anywhere: Done / Not done, Push, Archive, and its fields (day, Project,
-  Estimate, notes, For (picked People, saved at once) and Tags) edited in place. Opened from a Time
+  Estimate, notes, For (picked People, saved at once) and Tags) edited in place. A done Task shows
+  **Done** with its day: tap it to pick the day you really did it (never after today). **Not done**
+  is how you undo it; the day itself has no Clear. A recurring Task lists its **Completed** repeats,
+  the latest due first, 10 at a time with **Show more**: each shows the day it was due and the day it
+  was done, which you can change the same way, the day it was due staying put. The Daylog, **Done**
+  and **Completed recently** follow at once. Opened from a Time
   block on the [Calendar](calendar.md), it has the block's **Time block** section above them: its
   day, start (15 minutes earlier / later, **Tomorrow**) and length, and **Remove block**, which keeps
   the Task. Opened from an untimed chip, **Give it a time** makes a new block, the chip staying.
@@ -137,7 +154,9 @@ Through the Lifeline connector, Claude can:
   "Remind me to buy Zoé's present": each person by name, alias or id, each found once in People.
   A name that is no one, or more than one person, refuses the whole call and no Task is made; the
   answer says whom it found, and the Task shows on their Timeline "via For".
-- See and tick off what is due — "What's on today?", `agenda` then `complete_item`.
+- See and tick off what is due — "What's on today?", `agenda` then `complete_item`. "I did it
+  yesterday" ticks it on that day; asked again for a Task already done, it moves the Task's done day.
+  A day still to come is refused.
 - Move a Task to another day or back to the pool — "Move the plumber call to Monday",
   `move_item`.
 - Read a Project's whole Board — its stage, Outcome and dates, its Milestones with their progress,

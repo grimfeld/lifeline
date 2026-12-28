@@ -22,7 +22,7 @@ export const projectType: DocumentTypeDef = {
   fields: [
     { key: "stage", label: "Stage", kind: "select", options: STAGES, guarded: true, column: true },
     { key: "outcome", label: "Outcome", kind: "text", column: true },
-    { key: "start", label: "Start", kind: "date", column: true },
+    { key: "start", label: "Planned start", kind: "date", column: true },
     { key: "deadline", label: "Deadline", kind: "date", column: true },
     { key: "startedOn", label: "Started on", kind: "date", guarded: true },
     { key: "endedOn", label: "Ended on", kind: "date", guarded: true },
