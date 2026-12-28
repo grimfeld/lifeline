@@ -29,7 +29,7 @@ interface ScreenCase {
   afterOpen?: (page: Page) => Promise<void>;
   /** Check the page in Culture's theme: set on the rows generated for Culture's pages (`CULTURE_PAGE`). */
   cultureTheme?: boolean;
-  /** Check the page in Lifeline's light (#850): set on the rows generated with `SCREENS_LIGHT=1`. */
+  /** Check the page in Lifeline's light (#850), and its text contrast: set on the rows generated with `SCREENS_LIGHT=1`, and on Culture's in its theme in light. */
   light?: boolean;
 }
 
@@ -2183,10 +2183,15 @@ async function expectNamedControls(page: Page, screen: string) {
  */
 const IN_LIGHT = !!process.env.SCREENS_LIGHT;
 
-/** Every screen in Lifeline's theme, each of Culture's pages once more in Culture's, and with `SCREENS_LIGHT=1` every screen again in light. */
+/**
+ * Every screen in Lifeline's theme, each of Culture's pages once more in Culture's,
+ * in dark and in its light version (#851: a colour change there checks its contrast
+ * too), and with `SCREENS_LIGHT=1` every screen again in light.
+ */
 const CASES: ScreenCase[] = [
   ...SCREENS,
   ...SCREENS.filter((s) => CULTURE_PAGE.test(s.path)).map((s) => ({ ...s, name: `${s.name}, in Culture's theme`, cultureTheme: true })),
+  ...SCREENS.filter((s) => CULTURE_PAGE.test(s.path)).map((s) => ({ ...s, name: `${s.name}, in Culture's theme in light`, cultureTheme: true, light: true })),
   ...(IN_LIGHT ? SCREENS.map((s) => ({ ...s, name: `${s.name}, in light`, light: true })) : []),
 ];
 

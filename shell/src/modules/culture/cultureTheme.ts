@@ -167,6 +167,10 @@ export const CULTURE_THEME: Theme = {
     "undated-part-strength": "65%",
     // A missing cover's tile.
     "cover-missing": "#e7e9ec",
+    // A hairline round a shelved cover: a white one would lose its edge on this page.
+    "cover-edge": "#16181d40",
+    // An unchosen tab's words: at Lifeline's 60% of the ink they read under 4.5:1 on this quiet fill.
+    "idle-text-strength": "70%",
     // The Nightstand's plank.
     "plank-nightstand": "#b98d5e",
   },
@@ -201,6 +205,8 @@ export const CULTURE_THEME: Theme = {
     "count-opacity": "85%",
     "undated-part-strength": "60%",
     "cover-missing": "#26292f",
+    "cover-edge": "transparent",
+    "idle-text-strength": "60%",
     "plank-nightstand": "#6b4c30",
   },
   // Self-hosted, weight axis only, loaded the first time a place wears the theme.
