@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { formatHuman } from "@lifeline/core";
-import { correctWorkDay, correctWorkDays, refuseDayToCome, workDayApplies, type WorkAcquisition } from "./days";
+import { correctWorkDay, correctWorkDays, refuseDayToCome, refuseDayToComeOrNone, workDayApplies, type WorkAcquisition } from "./days";
 import type { Engagement } from "./shelf";
 
 /** The shared rule for a work's days (ADR 0142): never after today, Finished never before Started, clearable. */
@@ -28,6 +28,13 @@ describe("correctWorkDay", () => {
       expect(() => refuseDayToCome(bad, TODAY)).toThrow("isn't a day");
     }
     expect(() => refuseDayToCome("", TODAY)).not.toThrow();
+  });
+
+  it("refuses no day at all where a day must be there (a tick's, a completion's), as well as a day to come", () => {
+    expect(() => refuseDayToComeOrNone("", TODAY)).toThrow("That isn't a day (YYYY-MM-DD).");
+    expect(() => refuseDayToComeOrNone("yesterday", TODAY)).toThrow("That isn't a day (YYYY-MM-DD).");
+    expect(() => refuseDayToComeOrNone("2026-12-21", TODAY)).toThrow("A day still to come can't be picked.");
+    expect(() => refuseDayToComeOrNone(TODAY, TODAY)).not.toThrow();
   });
 
   it("refuses a Finished day before the Started day, naming it", () => {

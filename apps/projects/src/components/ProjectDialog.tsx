@@ -152,7 +152,7 @@ export function ProjectDialog({
           )}
           <div className="grid grid-cols-2 gap-3">
             <div className="grid gap-2">
-              <Label htmlFor="project-start">Start</Label>
+              <Label htmlFor="project-start">Planned start</Label>
               <DatePicker id="project-start" value={start} onChange={setStart} />
             </div>
             <div className="grid gap-2">

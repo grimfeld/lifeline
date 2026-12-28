@@ -25,6 +25,19 @@ function usable(task: Task | undefined): task is Task {
   return !!task && !task.deleted && task.status === "active";
 }
 
+/** A recurring Task's completed Occurrence, as an entry. */
+function occurrenceEntry(task: Task, o: OccurrenceOverride, completedOn: DateStr): CompletedEntry & { sourceDate: DateStr } {
+  return {
+    key: occurrenceItemId(o.taskId, o.sourceDate),
+    taskId: o.taskId,
+    title: task.title,
+    sourceDate: o.sourceDate,
+    completedOn,
+    recurring: true,
+    tags: task.tags ?? [],
+  };
+}
+
 /**
  * Everything completed in [from, to] (both inclusive), newest first, then by
  * title. Deleted or archived Tasks are ignored, as are Occurrences whose Task
@@ -55,19 +68,27 @@ export function completedInRange(
     if (o.deleted || !inRange(o.completedOn)) continue;
     const task = byTask.get(o.taskId);
     if (!usable(task) || !task.recurrence) continue;
-    out.push({
-      key: occurrenceItemId(o.taskId, o.sourceDate),
-      taskId: o.taskId,
-      title: task.title,
-      sourceDate: o.sourceDate,
-      completedOn: o.completedOn,
-      recurring: true,
-      tags: task.tags ?? [],
-    });
+    out.push(occurrenceEntry(task, o, o.completedOn));
   }
   return out.sort(
     (a, b) => b.completedOn.localeCompare(a.completedOn) || a.title.localeCompare(b.title),
   );
+}
+
+/**
+ * A recurring Task's completed Occurrences (its Peek's list, ADR 0142), the
+ * newest due first: ordered by the day each was due, which a corrected
+ * completed day never moves, so a row stays put while its day is changed.
+ * A one-time Task has none.
+ */
+export function completedOccurrencesOf(task: Task, overrides: OccurrenceOverride[]): (CompletedEntry & { sourceDate: DateStr })[] {
+  if (!task.recurrence) return [];
+  const out: (CompletedEntry & { sourceDate: DateStr })[] = [];
+  for (const o of overrides) {
+    if (o.deleted || o.taskId !== task.id || !o.completedOn) continue;
+    out.push(occurrenceEntry(task, o, o.completedOn));
+  }
+  return out.sort((a, b) => b.sourceDate.localeCompare(a.sourceDate));
 }
 
 /** Groups (already sorted) entries by completion day, preserving order. */

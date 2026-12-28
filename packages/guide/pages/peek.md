@@ -31,6 +31,8 @@ sheet from the bottom on a phone. The page behind stays in view.
 - **Undo for the timing** — closing a Peek in which you changed a day or a time (an Event's, a block's or a blocker's)
   leaves one **Undo** that puts them back as they were when it opened, wherever it was opened
   from. Deleting has its own Undo, at once.
+- **A toast over it** — a toast raised from a Peek or a dialog (its **Undo**, its **Another day**) is
+  reached from the keyboard with **Alt+T**, then **Tab**; the Peek stays open beneath it.
 - Going to another page closes it.
 
 ## The Selection menu

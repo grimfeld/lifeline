@@ -97,6 +97,7 @@ const NOT_THE_TYPES_ADD: Record<string, string> = {
   "cinema.set-part-day": "sets the day of an existing Series' Episode (ADR 0142); returns the Work",
   "discotheque.set-part-day": "sets the day of an existing Album's Track (ADR 0142); returns the Work",
   "arcade.mark-finished": "marks an existing Game finished, a transition; returns it",
+  "chores.move-tick": "moves an existing Chore's tick to another day (ADR 0142); returns the Chore",
   "knowledge.draft-change": "drafts a change to an existing Word, Sentence or Fact for the user to accept; adds nothing",
 };
 
@@ -253,7 +254,7 @@ describe("a type's add Command", () => {
 });
 
 /** Commands for Claude and Macros only: headless, so the palette lists no entry of their own (it lists those with a dialog or a `run`). */
-const HEADLESS_ONLY = ["library.set-days", "cinema.set-days", "discotheque.set-days", "arcade.set-days", "arcade.mark-finished", "library.set-part-day", "cinema.set-part-day", "discotheque.set-part-day"];
+const HEADLESS_ONLY = ["library.set-days", "cinema.set-days", "discotheque.set-days", "arcade.set-days", "arcade.mark-finished", "library.set-part-day", "cinema.set-part-day", "discotheque.set-part-day", "chores.move-tick"];
 
 describe("a Command for Claude and Macros only", () => {
   it("is in the register, runs headless, and has no palette entry of its own", () => {

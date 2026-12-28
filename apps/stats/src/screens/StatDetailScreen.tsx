@@ -35,6 +35,7 @@ import {
 import { deleteEntry, deleteStat, useStat, useStatEntries } from "../data/repo";
 import { AdditiveChart, CollectionChart, DotGrid, MeasurementChart } from "../components/charts";
 import { AddEntryDialog } from "../components/AddEntryDialog";
+import { EntryWhen } from "../components/EntryWhen";
 import { StatEditorDialog } from "../components/StatEditorDialog";
 import { QuotaToday } from "../components/QuotaToday";
 import { useToday } from "../components/useToday";
@@ -190,21 +191,21 @@ export function StatDetailScreen() {
         <h2 className="text-muted-foreground text-sm font-medium">Entries</h2>
         {sorted.length === 0 && <p className="text-muted-foreground text-sm">Nothing logged yet.</p>}
         <ul className="grid gap-1">
-          {sorted.slice(0, 200).map((e) => (
-            <li key={e.id} className="bg-card flex items-center gap-3 rounded-md border px-3 py-1.5 text-sm">
-              <span className="min-w-0 flex-1 truncate">
-                {stat.kind === "boolean" ? <Check className="inline size-4" /> : stat.kind === "collection" ? e.item : `${formatValue(e.value)}${stat.unit ? ` ${stat.unit}` : ""}`}
-              </span>
-              <span className="text-muted-foreground text-xs">
-                {stat.kind === "boolean" ? new Date(e.ts).toLocaleDateString() : new Date(e.ts).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}
-              </span>
-              <Tip label="Delete entry">
-                <Button size="icon-sm" variant="ghost" onClick={() => void deleteEntry(e.id)}>
-                  <Trash2 className="size-3.5" />
-                </Button>
-              </Tip>
-            </li>
-          ))}
+          {sorted.slice(0, 200).map((e) => {
+            // What the Entry holds: the row reads it, and so does the dialog correcting its date.
+            const logged = stat.kind === "boolean" ? "" : stat.kind === "collection" ? e.item : `${formatValue(e.value)}${stat.unit ? ` ${stat.unit}` : ""}`;
+            return (
+              <li key={e.id} className="bg-card flex items-center gap-3 rounded-md border px-3 py-1.5 text-sm">
+                <span className="min-w-0 flex-1 truncate">{stat.kind === "boolean" ? <Check className="inline size-4" /> : logged}</span>
+                <EntryWhen stat={stat} entry={e} name={logged ? `${stat.title} · ${logged}` : stat.title} />
+                <Tip label="Delete entry">
+                  <Button size="icon-sm" variant="ghost" onClick={() => void deleteEntry(e.id)}>
+                    <Trash2 className="size-3.5" />
+                  </Button>
+                </Tip>
+              </li>
+            );
+          })}
         </ul>
       </section>
 

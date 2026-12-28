@@ -28,8 +28,8 @@ import type { Chore } from "../domain/types";
 import { isDoneOn } from "../domain/completions";
 import { dueState, describeSchedule, type DueState } from "../domain/schedule";
 import { DueBadge } from "../components/DueBadge";
+import { tickWithAnotherDay } from "../tick";
 import {
-  completeChore,
   completionCount,
   deleteChore,
   lastDoneMap,
@@ -53,21 +53,17 @@ function ChoreRow({ row, onEdit }: { row: Row; onEdit: (c: Chore) => void }) {
     <Card className="py-3">
       <CardContent className="flex items-center gap-3 px-4">
         {chore.status === "active" && (
-          <Button
-            size="icon"
-            variant={doneToday ? "secondary" : actionable ? "default" : "outline"}
-            className="size-8 rounded-full disabled:opacity-100"
-            title={doneToday ? "Done today" : "Mark done"}
-            disabled={doneToday}
-            onClick={() => {
-              void completeChore(chore.id, todayStr()).then((recorded) => {
-                if (recorded) toast.success(`${chore.title} done`);
-                else toast.info(`${chore.title} was already done today`);
-              });
-            }}
-          >
-            <Check />
-          </Button>
+          <Tip label={doneToday ? `${chore.title} done today` : `Mark ${chore.title} done`}>
+            <Button
+              size="icon"
+              variant={doneToday ? "secondary" : actionable ? "default" : "outline"}
+              className="rounded-full disabled:opacity-100"
+              disabled={doneToday}
+              onClick={() => void tickWithAnotherDay(chore)}
+            >
+              <Check />
+            </Button>
+          </Tip>
         )}
         <div className="min-w-0 flex-1">
           <div className="truncate font-medium">{chore.title}</div>

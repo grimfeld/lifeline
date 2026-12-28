@@ -13,6 +13,7 @@ import {
 } from "@lifeline/core";
 // eslint-disable-next-line no-restricted-imports -- occurrence overrides are read by compound index ([type+taskId], [type+taskId+sourceDate]), which no gated reader offers; they follow their Task, which was read through the gates.
 import { documentsTable } from "@lifeline/core";
+import { refuseDayToComeOrNone } from "@lifeline/parts";
 import {
   TASK,
   TASK_OCCURRENCE,
@@ -184,8 +185,13 @@ export async function setEstimate(itemId: ItemId, minutes: number | null): Promi
   if (task && task.estimate !== minutes) await putDocument<Task>({ ...task, estimate: minutes });
 }
 
-/** Unified intent: mark an item done (`on`) or not done (null). */
+/**
+ * Unified intent: mark an item done (`on`) or not done (null). A done item
+ * done again on another day moves its completed day. A day still to come is
+ * refused (ADR 0142), whoever asks: the App, a Card, the Calendar, Claude.
+ */
 export async function setCompleted(itemId: ItemId, on: DateStr | null): Promise<void> {
+  if (on !== null) refuseDayToComeOrNone(on);
   const { taskId, sourceDate } = parseItemId(itemId);
   if (sourceDate === null) {
     const task = await getTask(taskId);
@@ -193,6 +199,20 @@ export async function setCompleted(itemId: ItemId, on: DateStr | null): Promise<
     return;
   }
   await writeOverride(taskId, sourceDate, { completedOn: on });
+}
+
+/**
+ * Correct the day a done item was completed (ADR 0142): a one-time Task's, or
+ * an Occurrence's, whose due day stays as it is. The day is the record of the
+ * completion, so it is never cleared here ("Not done" undoes it); a day still
+ * to come, and an item not done, are refused and nothing is written.
+ */
+export async function correctCompleted(itemId: ItemId, day: DateStr): Promise<void> {
+  refuseDayToComeOrNone(day);
+  const { taskId, sourceDate } = parseItemId(itemId);
+  const completedOn = sourceDate === null ? (await getTask(taskId))?.completedOn : (await getOverride(taskId, sourceDate))?.completedOn;
+  if (!completedOn) throw new Error("Not done yet: tick it first.");
+  if (completedOn !== day) await setCompleted(itemId, day);
 }
 
 /**

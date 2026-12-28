@@ -13,6 +13,7 @@
     "@lifeline/app-tasks": "workspace:*",
     "@lifeline/core": "workspace:*",
     "@lifeline/editor": "workspace:*",
+    "@lifeline/parts": "workspace:*",
     "@lifeline/ui": "workspace:*",
     "lucide-react": "catalog:",
     "react-router": "catalog:"
@@ -21,7 +22,6 @@
     "react": "catalog:"
   },
   "devDependencies": {
-    "@lifeline/parts": "workspace:*",
     "@types/react": "catalog:",
     "fake-indexeddb": "catalog:",
     "jsdom": "catalog:",
