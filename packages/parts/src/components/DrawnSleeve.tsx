@@ -26,7 +26,7 @@ export function DrawnSleeve({ title, coverUrl, untitled = false, out = false, ch
           className={cn("absolute top-[2%] right-0 aspect-square h-[96%] rounded-full", shown ? "record-grooves" : "border-muted-foreground border border-dashed")}
         />
         {shown ? (
-          <span className="relative block aspect-square h-full overflow-hidden rounded-xs shadow-sm">
+          <span className="cover-edge relative block aspect-square h-full overflow-hidden rounded-xs shadow-sm">
             <img src={coverUrl} alt="" loading="lazy" onError={() => setFailed(coverUrl)} className="size-full object-cover" />
           </span>
         ) : (

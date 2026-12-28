@@ -195,6 +195,23 @@ describe("Culture's theme draws", () => {
   });
 });
 
+// A shelved cover's edge (DrawnBook, DrawnSleeve): a white cover on the pale page
+// would lose its edge in light, so Culture's light draws a hairline round it; the
+// kit and Culture's dark draw none, as before.
+describe("a shelved cover's edge", () => {
+  it("is drawn in Culture's light only", () => {
+    expect(wornTokens("light")["cover-edge"]).toBe("transparent");
+    expect(wornTokens("dark")["cover-edge"]).toBe("transparent");
+    expect(CULTURE_THEME.dark["cover-edge"]).toBe("transparent");
+  });
+
+  it("reads round a white cover on the page and on a card in Culture's light", () => {
+    const worn = wornTokens("light", light);
+    const edge = over(light["cover-edge"]!, 1, parse("#ffffff"));
+    for (const ground of ["background", "card"]) expect(contrast(edge, worn[ground]!), ground).toBeGreaterThanOrEqual(1.5);
+  });
+});
+
 // The heart and the stars (ADR 0035), and the chips that filter by the heart (#849).
 describe("the Marks", () => {
   const lifeline = { light: wornTokens("light"), dark: wornTokens("dark") };
@@ -255,17 +272,27 @@ describe("the Marks", () => {
   });
 });
 
-describe.each(versions)("Culture's status words and Part squares in %s", (scheme, tokens) => {
+describe.each(versions)("Culture's status words, tabs and Part squares in %s", (scheme, tokens) => {
   const worn = wornTokens(scheme, tokens);
 
   it.each(["success", "warning"])("keep %s, left as Lifeline's, at 4.5:1 or more on the page and on a card", (tone) => {
     for (const fill of ["background", "card"]) expect(contrast(worn[tone]!, worn[fill]!), fill).toBeGreaterThanOrEqual(4.5);
   });
 
+  // An unchosen tab or toggle's words (Tabs, ToggleGroup): the muted ink in dark,
+  // a share of the ink in light (60% in Lifeline's theme).
+  const idle = scheme === "dark" ? parse(worn["muted-foreground"]!) : over(worn.foreground!, parseFloat(worn["idle-text-strength"]!) / 100, parse(worn.muted!));
+  const hex = ({ rgb }: { rgb: number[] }) => `#${rgb.map((c) => Math.round(c * 255).toString(16).padStart(2, "0")).join("")}`;
+
+  it("keep an unchosen tab's words at 4.5:1 or more on the tabs' fill", () => {
+    expect(wornTokens("light")["idle-text-strength"]).toBe("60%");
+    expect(contrast(idle, worn.muted!)).toBeGreaterThanOrEqual(4.5);
+  });
+
   it("keep a shelf tab's count, set back from its label, at 4.5:1 or more on the tabs' fill (today's 60% in Lifeline's theme)", () => {
     expect(wornTokens("dark")["count-opacity"]).toBe("60%");
     const share = parseFloat(worn["count-opacity"]!) / 100;
-    expect(contrast(over(worn["muted-foreground"]!, share, parse(worn.muted!)), worn.muted!)).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(over(hex(idle), share, parse(worn.muted!)), worn.muted!)).toBeGreaterThanOrEqual(4.5);
   });
 
   it("keep the number of a Part read with no date, on a share of the primary (60% in Lifeline's theme), at 4.5:1 or more", () => {

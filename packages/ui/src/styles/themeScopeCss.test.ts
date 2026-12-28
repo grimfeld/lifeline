@@ -283,6 +283,8 @@ describe("a ThemeScope's tokens reach what draws with them", () => {
       "star-tile": "red",
       "count-opacity": "1%",
       "undated-part-strength": "1%",
+      "idle-text-strength": "1%",
+      "cover-edge": "red",
     };
     const nest = () => {
       document.documentElement.className = scheme;
