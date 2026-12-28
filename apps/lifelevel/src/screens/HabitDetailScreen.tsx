@@ -137,8 +137,7 @@ export function HabitDetailScreen() {
 
       <div className="flex min-w-0 flex-wrap items-end gap-x-4 gap-y-1">
         <div className="flex items-baseline gap-1">
-          {/* ui-allow: raw-colour — the debt state keeps its rose; ui-allow: class-template — one conditional colour */}
-          <span className={`text-3xl font-semibold tabular-nums cq-sm:text-4xl ${debt ? "text-destructive" : ""}`}>{Math.round(state.rawXp)}</span>
+          <span className={cn("text-3xl font-semibold tabular-nums cq-sm:text-4xl", debt && "text-destructive")}>{Math.round(state.rawXp)}</span>
           <span className="text-muted-foreground text-sm">raw XP</span>
         </div>
         <span className="text-muted-foreground text-sm tabular-nums">
