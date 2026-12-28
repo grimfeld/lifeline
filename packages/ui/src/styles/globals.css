@@ -92,9 +92,11 @@
 /*
  * Set back: what is done, past or not yet. `faded-60` is 60% opacity, but never less
  * than the scheme's `--fade-floor`, so the words in it keep 4.5:1 in light
- * (`themeTokens.test.ts`); dark has no floor.
+ * (`themeTokens.test.ts`); dark has no floor. Muted text in it takes
+ * `faded-muted-foreground`: a step darker in light, as muted text fades under 4.5:1.
  */
 @utility faded-* {
+    --muted-foreground: var(--faded-muted-foreground);
     opacity: max(--value(integer) * 1%, var(--fade-floor));
 }
 /* The deck's body (ADR 0140): the theme's colour, and its shadow when it has one. */
@@ -602,10 +604,11 @@
     --plank-button-edge: transparent;
     /*
      * What is set back still reads at 4.5:1 here: a shelf tab's count beside its label
-     * (ShelfControl), the least opacity of what is faded (`faded-*`), the editor's placeholder.
+     * (ShelfControl), the least opacity of what is faded (`faded-*`) and its muted text, the editor's placeholder.
      */
     --count-opacity: 95%;
     --fade-floor: 90%;
+    --faded-muted-foreground: oklch(0.5 0 0);
     --editor-placeholder: oklch(0.542 0 0);
     /* An open tick's edge, at 3:1 on a coloured row; and muted text on a colour's tint, 75% of the ink. */
     --tick-edge: oklch(0.542 0 0);
@@ -688,6 +691,7 @@
     --plank-button-edge: transparent;
     --count-opacity: 60%;
     --fade-floor: 0%;
+    --faded-muted-foreground: oklch(0.708 0 0);
     --editor-placeholder: #888888;
     --tick-edge: oklch(1 0 0 / 10%);
     --tinted-muted-foreground: oklch(0.708 0 0);

@@ -132,7 +132,30 @@ describe("the light set's contrast", () => {
   });
 });
 
+// A set-back row anywhere else (a done Task, a muted series): on the page, a card or a
+// row under the pointer, faded to the floor. `faded-*` turns its muted text to
+// `faded-muted-foreground`; its other colours are only faded.
+describe("what `faded-*` sets back in light", () => {
+  const light = wornTokens(css, "light");
+  const page = parse(light.background!);
+  const floor = parseFloat(light["fade-floor"]!) / 100;
+  const grounds: [string, Rgba][] = [["the page", page], ["a card", parse(light.card!)], ["a row under the pointer", over(light.accent!, 0.5, page)]];
+  it.each(grounds)("keeps its words at 4.5:1 or more on %s", (_where, ground) => {
+    for (const text of ["foreground", "faded-muted-foreground", "destructive", "warning", "success"])
+      expect(contrast(over(over(light[text]!, 1, ground), floor, page), over(ground, floor, page)), text).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it("reads its muted words no stronger than those of a row that isn't set back", () => {
+    expect(contrast(over(light["faded-muted-foreground"]!, floor, page), page)).toBeLessThan(contrast(light["muted-foreground"]!, page));
+  });
+});
+
 describe("the dark set", () => {
+  it("leaves a set-back area's muted text as it is", () => {
+    const dark = wornTokens(css, "dark");
+    expect(dark["faded-muted-foreground"]).toBe(dark["muted-foreground"]);
+  });
+
   // Dark is today's look (#850): what light changed is pinned at today's values in dark.
   it("keeps today's control edge, focus ring and Marks", () => {
     expect(wornTokens(css, "dark")).toMatchObject({

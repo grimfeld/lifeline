@@ -108,7 +108,7 @@ export function ReportRecurring({ data, series }: { data: ReportData; series: Se
 function SeriesTableRow({ row }: { row: SeriesReportRow }) {
   const s = row.series;
   return (
-    <tr className={cn("border-t", (s.dormant || s.muted) && "opacity-60")}>
+    <tr className={cn("border-t", (s.dormant || s.muted) && "faded-60")}>
       <td className="max-w-56 truncate py-1 pr-2" title={s.payee}>
         {s.payee}
         {s.kind === "income" && (

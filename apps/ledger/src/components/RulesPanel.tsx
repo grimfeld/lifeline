@@ -156,7 +156,7 @@ export function RulesPanel() {
       {shownHistory.slice(0, limit).map((h) => {
         const ruled = matchRule(h.payee, h.kind, rules);
         return (
-          <Card key={h.key} className={`py-2 ${ruled ? "opacity-60" : ""}`}>
+          <Card key={h.key} className={cn("py-2", ruled && "faded-60")}>
             <CardContent className="flex items-center gap-3 px-4">
               <div className="min-w-0 flex-1">
                 <div className="truncate">

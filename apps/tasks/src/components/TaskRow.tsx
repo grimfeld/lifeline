@@ -118,7 +118,7 @@ export function TaskRow({
       <div
         className={cn(
           "bg-card flex items-center gap-3 rounded-lg border px-3 py-2",
-          done && "opacity-60",
+          done && "faded-60",
         )}
       >
         {!archived && completable && (

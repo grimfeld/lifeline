@@ -111,7 +111,7 @@ export function SwearJarScreen() {
             </button>
             {showArchived &&
               archived.map((o) => (
-                <button key={o.id} className="hover:bg-accent/50 flex items-center gap-2 rounded-sm px-2 py-1 text-left text-sm opacity-70" onClick={() => setEditing(o)}>
+                <button key={o.id} type="button" className="hover:bg-accent/50 flex items-center gap-2 rounded-sm px-2 py-1 text-left text-sm faded-70" onClick={() => setEditing(o)}>
                   <span className="w-5 text-center">{faceOf(o)}</span>
                   <span className="min-w-0 flex-1 truncate">{o.name}</span>
                   <span className="text-muted-foreground text-xs tabular-nums">{formatCents(o.price)}</span>

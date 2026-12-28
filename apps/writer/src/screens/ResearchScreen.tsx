@@ -72,7 +72,7 @@ export function ResearchScreen() {
         topics.map(([topic, list]) => (
           <section key={topic || "none"} className="grid gap-2">
             <h2 className="text-muted-foreground text-xs font-medium tracking-wide uppercase">
-              {topic ? `#${topic}` : "No topic"} <span className="tabular-nums opacity-70">{list.length}</span>
+              {topic ? `#${topic}` : "No topic"} <span className="text-muted-foreground tabular-nums faded-70">{list.length}</span>
             </h2>
             <div className="grid gap-2 cq-sm:grid-cols-2">
               {list.map((e) => (

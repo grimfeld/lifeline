@@ -45,7 +45,7 @@ export function Milestones({ project, milestones, tasks }: { project: Project; m
       {own.map((m, i) => {
         const p = progressOf(tasks, project.id, m.id);
         return (
-          <section key={m.id} className={cn("rounded-lg border", m.reachedOn && "opacity-70")}>
+          <section key={m.id} className={cn("rounded-lg border", m.reachedOn && "faded-70")}>
             <header className="flex flex-wrap items-center gap-2 border-b px-3 py-2">
               <button
                 aria-label={m.reachedOn ? "Not reached yet" : "Mark reached"}
