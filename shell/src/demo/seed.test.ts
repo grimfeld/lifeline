@@ -1,11 +1,13 @@
 // @vitest-environment jsdom
 import "fake-indexeddb/auto";
 import { expect, it, vi } from "vitest";
-import { db } from "@lifeline/core";
+import { db, initApps } from "@lifeline/core";
 import { repairPlaces } from "./repair";
 import { seedDemoIfNeeded } from "./seed";
 
 vi.mock("./repair", () => ({ repairPlaces: vi.fn() }));
+
+initApps([]);
 
 it("opens a life already written even when its remembered places can't be repaired", async () => {
   await db()._meta.put({ key: "demo:seeded", value: "2026-12-28" });
