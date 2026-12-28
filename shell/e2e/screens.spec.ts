@@ -947,7 +947,8 @@ async function reachedMilestoneDialog(page: Page) {
     },
     { coreUrl: CORE_URL, id, title: longText("Milestone") },
   );
-  // Ranked first, so its menu is the page's first.
+  // Ranked first, so its menu is the page's first, once the page shows it.
+  await expect(page.getByTitle("Reached 2026-09-30").first()).toBeVisible();
   await page.getByRole("button", { name: "Milestone options" }).first().click();
   await page.getByRole("menuitem", { name: "Edit" }).click();
   await expect(page.getByRole("dialog").getByRole("button", { name: /^Reached, / })).toBeVisible();

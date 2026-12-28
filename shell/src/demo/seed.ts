@@ -9,6 +9,7 @@ import { seedMedia } from "./life/media";
 import { seedDayTemplate, seedWriting } from "./life/writing";
 import { seedWindows } from "./life/windows";
 import { seedHome, seedOverviews } from "./life/screens";
+import { seedMemories } from "./life/memories";
 import { seedAt, seedPlaces } from "./life/places";
 
 /**
@@ -36,10 +37,11 @@ async function seedRest(clock: LifeClock): Promise<void> {
   // other's. Each write makes the screen already up read the store again; the
   // more writes land between two of those reads, the fewer reads in all.
   await Promise.all([seedWork(clock), seedMedia(clock), seedTracking(clock), seedWriting(clock), seedMoney(clock), seedWindows(clock), seedPlaces()]);
-  // Last: the Overviews and the Events' With name Documents the slices made.
+  // Last: the Overviews, the Events' With and the Memories' About name Documents the slices made.
   await seedOverviews(clock);
   await seedWith();
   await seedAt();
+  await seedMemories(clock);
 }
 
 /**
