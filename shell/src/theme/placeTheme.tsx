@@ -107,7 +107,7 @@ export function ThemeWorkspaceProvider({ children }: { children: ReactNode }) {
  * neither. What the page root wears; a themed area may wear dark inside it
  * (a theme with no light version). Dark outside `ThemeWorkspaceProvider`.
  */
-export function usePageScheme(): ThemeScheme {
+function useWorkspaceScheme(): ThemeScheme {
   return useContext(ThemeWorkspace).scheme;
 }
 
@@ -165,7 +165,7 @@ function useSetPeekThemeReader() {
  */
 export function PeekTheme({ children }: { children: ReactNode }) {
   useSetPeekThemeReader();
-  const scheme = usePageScheme();
+  const scheme = useWorkspaceScheme();
   const theme = themeById(usePeekOrigin().theme) ?? LIFELINE_THEME;
   useThemeFonts(theme);
   return (

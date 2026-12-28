@@ -1,5 +1,6 @@
 export * from "./lib/utils";
 export * from "./lib/useDocumentTitle";
+export { usePageScheme } from "./lib/pageScheme";
 export { useCommitDraft } from "./lib/useCommitDraft";
 export { lazyChunk, preloadLater, preloadLazyChunks } from "./lib/lazyChunk";
 export * from "./components/ui/alert-dialog";
