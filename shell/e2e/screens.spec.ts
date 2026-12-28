@@ -2155,13 +2155,6 @@ async function open(page: Page, path: string): Promise<void> {
   await expect(page.locator("#root")).not.toBeEmpty();
 }
 
-/**
- * Every form control has an accessible name (`label`) and its ARIA attributes hold
- * valid values (`aria-valid-attr-value`: an `aria-describedby` naming no element
- * fails it). It catches a control inside `Field` that drops the `id`,
- * `aria-describedby` or `aria-invalid` it is handed (#480): fix the component,
- * not the screen. Only those two rules, so the scan stays fast and deterministic.
- */
 /** Text reads against what is under it (axe `color-contrast`: 4.5:1, 3:1 for large text), checked on the light rows (#850). */
 async function expectReadableText(page: Page, screen: string) {
   const { violations } = await new AxeBuilder({ page }).withRules(["color-contrast"]).analyze();
@@ -2169,13 +2162,19 @@ async function expectReadableText(page: Page, screen: string) {
   expect(found, `${screen}: text below its contrast in light:\n  ${found.join("\n  ")}`).toEqual([]);
 }
 
+/**
+ * Every form control has an accessible name (`label`) and its ARIA attributes hold
+ * valid values (`aria-valid-attr-value`: an `aria-describedby` naming no element
+ * fails it). It catches a control inside `Field` that drops the `id`,
+ * `aria-describedby` or `aria-invalid` it is handed (#480): fix the component,
+ * not the screen. Only those two rules, so the scan stays fast and deterministic.
+ */
 async function expectNamedControls(page: Page, screen: string) {
   const { violations } = await new AxeBuilder({ page }).withRules(["label", "aria-valid-attr-value"]).analyze();
   const found = violations.flatMap((v) => v.nodes.map((n) => `${v.id}: ${n.target.join(" ")} — ${n.failureSummary?.split("\n").slice(1).join(" ").trim()}`));
   expect(found, `${screen}: form controls without a name or with invalid ARIA:\n  ${found.join("\n  ")}`).toEqual([]);
 }
 
-/** Every screen in Lifeline's theme, and each of Culture's pages once more in Culture's. */
 /**
  * Every row again in Lifeline's light (#850), only when `SCREENS_LIGHT=1`: the
  * layout is the same in both (the same elements, in the same order), so the
@@ -2184,6 +2183,7 @@ async function expectNamedControls(page: Page, screen: string) {
  */
 const IN_LIGHT = !!process.env.SCREENS_LIGHT;
 
+/** Every screen in Lifeline's theme, each of Culture's pages once more in Culture's, and with `SCREENS_LIGHT=1` every screen again in light. */
 const CASES: ScreenCase[] = [
   ...SCREENS,
   ...SCREENS.filter((s) => CULTURE_PAGE.test(s.path)).map((s) => ({ ...s, name: `${s.name}, in Culture's theme`, cultureTheme: true })),
