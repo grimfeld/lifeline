@@ -19,9 +19,9 @@ export function ThemeSection() {
   const ws = useCurrentWorkspace();
   const heading = useId();
 
-  async function choose(scheme: string) {
+  async function choose(scheme: Scheme) {
     try {
-      await saveScheme(scheme as Scheme);
+      await saveScheme(scheme);
     } catch (err) {
       console.error("[settings] the theme was not saved", err);
       toast.error("The theme couldn't be saved. Try again.");

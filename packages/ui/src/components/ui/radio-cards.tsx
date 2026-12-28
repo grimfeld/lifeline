@@ -9,7 +9,7 @@ import { cn } from "../../lib/utils"
  * the earlier choice checked. Name the group with `legend`, or point
  * `aria-labelledby` at the section's own heading.
  */
-function RadioCards({
+function RadioCards<V extends string>({
   name,
   value,
   options,
@@ -19,9 +19,9 @@ function RadioCards({
   ...props
 }: {
   name: string
-  value: string
-  options: readonly { value: string; label: string; blurb?: React.ReactNode }[]
-  onValueChange: (next: string) => void
+  value: V
+  options: readonly { value: V; label: string; blurb?: React.ReactNode }[]
+  onValueChange: (next: NoInfer<V>) => void
   legend?: React.ReactNode
   className?: string
   "aria-labelledby"?: string
