@@ -89,7 +89,8 @@ nearest existing pattern and don't hand-roll a new one.
 - What is drawn outside CSS (a canvas, a library with its own light or dark) takes the
   nearest `ThemeScope`'s scheme, else the page's (`usePageScheme`, `lib/pageScheme.ts`),
   and redraws when it changes. App-wide parts (toasts) take the page's.
-- A control's edge is `border-input` (3:1 in light), a divider's `border-border` (a faint
+- A control's edge is `border-input` (3:1 in light), an open tick's on a coloured row
+  `border-tick-edge`, a divider's `border-border` (a faint
   line); a focus ring is `ring-ring`, whole or at 50%. A new token set, or a theme's,
   proves its pairs with the kit's contrast helper (`packages/ui/src/styles/contrast.ts`).
 
