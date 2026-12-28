@@ -863,11 +863,12 @@ for (const w of WIDTHS) {
       // Moving around inside the app needs nothing from the network. The desk has
       // Windows, which a pushed URL doesn't move: go by the Hub there.
       const hub = page.getByRole("navigation", { name: "Hub" });
-      if (w.isMobile)
-        await page.evaluate(() => {
-          history.pushState(null, "", "/app/tasks");
+      const push = (to: string) =>
+        page.evaluate((path) => {
+          history.pushState(null, "", path);
           dispatchEvent(new PopStateEvent("popstate"));
-        });
+        }, to);
+      if (w.isMobile) await push("/app/tasks");
       else {
         await page.keyboard.press("Escape"); // Settings covers the Hub
         await hub.getByRole("link", { name: "Projects" }).click();
@@ -877,11 +878,7 @@ for (const w of WIDTHS) {
       await page.getByPlaceholder(/^Quick add/).fill("Post the birthday card");
       await page.keyboard.press("Enter");
       await expect(page.getByText("Post the birthday card", { exact: true })).toBeVisible();
-      if (w.isMobile)
-        await page.evaluate(() => {
-          history.pushState(null, "", "/module/culture");
-          dispatchEvent(new PopStateEvent("popstate"));
-        });
+      if (w.isMobile) await push("/module/culture");
       else await hub.getByRole("link", { name: "Culture" }).click();
       const stage = page.getByRole("region", { name: "In progress" });
       await expect(stage.getByRole("heading", { level: 2 })).toBeVisible();

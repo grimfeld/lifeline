@@ -74,10 +74,10 @@ export function Hub() {
   // The Window Commands act on the front Window through this (#663): none
   // under a full-screen page, where no Window is in view to act on.
   const { act, close, closePage } = desk;
-  const commandFront = page ? undefined : front;
+  const inViewWindow = page ? undefined : front;
   useEffect(() => {
-    setDeskControls({ front: commandFront, act, close });
-  }, [commandFront, act, close]);
+    setDeskControls({ front: inViewWindow, act, close });
+  }, [inViewWindow, act, close]);
   useEffect(() => () => setDeskControls(null), []);
 
   // Esc closes a full-screen page, or leaves full screen, unless what has
@@ -171,7 +171,7 @@ export function Hub() {
                   win={win}
                   z={desk.layout.windows.indexOf(win) + 1}
                   front={win.id === front?.id}
-                  inView={!page && win.id === front?.id}
+                  inView={win.id === inViewWindow?.id}
                   covered={maximisedFront && win.id !== front?.id}
                   stage={stage}
                   onFocus={() => desk.focus(win.id)}

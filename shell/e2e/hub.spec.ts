@@ -40,12 +40,15 @@ test.describe("The Hub", () => {
     await expect(win(page, "Calendar")).toBeAttached();
     await expect(page).toHaveURL(/\/map/);
     await expect(hub(page).getByRole("link", { name: "Map" })).toHaveAttribute("aria-current", "page");
+    // The tab names the front Window, not the Calendar behind it.
+    await expect(page).toHaveTitle("Map · Lifeline");
 
     // Picking the open Calendar focuses it; no second Window.
     await hub(page).getByRole("link", { name: "Calendar" }).click();
     await expect(page).toHaveURL(/\/calendar/);
     await expect(page.getByRole("region", { name: "Calendar" })).toHaveCount(1);
     await expect(hub(page).getByRole("link", { name: "Calendar" })).toHaveAttribute("aria-current", "page");
+    await expect(page).toHaveTitle("Calendar · Lifeline");
   });
 
   test("closing the last Window shows the empty stage; reloading restores the Windows", async ({ page }) => {
@@ -288,10 +291,12 @@ test.describe("The Hub", () => {
       await hub(page).getByRole("link", { name: "Settings" }).click();
       const settings = page.getByRole("region", { name: "Settings", exact: true });
       await expect(settings).toBeVisible();
+      await expect(page).toHaveTitle("Settings · Lifeline");
       await expect(page.locator("[data-window]")).toHaveCount(1);
       await page.keyboard.press("Escape");
       await expect(settings).toHaveCount(0);
       await expect(page).toHaveURL(/\/map/);
+      await expect(page).toHaveTitle("Map · Lifeline");
       await expect(win(page, "Map")).toBeVisible();
 
       await page.getByRole("link", { name: "Bases" }).click();
