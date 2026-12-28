@@ -2,7 +2,7 @@
 // file because the security policy blocks a script written in the page. It
 // reads the choice the app remembered for this device's current Workspace
 // (shell/src/theme/pageScheme.ts: keep the key, its values and the colours in
-// step) and puts it on the page root and the browser's theme colour. Nothing
+// step; the current Workspace's key is packages/core/src/workspaces.ts's) and puts it on the page root and the browser's theme colour. Nothing
 // remembered, or storage refused: dark, as index.html says.
 (function () {
   try {

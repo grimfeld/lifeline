@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { setCurrentWorkspace } from "@lifeline/core";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { rememberScheme, rememberedScheme, wearPageScheme } from "./pageScheme";
 
@@ -14,6 +15,8 @@ const INDEX = readFileSync(join(import.meta.dirname, "../../index.html"), "utf8"
 let deviceDark = true;
 
 beforeEach(() => {
+  // Core keeps the current Workspace in memory too: back to none before storage is cleared.
+  setCurrentWorkspace("");
   localStorage.clear();
   deviceDark = true;
   window.matchMedia = ((query: string) => ({ matches: query.includes("dark") ? deviceDark : false, media: query })) as unknown as typeof window.matchMedia;
@@ -83,7 +86,7 @@ describe("the first paint (public/scheme.js)", () => {
   });
 
   it("opens in the light the device last showed for the current Workspace", () => {
-    localStorage.setItem("lifeline.workspace.current", "w1");
+    setCurrentWorkspace("w1");
     rememberScheme("w1", "light");
     firstPaint();
     expect(page()).toEqual({ root: "light", colour: "#ffffff" });
@@ -96,7 +99,7 @@ describe("the first paint (public/scheme.js)", () => {
   });
 
   it("follows the device for Match my device", () => {
-    localStorage.setItem("lifeline.workspace.current", "w1");
+    setCurrentWorkspace("w1");
     rememberScheme("w1", "device");
     deviceDark = false;
     firstPaint();
@@ -108,7 +111,7 @@ describe("the first paint (public/scheme.js)", () => {
 
   it("stays dark for a Workspace this device has never shown, and for another Workspace's choice", () => {
     rememberScheme("w2", "light");
-    localStorage.setItem("lifeline.workspace.current", "w1");
+    setCurrentWorkspace("w1");
     firstPaint();
     expect(page()).toEqual({ root: "dark", colour: "#18181b" });
   });
