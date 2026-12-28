@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { Link, useLocation } from "react-router";
-import { Button, ContentContainer, cn, Tip } from "@lifeline/ui";
+import { Button, ContentContainer, cn, DocumentTitleScope, Tip } from "@lifeline/ui";
 import {
   BAR_HEIGHT,
   LEFT_HALF,
@@ -171,6 +171,7 @@ export function Hub() {
                   win={win}
                   z={desk.layout.windows.indexOf(win) + 1}
                   front={win.id === front?.id}
+                  inView={!page && win.id === front?.id}
                   covered={maximisedFront && win.id !== front?.id}
                   stage={stage}
                   onFocus={() => desk.focus(win.id)}
@@ -356,6 +357,7 @@ function WindowFrame({
   win,
   z,
   front,
+  inView,
   covered,
   stage,
   onFocus,
@@ -371,6 +373,8 @@ function WindowFrame({
   win: WindowState;
   z: number;
   front: boolean;
+  /** The place the user stands in: the front Window, with no full-screen page over it. It names the browser tab. */
+  inView: boolean;
   /** Wholly hidden behind a maximised front Window: out of the tab order and the reading order. */
   covered: boolean;
   stage: Stage;
@@ -516,7 +520,9 @@ function WindowFrame({
           <WindowRouter route={win.route} onNavigate={onNavigate}>
             {/* A Module that throws breaks its own Window, never the Hub or the others (#301). */}
             <RouteBoundary>
-              <Places />
+              <DocumentTitleScope value={inView}>
+                <Places />
+              </DocumentTitleScope>
             </RouteBoundary>
           </WindowRouter>
         </ContentContainer>
