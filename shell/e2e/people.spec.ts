@@ -167,6 +167,8 @@ test("the link offer's choices are reached again by Tab and Shift+Tab, and Enter
   await page.keyboard.press("Escape");
   await expect(page.locator("a.wikilink-unresolved", { hasText: "Paul Leroy" })).toBeFocused();
   expect(await personNamed(page, "Paul Leroy")).toBeUndefined();
+  // Reopened while it still fades out, a dialog doesn't take the focus again.
+  await expect(offer).toHaveCount(0);
   await page.keyboard.press("Enter");
   await expect(list).toBeFocused();
   await page.keyboard.press("Enter");
