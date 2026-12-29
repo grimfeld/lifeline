@@ -33,6 +33,7 @@ export function TemplatesTab() {
   const docs = useAllDocuments();
   const narrow = useNarrow();
   const [names, setNames] = useState<Record<string, string>>({});
+  const [saving, setSaving] = useState(false);
   const { hash } = useLocation();
   useEffect(() => {
     if (hash) document.getElementById(decodeURIComponent(hash.slice(1)))?.scrollIntoView({ block: "start" });
@@ -52,11 +53,15 @@ export function TemplatesTab() {
     }
   }
 
+  // One at a time: a second press before the first is saved would read the old titles.
   async function makeDefault(t: DocumentTypeDef, d: { id: string }) {
+    setSaving(true);
     try {
       await makeDefaultTemplate(t.id, d.id);
     } catch (e) {
       toast.error(`Couldn't change the default: ${(e as Error).message}`);
+    } finally {
+      setSaving(false);
     }
   }
 
@@ -84,7 +89,7 @@ export function TemplatesTab() {
                         default
                       </Badge>
                     ) : (
-                      <Button size={narrow ? "touch" : "xs"} variant="ghost" className="shrink-0" aria-label={`Make default: ${d.title}`} onClick={() => void makeDefault(t, d)}>
+                      <Button size={narrow ? "touch" : "xs"} variant="ghost" className="shrink-0" aria-label={`Make default: ${d.title}`} disabled={saving} onClick={() => void makeDefault(t, d)}>
                         Make default
                       </Button>
                     )}

@@ -59,4 +59,15 @@ describe("makeDefaultTemplate (CONTEXT.md \"Template\", ADR 0146)", () => {
     expect(await getDocument("new")).toMatchObject({ title: "Gratitude day" });
     expect(await getDocument("old")).toMatchObject({ title: "day" });
   });
+
+  it("keeps a body edited after the Templates were read: only the title and forType are written", async () => {
+    await tpl("old", "day", "old body");
+    await tpl("new", "Gratitude day", "new body");
+    const made = makeDefaultTemplate("day", "new");
+    // Queued behind the read, ahead of the write: what a sync landing in between does.
+    await Promise.all([documentsTable().update("old", { body: "old, edited" }), documentsTable().update("new", { body: "new, edited" })]);
+    await made;
+    expect(await getDocument("old")).toMatchObject({ title: "Day (previous default)", body: "old, edited" });
+    expect(await getDocument("new")).toMatchObject({ title: "day", body: "new, edited" });
+  });
 });

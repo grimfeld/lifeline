@@ -7,7 +7,9 @@ import { todayStr } from "../dates";
 import { defaultFolder, docPath, isWithin, normalizeFolder, rebase, titleTaken } from "../folders";
 import { assertTitleFree, titleClash } from "./titles";
 import { documentTypeSync } from "./registry";
-import { allDocuments, putDocument, putDocuments } from "./store";
+import { allDocuments, putDocument } from "./store";
+import { DOCUMENTS } from "../data/db";
+import { putAll, type RecordPatch } from "../data/repo";
 import { assertMayEnterPrivate, assertNotReservedFolder, inPrivateFolder, privateGate } from "../private";
 import { documentsForLinkRewrite } from "./rewrite";
 import { singularOf, type Document, type DocumentTypeDef } from "./types";
@@ -67,8 +69,10 @@ export function defaultTemplateFor(type: string, docs: readonly Document[]): Doc
  * chosen one takes the type's id as its title, and the old default — titled
  * by the id, so it has no name beyond it — becomes "<Type> (previous default)",
  * numbered when that is taken in its Folder. Both keep `forType`, so an old
- * default from before that field stays the type's. One `putDocuments`: both
- * titles change, or neither does. Throws when the chosen one is not the type's.
+ * default from before that field stays the type's. One write of those two
+ * Fields, merged onto each row as it is then, so an edit made meanwhile is
+ * kept: both titles change, or neither does. It goes to `putAll` itself, as a
+ * `putDocuments` patch may not set a title. Throws when the chosen one is not the type's.
  */
 export async function makeDefaultTemplate(type: string, templateId: string): Promise<void> {
   const docs = await allDocuments();
@@ -76,17 +80,17 @@ export async function makeDefaultTemplate(type: string, templateId: string): Pro
   const chosen = mine.find((d) => d.id === templateId);
   if (!chosen) throw new Error("That template is not one of this type's");
   const old = mine.find((d) => d.id !== chosen.id && normalizeName(d.title) === normalizeName(type));
-  const writes: Document[] = [{ ...chosen, title: type, forType: type } as Document];
+  const writes: RecordPatch<Document>[] = [{ id: chosen.id, patch: { title: type, forType: type } }];
   if (old) {
     const def = documentTypeSync(type);
     const base = `${def ? singularOf(def) : type} (previous default)`;
     let title = base;
     for (let n = 2; titleClash(docs, TEMPLATE_TYPE, old.folder, title, old.id); n++) title = `${base.slice(0, -1)} ${n})`;
-    writes.push({ ...old, title, forType: type } as Document);
+    writes.push({ id: old.id, patch: { title, forType: type } });
   }
   // The chosen one's id-title is checked as if the old default were already renamed.
   assertTitleFree(docs.filter((d) => d.id !== old?.id), TEMPLATE_TYPE, chosen.folder, type, chosen.id);
-  await putDocuments(writes);
+  await putAll<Document>(DOCUMENTS, [], writes);
 }
 
 /**
