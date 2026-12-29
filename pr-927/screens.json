@@ -1,0 +1,42 @@
+[
+  {
+    "url": "https://github.com/grimfeld/lifeline/raw/ship-media/pr-927/01.png",
+    "caption": "Open the Journal at the desk. The places read Write, Reviews, Memories, Types, with the raw data links below them."
+  },
+  {
+    "url": "https://github.com/grimfeld/lifeline/raw/ship-media/pr-927/02.png",
+    "caption": "Open Reviews. This week, month, quarter and year show with the days left and their opening words; below, a shelf of past weeks, newest first."
+  },
+  {
+    "url": "https://github.com/grimfeld/lifeline/raw/ship-media/pr-927/03.png",
+    "caption": "Switch the shelf to Months, then Years. Each past stretch shows its opening words when written, or how many Days it can draw on when not."
+  },
+  {
+    "url": "https://github.com/grimfeld/lifeline/raw/ship-media/pr-927/04.png",
+    "caption": "Open a past review that isn't written. It offers Start the review and nothing is made until you press it."
+  },
+  {
+    "url": "https://github.com/grimfeld/lifeline/raw/ship-media/pr-927/05.png",
+    "caption": "Open `/app/journal/p/2026-W60`. It says no such review exists and leads to Reviews."
+  },
+  {
+    "url": "https://github.com/grimfeld/lifeline/raw/ship-media/pr-927/06.png",
+    "caption": "On a phone, open a week's review and tap Margin in the Phone dock. One Sheet holds Links, Calendar, Reviews, On this day and Reports, with mentioned, seen and visited counted apart."
+  },
+  {
+    "url": "https://github.com/grimfeld/lifeline/raw/ship-media/pr-927/07.png",
+    "caption": "Open Types. It opens on the Types tab; switch to Templates."
+  },
+  {
+    "url": "https://github.com/grimfeld/lifeline/raw/ship-media/pr-927/08.png",
+    "caption": "Open `/app/journal/templates`. It lands on the Templates tab of Types."
+  },
+  {
+    "url": "https://github.com/grimfeld/lifeline/raw/ship-media/pr-927/09.png",
+    "caption": "On a type with two Templates of your own, press Make default on the one that isn't. It becomes the default, and the old one is kept as \"<Type> (previous default)\". A new page of that type starts from the new default."
+  },
+  {
+    "url": "https://github.com/grimfeld/lifeline/raw/ship-media/pr-927/10.png",
+    "caption": "On a phone, move between Write, Reviews, Memories and Types in the Phone dock."
+  }
+]
