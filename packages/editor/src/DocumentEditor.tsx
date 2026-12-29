@@ -50,7 +50,7 @@ export interface DocumentEditorProps {
   index: LinkIndex;
   autoFocus?: boolean;
   showPanel?: boolean;
-  /** False when the host shows the links itself (the Journal's side column): no panel and no toggle for one. */
+  /** False when the host shows the links itself (the Journal's margin beside a Day, and a period's column): no panel and no toggle for one. */
   linksPanel?: boolean;
   /** The day a daylog fence defaults to (a daily note's date). */
   docDate?: string | null;

@@ -226,7 +226,7 @@ export function OutgoingLinksSection({ docId, index, onOpen }: SectionProps) {
  * (CONTEXT.md — who names this Document in plain prose, and the unlinked names
  * in this body), outgoing and unresolved links. Linking a mention is a body
  * rewrite done only on request. Each section stands alone too, for a Module's
- * own side column (the Journal's).
+ * own column (the Journal's margin beside a Day).
  */
 export function LinksPanel({ docId, index, onOpen }: SectionProps) {
   return (

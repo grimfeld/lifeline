@@ -11,7 +11,7 @@ import { CORE_URL } from "./support/seed";
  */
 
 test.describe("Journal navigation · the sidebar stays (#206)", () => {
-  // Desktop only (no phone tag): the side column is hidden below `lg`.
+  // Desktop only (no phone tag): the margin, and a period's column, are columns from `lg` only.
   test("a date with no Day, and a period with no review, keep the calendar, Reviews and On this day, without Links or Backlinks", async ({ page }) => {
     await seedJournal(page, {
       persons: ["Ada Lovelace"],

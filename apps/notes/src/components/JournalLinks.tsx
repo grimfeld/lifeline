@@ -12,7 +12,7 @@ import { UnlinkedBadge } from "./UnlinkedBadge";
  * as Ghost nodes). Days are never mention targets,
  * so their unlinked mentions are always empty and not shown. Given the Day
  * itself (`doc`), the other Apps' document panels come first, as in the editor's
- * side column (the Memories panel lists the Memories dated that day).
+ * links panel (the Memories panel lists the Memories dated that day).
  */
 export function JournalLinks({
   docId,
@@ -53,8 +53,8 @@ export function JournalLinks({
 }
 
 /**
- * Beside a Week, Month, Quarter or Year below `lg`, where the side column is
- * hidden: a Links button (in the phone dock on a phone) opening the same links
+ * Beside a Week, Month, Quarter or Year below `lg`, where the period's column
+ * is hidden: a Links button (in the phone dock on a phone) opening the same links
  * in a bottom sheet, its badge counting the names left to link. A Day opens
  * its whole margin instead (`MarginSheetButton`).
  */

@@ -52,7 +52,7 @@ const ARROWS: Record<CalendarLevel, { before: Arrow[]; after: Arrow[] }> = {
 };
 
 /**
- * The Journal sidebar's calendar. It pages by itself: its arrows change only
+ * The calendar in the margin beside a Day (and in a period's column). It pages by itself: its arrows change only
  * what it shows, never the open Day or the URL, and it comes back to the open
  * Day's month whenever that Day changes. Its title zooms out — a month's to
  * its year's months, a year's to the list of years — and picking a month or a
