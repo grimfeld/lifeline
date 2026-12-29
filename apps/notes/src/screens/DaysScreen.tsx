@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router";
 import { Button, EmptyState, cn } from "@lifeline/ui";
 import { formatHuman, type DateStr, type LinkIndex } from "@lifeline/core";
@@ -86,6 +86,13 @@ export function DaysScreen({
   // A Day picked from the list keeps the focus, on its date: the row it was picked from is gone, and Enter again goes to Page. Moved some other way (a key, Today, the picker), the focus stays where it was.
   const picked = useRef<DateStr | null>(null);
   const openDate = useRef<HTMLButtonElement>(null);
+  // One function for every row, so a drawn row is skipped when the list grows or the open Day moves: `go` is new each render.
+  const latestGo = useRef(go);
+  latestGo.current = go;
+  const pick = useCallback((day: DateStr) => {
+    picked.current = day;
+    latestGo.current("days", day);
+  }, []);
   useEffect(() => {
     if (picked.current === date) openDate.current?.focus({ preventScroll: true });
     picked.current = null;
@@ -119,24 +126,10 @@ export function DaysScreen({
           </li>
         )}
         {rows.slice(win.from, win.to).map((row) => {
-          if (row.kind === "week") return <WeekLine key={row.key} week={row.key} review={byWeek.get(row.key)} />;
+          if (row.kind === "week") return <WeekLine key={row.key} week={row.key} review={byWeek.get(row.key)?.body} />;
           if (row.kind === "quiet") return <QuietLine key={`quiet-${row.to}`} row={row} toggle={toggle} />;
           if (row.date === date) return <OpenDay key={row.date} ref={open} dateRef={openDate} row={row} note={byDate.get(row.date)} index={index} go={go} />;
-          return (
-            <li key={row.date} data-date={row.date}>
-              <button
-                type="button"
-                onClick={() => {
-                  picked.current = row.date;
-                  go("days", row.date);
-                }}
-                className="hover:bg-accent focus-visible:ring-ring/50 flex min-h-11 w-full min-w-0 flex-col items-start gap-1 rounded-lg border p-3 text-left outline-none focus-visible:ring-3"
-              >
-                <span className="text-sm font-medium">{formatHuman(row.date)}</span>
-                <span className="text-muted-foreground line-clamp-2 text-sm">{row.written ? ownWords(byDate.get(row.date)?.body ?? "").slice(0, OPENING) : "Nothing written."}</span>
-              </button>
-            </li>
-          );
+          return <DayLine key={row.date} date={row.date} written={row.written} body={byDate.get(row.date)?.body} pick={pick} />;
         })}
         {win.to < rows.length && <li ref={end} aria-hidden className="h-px" />}
       </ol>
@@ -144,9 +137,25 @@ export function DaysScreen({
   );
 }
 
-/** A week's line: its review's opening words, cut to the lines there is room for, or Write the review. It leads to the review. */
-function WeekLine({ week, review }: { week: string; review: Note | undefined }) {
-  const words = ownWords(review?.body ?? "").slice(0, OPENING);
+/** A closed Day's row: its date and its opening words, cut to two lines. Picking it opens it in the list. Drawn again only when its own props change. */
+const DayLine = memo(function DayLine({ date, written, body, pick }: { date: DateStr; written: boolean; body: string | undefined; pick: (date: DateStr) => void }) {
+  return (
+    <li data-date={date}>
+      <button
+        type="button"
+        onClick={() => pick(date)}
+        className="hover:bg-accent focus-visible:ring-ring/50 flex min-h-11 w-full min-w-0 flex-col items-start gap-1 rounded-lg border p-3 text-left outline-none focus-visible:ring-3"
+      >
+        <span className="text-sm font-medium">{formatHuman(date)}</span>
+        <span className="text-muted-foreground line-clamp-2 text-sm">{written ? ownWords(body ?? "").slice(0, OPENING) : "Nothing written."}</span>
+      </button>
+    </li>
+  );
+});
+
+/** A week's line: its review's opening words (`review` its body), cut to the lines there is room for, or Write the review. It leads to the review. Drawn again only when its own props change. */
+const WeekLine = memo(function WeekLine({ week, review }: { week: string; review: string | undefined }) {
+  const words = ownWords(review ?? "").slice(0, OPENING);
   return (
     <li className="min-w-0 pt-2">
       <Link to={periodHref(week)} className="hover:bg-accent focus-visible:ring-ring/50 grid min-h-11 min-w-0 content-center gap-1 rounded-lg px-3 py-1 outline-none focus-visible:ring-3">
@@ -155,7 +164,7 @@ function WeekLine({ week, review }: { week: string; review: Note | undefined }) 
       </Link>
     </li>
   );
-}
+});
 
 /** A folded run of quiet days: one line, which opens to the days it holds and closes again. */
 function QuietLine({ row, toggle }: { row: QuietRow; toggle: (row: QuietRow) => void }) {

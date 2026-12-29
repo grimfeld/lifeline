@@ -10,6 +10,19 @@ vi.mock("@lifeline/editor", () => ({
   MarkdownView: ({ body }: { body: string }) => <div data-testid="reading">{body}</div>,
 }));
 
+// Counted, to see which rows draw again: each closed Day's row and each week's line reads its own words once a drawing.
+const words = vi.hoisted(() => ({ calls: 0 }));
+vi.mock("../domain/written", async (importOriginal) => {
+  const real = await importOriginal<typeof import("../domain/written")>();
+  return {
+    ...real,
+    ownWords: (body: string) => {
+      words.calls++;
+      return real.ownWords(body);
+    },
+  };
+});
+
 import { DaysScreen } from "./DaysScreen";
 import { DAILY_TEMPLATE, type Note } from "../domain/types";
 import { writtenDates } from "../domain/written";
@@ -162,6 +175,21 @@ describe("Days", () => {
     act(() => button(host, /Newer Days/).click());
     expect(rows(host)[0]).toBe("2000-02-13");
     expect(rows(host)).toHaveLength(42);
+  });
+
+  it("draws only the new rows as the list grows, and only the Days that change when the open one moves", () => {
+    const days = Array.from({ length: 60 }, (_, i) => note(new Date(Date.UTC(2000, 0, 1 + i)).toISOString().slice(0, 10), "Words."));
+    const { host, show } = render(days, "2000-01-30");
+    const drawn = () => host.querySelectorAll("ol[aria-label='Days'] > li[data-date]:not([aria-current]), ol[aria-label='Days'] a").length;
+    const before = drawn();
+    words.calls = 0;
+    scrollToEnd();
+    expect(words.calls).toBe(drawn() - before);
+    words.calls = 0;
+    // Opening a Day drawn in the list: it becomes the open one, and the one open before becomes a row again.
+    act(() => button(host, /Words\./).click());
+    show("2000-01-29");
+    expect(words.calls).toBe(1);
   });
 
   it("folds quiet days into one line that opens to them, and closes again", () => {
