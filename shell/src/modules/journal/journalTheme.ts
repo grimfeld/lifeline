@@ -188,7 +188,7 @@ export const JOURNAL_THEME: Theme = {
       red: "#9c2f1b",
       magenta: "#9a3f66",
       moodInk: "#ffffff",
-      moodDeepen: "#0000001f",
+      moodDeepen: "linear-gradient(#0000001f, #0000001f)",
     }),
   },
   dark: {
@@ -223,7 +223,7 @@ export const JOURNAL_THEME: Theme = {
       red: "#dc7360",
       magenta: "#e58ab0",
       moodInk: "#181c20",
-      moodDeepen: "#00000000",
+      moodDeepen: "none",
     }),
   },
   // Self-hosted, weight axis only, upright and italic, loaded the first time a place wears the theme.

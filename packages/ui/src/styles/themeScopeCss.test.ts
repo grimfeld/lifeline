@@ -459,7 +459,7 @@ describe("a ThemeScope's tokens reach what draws with them", () => {
   describe("the title of a page's part", () => {
     let css: Rule[];
     beforeAll(async () => {
-      css = rules(await build(["title-part", "title-part-sm", "title-part-day", "title-doc", "font-reading", "mood-tile"]), 1000);
+      css = rules(await build(["title-part", "title-part-sm", "title-part-day", "title-doc", "font-reading", "mood-tile", "mood-name"]), 1000);
     });
 
     it.each([
@@ -493,10 +493,10 @@ describe("a ThemeScope's tokens reach what draws with them", () => {
     });
 
     it("draws a Mood's name in the scope's ink, over its colour deepened as the scope says", () => {
-      const { inside, outside } = area({ "mood-ink": "navy", "mood-deepen": "teal" }, `<button class="mood-tile"></button>`);
+      const { inside, outside } = area({ "mood-ink": "navy", "mood-deepen": "linear-gradient(teal, teal)" }, `<button class="mood-tile mood-name"></button>`);
       expect(resolved(inside, "color", css)).toBe("navy");
       expect(resolved(inside, "background-image", css)).toContain("teal");
-      expect(resolved(outside, "background-image", css)).toContain("transparent");
+      expect(resolved(outside, "background-image", css)).toBe("none");
     });
   });
 

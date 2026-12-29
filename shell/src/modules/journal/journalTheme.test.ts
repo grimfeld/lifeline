@@ -215,8 +215,9 @@ describe.each(schemes)("the Journal's contrast in %s", (scheme) => {
   });
 
   it("keeps a Mood's name at 4.5:1 or more on its colour, where a Mood is picked", () => {
+    const layer = /#\w{8}/.exec(t["mood-deepen"]!)?.[0] ?? "#00000000";
     for (const mood of ["chart-green", "chart-aqua", "chart-yellow", "chart-orange", "chart-red"])
-      expect(contrast(t["mood-ink"]!, over(t["mood-deepen"]!, 1, parse(t[mood]!))), mood).toBeGreaterThanOrEqual(4.5);
+      expect(contrast(t["mood-ink"]!, over(layer, 1, parse(t[mood]!))), mood).toBeGreaterThanOrEqual(4.5);
   });
 
   it("keeps faded text, a day ahead's too, at 4.5:1 or more", () => {

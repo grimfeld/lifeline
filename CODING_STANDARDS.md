@@ -114,7 +114,7 @@ whatever draws with a token inside follows it.
   `reading-leading`; a Day's date, `day-title-size`, `day-title-size-narrow`, `day-title-style`),
   a list of places that is a colour of its own (`window-bar`, `places-row`, `places-hover`,
   `places-focus`, `places-focus-share`; rows of one draw with these; `places-scrollbar`, its bar), a Day's Mood colour
-  (`mood-tint`, `mood-shade`; with its name on it, `mood-tile`: `mood-ink`, `mood-deepen`), the
+  (`mood-tint`, `mood-shade`; with its name on it, `mood-tile` and `mood-name`: `mood-ink`, `mood-deepen`), the
   titles of a page's parts (`part-title-*`, drawn by `title-part`, `title-part-sm`, `title-part-day`) and of a
   page a person names in a field (`doc-title-*`, `review-title-*`), how much of its edge fills a field in dark
   (`control-fill`, `control-fill-hover`, `control-fill-disabled`), how strong a focus ring drawn alone is

@@ -226,8 +226,11 @@
 }
 /* A Mood's own colour (its `background-color`) with the Mood's name on it (#885): deepened as a theme needs for its ink to read. */
 @utility mood-tile {
-    background-image: linear-gradient(var(--mood-deepen), var(--mood-deepen));
+    background-image: var(--mood-deepen);
     background-origin: border-box;
+}
+/* The Mood's name there, apart from its face, which an ink that isn't whole would fade. */
+@utility mood-name {
     color: var(--mood-ink);
 }
 /* The focus ring of the rows in a Module's list of places, which may be a colour of its own (#885). */
@@ -662,8 +665,8 @@
     /* A Day's Mood colour: its share under the day's number (Month) and alone (Year). */
     --mood-tint: 35%;
     --mood-shade: 70%;
-    /* Laid over a Mood's colour where its name is written on it (mood-tile). */
-    --mood-deepen: transparent;
+    /* An image laid over a Mood's colour where its name is written on it (mood-tile). */
+    --mood-deepen: none;
     /*
      * The titles of a page's parts, and of a page a person names in a field (#885): in
      * Lifeline's theme the sizes they were written at, in its own font.

@@ -80,7 +80,7 @@ const PAGE_TOKENS = {
   "focus-share": "50%",
   "focus-share-danger": "40%",
   // Over a Mood's colour, under its name.
-  "mood-deepen": "transparent",
+  "mood-deepen": "none",
 };
 
 describe("the reading page's tokens (#885)", () => {
