@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { pageTo, pagingStep } from "./paging";
+import { dayTo, pageTo, pagingStep } from "./paging";
 import { DAILY_TEMPLATE } from "./types";
 
 const key = (k: string, mods: { altKey?: boolean; shiftKey?: boolean; ctrlKey?: boolean; metaKey?: boolean; defaultPrevented?: boolean } = {}) => ({
@@ -29,16 +29,26 @@ describe("pagingStep", () => {
   });
 });
 
-describe("pageTo", () => {
-  const notes = [
-    { type: "daily", title: "2023-02-04", body: "Rain." },
-    { type: "daily", title: "2023-02-20", body: DAILY_TEMPLATE },
-    { type: "daily", title: "2023-03-13", body: "Sun." },
-    { type: "month", title: "2022-11", body: "" },
-    { type: "month", title: "2023-05", body: "" },
-    { type: "week", title: "2023-W05", body: "" },
-  ];
+const notes = [
+  { type: "daily", title: "2023-02-04", body: "Rain." },
+  { type: "daily", title: "2023-02-20", body: DAILY_TEMPLATE },
+  { type: "daily", title: "2023-03-13", body: "Sun." },
+  { type: "month", title: "2022-11", body: "" },
+  { type: "month", title: "2023-05", body: "" },
+  { type: "week", title: "2023-W05", body: "" },
+];
 
+describe("dayTo", () => {
+  it.each(["page", "days"] as const)("at %s, moves by a day with Alt+arrows and to the nearest written Day with Alt+Shift", (distance) => {
+    const step = (k: string, shiftKey: boolean) => dayTo(notes, distance, "2023-03-01", pagingStep(key(k, { altKey: true, shiftKey }))!);
+    expect(step("ArrowLeft", false)).toBe("2023-02-28");
+    expect(step("ArrowRight", false)).toBe("2023-03-02");
+    expect(step("ArrowLeft", true)).toBe("2023-02-04");
+    expect(step("ArrowRight", true)).toBe("2023-03-13");
+  });
+});
+
+describe("pageTo", () => {
   it("steps a Day by one calendar day, written or not", () => {
     expect(pageTo(notes, "2023-03-01", { by: -1, skip: false })).toBe("2023-02-28");
     expect(pageTo(notes, "2023-12-31", { by: 1, skip: false })).toBe("2024-01-01");
