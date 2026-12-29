@@ -143,9 +143,9 @@ export const notesApp: AppManifest = {
       minSize: { w: 2, h: 3 },
       settings: {
         count: { kind: "number", label: "How many", default: 15, min: 1, max: 100 },
-        sort: { kind: "select", label: "Sort", default: "count", options: [{ value: "count", label: "Most mentioned" }, { value: "name", label: "Name" }] },
+        sort: { kind: "select", label: "Sort", default: "count", options: [{ value: "count", label: "Most mentioned" }, { value: "name", label: "Name" }, { value: "newest", label: "Newest first" }] },
       },
-      instanceTitle: (s) => (s.sort === "name" ? "Unresolved links · A–Z" : ""),
+      instanceTitle: (s) => (s.sort === "name" ? "Unresolved links · A–Z" : s.sort === "newest" ? "Unresolved links · newest first" : ""),
     },
     {
       id: "notes.capture",
