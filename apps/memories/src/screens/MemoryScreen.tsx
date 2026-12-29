@@ -114,12 +114,13 @@ export function MemoryScreen() {
       </header>
       <div className="flex min-h-0 flex-1">
         <div className="group/memory flex min-w-0 flex-1 flex-col">
-          <div className="min-h-0 flex-1 overflow-y-auto">
+          {/* Keyed by the Memory: stepping to another from the foot opens it at its top. */}
+          <div key={memory.id} className="min-h-0 flex-1 overflow-y-auto">
             <div className="mx-auto grid w-full max-w-3xl min-w-0 gap-4 p-3">
               <SameTitleLine id={memory.id} memories={memories} />
-              <Fields key={memory.id} memory={memory} />
+              <Fields memory={memory} />
               <div className="min-h-40 min-w-0 rounded-lg border p-2">
-                <DocumentEditor key={memory.id} doc={memory} def={documentType(MEMORY)} index={index} bodyOnly bodyLabel="Words" save={saveBody} />
+                <DocumentEditor doc={memory} def={documentType(MEMORY)} index={index} bodyOnly bodyLabel="Words" save={saveBody} />
               </div>
             </div>
           </div>

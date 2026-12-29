@@ -229,7 +229,16 @@ test("a Memory's margin holds what links to it and its Day, and its foot steps t
   await page.goto(`/app/journal/memories/${ids["Harbour lunch"]}`);
   await workLocally(page);
   const foot = page.getByRole("navigation", { name: "Day and Memories before and after" });
-  await expect(foot.getByRole("link", { name: /^Day, / })).toBeVisible();
+  // The date is read whole, in the middle, however long the titles beside it.
+  const day = foot.getByRole("link", { name: /^Day, / });
+  await expect(day.getByText("Tue 1 May 1990")).toBeVisible();
+  const { cut, off } = await day.evaluate((el) => {
+    const row = el.closest("nav")!.getBoundingClientRect();
+    const box = el.getBoundingClientRect();
+    return { cut: [...el.querySelectorAll("span")].some((s) => s.scrollWidth > s.clientWidth), off: Math.abs(box.x + box.width / 2 - (row.x + row.width / 2)) };
+  });
+  expect(cut, "the date isn't cut").toBe(false);
+  expect(off, "the date is in the middle").toBeLessThan(3);
   await foot.getByRole("link", { name: "Next Memory, Autumn fair" }).click();
   await expect(page.getByRole("textbox", { name: "Title" })).toHaveValue("Autumn fair");
   await foot.getByRole("link", { name: "Previous Memory, Harbour lunch" }).click();
@@ -244,6 +253,31 @@ test("a Memory's margin holds what links to it and its Day, and its foot steps t
   await expect(page.getByRole("textbox", { name: "Title" })).toHaveValue("Far ahead");
   await expect(foot.getByRole("link", { name: /^Previous Memory/ })).toHaveCount(1);
   await expect(foot.getByRole("link", { name: /^Next Memory/ })).toHaveCount(0);
+});
+
+test("stepping to another Memory from the foot opens it at its top", { tag: "@also-phone" }, async ({ page }) => {
+  await seedJournal(page, {});
+  const long = Array(80).fill("A line of words.").join("\n\n");
+  const [first] = await inCore(
+    page,
+    async (core, body: string) => {
+      const ids: string[] = [];
+      for (const [title, date] of [["Spring walk", "1990-03-01"], ["Harbour lunch", "1990-05-01"]]) ids.push((await core.createDocument({ type: "memories_memory", title: title!, folder: "Memories", body, fields: { date, about: [] } })).id);
+      return ids;
+    },
+    long,
+  );
+  await page.goto(`/app/journal/memories/${first}`);
+  await workLocally(page);
+  const title = page.getByRole("textbox", { name: "Title" });
+  await expect(title).toHaveValue("Spring walk");
+  await page.getByText("A line of words.").last().scrollIntoViewIfNeeded();
+  await page.mouse.move(200, 300);
+  await page.mouse.wheel(0, 1500);
+  await expect(title).not.toBeInViewport();
+  await page.getByRole("link", { name: "Next Memory, Harbour lunch" }).click();
+  await expect(title).toHaveValue("Harbour lunch");
+  await expect(title).toBeInViewport();
 });
 
 test("a Memory's margin hides and shows with its button and Ctrl+\\, the same choice as a Day's", async ({ page }) => {
@@ -315,7 +349,8 @@ test("the Memories place's Remember brings back the Memory today's Day does, and
 
   await keep(page, "Long ago on this day", past);
   await keep(page, "Also this date", onThisDay(5).past);
-  await keep(page, "Some other day", "2001-01-15");
+  // A month that isn't today's, whatever the day the test runs.
+  await keep(page, "Some other day", `2001-${today.slice(5, 7) === "01" ? "02" : "01"}-15`);
   await button.click();
   const dialog = page.getByRole("dialog", { name: "Remember" });
   const title = dialog.getByRole("link").last();

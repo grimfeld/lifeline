@@ -34,7 +34,11 @@ export function Remembered({ recalled: { memory, another }, today, onAnother, to
         <MemoryPhoto
           body={memory.body}
           className="size-20 rounded-md"
-          onMissing={() => <span className="bg-muted line-clamp-3 flex size-20 items-center justify-center break-words rounded-md p-1 text-center text-xs">{memory.title}</span>}
+          onMissing={() => (
+            <span className="bg-muted flex size-20 items-center justify-center rounded-md p-1 text-center text-xs">
+              <span className="line-clamp-3 min-w-0 break-words">{memory.title}</span>
+            </span>
+          )}
         />
       </Link>
       <div className="grid min-w-0 gap-0.5">

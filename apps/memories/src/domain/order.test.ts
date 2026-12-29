@@ -10,6 +10,13 @@ describe("the Memories grid's order", () => {
     expect(newestFirst(list).map((x) => x.id)).toEqual(["new", "same-b", "same-a", "old"]);
   });
 
+  it("is the foot's order turned round, Memories kept on the same day for one date included", () => {
+    const list = [m("b", "2024-01-01"), m("c", "2024-01-01"), m("a", "2024-01-01")];
+    const grid = newestFirst(list).map((x) => x.id);
+    expect(grid).toEqual(["c", "b", "a"]);
+    expect(beside(list, "b")).toEqual({ before: list[2], after: list[1] });
+  });
+
   it("does not reorder what it was given", () => {
     const list = [m("a", "2020-01-01"), m("b", "2021-01-01")];
     newestFirst(list);

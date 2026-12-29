@@ -80,31 +80,31 @@ export function MemorySheetButton({ memory, index }: { memory: Memory; index: Li
 /**
  * The foot of a Memory's page, as a Day's: the Memory before it by date, its
  * Day, and the Memory after it (`beside`); at either end the missing one is
- * not shown. Labels truncate; on a narrow page each link is 44 px to a thumb.
+ * not shown. The date is read whole, in the middle; the titles truncate around it. On a narrow page each link is 44 px to a thumb.
  */
 export function MemoryFoot({ memory, memories, className }: { memory: Memory; memories: readonly Memory[]; className?: string }) {
   const { before, after } = beside(memories, memory.id);
   const day = formatHuman(memory.date);
   return (
     <MarginFoot label="Day and Memories before and after" className={className}>
-      {before ? (
-        <FootLink to={memoryHref(before.id)} name={`Previous Memory, ${before.title}`} side="before" className="max-w-1/3">
-          <span className="truncate">{before.title}</span>
-        </FootLink>
-      ) : (
-        <span aria-hidden />
-      )}
-      <FootLink to={dayPath(memory.date, todayStr())} name={`Day, ${day}`} className="text-muted-foreground max-w-1/3">
+      <span className="flex min-w-0 flex-1">
+        {before && (
+          <FootLink to={memoryHref(before.id)} name={`Previous Memory, ${before.title}`} side="before">
+            <span className="truncate">{before.title}</span>
+          </FootLink>
+        )}
+      </span>
+      <FootLink to={dayPath(memory.date, todayStr())} name={`Day, ${day}`} className="text-muted-foreground shrink-0">
         <CalendarDays />
-        <span className="truncate">{day}</span>
+        <span>{day}</span>
       </FootLink>
-      {after ? (
-        <FootLink to={memoryHref(after.id)} name={`Next Memory, ${after.title}`} side="after" className="max-w-1/3">
-          <span className="truncate">{after.title}</span>
-        </FootLink>
-      ) : (
-        <span aria-hidden />
-      )}
+      <span className="flex min-w-0 flex-1 justify-end">
+        {after && (
+          <FootLink to={memoryHref(after.id)} name={`Next Memory, ${after.title}`} side="after">
+            <span className="truncate">{after.title}</span>
+          </FootLink>
+        )}
+      </span>
     </MarginFoot>
   );
 }

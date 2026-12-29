@@ -236,7 +236,7 @@ of its own (the day it happened, today unless you say otherwise), its words and 
   the margin's button in the page's bar, or `Ctrl+\` (`⌘\` on a Mac), shows and hides it, the same
   choice as a Day's margin; on a phone or in a narrow Window the **Margin** button opens it as a
   Sheet, a tab each for Links and Day. Its **foot** leads to the Memory before it by date, its Day,
-  and the Memory after it (on one date, the one kept first comes first); the oldest has none before
+  and the Memory after it (on one date, the one kept on an earlier day comes first); the oldest has none before
   it, the newest none after. **Delete** in its bar removes it at once; **Undo** in the toast brings
   it back. On a phone the way back to Memories and Delete stay at the top of the page, and Margin
   sits in the Phone dock. Photos go in its text as any image does, pasted or dropped in. When other
