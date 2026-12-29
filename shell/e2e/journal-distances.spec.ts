@@ -140,7 +140,9 @@ test.describe("Journal distances · Month (#922)", () => {
     const month = page.getByRole("region", { name: /February 2001/ });
     await expect(page.getByRole("complementary", { name: "Journal" })).toBeVisible();
     await expect(picked).toBeInViewport();
-    const [weeks, day, reviews] = await Promise.all([month, picked, page.getByRole("navigation", { name: /^Reviews of / })].map(async (l) => (await l.boundingBox())!));
+    const weeks = (await month.boundingBox())!;
+    const day = (await picked.boundingBox())!;
+    const reviews = (await page.getByRole("navigation", { name: /^Reviews of / }).boundingBox())!;
     expect(day.x >= weeks.x + weeks.width || (day.y >= weeks.y + weeks.height && day.y < reviews.y)).toBe(true);
 
     // Another day is picked in place; Back returns to the one before.
