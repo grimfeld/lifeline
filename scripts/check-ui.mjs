@@ -72,6 +72,13 @@ const LINE_RULES = [
     message: "viewport breakpoint in content — content follows its container: cq-md:, cq-max-md: (the viewport's md: is for phone navigation and portalled content only)",
   },
   {
+    // ADR 0064, and its one exception (ADR 0147). The prop's own line, so adding it to a list already there shows.
+    id: "keep-tabs",
+    heading: "Layout",
+    test: /\bkeepTabs\b/,
+    message: "tabs kept as tabs on a phone — selectors, not tabs (ADR 0064): drop keepTabs and the list becomes a select by itself",
+  },
+  {
     id: "page-title",
     heading: "Type",
     test: /<h1\b/,

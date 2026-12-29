@@ -1601,7 +1601,7 @@ async function writeTodayNotSaved(page: Page) {
 
 /**
  * The margin's Sheet on a phone (#893), at its On this day: today a year ago
- * written at the longest, under its tabs. At the desk the margin is a column
+ * written at the longest, over its tabs. At the desk the margin is a column
  * (its own rows), so nothing to open.
  */
 async function openMarginSheet(page: Page) {
@@ -1620,8 +1620,7 @@ async function openMarginSheet(page: Page) {
   if (!(await button.isVisible())) return;
   await button.click();
   const sheet = page.getByRole("dialog", { name: "Margin" });
-  await sheet.getByRole("combobox", { name: "Part of the margin" }).click();
-  await page.getByRole("option", { name: "On this day", exact: true }).click();
+  await sheet.getByRole("tab", { name: "On this day", exact: true }).click();
   await expect(sheet.getByRole("link", { name: new RegExp(longText("a year ago").slice(0, 20)) })).toBeVisible();
 }
 
@@ -1637,8 +1636,7 @@ async function openReviewMarginSheet(page: Page) {
   if (!(await button.isVisible())) return;
   await button.click();
   const sheet = page.getByRole("dialog", { name: "Margin" });
-  await sheet.getByRole("combobox", { name: "Part of the margin" }).click();
-  await page.getByRole("option", { name: "Reports", exact: true }).click();
+  await sheet.getByRole("tab", { name: "Reports", exact: true }).click();
   await expect(sheet.getByRole("tabpanel", { name: "Reports" })).toBeVisible();
 }
 
