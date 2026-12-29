@@ -2079,6 +2079,26 @@ const SCREENS: ScreenCase[] = [
   { name: "Journal · One type (old link)", path: "/app/journal/c/:type", params: { type: "e2eperson" } },
   { name: "Journal · Templates", path: "/app/journal/templates" },
   { name: "Journal · Page", path: "/app/journal/d/:id", type: "template" },
+  {
+    // The palette's Pages (#899): the longest titles and unbroken words, found by their words, wrap or end with an ellipsis.
+    name: "Palette · Pages found by their words",
+    path: "/app/journal",
+    afterOpen: async (page) => {
+      await workLocally(page);
+      await inCore(
+        page,
+        async (core, a: { title: string; word: string }) => {
+          await core.createDocument({ type: "note", title: a.title, body: `Palette words ${a.word} ${a.title}` });
+          await core.createDocument({ type: "note", title: a.word, body: `${a.word}${a.word} palette words` });
+        },
+        { title: longText("A page"), word: LONG_WORD },
+      );
+      await openPalette(page);
+      await page.getByRole("dialog").getByRole("combobox").fill("palette words");
+      await expect(page.getByRole("dialog").getByText("Pages", { exact: true })).toBeVisible();
+      await expect(page.getByRole("dialog").getByRole("option", { name: new RegExp(LONG_WORD) }).first()).toBeVisible();
+    },
+  },
   { name: "Vault · Thought", path: "/vault/d/:id", type: "thought" },
 
   // App screens.

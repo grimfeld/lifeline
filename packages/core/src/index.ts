@@ -55,6 +55,7 @@ export * from "./documents/href";
 export * from "./documents/peek";
 export * from "./documents/peekParts";
 export * from "./documents/text";
+export * from "./documents/search";
 export * from "./documents/views";
 export {
   db,

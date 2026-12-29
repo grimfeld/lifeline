@@ -7,7 +7,7 @@ import { newId } from "../ids";
 import { ownKeyRefusal } from "./typeRules";
 import { optionValueFrom } from "./fieldDrafts";
 import { foldName } from "../markdown";
-import type { BodyPolicy, DocumentTypeDef, FieldDef, FieldOption, ReportSetting } from "./types";
+import type { BodyPolicy, Document, DocumentTypeDef, FieldDef, FieldOption, ReportSetting } from "./types";
 
 /**
  * A user-defined Document type (ADR 0019): a row of Core's `document_types`
@@ -229,4 +229,16 @@ export async function deleteDocumentType(id: string): Promise<void> {
 /** Types the Vault tree shows: body-first ones (and any Document with a non-empty body, decided per row). */
 export function isVaultType(def: DocumentTypeDef): boolean {
   return !def.internal && (def.vault ?? def.body === "required");
+}
+
+/**
+ * What the Vault tree shows (CONTEXT.md "Vault"), and so what the palette calls a
+ * page: every Document of a body-first type, plus any other non-internal Document
+ * whose type takes a body and has one written.
+ */
+export function isVaultDoc(d: Document, def: DocumentTypeDef | undefined): boolean {
+  if (!def) return typeof d.body === "string" && d.body.trim() !== "";
+  if (def.internal) return false;
+  if (isVaultType(def)) return true;
+  return def.body !== "none" && typeof d.body === "string" && d.body.trim() !== "";
 }
