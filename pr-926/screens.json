@@ -1,0 +1,50 @@
+[
+  {
+    "url": "https://github.com/grimfeld/lifeline/raw/ship-media/pr-926/01.png",
+    "caption": "Open the Journal on a written Day from last month (Go to date). Above the page, the tabs read **Page** and **Days**, with Page chosen."
+  },
+  {
+    "url": "https://github.com/grimfeld/lifeline/raw/ship-media/pr-926/02.png",
+    "caption": "Choose **Days**. The address gains `z=days`; your written Days list one under the other, newest first, the Day you had open shown in full, read only, with **Open page**."
+  },
+  {
+    "url": "https://github.com/grimfeld/lifeline/raw/ship-media/pr-926/03.png",
+    "caption": "Look between two written Days with a gap. The gap is one line, \"4 quiet days\" or so; choose it and it opens to those days, each \"Nothing written.\"; choose it again and it folds."
+  },
+  {
+    "url": "https://github.com/grimfeld/lifeline/raw/ship-media/pr-926/04.png",
+    "caption": "Look above each week's first Day. A line names the week with its review's opening words, cut with an ellipsis, or **Write the review**, which opens the week's page."
+  },
+  {
+    "url": "https://github.com/grimfeld/lifeline/raw/ship-media/pr-926/05.png",
+    "caption": "At the desk, beside the list, the Writing column shows your streak and the words of the last twelve months."
+  },
+  {
+    "url": "https://github.com/grimfeld/lifeline/raw/ship-media/pr-926/06.png",
+    "caption": "Pick another Day in the list. It opens in place; pick it again (or **Open page**) and you are at Page on that Day."
+  },
+  {
+    "url": "https://github.com/grimfeld/lifeline/raw/ship-media/pr-926/07.png",
+    "caption": "Press the browser's Back. You are at Days again, on the Day you had open."
+  },
+  {
+    "url": "https://github.com/grimfeld/lifeline/raw/ship-media/pr-926/08.png",
+    "caption": "Press Alt+← and Alt+→ at Days. The open Day moves by a day; Alt+Shift+← goes to the nearest written Day before it. Click into a Day at Page and press Alt+←: nothing moves while you write."
+  },
+  {
+    "url": "https://github.com/grimfeld/lifeline/raw/ship-media/pr-926/09.png",
+    "caption": "Choose **Today** at Days. You stay at Days, on today. Reload: still Days, on today."
+  },
+  {
+    "url": "https://github.com/grimfeld/lifeline/raw/ship-media/pr-926/10.png",
+    "caption": "Open `/app/journal?d=<a date>&z=year`. It opens Page on that date."
+  },
+  {
+    "url": "https://github.com/grimfeld/lifeline/raw/ship-media/pr-926/11.png",
+    "caption": "On a phone, the tabs sit in the Phone dock at the bottom; Days lists the same, nothing spills sideways. Open **Margin** → **Calendar**: the streak and the year's words are under the small calendar."
+  },
+  {
+    "url": "https://github.com/grimfeld/lifeline/raw/ship-media/pr-926/12.png",
+    "caption": "In an empty Journal, Days says nothing is written yet, with **Write today**."
+  }
+]
