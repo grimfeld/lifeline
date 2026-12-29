@@ -165,7 +165,7 @@ const TAB_LABELS: Record<MarginTab, string> = { links: "Links", calendar: "Calen
  * Sheet, a tab for each of its parts — Links (on a Day or a started review),
  * Calendar, Reviews, On this day and, beside a review (`periodKey`, ADR 0148),
  * its Reports. Following anything in it (a link, a day, a review) closes it.
- * Its badge counts the page's names not linked. With `stats` (at Days), the
+ * Its badge counts the page's names not linked. With `stats` (at Days and Month), the
  * Calendar tab also shows the writing streak and words (`DaysStats`).
  */
 export function MarginSheetButton({ date, doc, index, periodKey: key, stats }: { date: DateStr; doc?: Document; index: LinkIndex; /** Beside a review: its key, for its Reports (and no Day open, nor local graph). */ periodKey?: string; stats?: boolean }) {

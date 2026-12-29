@@ -65,7 +65,7 @@ test("a save that fails then works: the line stays while the page isn't saved, T
   await page.keyboard.press("End");
   await page.keyboard.type(" there");
   await expect(line, "the page isn't saved").toBeVisible();
-  await expect(status, "said once, from the region already there").toHaveText("Not saved yet");
+  await expect(status, "said once, from the region already there").toHaveText("Not saved yet. Your words are kept here and Lifeline keeps trying.");
   await expect(line.getByRole("status"), "the visible line isn't a second region").toHaveCount(0);
   const tryNow = line.getByRole("button", { name: "Try now", exact: true });
   await tryNow.click();
@@ -82,6 +82,32 @@ test("a save that fails then works: the line stays while the page isn't saved, T
   await expect(status).toHaveText("");
   const body = () => inCore(page, async (core, id: string) => (await core.getDocument(id))?.body, ids["2003-04-08"]!);
   await expect.poll(body, { message: "nothing typed is lost" }).toBe("Say hello there");
+});
+
+test("a save that fails then recovers by itself, without a touch", async ({ page }) => {
+  const ids = await seedJournal(page, { days: { "2003-04-11": "Say hello" } });
+  await openDay(page, "2003-04-11");
+  const text = page.locator(".cm-content");
+  const line = page.locator("[data-not-saved]");
+  const writes = await breakDocumentWrites(page);
+  await text.getByText("Say hello").click();
+  await page.keyboard.press("End");
+  await page.keyboard.type(" there");
+  await expect(line).toContainText("Lifeline keeps trying");
+
+  // The first try by itself (3 s) fails too: the line stays, and so do the text and its caret.
+  await expect.poll(writes.refused, { message: "tried again by itself", timeout: 10_000 }).toBeGreaterThan(1);
+  await expect(line).toBeVisible();
+  await writes.mend();
+  await expect(line, "saved: the line goes").toHaveCount(0, { timeout: 15_000 });
+  const body = () => inCore(page, async (core, id: string) => (await core.getDocument(id))?.body, ids["2003-04-11"]!);
+  expect(await body()).toBe("Say hello there");
+
+  await expect(text).toBeFocused();
+  await page.keyboard.type("!");
+  await expect(text, "the caret is where it was").toContainText("Say hello there!");
+  await page.keyboard.press("Control+z");
+  await expect(text, "undo still undoes typing").not.toContainText("there!");
 });
 
 test("leaving a page that isn't saved still tries again", async ({ page }) => {

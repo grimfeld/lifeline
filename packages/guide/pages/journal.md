@@ -29,7 +29,8 @@ and the Templates every kind of page starts from.
   type, and leaves out headings, the Template's empty lines and the daylog block.
 - While you write, the editor's row of buttons (bold, heading, a link, a task…) sits at the foot
   of the page, and **Done** at its end stops writing; on a phone it sits above the keyboard. If a
-  Day can't be saved, **Not saved yet** shows above that row, with **Try now**. See
+  Day can't be saved, **Not saved yet** shows above that row, with **Try now**, and Lifeline keeps
+  trying by itself. See
   [Documents](documents.md).
 - Page through days with **‹ ›**, jump back with **Today**, or pick any date from the calendar
   button. On a phone these sit in the Phone dock.
@@ -61,11 +62,12 @@ and the Templates every kind of page starts from.
   link. Pick its part at the top: **Links**, **Calendar**, **Reviews** or **On this day** (a day
   with no page has no Links). Following anything in it — a link, a day, a review — closes it.
 
-### Page and Days
+### Page, Days and Month
 
-The Journal is read at two **distances**, picked in the tabs of the date bar (on a phone, a list
-in the Phone dock): **Page**, one Day as above, and **Days**, your written Days one under the
-other. The Day you have open stays open as you switch.
+The Journal is read at three **distances**, picked in the tabs of the date bar (on a phone, a list
+in the Phone dock): **Page**, one Day as above, **Days**, your written Days one under the
+other, and **Month**, a calendar of the open Day's month. The Day you have open stays open as you
+switch.
 
 - **The date controls keep the distance**: **‹ ›**, the date picker, **Today** and the margin's
   calendar move the open Day, so **Today** at Days brings you to today in the list.
@@ -81,12 +83,20 @@ other. The Day you have open stays open as you switch.
 - **Weeks** — each week has a line with the opening words of its review, or **Write the
   review**; tap it to open the week's page. A week that is quiet throughout shows its line once
   you open its run.
-- **Writing** — at Days, your **Streak** (days written in a row, up to today or yesterday) and
-  your **Words, last 12 months**. On a wide screen they have a column beside the list; on a phone
+- **Month** shows weeks from Monday. Where there is room each day has its opening words; each
+  has marks for its **Mood** (its face on its colour), photos (a camera), today (a filled disc),
+  the day you picked (a ring) and days ahead (dashed). Tap a day to read it beside the month
+  (below it when narrow); tap it again, or **Open page**, to go to Page.
+- **Reviews at Month** — the dot before each week opens its review: filled when written, hollow
+  when not. Under the weeks are the month's, quarter's and year's reviews, each with its opening
+  words or **Write the review**.
+- **Writing** — at Days and Month, your **Streak** (days written in a row, up to today or yesterday) and
+  your **Words, last 12 months**. On a wide screen they have a column of their own; on a phone
   or in a narrow window they are in the **Margin** sheet's **Calendar** tab, under the calendar.
-- With no Day written yet, Days says so and offers **Write today**.
-- **Keys**, at Page and at Days: **Alt+←** and **Alt+→** move to the day before or after, written
-  or not; **Alt+Shift+←** and **Alt+Shift+→** go to the nearest written Day. They do nothing while
+- With no Day written yet, Days and Month say so and offer **Write today**.
+  Looking at them makes no Day, not even today's: today's is made when you open its Page.
+- **Keys**: **Alt+←** and **Alt+→** move to the day before or after at Page and Days, written
+  or not, and by a month at Month; **Alt+Shift+←** and **Alt+Shift+→** go to the nearest written Day. They do nothing while
   you are typing or in a dialog (**Esc** leaves the text).
 
 ### The Daylog

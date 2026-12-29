@@ -1,6 +1,6 @@
 import { expect, type Page } from "@playwright/test";
 import { test } from "./support/test";
-import { calendar, calendarTile, openDay, seedJournal, workLocally } from "./support/journal";
+import { calendar, calendarTile, openDay, seedJournal, titlesOf, workLocally } from "./support/journal";
 
 /**
  * The Journal's distances (spec #904, ADR 0146): Page and Days keep the open
@@ -132,5 +132,126 @@ test.describe("Journal distances · quiet days and week lines (#919)", () => {
       for (let e: Element | null = el; e; e = e.parentElement) if (e.scrollWidth > e.clientWidth + 1) return e.tagName;
       return "";
     })).toBe("");
+  });
+});
+
+test.describe("Journal distances · Month (#922)", () => {
+  const days = { "2001-02-13": "Lunch by the river.", "2001-02-14": "Valentine's, read through.", "2001-03-02": "Rain on the roof." };
+
+  test("zooming out to Month shows the open Day's month, a day is picked beside it, and picking it again opens its page", async ({ page }) => {
+    await seedJournal(page, { days });
+    await openDay(page, "2001-02-14");
+    await page.getByRole("radiogroup", { name: "Distance" }).getByRole("radio", { name: "Month" }).click();
+    await at(page, "/app/journal?d=2001-02-14&z=month");
+    const picked = page.getByRole("region", { name: "Picked Day" });
+    await expect(picked).toContainText("Valentine's, read through.");
+
+    // With the margin shown, the picked Day is in sight: beside the weeks, or straight under them, before the reviews.
+    const month = page.getByRole("region", { name: /February 2001/ });
+    await expect(page.getByRole("complementary", { name: "Journal" })).toBeVisible();
+    await expect(picked).toBeInViewport();
+    const weeks = (await month.boundingBox())!;
+    const day = (await picked.boundingBox())!;
+    const reviews = (await page.getByRole("navigation", { name: /^Reviews of / }).boundingBox())!;
+    expect(day.x >= weeks.x + weeks.width || (day.y >= weeks.y + weeks.height && day.y < reviews.y)).toBe(true);
+
+    // Another day is picked in place; Back returns to the one before.
+    await month.getByRole("button", { name: /13 Feb 2001, written/ }).click();
+    await at(page, "/app/journal?d=2001-02-13&z=month");
+    await expect(picked).toContainText("Lunch by the river.");
+    await page.goBack();
+    await at(page, "/app/journal?d=2001-02-14&z=month");
+
+    // Next and Alt+← move by a month, keeping the distance. The toolbar's names the month it goes to, apart from the margin calendar's Next month.
+    await page.getByRole("button", { name: "Next month, March 2001", exact: true }).click();
+    await at(page, "/app/journal?d=2001-03-14&z=month");
+    // The key waits for March to be on screen, which draws after the address moves.
+    await expect(page.getByRole("region", { name: /March 2001/ })).toBeVisible();
+    await page.keyboard.press("Alt+ArrowLeft");
+    await at(page, "/app/journal?d=2001-02-14&z=month");
+
+    // Picking the open day again goes to Page, on it. The second pick waits for
+    // the first to be on screen, which draws after the address moves: until then
+    // the day isn't the picked one, and picking it picks it again.
+    const thirteenth = month.getByRole("button", { name: /13 Feb 2001, written/ });
+    await thirteenth.click();
+    await at(page, "/app/journal?d=2001-02-13&z=month");
+    await expect(thirteenth).toHaveAttribute("aria-pressed", "true");
+    await thirteenth.click();
+    await at(page, "/app/journal?d=2001-02-13");
+    await expect(page.getByRole("radiogroup", { name: "Distance" }).getByRole("radio", { name: "Page" })).toHaveAttribute("aria-checked", "true");
+    await expect(page.getByRole("textbox").filter({ hasText: "Lunch by the river." })).toBeVisible();
+  });
+
+  test("picking today at Month makes no Day; opening its page does", async ({ page }) => {
+    await seedJournal(page, { days });
+    await page.clock.setFixedTime(new Date("2001-02-20T12:00:00"));
+    await page.goto("/app/journal?z=month");
+    await workLocally(page);
+    const today = page.getByRole("region", { name: /February 2001/ }).getByRole("button", { name: /20 Feb/ });
+    await expect(today).toHaveAttribute("aria-pressed", "true");
+    await page.getByRole("radiogroup", { name: "Distance" }).getByRole("radio", { name: "Days" }).click();
+    await expect(page.getByRole("list", { name: "Days" }).locator("[aria-current='date']")).toContainText("Nothing written.");
+    expect(await titlesOf(page, "daily")).not.toContain("2001-02-20");
+    await page.getByRole("button", { name: "Open page" }).click();
+    await expect.poll(() => titlesOf(page, "daily")).toContain("2001-02-20");
+  });
+
+  test("on a phone each day and Open page are 44 px to touch, and the month stays inside the screen", { tag: "@phone" }, async ({ page }) => {
+    await seedJournal(page, { days });
+    await page.goto("/app/journal?d=2001-02-14&z=month");
+    await workLocally(page);
+    const month = page.getByRole("region", { name: /February 2001/ });
+    const day = month.getByRole("button", { name: /14 Feb 2001, written/ });
+    await expect(day).toBeVisible();
+    const box = (await day.boundingBox())!;
+    expect(box.height).toBeGreaterThanOrEqual(44);
+    expect(box.width).toBeGreaterThanOrEqual(44);
+    // The days touch here: the picked one is drawn over the next, which would hide the right of its ring.
+    await expect(day).toHaveCSS("z-index", "1");
+    expect((await page.getByRole("button", { name: "Open page" }).boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+    await page.getByRole("button", { name: "Open page" }).click();
+    await at(page, "/app/journal?d=2001-02-14");
+  });
+});
+
+test.describe("Journal distances · Month's reviews and writing (#923)", () => {
+  const days = { "2001-02-13": "Lunch by the river." };
+  const reviews = { "2001-W07": "A slow, good week.", "2001-02": "February went by." };
+
+  test("a week's dot and the month's review open their pages, and the streak and words are beside", async ({ page }) => {
+    await seedJournal(page, { days, reviews });
+    await page.goto("/app/journal?d=2001-02-14&z=month");
+    await workLocally(page);
+    await expect(page.getByRole("complementary", { name: "Writing" })).toContainText("Words, last 12 months");
+    await expect(page.getByRole("link", { name: "Week 6, 2001 review, not written" })).toBeVisible();
+    await page.getByRole("link", { name: "Week 7, 2001 review, written" }).click();
+    await at(page, "/app/journal/p/2001-W07");
+    await page.goBack();
+    await page.getByRole("navigation", { name: "Reviews of February 2001" }).getByRole("link", { name: /February went by\./ }).click();
+    await at(page, "/app/journal/p/2001-02");
+  });
+
+  test("on a phone the dots and reviews are 44 px to touch, and the streak and words are in the margin's Calendar tab", { tag: "@phone" }, async ({ page }) => {
+    await seedJournal(page, { days, reviews });
+    await page.goto("/app/journal?d=2001-02-14&z=month");
+    await workLocally(page);
+    for (const target of [page.getByRole("link", { name: "Week 7, 2001 review, written" }), page.getByRole("navigation", { name: "Reviews of February 2001" }).getByRole("link").first()]) {
+      await expect(target).toBeVisible();
+      const box = (await target.boundingBox())!;
+      expect(box.height).toBeGreaterThanOrEqual(44);
+      expect(box.width).toBeGreaterThanOrEqual(44);
+    }
+    await expect(page.getByText("Words, last 12 months")).toBeHidden();
+    await page.getByRole("button", { name: /^Margin/ }).click();
+    const sheet = page.getByRole("dialog", { name: "Margin" });
+    // The margin's parts are a select or tabs in view (#938): this case holds with either.
+    const select = sheet.getByRole("combobox", { name: "Part of the margin" });
+    const tab = sheet.getByRole("tab", { name: "Calendar" });
+    await expect(select.or(tab)).toBeVisible();
+    if (await select.isVisible()) await select.click();
+    await tab.or(page.getByRole("option", { name: "Calendar" })).click();
+    await expect(sheet.getByText("Words, last 12 months")).toBeVisible();
   });
 });
