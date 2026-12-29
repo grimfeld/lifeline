@@ -1,7 +1,8 @@
+import type { ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { usePhoneNavHeight } from "@lifeline/core";
-import { ThemeScopeSlot } from "@lifeline/ui";
-import { EditorView, type Command } from "@codemirror/view";
+import { Button, cn, ThemeScopeSlot, Tip, useNarrow } from "@lifeline/ui";
+import { EditorView, keymap, type Command } from "@codemirror/view";
 import { cursorCharLeft, cursorCharRight, indentLess, indentMore, redo, undo } from "@codemirror/commands";
 import {
   Bold,
@@ -25,8 +26,9 @@ import {
 } from "lucide-react";
 import { cycleHeading, insertText, insertWikilink, toggleBullet, toggleQuote, toggleTask, wrapWith } from "./mdCommands";
 import { pickImage } from "./attachmentCommands";
+import { keepFocus } from "./keepFocus";
 
-type Key = { label: string; icon: LucideIcon; run: Command };
+type Key = { label: string; icon: LucideIcon; run: Command; phoneOnly?: boolean };
 
 /**
  * Leftmost is nearest the thumb, so the two things a phone genuinely cannot do
@@ -34,8 +36,9 @@ type Key = { label: string; icon: LucideIcon; run: Command };
  * marks follow in the order they get used; undo/redo close the row.
  */
 const KEYS: Key[] = [
-  { label: "Left", icon: ChevronLeft, run: cursorCharLeft },
-  { label: "Right", icon: ChevronRight, run: cursorCharRight },
+  // A desk has arrow keys and a pointer: these two are the phone's alone.
+  { label: "Left", icon: ChevronLeft, run: cursorCharLeft, phoneOnly: true },
+  { label: "Right", icon: ChevronRight, run: cursorCharRight, phoneOnly: true },
   { label: "Link a note", icon: Link2, run: insertWikilink },
   { label: "Image", icon: ImagePlus, run: pickImage },
   { label: "Tag", icon: Hash, run: insertText("#") },
@@ -57,60 +60,119 @@ const KEYS: Key[] = [
 export const ACCESSORY_BAR_HEIGHT = 48;
 
 /**
- * The strip of markdown actions that rides above the phone's keyboard while the
- * editor has focus (ADR 0021 amendment). Portalled to `body`: a `fixed` element
- * is trapped by any transformed ancestor, and the editor sits inside sheets.
+ * Ends writing: the text lets go of the caret, so the row goes, the chrome comes
+ * back and a phone's keyboard closes. What **Done** and Esc both do.
+ */
+export const endWriting: Command = (view) => {
+  view.contentDOM.blur();
+  return true;
+};
+
+/**
+ * Esc ends writing. Added after the editor's other keymaps, so what already
+ * answers Esc keeps it: an open `[[` completion closes, several carets become one.
+ */
+export const endWritingKeymap = keymap.of([{ key: "Escape", run: endWriting }]);
+
+/** Where the row sits: above a phone's keyboard, or at the foot of the page at the desk. */
+type Place =
+  /** `above` (the Not saved yet line) rides on the row in the dock; at the desk the editor draws it in the page. */
+  | { place?: "dock"; inset: number; above?: ReactNode }
+  | { place: "page"; inset?: never; above?: never };
+
+/**
+ * The strip of markdown actions shown while the editor's text has the caret
+ * (ADR 0021 amendment), with **Done** at its end.
  *
- * `inset` is where the keyboard's top edge is — see `useKeyboardInset`. It is 0
- * on Chromium, where `interactive-widget=resizes-content` has already ended the
- * layout viewport at the keyboard, and that is the same right answer.
+ * On a phone (`place: "dock"`) it rides above the keyboard, portalled to `body`:
+ * a `fixed` element is trapped by any transformed ancestor, and the editor sits
+ * inside sheets. `inset` is where the keyboard's top edge is — see
+ * `useKeyboardInset`. It is 0 on Chromium, where `interactive-widget=resizes-content`
+ * has already ended the layout viewport at the keyboard, and that is the same right
+ * answer. The bar stacks on the phone nav rather than over it: two rows, keyboard
+ * then nav then bar, so Menu/Home/Journal/Capture stay tappable while writing.
  *
- * The bar stacks on the phone nav rather than over it: two rows, keyboard then
- * nav then bar, so Menu/Home/Journal/Capture stay tappable while writing.
+ * At the desk (`place: "page"`) it is drawn in the page, in flow below the text,
+ * so the editor's box ends above it and it never covers the line being written.
+ * It drops Left and Right, which a keyboard already has.
  *
  * It wears its editor's theme (ADR 0143): the area's `ThemeScope` rides along
  * to the body through context, as the kit's overlays do.
  */
-export function EditorAccessoryBar({ view, inset }: { view: EditorView; inset: number }) {
+export function EditorAccessoryBar({ view, ...where }: { view: EditorView } & Place) {
+  if (where.place === "page") return <Row view={view} keys={KEYS.filter((k) => !k.phoneOnly)} className="border-t" />;
+  return <DockBar view={view} inset={where.inset} above={where.above} />;
+}
+
+/**
+ * `above` (the Not saved yet line) rides on the row, in a fixed box of its own:
+ * `ACCESSORY_BAR_HEIGHT` above the row's foot, so the toolbar stays the one
+ * element the row's theme and place are on.
+ */
+function DockBar({ view, inset, above }: { view: EditorView; inset: number; above?: ReactNode }) {
   const navHeight = usePhoneNavHeight();
   const bottom = inset + navHeight;
+  const safe = bottom > 0 ? "0px" : "env(safe-area-inset-bottom)";
+  // Both boxes are `pointer-events-auto`: a modal sheet (a Peek writing its body) sets
+  // `pointer-events: none` on the body, and these sit there, outside the sheet.
   return createPortal(
-    <ThemeScopeSlot>
-      <div
-        // Opaque: the editor's last line runs underneath it, and the bar is the row
-        // that reads while the caret is in the text.
-        // ui-allow: viewport-breakpoint — the bar rides above the phone's on-screen keyboard: it follows the device, not a container.
-        className="bg-background fixed inset-x-0 z-50 flex min-h-12 items-center border-t md:hidden"
-        // The safe area is the nav's to pad (or the keyboard's to cover); the bar
-        // only owes it when it is the thing sitting on the screen's bottom edge.
-        style={{ bottom, paddingBottom: bottom > 0 ? undefined : "env(safe-area-inset-bottom)" }}
-        role="toolbar"
-        aria-label="Markdown actions"
-      >
-        <div className="flex flex-1 gap-0.5 overflow-x-auto px-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-          {KEYS.map(({ label, icon: Icon, run }) => (
-            <button
-              key={label}
+    <>
+      {above && (
+        <ThemeScopeSlot>
+          {/* ui-allow: viewport-breakpoint — rides on the writing row above the phone's keyboard: it follows the device, not a container. */}
+          <div className="bg-background pointer-events-auto fixed inset-x-0 z-50 md:hidden" style={{ bottom: `calc(${bottom + ACCESSORY_BAR_HEIGHT}px + ${safe})` }}>
+            {above}
+          </div>
+        </ThemeScopeSlot>
+      )}
+      <ThemeScopeSlot>
+        <Row
+          view={view}
+          keys={KEYS}
+          // Opaque: the editor's last line runs underneath it, and the bar is the row
+          // that reads while the caret is in the text.
+          // ui-allow: viewport-breakpoint — the bar rides above the phone's on-screen keyboard: it follows the device, not a container.
+          className="bg-background pointer-events-auto fixed inset-x-0 z-50 border-t md:hidden"
+          // The safe area is the nav's to pad (or the keyboard's to cover); the bar
+          // only owes it when it is the thing sitting on the screen's bottom edge.
+          style={{ bottom, paddingBottom: bottom > 0 ? undefined : "env(safe-area-inset-bottom)" }}
+        />
+      </ThemeScopeSlot>
+    </>,
+    document.body,
+  );
+}
+
+/** Props beyond `view` and `keys` land on the toolbar: `ThemeScopeSlot` puts the theme there. */
+function Row({ view, keys, className, ...rest }: { view: EditorView; keys: Key[] } & React.ComponentProps<"div">) {
+  // Thumb-sized in a narrow container (a phone, or a narrow Window at the desk).
+  const narrow = useNarrow();
+  return (
+    // A tap anywhere on the row leaves the caret in the text (`keepFocus`).
+    <div {...rest} {...keepFocus} className={cn("flex min-h-12 min-w-0 shrink-0 items-center gap-1", className)} role="toolbar" aria-label="Markdown actions">
+      <div className="flex min-w-0 flex-1 gap-0.5 overflow-x-auto px-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        {keys.map(({ label, icon: Icon, run }) => (
+          <Tip key={label} label={label}>
+            {/* ui-allow: control-size — 40 px where it is narrow, a thumb's key in a row of seventeen; the kit has no 40 px icon size. */}
+            <Button
               type="button"
-              aria-label={label}
-              title={label}
-              className="text-muted-foreground active:bg-accent active:text-accent-foreground flex size-10 shrink-0 items-center justify-center rounded-md"
-              // The tap must not take focus: a blur closes the keyboard and drops
-              // the selection these commands act on. Both events — Safari still
-              // synthesises the mouse one from the touch.
-              onPointerDown={(e) => e.preventDefault()}
-              onMouseDown={(e) => e.preventDefault()}
+              variant="ghost"
+              size="icon"
+              className={cn("text-muted-foreground active:bg-accent active:text-foreground", narrow && "size-10")}
               onClick={() => {
                 run(view);
                 view.focus();
               }}
             >
-              <Icon className="size-5" />
-            </button>
-          ))}
-        </div>
+              <Icon className={narrow ? "size-5" : "size-4"} />
+            </Button>
+          </Tip>
+        ))}
       </div>
-    </ThemeScopeSlot>,
-    document.body,
+      {/* At least 44px to touch where it is narrow, and the keys' 32 px at the desk; ends writing, so the caret goes with it. */}
+      <Button type="button" variant="ghost" size={narrow ? "touch" : "default"} className="mr-1 shrink-0" onClick={() => endWriting(view)}>
+        Done
+      </Button>
+    </div>
   );
 }

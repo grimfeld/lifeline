@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Annotation, Compartment, EditorState } from "@codemirror/state";
 import { EditorView, drawSelection, highlightActiveLine, keymap, placeholder as cmPlaceholder } from "@codemirror/view";
 import { defaultKeymap, history, historyKeymap, indentWithTab } from "@codemirror/commands";
@@ -6,7 +6,7 @@ import { markdown, markdownLanguage } from "@codemirror/lang-markdown";
 import { HighlightStyle, syntaxHighlighting } from "@codemirror/language";
 import { tags as t } from "@lezer/highlight";
 import { completionKeymap } from "@codemirror/autocomplete";
-import { useAttachments, useKeyboardInset, type LinkIndex } from "@lifeline/core";
+import { useAttachments, useKeyboardInset, usePhoneNavHeight, type LinkIndex } from "@lifeline/core";
 import { cn, usePhone } from "@lifeline/ui";
 import {
   attachmentsField,
@@ -30,7 +30,8 @@ import {
 import { attachmentDrop } from "./attachmentCommands";
 import { caretRoom } from "./caretRoom";
 import { isUserScrollUp } from "./userScroll";
-import { ACCESSORY_BAR_HEIGHT, EditorAccessoryBar } from "./EditorAccessoryBar";
+import { ACCESSORY_BAR_HEIGHT, EditorAccessoryBar, endWritingKeymap } from "./EditorAccessoryBar";
+import { NOT_SAVED_LINE_HEIGHT, NotSavedLine, type NotSaved } from "./NotSavedLine";
 import { textChange } from "./textDiff";
 import { provideEditorFinder, SELECTION_EVENT } from "./selection";
 import "./editor.css";
@@ -61,6 +62,12 @@ const mdHighlight = HighlightStyle.define([
   { tag: t.contentSeparator, color: "var(--muted-foreground)" },
 ]);
 
+/** The nearest ancestor that scrolls its content up and down, or null. */
+function scrollParent(el: HTMLElement): HTMLElement | null {
+  for (let p = el.parentElement; p; p = p.parentElement) if (/auto|scroll/.test(getComputedStyle(p).overflowY)) return p;
+  return null;
+}
+
 /**
  * CodeMirror 6 markdown editor (live preview flavour, ADR 0009): wikilink and
  * tag decorations, `[[` autocomplete over the note index, `daylog` blocks
@@ -79,6 +86,7 @@ export function MarkdownEditor({
   className,
   onQuietChange,
   label = "Body",
+  notSaved,
 }: {
   value: string;
   onChange: (next: string) => void;
@@ -96,6 +104,8 @@ export function MarkdownEditor({
   onQuietChange?: (quiet: boolean) => void;
   /** The editor's accessible name: what a screen reader calls the text box. */
   label?: string;
+  /** Set while the Document's save is failing: the Not saved yet line shows, above the writing row (spec #897). */
+  notSaved?: NotSaved | null;
 }) {
   const host = useRef<HTMLDivElement>(null);
   const viewRef = useRef<EditorView | null>(null);
@@ -108,14 +118,20 @@ export function MarkdownEditor({
   const dirty = useRef(false);
   const isMobile = usePhone();
   const inset = useKeyboardInset(isMobile);
+  const navHeight = usePhoneNavHeight();
   // The accessory bar is React, so the view and the editor's focus are mirrored
   // into state: a StateField changing is not, by itself, a render.
   const [focused, setFocused] = useState(false);
   /** The user scrolled up, asking for the chrome back; typing hides it again. */
   const [revealed, setRevealed] = useState(false);
   const [view, setView] = useState<EditorView | null>(null);
-  /** The scroller's height: the band and the tail below are fractions of it. */
+  /** The height the text shows in: the band and the tail below are fractions of it. */
   const [boxHeight, setBoxHeight] = useState(0);
+  /**
+   * What the page scrolls the text in, when the editor has grown taller than it (a
+   * Person's page, a Peek), or null while the editor scrolls its own text.
+   */
+  const [outer, setOuter] = useState<HTMLElement | null>(null);
   /**
    * When the editor's own box last moved. A scroll just after it is the caret
    * band settling into the new box, not the user — see `isUserScrollUp`.
@@ -150,6 +166,7 @@ export function MarkdownEditor({
         attachmentDrop,
         room.of([]),
         keymap.of([...defaultKeymap, ...historyKeymap, ...completionKeymap, indentWithTab]),
+        endWritingKeymap,
         placeholder ? cmPlaceholder(placeholder) : [],
         EditorView.updateListener.of((u) => {
           // `focusedField` and not `u.focusChanged`: the field is the editor's own
@@ -233,17 +250,22 @@ export function MarkdownEditor({
   useEffect(() => {
     if (!view) return;
     const scroller = view.scrollDOM;
-    const read = () =>
+    const around = scrollParent(scroller);
+    const read = () => {
+      const grown = around && scroller.clientHeight > around.clientHeight ? around : null;
+      setOuter(grown);
       setBoxHeight((prev) => {
-        const next = scroller.clientHeight;
+        const next = (grown ?? scroller).clientHeight;
         // Stamped on a real change only: the observer also fires for widths and
         // for the resize that ends where it started, neither of which moves the
         // caret, and a stamp for those would swallow the user's next scroll.
         if (next !== prev) boxChangedAt.current = performance.now();
         return next;
       });
+    };
     const observer = new ResizeObserver(read);
     observer.observe(scroller);
+    if (around) observer.observe(around);
     read();
     return () => observer.disconnect();
   }, [view]);
@@ -275,14 +297,20 @@ export function MarkdownEditor({
     return () => onQuietChangeRef.current?.(false);
   }, [focused, revealed]);
 
-  // What covers the editor's foot is the accessory bar alone: the keyboard and the
-  // phone nav need no room of their own, the frame ending above both (the nav
-  // reserves the keyboard's strip, Chromium's viewport resize does it there).
-  // The bar's height is what the caret must clear; the band is what it keeps
+  // What covers the editor's foot is the phone's accessory bar, with the Not saved yet line
+  // riding on it while it shows. The keyboard and the phone nav need no room of their own,
+  // the frame ending above both (the nav reserves the keyboard's strip, Chromium's viewport
+  // resize does it there). The desk's row is in the page, below the editor's box, and covers
+  // nothing, unless the editor has grown taller than what scrolls it (`outer`): there the
+  // row sticks to the foot of that, over the text, and a phone's bar may sit higher still.
+  // That height is what the caret must clear; the band is what it keeps
   // beyond that, and the tail is the blank space that lets the note's last lines
   // reach the same place instead of sitting under the bar unreachable.
+  const hasLine = !!notSaved;
   useEffect(() => {
-    const covered = isMobile && focused ? ACCESSORY_BAR_HEIGHT : 0;
+    const bars = ACCESSORY_BAR_HEIGHT + (hasLine ? NOT_SAVED_LINE_HEIGHT : 0);
+    const below = isMobile && outer ? outer.getBoundingClientRect().bottom - (document.documentElement.clientHeight - inset - navHeight) : 0;
+    const covered = focused && (isMobile || outer) ? bars + Math.max(0, below) : 0;
     const { top, bottom, tail } = caretRoom(boxHeight, covered);
     // New margins re-lay the caret out, which scrolls: the same settling window
     // the box gets, or the bar appearing on focus would read as the user asking
@@ -294,12 +322,40 @@ export function MarkdownEditor({
         EditorView.contentAttributes.of({ style: `padding-bottom: ${tail}px` }),
       ]),
     });
-  }, [isMobile, focused, boxHeight]);
+  }, [isMobile, focused, boxHeight, hasLine, outer, inset, navHeight]);
 
+  // The line comes up half a second after a pause: the line being written must not end up under it.
+  // A caret scrolled out of sight stays there: whoever is reading elsewhere is not pulled back.
+  useEffect(() => {
+    const view = viewRef.current;
+    if (!hasLine || !view?.hasFocus) return;
+    const head = view.state.selection.main.head;
+    const caret = view.coordsAtPos(head);
+    const box = (outer ?? view.scrollDOM).getBoundingClientRect();
+    if (caret && caret.bottom > box.top && caret.top < box.bottom) view.dispatch({ effects: EditorView.scrollIntoView(head) });
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only as the line comes up
+  }, [hasLine]);
+
+  // The line stays for as long as the Document isn't saved, whether or not the text has the caret:
+  // on a phone that is writing, on the row in the dock; at the desk, in the page above the row;
+  // and with nothing being written, at the editor's foot.
+  let foot: React.ReactNode = notSaved && <NotSavedLine onTryNow={notSaved.onTryNow} />;
+  if (focused && view && isMobile) foot = <EditorAccessoryBar view={view} inset={inset} above={notSaved && <NotSavedLine onTryNow={notSaved.onTryNow} className="px-3" />} />;
+  else if (focused && view)
+    foot = (
+      <>
+        {foot}
+        <EditorAccessoryBar view={view} place="page" />
+      </>
+    );
+  /** A sticky foot stops at the padding of what scrolls it: the text would show in the gap (a Peek). */
+  const gap = useMemo(() => (outer ? parseFloat(getComputedStyle(outer).paddingBottom) || 0 : 0), [outer]);
+  const docked = focused && view && isMobile;
   return (
     <>
       <div ref={host} className={cn("ll-editor min-h-0 flex-1", className)} />
-      {isMobile && focused && view && <EditorAccessoryBar view={view} inset={inset} />}
+      {/* Sticks to the foot of what scrolls it once the editor has grown past that, so it is in sight wherever the caret is. */}
+      {docked ? foot : foot && <div className="bg-background sticky z-10 shrink-0" style={{ bottom: -gap }}>{foot}</div>}
     </>
   );
 }
