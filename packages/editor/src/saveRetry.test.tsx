@@ -1,0 +1,248 @@
+// @vitest-environment jsdom
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { act } from "react";
+import { createRoot, type Root } from "react-dom/client";
+import { MemoryRouter } from "react-router";
+import { initApps, TitleTaken, type Document, type DocumentTypeDef, type LinkIndex } from "@lifeline/core";
+import { DocumentEditor } from "./DocumentEditor";
+import type { MarkdownEditorProps } from "./MarkdownEditor";
+
+/** The body's editor, stood in for: what it was last given, and every text it was. */
+let body: MarkdownEditorProps;
+let texts: string[] = [];
+vi.mock("./MarkdownEditor", () => ({
+  MarkdownEditor: (props: MarkdownEditorProps) => {
+    body = props;
+    texts.push(props.value);
+    return null;
+  },
+}));
+
+// The one read of the store the editor makes itself: there is none here.
+vi.mock("@lifeline/core", async (original) => ({ ...(await original<typeof import("@lifeline/core")>()), useTagVocabulary: () => [] }));
+
+(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+window.matchMedia = ((q: string) => ({ matches: false, media: q, addEventListener: () => {}, removeEventListener: () => {} })) as unknown as typeof window.matchMedia;
+
+const def: DocumentTypeDef = { id: "thing", label: "Thing", titleRule: "name", body: "required", fields: [], builtIn: true };
+initApps([{ id: "a", title: "A", types: [def], screens: [], cards: [], commands: [] }]);
+const index = { byId: new Map() } as unknown as LinkIndex;
+const stored = { id: "d1", type: "thing", title: "Moor", body: "one", tags: [], folder: "" } as unknown as Document;
+
+/** A store that refuses, lands or keeps each write waiting, and says what it was given. */
+let writes: Document[] = [];
+let answer: () => Promise<unknown>;
+const refuse = () => Promise.reject(new Error("The disk is full"));
+const land = () => Promise.resolve();
+const save = (next: Document) => {
+  writes.push(next);
+  return answer();
+};
+/** An answer given by hand. */
+function held() {
+  const settle = { land: () => {}, refuse: () => {} };
+  answer = () => new Promise<void>((yes, no) => Object.assign(settle, { land: yes, refuse: () => no(new Error("The disk is full")) }));
+  return settle;
+}
+
+let root: Root | null = null;
+const draw = (doc: Document = stored, remove?: () => Promise<unknown>) =>
+  act(async () => root!.render(<MemoryRouter><DocumentEditor bodyOnly={!remove} doc={doc} def={def} index={index} save={save} remove={remove} onDeleted={() => {}} linksPanel={false} /></MemoryRouter>));
+const wait = (ms: number) => act(async () => void (await vi.advanceTimersByTimeAsync(ms)));
+const type = (text: string) => act(async () => body.onChange(text));
+async function rename(to: string) {
+  const title = document.querySelector<HTMLInputElement>("[aria-label=Title]")!;
+  await act(async () => {
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(title, to);
+    title.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+  await act(async () => void title.dispatchEvent(new FocusEvent("focusout", { bubbles: true })));
+}
+const leave = () => act(async () => root!.unmount());
+const failing = () => !!body.notSaved;
+const bodies = () => writes.map((w) => w.body);
+function show(state: "visible" | "hidden") {
+  Object.defineProperty(document, "visibilityState", { configurable: true, value: state });
+  return act(async () => void document.dispatchEvent(new Event("visibilitychange")));
+}
+
+beforeEach(async () => {
+  vi.useFakeTimers();
+  writes = [];
+  texts = [];
+  answer = refuse;
+  root = createRoot(document.body.appendChild(document.createElement("div")));
+  await draw();
+});
+afterEach(async () => {
+  await leave();
+  vi.useRealTimers();
+  document.body.innerHTML = "";
+});
+
+describe("a save that fails is tried again by itself", () => {
+  it("waits longer each time, up to a minute, and stops once it lands", async () => {
+    await type("one two");
+    await wait(500);
+    expect(writes).toHaveLength(1);
+    expect(failing()).toBe(true);
+    let tries = 1;
+    for (const seconds of [3, 6, 12, 24, 48, 60, 60]) {
+      await wait(seconds * 1000 - 1);
+      expect(writes, `not before ${seconds} s`).toHaveLength(tries);
+      await wait(1);
+      expect(writes, `at ${seconds} s`).toHaveLength(++tries);
+      expect(failing()).toBe(true);
+    }
+    answer = land;
+    await wait(60_000);
+    expect(writes.at(-1)!.body).toBe("one two");
+    expect(failing()).toBe(false);
+    expect(vi.getTimerCount(), "nothing left to try").toBe(0);
+  });
+
+  it("starts from a short wait again after a save has landed", async () => {
+    await type("a");
+    await wait(500 + 3000 + 6000);
+    answer = land;
+    await wait(12_000);
+    answer = refuse;
+    await type("b");
+    await wait(500);
+    const before = writes.length;
+    await wait(3000);
+    expect(writes).toHaveLength(before + 1);
+  });
+
+  it("tries at once when the connection comes back, and when the page is shown again", async () => {
+    await type("one two");
+    await wait(500);
+    await act(async () => void window.dispatchEvent(new Event("online")));
+    expect(writes).toHaveLength(2);
+    answer = land;
+    await show("visible");
+    expect(writes).toHaveLength(3);
+    expect(failing()).toBe(false);
+    await show("visible");
+    await act(async () => void window.dispatchEvent(new Event("online")));
+    expect(writes, "nothing unsaved: nothing to try").toHaveLength(3);
+  });
+
+  it("keeps the text being typed, and says the line once", async () => {
+    await type("one two");
+    await wait(500);
+    const status = document.querySelector("[data-save-status]")!;
+    const said = vi.fn();
+    const seen = new MutationObserver(said);
+    seen.observe(status, { childList: true, characterData: true, subtree: true });
+    texts = [];
+    await wait(3000 + 6000 + 12_000);
+    expect(new Set(texts), "a retry never hands the editor another text").toEqual(new Set(["one two"]));
+    expect(failing()).toBe(true);
+    expect(said, "a screen reader isn't told of each try").not.toHaveBeenCalled();
+    seen.disconnect();
+  });
+});
+
+describe("what a retry writes", () => {
+  it("is the newest text, over what the Document holds by then", async () => {
+    await type("one two");
+    await wait(500);
+    await draw({ ...stored, mood: "calm" } as Document);
+    await type("one two three");
+    await wait(500);
+    answer = land;
+    await wait(6000);
+    expect(writes.at(-1)).toMatchObject({ body: "one two three", mood: "calm" });
+  });
+
+  it("never goes out while another save is on its way: it waits for that one", async () => {
+    await type("one two");
+    await wait(500);
+    const first = held();
+    await wait(3000);
+    expect(writes).toHaveLength(2);
+    await type("one two three");
+    await wait(500);
+    await act(async () => void window.dispatchEvent(new Event("online")));
+    await act(async () => body.notSaved!.onTryNow());
+    expect(writes, "one at a time").toHaveLength(2);
+    answer = land;
+    await act(async () => first.refuse());
+    expect(bodies()).toEqual(["one two", "one two", "one two three"]);
+    await wait(120_000);
+    expect(writes, "the older text is never written again").toHaveLength(3);
+  });
+
+  it("builds on the save before it, when the store hasn't shown that one yet", async () => {
+    const first = held();
+    await draw(stored, land);
+    await type("one two");
+    await wait(500);
+    await rename("Fen");
+    answer = land;
+    await act(async () => first.land());
+    expect(writes.at(-1), "the title's save doesn't put the old body back").toMatchObject({ title: "Fen", body: "one two" });
+  });
+
+  it("leaves a title another Document has alone: never tried again", async () => {
+    await draw(stored, land);
+    answer = () => Promise.reject(new TitleTaken("Fen", { ...stored, id: "d2" }));
+    await rename("Fen");
+    expect(writes).toHaveLength(1);
+    await wait(300_000);
+    expect(writes).toHaveLength(1);
+  });
+});
+
+describe("leaving while a save fails", () => {
+  it("tries one last time and leaves no timer behind", async () => {
+    await type("one two");
+    await wait(500);
+    await leave();
+    expect(writes).toHaveLength(2);
+    expect(vi.getTimerCount()).toBe(0);
+    await wait(300_000);
+    await act(async () => void window.dispatchEvent(new Event("online")));
+    expect(writes).toHaveLength(2);
+  });
+
+  it("still tries that last time when a retry was on its way and fails", async () => {
+    await type("one two");
+    await wait(500);
+    const retry = held();
+    await wait(3000);
+    await leave();
+    expect(writes).toHaveLength(2);
+    answer = land;
+    await act(async () => retry.refuse());
+    expect(bodies()).toEqual(["one two", "one two", "one two"]);
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it("writes what is waiting as the page is hidden, and asks before it is closed on unsaved words", async () => {
+    const close = () => !window.dispatchEvent(new Event("beforeunload", { cancelable: true }));
+    expect(close()).toBe(false);
+    await type("one two");
+    await show("hidden");
+    expect(writes).toHaveLength(1);
+    expect(close()).toBe(true);
+    answer = land;
+    await show("visible");
+    expect(close()).toBe(false);
+  });
+
+  it("never brings back a Document deleted meanwhile", async () => {
+    await draw(stored, land);
+    await type("one two");
+    await wait(500);
+    await act(async () => void document.querySelector("[aria-label=More]")!.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true })));
+    const del = [...document.querySelectorAll<HTMLElement>("[role=menuitem]")].find((el) => el.textContent!.includes("Delete"))!;
+    await act(async () => del.click());
+    const before = writes.length;
+    answer = land;
+    await wait(300_000);
+    await leave();
+    expect(writes).toHaveLength(before);
+  });
+});

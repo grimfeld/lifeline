@@ -578,3 +578,30 @@ line saying **Not saved yet**, with **Try now**, sits above the row (in the
 Phone dock on a phone, in the page at the desk), and at the page's foot when
 nothing is being written. It goes once a save lands. Being offline is not this:
 the Document is saved on the device.
+
+## Amendment (2026-12-29): a failed save keeps trying by itself
+
+The Not saved yet line above left the next try to the user: Try now, the next
+change, or leaving the Document. It now also says **Your words are kept here and
+Lifeline keeps trying**, and the editor does.
+
+**The wait grows.** A failed save is tried again after 3 seconds, then twice as
+long after each failure in a row, up to a minute, and at once when the connection
+comes back or the page is shown again. It stops when a save lands, when nothing is
+unsaved, and when the editor goes; leaving still tries one last time.
+
+**A retry is an ordinary save.** It writes the newest text over the Document as it
+stands then, exactly as Try now does, and leaves the text, caret, undo and scroll
+alone. Saves go one at a time: one asked for while another is on its way waits for
+it. Only leaving, or deleting, doesn't wait. The line and what a screen reader is
+told stay the same between tries.
+
+**A save that can never land isn't singled out.** The store refusing it is the
+device's own, never the server (a sync that is refused is the outbox's business),
+and it can't be told from one that will land later, so it settles at one try a
+minute. The exception is a title another Document has: known to be refused, it is
+put back and never tried again.
+
+**The words are in the page alone until a save lands**, so what waits is written
+as the page is hidden, and the browser asks before closing or reloading it while
+the line shows.

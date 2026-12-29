@@ -66,3 +66,12 @@ export function notSaved(q: SaveQueue): boolean {
 export function toRetry<T extends object>(patch: T, id: number, carried: Readonly<Record<string, number>>): Partial<T> {
   return Object.fromEntries(Object.entries(patch).filter(([key]) => (carried[key] ?? id) <= id)) as Partial<T>;
 }
+
+/**
+ * How long a failing save waits before it is tried again by itself, after `failures` in a
+ * row: 3 seconds, then twice as long each time, up to a minute. A save that can never land
+ * settles there: one try a minute, at the device's own store and never the server.
+ */
+export function retryDelay(failures: number): number {
+  return Math.min(60_000, 3000 * 2 ** (failures - 1));
+}

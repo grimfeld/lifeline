@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { initialSaveQueue, notSaved, saveQueue, saveState, type SaveEvent, type SaveQueue, toRetry } from "./saveQueue";
+import { initialSaveQueue, notSaved, retryDelay, saveQueue, saveState, type SaveEvent, type SaveQueue, toRetry } from "./saveQueue";
 
 function run(events: SaveEvent[], start: SaveQueue = initialSaveQueue()): SaveQueue {
   return events.reduce(saveQueue, start);
@@ -76,5 +76,11 @@ describe("what a failed write puts back", () => {
   it("leaves out what a later write carried: Try now must not write older text over newer", () => {
     expect(toRetry({ title: "Moor", body: "one" }, 3, { title: 3, body: 4 })).toEqual({ title: "Moor" });
     expect(toRetry({ body: "one" }, 3, { body: 4 })).toEqual({});
+  });
+});
+
+describe("how long a failing save waits before the next try", () => {
+  it("grows after each failure in a row, up to a minute", () => {
+    expect([1, 2, 3, 4, 5, 6, 7, 500].map(retryDelay)).toEqual([3000, 6000, 12_000, 24_000, 48_000, 60_000, 60_000, 60_000]);
   });
 });
