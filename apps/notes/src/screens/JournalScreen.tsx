@@ -59,8 +59,8 @@ export function JournalScreen() {
     </>
   );
   const written = useMemo(() => writtenDates(dailies), [dailies]);
-  // A Day holding only its Template is not written either: both offer the nearest written Days.
-  const near = isWrittenDay(note) ? undefined : nearestWrittenDay(dailies, date);
+  // A Day holding only its Template is not written either: both offer the nearest written Days, at Page (Days lists them all).
+  const near = distance !== "page" || isWrittenDay(note) ? undefined : nearestWrittenDay(dailies, date);
   const margin = useMargin();
   const strip = Array.from({ length: 14 }, (_, i) => addDays(date, i - 10));
 
