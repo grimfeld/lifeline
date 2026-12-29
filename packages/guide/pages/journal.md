@@ -33,6 +33,8 @@ and the Templates every kind of page starts from.
   Day can't be saved, **Not saved yet** shows above that row, with **Try now**, and Lifeline keeps
   trying by itself. See
   [Documents](documents.md).
+- Reading a Day (**Reading mode**, ⌘E), tap a task's box to tick or untick it without writing:
+  only that line changes, and **Undo** puts it back. A Day in Private doesn't offer it.
 - Page through days with **‹ ›**, jump back with **Today**, or pick any date from the calendar
   button. On a phone these sit in the Phone dock.
 - On a phone, **swipe sideways** on the page: left for the day after, right for the day before.
@@ -257,7 +259,8 @@ Place these on a Screen or any Overview, the Journal's own included.
   many, which type.
 - **Mentions of…** — every page that links to one page you choose, newest first.
 - **Unresolved links** — `[[links]]` that point at nothing yet; create the page in one click.
-  Sort by most mentioned or by name.
+  Sort by most mentioned, by name, or newest first: the link written most recently on top, going
+  by the Day it is on, or another page's last edit.
 - **On this day** — Days from the same date in earlier years; optionally also 1 and 4 weeks ago.
 - **Journal streak** — the days you actually wrote: current and longest run.
 - **Writing stats** — words this week and month, entries per month.
@@ -338,6 +341,7 @@ for today's Day, stamped with the time.
 ## Tips
 
 - Select words in a Day to link them, or to make a [Person](people.md) (or a page of your own type) from them in one go.
+- Write `[[a name]]` that has no page yet and open it to make it a Thought, a Person, a Place or a page of your own type, titled by the name ([Links](links.md)).
 - A quote can go straight into today's Day: **Insert into today's note** on any quote in Notes.
 - The Day and review pages stay light on a phone: their links, calendar, Reviews, On this day (and
   a review's Reports) are a tap away in the **Margin** sheet rather than on screen.

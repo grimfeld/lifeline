@@ -52,6 +52,18 @@ describe("unresolvedEntries", () => {
   });
 });
 
+describe("unresolvedEntries newest first", () => {
+  it("orders by the latest page linking the name: a Day by its date, another page by its last edit", () => {
+    const pages = [
+      note("d1", "2026-06-01", "[[Alpha]] [[Again]] [[Beta]]", "daily", "2026-09-30T10:00:00Z"),
+      note("d2", "2026-08-10", "[[Mid]] [[Again]]", "daily"),
+      note("x1", "Project X", "[[Zed]]", "note", "2026-08-12T10:00:00Z"),
+    ];
+    const names = unresolvedEntries(buildLinkIndex(pages, types), "newest").map((e) => e.name);
+    expect(names).toEqual(["Zed", "Again", "Mid", "Alpha", "Beta"]);
+  });
+});
+
 describe("appendBullet", () => {
   it("appends a bullet on its own line", () => {
     expect(appendBullet("", " hi ")).toBe("- hi\n");

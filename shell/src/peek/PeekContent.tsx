@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { Button, Field, TagInput, toast } from "@lifeline/ui";
-import { DocumentEditor, FieldsForm, MarkdownView } from "@lifeline/editor";
+import { DocumentEditor, FieldsForm, MarkdownView, patchBody, tickTask, type BodyUpdate, type TaskPlace } from "@lifeline/editor";
 import { BlockTiming } from "./BlockTiming";
 import { TimedTiming } from "./TimedTiming";
 import {
   effectiveTags,
   extractProseTags,
   fieldsOfDocument,
+  inPrivateFolder,
   normalizeTag,
   patchDocument,
   peekPartOf,
@@ -80,7 +81,7 @@ export function PeekContent({ doc, def, writing = false, onWrite }: { doc: Docum
                 }}
               />
             )}
-            <Body doc={doc} />
+            <Body doc={doc} tickable={!!onWrite} />
           </>
         ))}
       <PeekPanels doc={doc} />
@@ -249,12 +250,19 @@ function FieldList({ doc, fields }: { doc: Document; fields: FieldDef[] }) {
 
 const dayOf = (doc: Document) => (doc.type === "daily" ? doc.title : null);
 
-/** The body, read: nothing in it changes until the user asks to write (ADR 0085). */
-function Body({ doc }: { doc: Document }) {
+/**
+ * The body, read: nothing in it changes until the user asks to write (ADR 0085),
+ * or ticks a task's box (`tickable`: a Peek that may write it, not in Private).
+ */
+function Body({ doc, tickable }: { doc: Document; tickable: boolean }) {
   const index = useLinkIndex();
   const body = typeof doc.body === "string" ? doc.body : "";
   if (!body) return null;
-  return <MarkdownView body={body} index={index} compact docDate={dayOf(doc)} origin={doc.id} />;
+  const id = doc.id;
+  // The tick and its Undo are worked out from the body stored when each is written, not the one drawn:
+  // two quick ticks keep both, and an Undo after the Peek has moved on changes that line alone.
+  const onToggleTask = tickable && !inPrivateFolder(doc.folder) ? (at: TaskPlace) => void tickTask(at, (update: BodyUpdate) => patchBody(id, update)) : undefined;
+  return <MarkdownView body={body} index={index} compact docDate={dayOf(doc)} origin={doc.id} onToggleTask={onToggleTask} />;
 }
 
 /**

@@ -107,6 +107,10 @@ book. This page covers what every Document has, whatever its type.
   while the line shows, the browser asks first (not on an iPhone or iPad): the words are not stored yet.
 - Without a connection the Document is still saved, on this device, and syncs when you are back
   online: no line shows.
+- **Tick a task while reading** — in reading mode, or a Peek you are reading, tap a task's box to
+  tick or untick it. Only that line changes, and **Undo** in the message puts it back. A task in a
+  quote ticks too; a page in Private, or one shown where it can't be written (a Card, an old
+  version), keeps its boxes as they are.
 
 ## Attachments
 

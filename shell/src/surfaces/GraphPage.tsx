@@ -1,15 +1,12 @@
 import { useMemo, useState } from "react";
-import { useNavigate } from "react-router";
-import { useOpenDocument } from "@lifeline/editor";
+import { useOpenLinkRef } from "@lifeline/editor";
 import {
   buildGraph,
-  docHref,
-  putDocument,
   useDocumentTypes,
   useLinkIndex,
   type GraphNode,
 } from "@lifeline/core";
-import { cn, GraphView, Input, PageHeader, PhoneDock, PhoneFilters, toast } from "@lifeline/ui";
+import { cn, GraphView, Input, PageHeader, PhoneDock, PhoneFilters } from "@lifeline/ui";
 import { Waypoints } from "lucide-react";
 import { TagFilterBar } from "../components/TagFilterBar";
 
@@ -57,9 +54,8 @@ function Chip({ on, onClick, children }: { on: boolean; onClick: () => void; chi
 }
 
 export function GraphPage() {
-  const navigate = useNavigate();
-  const openDoc = useOpenDocument();
   const index = useLinkIndex();
+  const openRef = useOpenLinkRef(index);
   const types = useDocumentTypes();
   const [prefs, setPrefsState] = useState<GraphPrefs>(loadPrefs);
   const [q, setQ] = useState("");
@@ -106,19 +102,10 @@ export function GraphPage() {
   const toggleType = (id: string) =>
     setPrefs({ hidden: prefs.hidden.includes(id) ? prefs.hidden.filter((t) => t !== id) : [...prefs.hidden, id] });
 
+  // A node is followed as a link is (ADR 0023): a Document opens, and a ghost offers what to make of it (#907).
   const open = (node: GraphNode) => {
-    if (node.kind === "doc" && node.docId) {
-      const d = index.byId.get(node.docId);
-      if (d) openDoc(d);
-      return;
-    }
-    if (node.kind === "ghost") {
-      // A Ghost node is a hole in the vault: clicking it creates the Note.
-      void putDocument({ type: "thought", title: node.label, body: "" }).then((n) => {
-        toast.success(`Created “${node.label}”`);
-        navigate(docHref(n));
-      });
-    }
+    if (node.kind === "doc" && node.docId) openRef({ kind: "doc", id: node.docId, type: index.byId.get(node.docId)?.type ?? "" }, node.label);
+    else if (node.kind === "ghost") openRef({ kind: "unresolved", name: node.label }, node.label);
   };
 
   return (

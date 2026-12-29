@@ -78,6 +78,7 @@ function scrollParent(el: HTMLElement): HTMLElement | null {
  */
 export function MarkdownEditor({
   value,
+  builtOn,
   onChange,
   index,
   context,
@@ -89,6 +90,8 @@ export function MarkdownEditor({
   notSaved,
 }: {
   value: string;
+  /** The last text typed here that `value` was worked out from: still the text here, `value` is newer than it. */
+  builtOn?: string | null;
   onChange: (next: string) => void;
   index: LinkIndex;
   context: EditorContext;
@@ -224,11 +227,14 @@ export function MarkdownEditor({
     // Effects run a paint after the render that read `value`, and more may have
     // been typed since. While this editor holds changes the owner has not
     // handed back, its text is the newer one: a value computed before those
-    // keystrokes is stale and would undo them.
-    if (dirty.current) return;
+    // keystrokes is stale and would undo them. One built on them is not: a
+    // task's Undo pressed before they were saved.
+    if (dirty.current && builtOn !== lastValue.current) return;
+    dirty.current = false;
     lastValue.current = value;
     const change = textChange(view.state.doc.toString(), value);
     if (change) view.dispatch({ changes: change, annotations: external.of(true) });
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `builtOn` is read with the `value` it came with; alone it is no news
   }, [value]);
 
   useEffect(() => {

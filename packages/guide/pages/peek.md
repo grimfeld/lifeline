@@ -24,6 +24,8 @@ sheet from the bottom on a phone. The page behind stays in view.
 - **Edit** — change its fields right there.
 - **Write** (✎, or **⌘E / Ctrl+E**) — write its body with the Vault's editor. A Peek always opens
   to read; writing widens it.
+- **Tick a task** — tap a task's box in the body you are reading; **Undo** puts it back. Not in
+  Private.
 - **Open in …** — go to the Document's Home Module.
 - **Write in the Vault** — open its body in the [Vault](vault.md).
 - **Back** — following a link inside a Peek replaces what it shows; Back returns. A Peek never

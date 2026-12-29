@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import { useLocation } from "react-router";
 import { ContentContainer, preloadLazyChunks, Toaster, useDocumentTitle, usePhone } from "@lifeline/ui";
 import { backgroundApps, ensureBuiltinMacros, ensureDefaultWorkspace, isDemo, useSyncState, type AppManifest } from "@lifeline/core";
+import { LinkOfferHost } from "@lifeline/editor";
 import { CommandPalette } from "./components/CommandPalette";
 import { AccountDialogs } from "./components/AccountDialogs";
 import { PrivateDialogs } from "./vault/PrivateDialogs";
@@ -97,6 +98,7 @@ export default function App() {
           <PeekHost />
           <MacroHost />
           <SelectionMenu />
+          <LinkOfferHost />
           <PrivateDialogs />
           {/* The Demo never signs in (ADR 0077): no sign-in, no signed-out notice, no account switch. */}
           {!isDemo() && <AccountDialogs />}

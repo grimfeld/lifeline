@@ -629,7 +629,7 @@ The section of a Person's page that shows what links to them, split by a **Today
 _Avoid_: history, activity feed, backlinks (one way a Document links in)
 
 ### Wikilink
-`[[Name]]` in any Document's body. Resolves by name — case- and accent-insensitive, spaces collapsed — across every Linkable Document type — exact title first, then alias — with an optional type prefix (`[[book:Dune]]`) to disambiguate; once resolved, the link remembers its target so later collisions don't move it. Unresolved links stay unresolved (click to create a Thought). The editor's completer shows the type of each candidate.
+`[[Name]]` in any Document's body. Resolves by name — case- and accent-insensitive, spaces collapsed — across every Linkable Document type — exact title first, then alias — with an optional type prefix (`[[book:Dune]]`) to disambiguate; once resolved, the link remembers its target so later collisions don't move it. Unresolved links stay unresolved, drawn dotted; opening one offers what to make of it, titled by the link's words: a Thought first (Enter), then a Person, a Place and your own Linkable types. Nothing is made until one is picked. The editor's completer shows the type of each candidate.
 _Avoid_: reference, mention (a mention is what the *target* sees)
 
 ### Backlink
@@ -660,7 +660,7 @@ The depth-limited neighbourhood of one Document — its links, backlinks and Gho
 _Avoid_: connections panel, related items
 
 ### Ghost node
-An unresolved wikilink name drawn on a Graph: a hole in the vault. Clicking it creates a Thought, exactly like clicking the unresolved link itself.
+An unresolved wikilink name drawn on a Graph: a hole in the vault. Clicking it offers what to make of it (a Thought first, then a Person, a Place and your own Linkable types), exactly like opening the unresolved link itself.
 _Avoid_: phantom, placeholder, unresolved node (fine in prose)
 
 ### Locatable

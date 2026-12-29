@@ -29,6 +29,12 @@ palette.
 - Everything inside a fold can still be pinned, and found in the palette.
 - A [Macro](macros.md) whose steps are all capture, none of them going anywhere, is capture too: it gets its own **Macros** group on the sheet and can be pinned. A Macro with any other step stays off the sheet. A pin of a deleted Macro, or one that stopped being capture, disappears.
 
+## From a link with no page
+
+Open a dotted `[[link]]` in any page and pick what to make of it: a Thought, a Person, a Place or
+a page of your own type, titled by the link's words. A Person opens the same **Add a person** form
+as the sheet and the palette; see [Links](links.md).
+
 ## The command palette (Ctrl+K)
 
 Press **Ctrl+K** (⌘K on a Mac) anywhere. Type to filter.

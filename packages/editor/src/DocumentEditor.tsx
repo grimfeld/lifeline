@@ -14,6 +14,7 @@ import {
   fieldsOfDocument,
   formatHuman,
   geoOf,
+  inPrivateFolder,
   normalizeTag,
   openPeek,
   putDocument,
@@ -45,6 +46,7 @@ import { LocalGraphPanel } from "./LocalGraphPanel";
 import { draftedValues, settleDraft, type FieldDraft } from "./fieldDraft";
 import { caughtUp, extended, initialSaveQueue, newest, notSaved, retryDelay, saveQueue, takenBack, toRetry, type Trails } from "./saveQueue";
 import { KEEPS_TRYING, NotSavedLine } from "./NotSavedLine";
+import { patchBody, tickTask, type BodyUpdate, type TaskPlace } from "./taskTick";
 
 /** Whether the device has a connection, kept current. */
 function useOnline(): boolean {
@@ -74,7 +76,7 @@ export interface DocumentEditorProps {
   docDate?: string | null;
   /** Leave out the body's plain daylog block of `docDate`, in writing and reading mode: a Day's page draws that Daylog in its `banner` (ADR 0144). The text keeps it. */
   hideOwnDaylog?: boolean;
-  /** What to do with an unresolved link the user opens. Default: create a `note` and open it. */
+  /** What to do with an unresolved link the user opens. Default: offer what to make of it (`LinkOfferHost`). */
   onCreateUnresolved?: (name: string) => void;
   /** Called after delete (default: navigate to the type's Base). */
   onDeleted?: () => void;
@@ -290,6 +292,8 @@ export function DocumentEditor({ doc, def, index, autoFocus, showPanel = true, l
   const context = useMemo(() => ({ docDate, hideOwnDaylog, openRef, peekRef }), [docDate, hideOwnDaylog, openRef, peekRef]);
 
   const stored = typeof doc.body === "string" ? doc.body : "";
+  /** The last text typed in the body: what a task's Undo pressed before it is saved builds on. */
+  const typed = useRef<string | null>(null);
   /** The text the editor works on: our own writes coming back are not news (`bodyEcho`). */
   const body = bodyToEdit(echoes.current, stored, typeof pending.current.body === "string");
   const hasBody = (def?.body ?? "optional") !== "none";
@@ -421,7 +425,9 @@ export function DocumentEditor({ doc, def, index, autoFocus, showPanel = true, l
     <MarkdownEditor
       notSaved={unsaved}
       value={body}
+      builtOn={typed.current}
       onChange={(next) => {
+        typed.current = next;
         stage({ body: next, tags: effectiveTags(explicitTags, next) });
         if (liveBanner) setKeystrokes((n) => n + 1);
       }}
@@ -433,6 +439,22 @@ export function DocumentEditor({ doc, def, index, autoFocus, showPanel = true, l
       placeholder="Write… [[ links any Document, #tags, ```daylog for the day's facts"
     />
   );
+  // A task ticked while reading changes that line alone, saved as a keystroke is, one save at a time; a page in Private is left as it is.
+  // Worked out from the text as it is when written: once this editor is gone (or shows another
+  // Document), its Undo patches the stored body instead, after the last save on its way, and nothing else of the Document.
+  const id = doc.id;
+  const writeBody = async (update: BodyUpdate): Promise<void> => {
+    if (gone.current || docRef.current.id !== id) {
+      while (writing.current) await writing.current;
+      return patchBody(id, update);
+    }
+    const was = held().body;
+    const next = update(typeof was === "string" ? was : "");
+    if (next === null) return;
+    stage({ body: next }, true);
+    setKeystrokes((k) => k + 1);
+  };
+  const onToggleTask = inPrivateFolder(doc.folder) ? undefined : (at: TaskPlace) => void tickTask(at, writeBody);
   if (bodyOnly) {
     return (
       // Names the Document, so selecting in its body can open the Selection menu (ADR 0086).
@@ -628,7 +650,7 @@ export function DocumentEditor({ doc, def, index, autoFocus, showPanel = true, l
                 {mode === "read" ? (
                   <>
                     <div className="min-h-0 flex-1 overflow-y-auto py-3" onDoubleClick={() => setMode("edit")}>
-                      <MarkdownView body={body} index={index} docDate={docDate} hideOwnDaylog={hideOwnDaylog} />
+                      <MarkdownView body={body} index={index} docDate={docDate} hideOwnDaylog={hideOwnDaylog} onToggleTask={onToggleTask} />
                     </div>
                     {/* Reading a Writing aloud is a Talk (CONTEXT.md), and the clock
                         is what you want while giving one. Declared by the type, so
