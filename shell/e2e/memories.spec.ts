@@ -187,3 +187,54 @@ test("a Memory sharing its title says which it is, oldest first", async ({ page 
   await expect(page.getByRole("textbox", { name: "Title" })).toHaveValue("Only once");
   await expect(page.getByText(/with this title/)).toHaveCount(0);
 });
+
+/** Today's date, and the same month and day `years` ago (a leap year's steps, so 29 February exists). */
+function onThisDay(years: number) {
+  const now = new Date();
+  const mmdd = `${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+  return { today: `${now.getFullYear()}-${mmdd}`, past: `${now.getFullYear() - (mmdd === "02-29" ? years * 4 : years)}-${mmdd}` };
+}
+
+test("the Memories place's Remember brings back the Memory today's Day does, and Another moves on", { tag: "@also-phone" }, async ({ page }) => {
+  const { today, past } = onThisDay(3);
+  await seedJournal(page, {});
+  await page.goto("/app/journal/memories");
+  await workLocally(page);
+  const button = page.getByRole("button", { name: "Remember" });
+  // Nothing from before today: nothing to bring back.
+  await keep(page, "Just now", today);
+  await expect(page.locator("main ul > li > a").filter({ hasText: "Just now" })).toHaveCount(1);
+  await expect(button).toHaveCount(0);
+
+  await keep(page, "Long ago on this day", past);
+  await keep(page, "Also this date", onThisDay(5).past);
+  await keep(page, "Some other day", "2001-01-15");
+  await button.click();
+  const dialog = page.getByRole("dialog", { name: "Remember" });
+  const title = dialog.getByRole("link").last();
+  const first = await title.innerText();
+  expect(["Long ago on this day", "Also this date"]).toContain(first);
+  await expect(dialog.getByText(/years ago/)).toBeVisible();
+  await dialog.getByRole("button", { name: "Another" }).click();
+  await expect(title).not.toHaveText(first);
+  expect(["Long ago on this day", "Also this date"]).toContain(await title.innerText());
+  await title.click();
+  await expect(page).toHaveURL(/\/app\/journal\/memories\/.+/);
+
+  await openDay(page, today);
+  await showDayLinks(page);
+  await expect(page.getByRole("group", { name: "Remember" }).getByRole("link").last()).toHaveText(first);
+});
+
+test("on a phone Remember and Another are thumb-sized, Remember in the Phone dock", { tag: "@phone" }, async ({ page }) => {
+  await page.goto("/app/journal/memories");
+  await workLocally(page);
+  await keep(page, "Long ago", "2001-01-15");
+  await keep(page, "Longer ago", "2000-01-15");
+  const button = page.locator("[data-phone-dock-line]").getByRole("button", { name: "Remember" });
+  expect((await button.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await button.click();
+  const another = page.getByRole("dialog", { name: "Remember" }).getByRole("button", { name: "Another" });
+  // Polled: the dialog zooms in, so its first boxes are a few percent small.
+  await expect.poll(async () => (await another.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+});
