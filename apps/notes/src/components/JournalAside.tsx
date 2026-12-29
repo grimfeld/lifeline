@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { chordLabel, excerpt, formatHuman, todayStr, useAllDocumentsFresh, useLinkIndex, useUnlinkedIn, type DateStr, type Document, type LinkIndex } from "@lifeline/core";
 import { Button, Sheet, SheetContent, SheetTitle, Tabs, TabsContent, TabsList, TabsTrigger, Tooltip, TooltipContent, TooltipTrigger, cn, useNarrow } from "@lifeline/ui";
@@ -33,34 +33,53 @@ export function JournalAside({ date, doc }: { date: DateStr; doc?: Document }) {
   );
 }
 
-/** Whether the margin is shown, and the toggle its button and `Ctrl+\` share. */
+/** Whether the margin is shown, whether it is a column here, and the toggle its button and `Ctrl+\` share. */
 export interface Margin {
   shown: boolean;
+  /** At the desk's width (from `lg`), where the margin is a column: below it, it is a Sheet and its column isn't drawn. */
+  desk: boolean;
   toggle: () => void;
+  /** `MarginButton`'s ref: the button is laid out exactly where the margin is a column, so its box answers `desk`. */
+  button: (el: HTMLButtonElement | null) => void;
 }
+
+/** Whether an element is laid out: `display: none` (a container query hiding it) leaves it no box. */
+const laidOut = (el: Element | null) => !!el && el.getClientRects().length > 0;
 
 /**
  * The margin's choice, kept on this device (shown until hidden), and `Ctrl+\`
- * (`⌘\` on a Mac) to show or hide it, wherever the focus is but a dialog.
+ * (`⌘\` on a Mac) to show or hide it, wherever the focus is but a dialog. Below
+ * the desk's width, where the margin is no column (its button hidden too), the
+ * key does nothing, so the desk's choice stays as it was.
  */
 export function useMargin(): Margin {
   const [shown, setShown] = useState(() => marginShown(localStorage));
+  const [button, setButton] = useState<HTMLButtonElement | null>(null);
+  const [desk, setDesk] = useState(false);
   const toggle = useCallback(() => {
     setShown((was) => {
       storeMargin(localStorage, !was);
       return !was;
     });
   }, []);
+  // Laid out or not as the container query flips: a box appears or goes, and the observer sees its size change.
+  useLayoutEffect(() => {
+    setDesk(laidOut(button));
+    if (!button || typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(() => setDesk(laidOut(button)));
+    ro.observe(button);
+    return () => ro.disconnect();
+  }, [button]);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (!isMarginKey(e) || (e.target instanceof HTMLElement && e.target.closest("[role='dialog']"))) return;
+      if (!isMarginKey(e) || !laidOut(button) || (e.target instanceof HTMLElement && e.target.closest("[role='dialog']"))) return;
       e.preventDefault();
       toggle();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [toggle]);
-  return { shown, toggle };
+  }, [toggle, button]);
+  return { shown, desk, toggle, button: setButton };
 }
 
 /**
@@ -75,7 +94,7 @@ export function MarginButton({ margin, docId, index }: { margin: Margin; docId?:
   return (
     <Tooltip>
       <TooltipTrigger asChild>
-        <Button size="icon-sm" variant="ghost" className="relative shrink-0 cq-max-lg:hidden" onClick={margin.toggle} aria-label={name}>
+        <Button ref={margin.button} size="icon-sm" variant="ghost" className="relative shrink-0 cq-max-lg:hidden" onClick={margin.toggle} aria-label={name}>
           {margin.shown ? <PanelRightClose /> : <PanelRightOpen />}
           {count > 0 && <span className="bg-primary text-primary-foreground text-2xs absolute -top-1 -right-1 min-w-4 rounded-full px-1 leading-4 tabular-nums">{count}</span>}
         </Button>
