@@ -1,4 +1,4 @@
-import { expect, type Page } from "@playwright/test";
+import { expect, type Locator, type Page } from "@playwright/test";
 import { test } from "./support/test";
 import { calendar, calendarTile, openDay, seedJournal, titlesOf, workLocally } from "./support/journal";
 
@@ -252,5 +252,121 @@ test.describe("Journal distances · Month's reviews and writing (#923)", () => {
     if (await select.isVisible()) await select.click();
     await tab.or(page.getByRole("option", { name: "Calendar" })).click();
     await expect(sheet.getByText("Words, last 12 months")).toBeVisible();
+  });
+});
+
+test.describe("Journal distances · Year (#924)", () => {
+  const days = { "2000-05-01": "Long ago.", "2001-02-13": "Lunch by the river.", "2001-03-02": "Rain on the roof." };
+
+  test("zooming out to Year shows its months, a year's bar jumps to it, and a month opens at Month", async ({ page }) => {
+    await seedJournal(page, { days });
+    await openDay(page, "2001-02-14");
+    await page.getByRole("radiogroup", { name: "Distance" }).getByRole("radio", { name: "Year" }).click();
+    await at(page, "/app/journal?d=2001-02-14&z=year");
+    const year = page.getByRole("region", { name: "2001" });
+    await expect(year.getByRole("button", { name: /^February 2001, 1 Day written$/ })).toBeVisible();
+
+    // A year's bar jumps to it; Back returns to the year before. Each waits for its year to be on screen.
+    await page.getByRole("navigation", { name: "Years" }).getByRole("button", { name: "2000, 1 Day written" }).click();
+    await at(page, "/app/journal?d=2000-02-14&z=year");
+    await expect(page.getByRole("region", { name: "2000" })).toBeVisible();
+    await page.keyboard.press("Alt+ArrowRight");
+    await at(page, "/app/journal?d=2001-02-14&z=year");
+    await expect(year).toBeVisible();
+
+    // Previous is named by the year it goes to, and goes there.
+    await page.getByRole("button", { name: "Previous year, 2000", exact: true }).click();
+    await at(page, "/app/journal?d=2000-02-14&z=year");
+    await expect(page.getByRole("region", { name: "2000" })).toBeVisible();
+    await page.getByRole("button", { name: "Next year, 2001", exact: true }).click();
+    await at(page, "/app/journal?d=2001-02-14&z=year");
+    await expect(year).toBeVisible();
+
+    // A month opens at Month, on the open Day's day of it.
+    await year.getByRole("button", { name: /^March 2001, 1 Day written$/ }).click();
+    await at(page, "/app/journal?d=2001-03-14&z=month");
+    await expect(page.getByRole("region", { name: /March 2001/ })).toBeVisible();
+    await page.goBack();
+    await at(page, "/app/journal?d=2001-02-14&z=year");
+  });
+
+  test("on a phone the shade switch sits in the Phone dock, each month, year and the switch are 44 px to touch, and Year stays inside the screen", { tag: "@phone" }, async ({ page }) => {
+    await seedJournal(page, { days });
+    await page.goto("/app/journal?d=2001-02-14&z=year");
+    await workLocally(page);
+    // The switch beside Distance in the dock, not in Year's scrolling content.
+    const dock = page.locator("[data-phone-dock-line]");
+    const shadeBy = dock.getByRole("combobox", { name: "Shade by" });
+    await expect(shadeBy).toBeVisible();
+    await expect(page.getByRole("combobox", { name: "Shade by" })).toHaveCount(1);
+    // The dock keeps its controls inside the screen.
+    expect(await dock.evaluate((el) => el.scrollWidth <= el.clientWidth && el.getBoundingClientRect().right <= window.innerWidth)).toBe(true);
+    const targets = [
+      page.getByRole("region", { name: "2001" }).getByRole("button", { name: /^February 2001/ }),
+      page.getByRole("navigation", { name: "Years" }).getByRole("button", { name: /^2001,/ }),
+      shadeBy,
+    ];
+    for (const target of targets) {
+      await expect(target).toBeVisible();
+      const box = (await target.boundingBox())!;
+      expect(box.height).toBeGreaterThanOrEqual(44);
+      expect(box.width).toBeGreaterThanOrEqual(44);
+    }
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  });
+
+  test("on a phone the open year's bar keeps its whole ring when the years outgrow the width", { tag: "@phone" }, async ({ page }) => {
+    await seedJournal(page, { days: { "1990-05-01": "Long ago.", ...days } });
+    await page.goto("/app/journal?d=2001-02-14&z=year");
+    await workLocally(page);
+    const years = page.getByRole("navigation", { name: "Years" });
+    const open = years.getByRole("button", { name: /^2001,/ });
+    await expect(open).toBeInViewport();
+    // Its ring is drawn just outside it, so it stops short of the row's edges, which cut what passes them.
+    const [row, bar] = [(await years.boundingBox())!, (await open.boundingBox())!];
+    expect(bar.x - row.x).toBeGreaterThanOrEqual(3);
+    expect(row.x + row.width - (bar.x + bar.width)).toBeGreaterThanOrEqual(3);
+  });
+});
+
+test.describe("Journal distances · swiping between days (#925)", () => {
+  test("on a phone a swipe on Page goes to the day before, one in the text does not, and one at Month does nothing", { tag: "@phone" }, async ({ page }) => {
+    await seedJournal(page, { days: { "2001-02-14": "Valentine's, read through." } });
+    await page.goto("/app/journal?d=2001-02-14");
+    await workLocally(page);
+    const text = page.getByRole("textbox").filter({ hasText: "Valentine's, read through." });
+    await expect(text).toBeVisible();
+
+    // A finger moving right, quickly: down on `target`, up 120 px further on.
+    const swipeRight = (target: Locator) =>
+      target.evaluate((el) => {
+        const touch = (x: number) => new Touch({ identifier: 1, target: el, clientX: x, clientY: 300 });
+        el.dispatchEvent(new TouchEvent("touchstart", { bubbles: true, touches: [touch(100)], changedTouches: [touch(100)] }));
+        el.dispatchEvent(new TouchEvent("touchend", { bubbles: true, touches: [], changedTouches: [touch(220)] }));
+      });
+
+    await swipeRight(text);
+    await at(page, "/app/journal?d=2001-02-14");
+    await swipeRight(page.getByRole("group", { name: "The day", exact: true }));
+    await at(page, "/app/journal?d=2001-02-13");
+
+    // Two swipes at once, before the first one's page is drawn, go two days back.
+    await expect(page.getByText("Nothing written on")).toBeVisible();
+    await page.getByRole("group", { name: "The day", exact: true }).evaluate((el) => {
+      const touch = (x: number) => new Touch({ identifier: 1, target: el, clientX: x, clientY: 300 });
+      for (let i = 0; i < 2; i++) {
+        el.dispatchEvent(new TouchEvent("touchstart", { bubbles: true, touches: [touch(100)], changedTouches: [touch(100)] }));
+        el.dispatchEvent(new TouchEvent("touchend", { bubbles: true, touches: [], changedTouches: [touch(220)] }));
+      }
+    });
+    await at(page, "/app/journal?d=2001-02-11");
+
+    // Only Page is swiped through: at Month the same flick leaves the address as it is.
+    await page.goto("/app/journal?d=2001-02-14&z=month");
+    await workLocally(page);
+    const month = page.getByRole("region", { name: /February 2001/ });
+    await expect(month).toBeVisible();
+    await swipeRight(month);
+    await at(page, "/app/journal?d=2001-02-14&z=month");
   });
 });

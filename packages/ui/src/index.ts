@@ -1,5 +1,6 @@
 export * from "./lib/utils";
 export * from "./lib/useDocumentTitle";
+export { useSwipe } from "./lib/useSwipe";
 export { usePageScheme } from "./lib/pageScheme";
 export { useCommitDraft } from "./lib/useCommitDraft";
 export { lazyChunk, preloadLater, preloadLazyChunks } from "./lib/lazyChunk";

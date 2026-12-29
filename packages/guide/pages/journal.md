@@ -35,6 +35,10 @@ and the Templates every kind of page starts from.
   [Documents](documents.md).
 - Page through days with **‹ ›**, jump back with **Today**, or pick any date from the calendar
   button. On a phone these sit in the Phone dock.
+- On a phone, **swipe sideways** on the page: left for the day after, right for the day before.
+  A swipe does nothing where it starts in the text you write, in the tabs, in anything that
+  scrolls sideways or at the screen's edge (your phone's own back gesture), and selecting text or
+  pinching with two fingers is never one.
 - Going back years: type a date or a period alone in the palette (Ctrl+K) — `2023-03-14`,
   `2023-W11`, `2023-03`, `2023-Q1`, `2023` — and pick the row at the top to open it.
 - Finding a Day by its words: type three letters or more in the palette (Ctrl+K). Under
@@ -64,11 +68,11 @@ and the Templates every kind of page starts from.
   **Links**, **Calendar**, **Reviews** and **On this day** (a day with no page has no Links); it
   reopens on the one you used last. Following anything in it — a link, a day, a review — closes it.
 
-### Page, Days and Month
+### Page, Days, Month and Year
 
-The Journal is read at three **distances**, picked in the tabs of the date bar (on a phone, a list
+The Journal is read at four **distances**, picked in the tabs of the date bar (on a phone, a list
 in the Phone dock): **Page**, one Day as above, **Days**, your written Days one under the
-other, and **Month**, a calendar of the open Day's month. The Day you have open stays open as you
+other, **Month**, a calendar of the open Day's month, and **Year**, the open Day's twelve months. The Day you have open stays open as you
 switch.
 
 - **The date controls keep the distance**: **‹ ›**, the date picker, **Today** and the margin's
@@ -92,13 +96,20 @@ switch.
 - **Reviews at Month** — the dot before each week opens its review: filled when written, hollow
   when not. Under the weeks are the month's, quarter's and year's reviews, each with its opening
   words or **Write the review**.
-- **Writing** — at Days and Month, your **Streak** (days written in a row, up to today or yesterday) and
+- **Year** shows the open Day's year as twelve small months, each named with how many Days you
+  wrote in it (a month still ahead with none written says so). Each day is shaded by its **Mood** at first, or by
+  its **words** once you pick **Words** in **Shade by** (in the Phone dock on a phone); the
+  legend over the months says what each shade means, and this device remembers your choice. Tap a month to open it at Month. Above the
+  months, one bar per year, as tall as the Days you wrote in it, the open year's in view: tap one
+  to jump to that year.
+  Under them is the year's review, or **Write the review**.
+- **Writing** — at Days, Month and Year, your **Streak** (days written in a row, up to today or yesterday) and
   your **Words, last 12 months**. On a wide screen they have a column of their own; on a phone
   or in a narrow window they are in the **Margin** sheet's **Calendar** tab, under the calendar.
-- With no Day written yet, Days and Month say so and offer **Write today**.
+- With no Day written yet, Days, Month and Year say so and offer **Write today**.
   Looking at them makes no Day, not even today's: today's is made when you open its Page.
 - **Keys**: **Alt+←** and **Alt+→** move to the day before or after at Page and Days, written
-  or not, and by a month at Month; **Alt+Shift+←** and **Alt+Shift+→** go to the nearest written Day. They do nothing while
+  or not, by a month at Month and by a year at Year; **Alt+Shift+←** and **Alt+Shift+→** go to the nearest written Day. They do nothing while
   you are typing or in a dialog (**Esc** leaves the text).
 
 ### The Daylog

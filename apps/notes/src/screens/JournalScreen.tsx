@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
-import { Button, DatePickerButton, PageHeader, PhoneDock, ToggleGroup, ToggleGroupItem, cn } from "@lifeline/ui";
+import { Button, DatePickerButton, PageHeader, PhoneDock, ToggleGroup, ToggleGroupItem, cn, usePhone, useSwipe } from "@lifeline/ui";
 import { addDays, documentType, documentsOf, formatHuman, todayStr, useCurrentWorkspaceId, useLinkIndex, useLiveQuery, type DateStr } from "@lifeline/core";
 import { DocumentEditor, MarginButton, useMargin } from "@lifeline/editor";
 import { ArrowLeft, ArrowRight, ChevronLeft, ChevronRight, PenLine } from "lucide-react";
@@ -18,13 +18,14 @@ import { DAY_STEP, STEP_NAME } from "../domain/paging";
 import { ensureDailyNote } from "../data/repo";
 import { DaysScreen } from "./DaysScreen";
 import { MonthScreen } from "./MonthScreen";
+import { YearScreen } from "./YearScreen";
 
 /**
  * /app/journal?d=YYYY-MM-DD&z=days — the Journal, at a distance (ADR 0146):
- * Page (no `z`), Days (`DaysScreen`) or Month
- * (`MonthScreen`), Days and Month with `DaysStats` beside them, chosen by tabs with the date controls; each keeps the open
+ * Page (no `z`), Days (`DaysScreen`), Month
+ * (`MonthScreen`) or Year (`YearScreen`), each but Page with `DaysStats` beside it, chosen by tabs with the date controls; each keeps the open
  * Day, every date control keeps the distance, and previous and next step by
- * the distance's step (a month at Month).
+ * the distance's step (a month at Month, a year at Year).
  *
  * At Page, the Journal's Day page (ADR 0068): the Day
  * written in the Journal's own interface, opening on its words with What
@@ -34,7 +35,7 @@ import { MonthScreen } from "./MonthScreen";
  * to it, its local graph), then the month, the reviews the day belongs to and
  * the same day in earlier years, shown or hidden there with its button or
  * `Ctrl+\`; below the desk's width one button opens it as a Sheet.
- * Today's Day is created on first visit to its Page so writing can start immediately; Days and Month only read.
+ * Today's Day is created on first visit to its Page so writing can start immediately; Days, Month and Year only read.
  * Under the body, its foot leads to the day before and the day after.
  */
 export function JournalScreen() {
@@ -57,6 +58,14 @@ export function JournalScreen() {
   // Every date control keeps the distance: Today returns to today where you are.
   const go = (d: DateStr) => goTo(distance, d);
   useJournalPaging(dailies, date, go, distance);
+  // On a phone, swiping sideways on Page goes to the day before or after.
+  const phone = usePhone();
+  // The day last swiped to, until its page shows: a second swipe before that steps on from there, as the keys do.
+  const swiped = useRef(date);
+  useEffect(() => {
+    swiped.current = date;
+  }, [date]);
+  const swipe = useSwipe((by) => go((swiped.current = addDays(swiped.current, by))), phone && distance === "page");
   const line = dayLine(date, today);
   const heading = (
     <>
@@ -71,7 +80,7 @@ export function JournalScreen() {
 
   const [creating, setCreating] = useState(false);
   useEffect(() => {
-    // At Page only, where it is written: reading at Days or Month makes no Day.
+    // At Page only, where it is written: reading at Days, Month or Year makes no Day.
     if (distance !== "page" || date !== today || note || creating) return;
     setCreating(true);
     void ensureDailyNote(today).finally(() => setCreating(false));
@@ -88,6 +97,7 @@ export function JournalScreen() {
               <ToggleGroupItem value="page">Page</ToggleGroupItem>
               <ToggleGroupItem value="days">Days</ToggleGroupItem>
               <ToggleGroupItem value="month">Month</ToggleGroupItem>
+              <ToggleGroupItem value="year">Year</ToggleGroupItem>
             </ToggleGroup>
           </PhoneDock>
           <Button size="icon-sm" variant="ghost" onClick={() => go(DAY_STEP[distance](date, -1))} aria-label={stepName(distance, date, -1)}>
@@ -123,12 +133,14 @@ export function JournalScreen() {
         </div>
       </PhoneDock>
       <div className="flex min-h-0 flex-1">
-        {/* With the margin hidden at the desk, the Day keeps a readable width rather than the whole desk; below it (a Sheet there) it keeps the narrow layout's full width. Month takes the width, for the month and the picked Day beside it. */}
-        <div className={cn("group/day flex min-w-0 flex-1 flex-col", !margin.shown && margin.desk && distance !== "month" && "mx-auto max-w-3xl")}>
+        {/* With the margin hidden at the desk, the Day keeps a readable width rather than the whole desk; below it (a Sheet there) it keeps the narrow layout's full width. Month takes the width, for the month and the picked Day beside it, and Year for its months. */}
+        <div className={cn("group/day flex min-w-0 flex-1 flex-col", !margin.shown && margin.desk && distance !== "month" && distance !== "year" && "mx-auto max-w-3xl")} {...swipe}>
           {distance === "days" ? (
             <DaysScreen dailies={dailies} weeks={weeks ?? NO_DAYS} written={written} date={date} today={today} loaded={read !== undefined && weeks !== undefined} index={index} go={goTo} />
           ) : distance === "month" ? (
             <MonthScreen dailies={dailies} reviews={reviews} written={written} date={date} today={today} loaded={read !== undefined && weeks !== undefined && longer !== undefined} index={index} go={goTo} />
+          ) : distance === "year" ? (
+            <YearScreen dailies={dailies} reviews={reviews} written={written} date={date} today={today} loaded={read !== undefined && longer !== undefined} go={goTo} />
           ) : note ? (
             <>
               {near && <NearestDays near={near} today={today} className="border-b px-4 py-1" />}
@@ -183,9 +195,10 @@ export function JournalScreen() {
 
 const NO_DAYS: Note[] = [];
 
-/** Previous and next's names: what they move by; at Month also the month they go to, apart from the margin calendar's own "Next month". */
+/** Previous and next's names: what they move by; at Month and Year also the month or year they go to, apart from the margin calendar's own "Next month". */
 function stepName(distance: Distance, date: DateStr, by: -1 | 1): string {
   const name = `${by < 0 ? "Previous" : "Next"} ${STEP_NAME[distance]}`;
+  if (distance === "year") return `${name}, ${DAY_STEP.year(date, by).slice(0, 4)}`;
   return distance === "month" ? `${name}, ${periodLabel(periodKey("month", DAY_STEP.month(date, by)))}` : name;
 }
 

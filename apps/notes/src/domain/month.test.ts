@@ -17,6 +17,10 @@ describe("monthWeeks", () => {
     expect(monthWeeks("2026-01-10")[0]!.key).toBe("2026-W01");
     expect(monthWeeks("2027-01-10")[0]!.key).toBe("2026-W53");
   });
+
+  it("ends with the last month a date can hold", () => {
+    expect(monthWeeks("9999-12-01")).toHaveLength(5);
+  });
 });
 
 describe("moodOf", () => {

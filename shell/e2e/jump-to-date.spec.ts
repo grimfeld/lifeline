@@ -1,4 +1,4 @@
-import { expect, type Page } from "@playwright/test";
+import { expect, type Locator, type Page } from "@playwright/test";
 import { test } from "./support/test";
 import { openCalendar, pickDate } from "./support/date-picker";
 import { inCore } from "./support/core";
@@ -6,7 +6,8 @@ import { inCore } from "./support/core";
 /**
  * "Jump to date" is a Date picker button (ADR 0087): picking a day goes there
  * at once. On a phone the Calendar's sits in its Phone dock (ADR 0064). A
- * Part's "Read on another day" is one too, capped at today.
+ * Part's "Read on another day" is one too, capped at today. On a phone a
+ * swipe pages the Calendar too, but never one starting in its dock.
  */
 
 async function workLocally(page: Page) {
@@ -35,6 +36,29 @@ test("the Calendar jumps to a picked day and shows it", { tag: "@also-phone" }, 
   await pickDate(page, jump, "2027-02-14");
   await expect(page).toHaveURL(/[?&]d=2027-02-14/);
   await expect(page.getByText("February 2027").first()).toBeVisible();
+});
+
+test("on a phone a swipe pages the Calendar, and one starting on its controls does not", { tag: "@phone" }, async ({ page }) => {
+  await page.goto("/calendar?view=week&d=2027-02-17");
+  await workLocally(page);
+  const views = page.getByRole("button", { name: "Change view" });
+  await expect(views).toBeVisible();
+
+  // A finger moving left, quickly: down on `target`, up 120 px further left.
+  const swipeLeft = (target: Locator) =>
+    target.evaluate((el) => {
+      const touch = (x: number) => new Touch({ identifier: 1, target: el, clientX: x, clientY: 300 });
+      el.dispatchEvent(new TouchEvent("touchstart", { bubbles: true, touches: [touch(240)], changedTouches: [touch(240)] }));
+      el.dispatchEvent(new TouchEvent("touchend", { bubbles: true, touches: [], changedTouches: [touch(120)] }));
+    });
+
+  // On the controls in the dock: the week stays.
+  await swipeLeft(views);
+  await expect(page).toHaveURL(/[?&]d=2027-02-17/);
+
+  // On the week itself: the next one.
+  await swipeLeft(page.locator("[data-col]").first());
+  await expect(page).toHaveURL(/[?&]d=2027-02-24/);
 });
 
 test("a Part is marked read on a day picked before today, and no later day can be picked", { tag: "@also-phone" }, async ({ page, isMobile }) => {
