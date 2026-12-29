@@ -4,15 +4,15 @@ Living day to day in writing: one page per Day, a review for each week, month, q
 year, the moments you keep as Memories, and the people, places and other kinds of page you write
 about.
 
-Its sidebar (on a phone, the tabs in the Phone dock): **Today**, **This week**, **This month**,
-**This quarter**, **This year**, **Memories**, **Types** and **Templates**.
+Its places, in the sidebar (on a phone, the tabs in the Phone dock): **Write**, **Reviews**,
+**Memories** and **Types**, with Templates as a tab of Types. Below them on the desk sit the links to its raw data.
 
 ## Journal
 
 What you keep here: Days, Weeks, Months, Quarters and Years, your own Types (Recipes, Essays…)
 and the Templates every kind of page starts from.
 
-### Today — the Day page
+### Write — the Day page
 
 - One page per day, titled by its date. Today's Day is made for you the first time you open it,
   from the Day's Template, so you can start typing at once.
@@ -104,11 +104,20 @@ other. The Day you have open stays open as you switch.
 
 ### Reviews — week, month, quarter, year
 
-- **Open this week's review** — opens the current Week. Where: the sidebar, or the palette
-  (Ctrl+K).
+- **The Reviews place** opens on this week, month, quarter and year, each with the days left in
+  it ("4 days left", "last day") and its opening words, or **Not written yet**. Tap one to open it.
+- Below them, **Past reviews**: the stretches gone by, newest first, written or not. Choose
+  **Weeks**, **Months**, **Quarters** or **Years** beside the heading (on a phone, in the Phone
+  dock). A written one shows its opening words; one not written says how many written Days it
+  can draw on. The shelf reaches back to your earliest written Day, or your earliest review of
+  that kind if it is older; **Show older** lists more. With nothing written yet it says so.
+- Opening a past review that is not written offers **Start the review**; nothing is made until
+  you press it.
+- **Open this week's review** — opens the current Week. Where: the palette (Ctrl+K), or the
+  Reviews place.
 - **Open this month's review** — opens the current Month.
 - **Open this quarter's review** and **Open this year's review** — the current Quarter and Year.
-  Where: the sidebar, or the palette.
+  Where: the palette, or the Reviews place.
 - A review is a page of its own, started from its Template ("How the week went", "What
   mattered", "What I learned", "Next week").
 - The current period's page is made when you open it; an older one shows **Start the review**.
@@ -116,13 +125,22 @@ other. The Day you have open stays open as you switch.
   happened on it ("not written" when there is no page); a Quarter's Months; a Year's Quarters.
 - **‹ ›** pages through periods, **This week** (or month…) jumps back, and **↑** climbs to the
   longer stretch around it.
-- The side column (or the Links sheet) adds who you mentioned most over the period, for each
-  type that tracks it, with **More →** to that type's own page; then who you saw most
-  (**People · Top seen**) and where you went most (**Places · Top visited**), counted from the
-  period's Events and never added to the mentions.
+- A review has a **margin** as a Day does: its links, the calendar at its first day, Reviews, On
+  this day, then its **Reports**: who you mentioned most over the period, for each type that
+  tracks it, with **More →** to that type's own page; then who you saw most (**People · Top
+  seen**) and where you went most (**Places · Top visited**), counted from the period's Events and
+  never added to the mentions. A review not started yet has all but its links.
+- **Hide margin** (or `Ctrl+\`) folds it away on a wide screen, as on a Day. On a phone, or in a
+  narrow window, the **Margin** button in the Phone dock opens it as one sheet; pick **Links**,
+  **Calendar**, **Reviews**, **On this day** or **Reports** at the top.
+- An address for a review that can't exist (a week 60, a month 13) says **No such review**, with
+  **Go to Reviews** to carry on from.
 
 ### Types
 
+- **Types** opens on its **Types** tab; **Templates** is its second tab (on a phone, a choice in
+  the Phone dock). The tab is part of the address, so a link can open Templates, even on one
+  type's own section.
 - Your own kinds of page — Recipes, Essays, whatever you need — with the fields you give them.
   A type made here lives in the Journal.
 - **New type** — name it, give it fields and an icon.
@@ -131,17 +149,23 @@ other. The Day you have open stays open as you switch.
 - Open a type to see all its pages and its Reports — for example who was mentioned most — over
   this month, this year, all time or two dates you choose.
 
-### Templates
+### Templates — a tab of Types
 
 - Every kind of page has its own Templates: the starting text for a new Day, Week, Note,
   Chapter, Person, Place…
 - Type a name and press **Template** to add one. The first one, named after the type, is the
   default; pick another when you make a page.
+- **Make default**, beside any other Template of a kind, makes it the one new pages of that kind
+  start from. It takes the kind's name, and the old default keeps its text under a name of its
+  own, like "Day (previous default)". Both change together: if the save fails, you're told and
+  neither changes.
 - A built-in kind with no Template of yours uses its own default.
+- **Templates** in a type's editor, or a type's templates button in the Bases, opens this tab on
+  that type's Templates. Old links to the Templates page land here too, and so does **Templates** in the palette.
 
 ### Commands
 
-- **Open today** — today's Day. Where: the palette (Ctrl+K), or the sidebar's **Today**.
+- **Open today** — today's Day. Where: the palette (Ctrl+K), or the **Write** place.
 - **Go to date…** — keeps the palette open for a date or a period to type (`2023-03-14`,
   `2023-Q1`…); the row at the top opens it. Future dates open too, and nothing is made.
 - **New note…** — pick a kind of page (Recipe, Essay…), give it a title and, if you like,
@@ -250,8 +274,8 @@ for today's Day, stamped with the time.
 
 - Select words in a Day to link them, or to make a [Person](people.md) (or a page of your own type) from them in one go.
 - A quote can go straight into today's Day: **Insert into today's note** on any quote in Notes.
-- The Day page stays light on a phone: its links, calendar, Reviews and On this day are a tap
-  away in the **Margin** sheet rather than on screen.
+- The Day and review pages stay light on a phone: their links, calendar, Reviews, On this day (and
+  a review's Reports) are a tap away in the **Margin** sheet rather than on screen.
 
 ## Related
 

@@ -73,6 +73,17 @@ describe("the margin's Sheet, below the desk's width", () => {
     expect(marginTab(false, "links")).toBe("calendar");
     expect(marginTab(true, "links")).toBe("links");
   });
+
+  it("ends with Reports beside a review, in the column's order, with Links only once its review is started", () => {
+    expect(marginTabs(true, "period")).toEqual(["links", "calendar", "reviews", "on-this-day", "reports"]);
+    expect(marginTabs(false, "period")).toEqual(["calendar", "reviews", "on-this-day", "reports"]);
+  });
+
+  it("has no Reports beside a Day, and keeps a review's Reports picked from one review to the next", () => {
+    expect(marginTabs(true, "day")).not.toContain("reports");
+    expect(marginTab(true, "reports")).toBe("links");
+    expect(marginTab(false, "reports", "period")).toBe("reports");
+  });
 });
 
 describe("a name counting the Day's names not linked", () => {

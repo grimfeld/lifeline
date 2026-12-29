@@ -27,11 +27,12 @@ import { RandomNoteCard, randomTitle, useRandomTypeOptions } from "./cards/Rando
 import { SavedSearchCard, searchTitle } from "./cards/SavedSearchCard";
 
 // Screens load on first visit (ADR 0099); the rest of the manifest stays eager.
+const ReviewsScreen = lazyChunk(() => import("./screens/ReviewsScreen").then((m) => ({ default: m.ReviewsScreen })));
 const PeriodScreen = lazyChunk(() => import("./screens/PeriodScreen").then((m) => ({ default: m.PeriodScreen })));
 const JournalDocScreen = lazyChunk(() => import("./screens/TypesScreen").then((m) => ({ default: m.JournalDocScreen })));
 const OldCollectionsRedirect = lazyChunk(() => import("./screens/TypesScreen").then((m) => ({ default: m.OldCollectionsRedirect })));
 const TypesScreen = lazyChunk(() => import("./screens/TypesScreen").then((m) => ({ default: m.TypesScreen })));
-const TemplatesScreen = lazyChunk(() => import("./screens/TemplatesScreen").then((m) => ({ default: m.TemplatesScreen })));
+const OldTemplatesRedirect = lazyChunk(() => import("./screens/TemplatesScreen").then((m) => ({ default: m.OldTemplatesRedirect })));
 const JournalScreen = lazyChunk(() => import("./screens/JournalScreen").then((m) => ({ default: m.JournalScreen })));
 
 const APP_ID = "notes";
@@ -61,14 +62,16 @@ export const notesApp: AppManifest = {
   color: "var(--chart-green)",
   types: typesWithIcons,
   screens: [
-    { id: "notes.journal", title: "Today", path: "journal", icon: NotebookPen, component: JournalScreen },
+    { id: "notes.journal", title: "Write", path: "journal", icon: NotebookPen, component: JournalScreen },
+    { id: "notes.reviews", title: "Reviews", path: "journal/p", icon: CalendarRange, component: ReviewsScreen },
     { id: "notes.period", title: "Review", path: "journal/p/:key", icon: CalendarRange, component: PeriodScreen, hidden: true },
     { id: "notes.types", title: "Types", path: "journal/t", icon: Shapes, component: TypesScreen },
     { id: "notes.type", title: "Type", path: "journal/t/:type", component: TypesScreen, hidden: true },
     // The old "Collections" links, kept working.
     { id: "notes.collections", title: "Collections", path: "journal/c", component: OldCollectionsRedirect, hidden: true },
     { id: "notes.collection", title: "Collection", path: "journal/c/:type", component: OldCollectionsRedirect, hidden: true },
-    { id: "notes.templates", title: "Templates", path: "journal/templates", icon: LayoutTemplate, component: TemplatesScreen },
+    // No place of its own now, but Types' Templates tab (`journal/t?tab=templates`, ADR 0148); listed, so the palette and a Phone bar slot still open it.
+    { id: "notes.templates", title: "Templates", path: "journal/templates", icon: LayoutTemplate, component: OldTemplatesRedirect },
     { id: "notes.doc", title: "Page", path: "journal/d/:id", component: JournalDocScreen, hidden: true },
   ],
   cards: [

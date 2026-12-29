@@ -69,7 +69,7 @@ export function handModule(opts: {
               className={({ isActive }) =>
                 cn(
                   "flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1 text-xs whitespace-nowrap",
-                  isActive ? "bg-accent text-accent-foreground border-transparent font-medium" : "text-muted-foreground",
+                  isActive ? "bg-sidebar-accent text-sidebar-accent-foreground border-transparent font-medium" : "text-sidebar-muted-foreground",
                 )
               }
             >

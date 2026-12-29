@@ -1,16 +1,16 @@
-import { useMemo, useState } from "react";
-import { Link, Navigate, useNavigate, useParams } from "react-router";
-import { Button, Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, Input, PhoneDock, toast, Tip } from "@lifeline/ui";
+import { useMemo, useState, type ReactNode } from "react";
+import { Link, Navigate, useNavigate, useParams, useSearchParams } from "react-router";
+import { Button, cn, Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, Input, Page, PageHeader, PhoneDock, Tabs, TabsContent, TabsList, TabsTrigger, toast, Tip, useNarrow } from "@lifeline/ui";
 import { basePath, createDocument, displayTitle, documentType, excerpt, singularOf, useAllDocuments, useAllDocumentsFresh, useDocument, useDocumentTypes, useLinkIndex, useUserDocumentTypes, type DocumentTypeDef } from "@lifeline/core";
 import { DocumentEditor, TemplateSelect, TypeEditor } from "@lifeline/editor";
 import { ArrowLeft, Pencil, Plus, Table2 } from "lucide-react";
 import { JOURNAL_HREF } from "../domain/types";
+import { journalDocHref, leadsTo, TEMPLATES_TAB, templatesHref, typeHref, TYPES_HREF } from "../domain/addresses";
 import { TypeReports } from "../components/TypeReports";
+import { TemplatesTab } from "./TemplatesScreen";
 
 /** The Journal Module's id: what a user-defined type names to be homed here. */
 export const JOURNAL_MODULE = "journal";
-export const typeHref = (type: string) => `${JOURNAL_HREF}/t/${type}`;
-export const journalDocHref = (id: string) => `${JOURNAL_HREF}/d/${id}`;
 
 /** The user-defined types homed in the Journal (ADR 0068): its Types — people, places, whatever the user made and put here. */
 export function useHomedTypes(): DocumentTypeDef[] {
@@ -51,14 +51,50 @@ function NewInTypeDialog({ type, open, onOpenChange }: { type: DocumentTypeDef; 
 }
 
 /**
- * /app/journal/t and /app/journal/t/:type — the Journal's Types: every
- * user-defined type homed here, listed without the Journal knowing what it is,
- * and made, edited and deleted here (CONTEXT.md "Journal"). A type made here
- * is homed here; one re-homed elsewhere leaves. Its Documents in bulk stay in
- * its Base, which this page only links down to.
+ * /app/journal/t — the Journal's Types place (ADR 0148): a Types tab and a
+ * Templates tab, the tab in the address (`?tab=templates`; the Types tab has
+ * none) so a link opens Templates, `#templates-<type>` one type's. The tabs
+ * sit in the Phone dock on a phone, where they are a select.
+ * /app/journal/t/:type is one type, without the tabs.
  */
 export function TypesScreen() {
   const { type: only } = useParams();
+  const [params, setParams] = useSearchParams();
+  const narrow = useNarrow();
+  if (only) return <TypesTab only={only} />;
+  const tab = params.get("tab") === TEMPLATES_TAB ? TEMPLATES_TAB : "types";
+  // In the Phone dock the tabs are a select, so no tab is left to name its panel.
+  const panel = (label: string) => (narrow ? { "aria-label": label, "aria-labelledby": undefined } : {});
+  return (
+    <Page>
+      <PageHeader title="Types" />
+      <Tabs value={tab} onValueChange={(v) => setParams(v === TEMPLATES_TAB ? { tab: TEMPLATES_TAB } : {})} className="min-w-0 gap-4">
+        <PhoneDock order={1}>
+          <TabsList aria-label="Types or Templates" className={cn(narrow && "min-h-11")}>
+            <TabsTrigger value="types">Types</TabsTrigger>
+            <TabsTrigger value={TEMPLATES_TAB}>Templates</TabsTrigger>
+          </TabsList>
+        </PhoneDock>
+        <TabsContent value="types" className="min-w-0" {...panel("Types")}>
+          <TypesTab />
+        </TabsContent>
+        <TabsContent value={TEMPLATES_TAB} className="min-w-0" {...panel("Templates")}>
+          <TemplatesTab />
+        </TabsContent>
+      </Tabs>
+    </Page>
+  );
+}
+
+/**
+ * The Journal's Types: every user-defined type homed here, listed without the
+ * Journal knowing what it is, and made, edited and deleted here (CONTEXT.md
+ * "Journal"). A type made here is homed here; one re-homed elsewhere leaves.
+ * Its Documents in bulk stay in its Base, which this page only links down to.
+ * With `only`, one type's page (/app/journal/t/:type), with its Reports.
+ */
+function TypesTab({ only }: { only?: string }) {
+  const narrow = useNarrow();
   const homed = useHomedTypes();
   const allTypes = useDocumentTypes();
   const records = useUserDocumentTypes();
@@ -71,23 +107,25 @@ export function TypesScreen() {
   const editingRecord = editing && editing !== "new" ? (records.find((r) => r.typeId === editing.id) ?? null) : null;
 
   return (
-    <div className="mx-auto grid w-full max-w-3xl gap-6 p-4 cq-md:p-6">
-      <div className="flex min-w-0 items-center gap-2">
-        <h1 className="min-w-0 flex-1 truncate text-xl font-semibold tracking-tight">{only && shown[0] ? shown[0].label : "Types"}</h1>
-        {only ? (
-          <Button asChild size="sm" variant="ghost" className="h-7 shrink-0">
-            <Link to={`${JOURNAL_HREF}/t`}>
+    <Body only={!!only}>
+      {only ? (
+        <PageHeader title={shown[0] ? shown[0].label : "Types"}>
+          <Button asChild size="sm" variant="ghost">
+            <Link to={TYPES_HREF}>
               <ArrowLeft /> All types
             </Link>
           </Button>
-        ) : (
+        </PageHeader>
+      ) : (
+        // Empty on a phone, where the button is in the Phone dock: no gap is left for it.
+        <div className="flex min-w-0 justify-end empty:hidden">
           <PhoneDock>
-            <Button size="sm" className="shrink-0" onClick={() => setEditing("new")}>
+            <Button size={narrow ? "touch" : "sm"} className="shrink-0" onClick={() => setEditing("new")}>
               <Plus /> New type
             </Button>
           </PhoneDock>
-        )}
-      </div>
+        </div>
+      )}
       {shown.length === 0 ? (
         <div className="text-muted-foreground grid justify-items-start gap-2 text-sm">
           <p>No types here yet. A type is a kind of page of your own — People, Places — with the fields you give it.</p>
@@ -151,14 +189,19 @@ export function TypesScreen() {
           {editing && <TypeEditor key={editing === "new" ? "new" : editing.id} record={editingRecord} allTypes={allTypes} defaultModule={JOURNAL_MODULE} onDone={() => setEditing(null)} />}
         </DialogContent>
       </Dialog>
-    </div>
+    </Body>
   );
+}
+
+/** One type's page is a Page of its own; the Types tab sits in Types' Page. */
+function Body({ only, children }: { only: boolean; children: ReactNode }) {
+  return only ? <Page className="gap-6">{children}</Page> : <div className="grid min-w-0 gap-6">{children}</div>;
 }
 
 /** /app/journal/c and /app/journal/c/:type — the old "Collections" links, now the Types. */
 export function OldCollectionsRedirect() {
   const { type } = useParams();
-  return <Navigate to={type ? typeHref(type) : `${JOURNAL_HREF}/t`} replace />;
+  return <Navigate to={leadsTo(`${JOURNAL_HREF}/c${type ? `/${type}` : ""}`)} replace />;
 }
 
 /** /app/journal/d/:id — one Document written in the Journal: a person, a place, a Template. */
@@ -169,7 +212,7 @@ export function JournalDocScreen() {
   const index = useLinkIndex();
   if (!doc) return <div className="text-muted-foreground p-6 text-sm">This page isn't here — it may have been deleted, or it lives in another Workspace.</div>;
   const def = documentType(doc.type);
-  const back = def && !def.builtIn ? typeHref(def.id) : doc.type === "template" ? `${JOURNAL_HREF}/templates` : JOURNAL_HREF;
+  const back = def && !def.builtIn ? typeHref(def.id) : doc.type === "template" ? templatesHref() : JOURNAL_HREF;
   return (
     <div className="flex h-full min-h-0 flex-col">
       <div className="flex items-center gap-2 border-b px-3 py-1.5">
