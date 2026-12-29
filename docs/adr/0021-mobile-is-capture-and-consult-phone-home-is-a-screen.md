@@ -552,3 +552,27 @@ the caret sits is the part worth testing.
 Nothing about the amendment's intent changes — scrolling up is still the ask,
 typing still puts the header away, and the nav and the accessory bar are still
 untouched.
+
+## Amendment (2026-12-29): the row shows at the desk too, with Done
+
+The key accessory bar amendment above rendered the row "while the editor has
+focus below `md`": a phone's alone. Spec #897 gives it to every Document's
+editor at the desk as well, for the marks a pointer would otherwise go
+hunting for in the syntax.
+
+**At the desk the row is drawn in the page, below the text**, in flow: the
+editor's box ends above it, so it never covers the line being written, and no
+keyboard inset or nav stacking applies. It drops **Left** and **Right**, which a
+keyboard already has; every other key keeps its place and order. On a phone it
+rides above the keyboard and stacks on the nav as before.
+
+**Done ends writing, and so does Esc.** Done closes the row, at the desk and on
+a phone: the text lets go of the caret, the row goes, the chrome comes back and
+a phone's keyboard closes. Esc does the same, after whatever already answers it
+in the editor (an open `[[` completion closes first).
+
+**The Not saved yet line rides on it.** While a Document's save is failing, a
+line saying **Not saved yet**, with **Try now**, sits above the row (in the
+Phone dock on a phone, in the page at the desk), and at the page's foot when
+nothing is being written. It goes once a save lands. Being offline is not this:
+the Document is saved on the device.
