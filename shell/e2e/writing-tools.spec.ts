@@ -91,3 +91,31 @@ test("leaving a page that isn't saved still tries again", async ({ page }) => {
   const body = () => inCore(page, async (core, id: string) => (await core.getDocument(id))?.body, ids["2003-04-09"]!);
   await expect.poll(body).toBe("Say hello again");
 });
+
+test("writing in a Peek on a phone: the row's keys and Done answer a tap", { tag: "@phone" }, async ({ page }) => {
+  await seedJournal(page, { days: {} });
+  await expect(page.locator(".cm-content").first()).toBeVisible();
+  const title = `Peek row ${Date.now()}`;
+  await inCore(
+    page,
+    async (core, title: string) => {
+      const made = await core.putDocument({ type: "note", title, body: "Say hello" } as never);
+      core.openPeek((made as { id: string }).id);
+    },
+    title,
+  );
+  const peek = page.getByRole("dialog", { name: title });
+  await peek.getByRole("button", { name: "Write", exact: true }).click();
+  const text = peek.locator(".cm-content");
+  await text.getByText("Say hello").click();
+  await page.keyboard.press("End");
+  const row = page.getByRole("toolbar", { name: "Markdown actions", exact: true });
+  await expect(row).toBeVisible();
+
+  // The row is portalled out of the Peek: a modal sheet leaves the body untappable, but not the row.
+  await row.getByRole("button", { name: "Tag", exact: true }).click();
+  await expect(text).toContainText("Say hello#");
+  await row.getByRole("button", { name: "Done", exact: true }).click();
+  await expect(row).toHaveCount(0);
+  await expect(text).not.toBeFocused();
+});

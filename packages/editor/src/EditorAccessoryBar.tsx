@@ -109,12 +109,14 @@ function DockBar({ view, inset, above }: { view: EditorView; inset: number; abov
   const navHeight = usePhoneNavHeight();
   const bottom = inset + navHeight;
   const safe = bottom > 0 ? "0px" : "env(safe-area-inset-bottom)";
+  // Both boxes are `pointer-events-auto`: a modal sheet (a Peek writing its body) sets
+  // `pointer-events: none` on the body, and these sit there, outside the sheet.
   return createPortal(
     <>
       {above && (
         <ThemeScopeSlot>
           {/* ui-allow: viewport-breakpoint — rides on the writing row above the phone's keyboard: it follows the device, not a container. */}
-          <div className="bg-background fixed inset-x-0 z-50 md:hidden" style={{ bottom: `calc(${bottom + ACCESSORY_BAR_HEIGHT}px + ${safe})` }}>
+          <div className="bg-background pointer-events-auto fixed inset-x-0 z-50 md:hidden" style={{ bottom: `calc(${bottom + ACCESSORY_BAR_HEIGHT}px + ${safe})` }}>
             {above}
           </div>
         </ThemeScopeSlot>
@@ -126,7 +128,7 @@ function DockBar({ view, inset, above }: { view: EditorView; inset: number; abov
           // Opaque: the editor's last line runs underneath it, and the bar is the row
           // that reads while the caret is in the text.
           // ui-allow: viewport-breakpoint — the bar rides above the phone's on-screen keyboard: it follows the device, not a container.
-          className="bg-background fixed inset-x-0 z-50 border-t md:hidden"
+          className="bg-background pointer-events-auto fixed inset-x-0 z-50 border-t md:hidden"
           // The safe area is the nav's to pad (or the keyboard's to cover); the bar
           // only owes it when it is the thing sitting on the screen's bottom edge.
           style={{ bottom, paddingBottom: bottom > 0 ? undefined : "env(safe-area-inset-bottom)" }}
