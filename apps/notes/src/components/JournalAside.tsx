@@ -1,14 +1,17 @@
 import { useMemo, type Ref } from "react";
-import { Link, useNavigate } from "react-router";
+import { Link, useNavigate, useSearchParams } from "react-router";
 import { excerpt, formatHuman, todayStr, useAllDocumentsFresh, useLinkIndex, useUnlinkedIn, type DateStr, type Document, type LinkIndex } from "@lifeline/core";
 import { cn, useNarrow } from "@lifeline/ui";
 import { MarginColumn, MarginPart, MarginSheet } from "@lifeline/editor";
 import { useNotes } from "../data/repo";
 import { marginTabs, type MarginTab } from "../domain/margin";
+import { distanceHref, readAddress } from "../domain/distance";
 import { onThisDay } from "../domain/journalStats";
+import { writtenReviews } from "../domain/reviews";
 import { writtenDates } from "../domain/written";
 import { PERIOD_KINDS, PERIOD_LABELS, periodKey, periodLabel, periodRange } from "../domain/periods";
-import { DAILY, PERIOD_TYPES, journalHref, periodHref, type Note } from "../domain/types";
+import { DAILY, journalHref, periodHref, type Note } from "../domain/types";
+import { DaysStats } from "./DaysStats";
 import { JournalCalendar } from "./JournalCalendar";
 import { JournalLinks } from "./JournalLinks";
 import { PeriodReports } from "./TypeReports";
@@ -32,7 +35,7 @@ export function JournalAside({ date, doc, columnRef }: { date: DateStr; doc?: Do
 }
 
 /**
- * The margin beside a Week, Month, Quarter or Year (ADR 0146), shown and
+ * The margin beside a Week, Month, Quarter or Year (ADR 0148), shown and
  * hidden as a Day's is (`useMargin`): its links, less the Day's local graph,
  * then the Journal's sections at the period's first day, then the period's
  * Reports. A period whose review isn't started keeps all but the links, so the
@@ -82,9 +85,10 @@ function useJournalNotes(): JournalNotes {
   return { notes, dailies, written };
 }
 
-/** The margin's month, paging by itself; a day picked opens (and `onFollow` closes a Sheet). On a phone's Sheet (`touch`), 44 px to a thumb. */
+/** The margin's month, paging by itself; a day picked opens at the distance the Journal is read at (and `onFollow` closes a Sheet). On a phone's Sheet (`touch`), 44 px to a thumb. */
 function MarginCalendar({ date, open, written, touch, onFollow }: { date: DateStr; open?: DateStr; written: Set<string>; touch?: boolean; onFollow?: () => void }) {
   const navigate = useNavigate();
+  const [params] = useSearchParams();
   return (
     <JournalCalendar
       date={date}
@@ -93,7 +97,8 @@ function MarginCalendar({ date, open, written, touch, onFollow }: { date: DateSt
       touch={touch}
       onPick={(d) => {
         onFollow?.();
-        navigate(journalHref(d, todayStr()));
+        const today = todayStr();
+        navigate(distanceHref(readAddress(params, today).distance, d, today));
       }}
     />
   );
@@ -107,7 +112,7 @@ const row = (touch?: boolean) => cn("hover:bg-accent min-w-0 rounded px-1.5 py-1
 
 /** The stretches the date belongs to, each a review of its own, marked when written. */
 function MarginReviews({ date, notes, touch, sheet }: { date: DateStr; notes: Note[]; touch?: boolean; sheet?: boolean }) {
-  const periods = useMemo(() => new Set(notes.filter((n) => (PERIOD_TYPES as readonly string[]).includes(n.type)).map((n) => n.title)), [notes]);
+  const periods = useMemo(() => writtenReviews(notes), [notes]);
   return (
     <section className="grid gap-1">
       <h2 className={heading(sheet)}>Reviews</h2>
@@ -158,11 +163,12 @@ const TAB_LABELS: Record<MarginTab, string> = { links: "Links", calendar: "Calen
  * Below the desk's width (a phone, a narrow Window), where the margin is no
  * column: one button (in the Phone dock on a phone) opening it as a bottom
  * Sheet, a tab for each of its parts — Links (on a Day or a started review),
- * Calendar, Reviews, On this day and, beside a review (`periodKey`, ADR 0146),
+ * Calendar, Reviews, On this day and, beside a review (`periodKey`, ADR 0148),
  * its Reports. Following anything in it (a link, a day, a review) closes it.
- * Its badge counts the page's names not linked.
+ * Its badge counts the page's names not linked. With `stats` (at Days), the
+ * Calendar tab also shows the writing streak and words (`DaysStats`).
  */
-export function MarginSheetButton({ date, doc, index, periodKey: key }: { date: DateStr; doc?: Document; index: LinkIndex; /** Beside a review: its key, for its Reports (and no Day open, nor local graph). */ periodKey?: string }) {
+export function MarginSheetButton({ date, doc, index, periodKey: key, stats }: { date: DateStr; doc?: Document; index: LinkIndex; /** Beside a review: its key, for its Reports (and no Day open, nor local graph). */ periodKey?: string; stats?: boolean }) {
   const narrow = useNarrow();
   // No Document: no body to find names in, so none.
   const count = useUnlinkedIn(index, doc?.id ?? "").length;
@@ -177,7 +183,7 @@ export function MarginSheetButton({ date, doc, index, periodKey: key }: { date: 
               {key ? <JournalLinks docId={doc.id} index={index} onFollow={close} /> : <JournalLinks docId={doc.id} doc={doc} index={index} graph onFollow={close} />}
             </MarginPart>
           )}
-          <SheetSections date={date} open={doc && !key ? date : undefined} touch={narrow} onFollow={close} />
+          <SheetSections date={date} open={doc && !key ? date : undefined} touch={narrow} onFollow={close} stats={stats} />
           {key && (
             <MarginPart value="reports" label={TAB_LABELS.reports}>
               <SheetReports periodKey={key} index={index} onFollow={close} />
@@ -207,12 +213,17 @@ function SheetReports({ periodKey: key, index, onFollow }: { periodKey: string; 
 }
 
 /** The Sheet's Calendar, Reviews and On this day panels, reading the store once for the three. */
-function SheetSections({ date, open, touch, onFollow }: { date: DateStr; open?: DateStr; touch: boolean; onFollow: () => void }) {
+function SheetSections({ date, open, touch, onFollow, stats }: { date: DateStr; open?: DateStr; touch: boolean; onFollow: () => void; stats?: boolean }) {
   const journal = useJournalNotes();
   return (
     <>
       <MarginPart value="calendar" label={TAB_LABELS["calendar"]}>
         <MarginCalendar date={date} open={open} written={journal.written} touch={touch} onFollow={onFollow} />
+        {stats && (
+          <div className="mt-4">
+            <DaysStats dailies={journal.dailies} written={journal.written} today={todayStr()} sheet />
+          </div>
+        )}
       </MarginPart>
       <MarginPart value="reviews" label={TAB_LABELS["reviews"]}>
         <MarginReviews date={date} notes={journal.notes} touch={touch} sheet />

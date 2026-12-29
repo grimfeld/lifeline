@@ -1,7 +1,7 @@
-/** The margin's parts, each a tab of its Sheet below the desk's width (CONTEXT.md "Margin"); Reports are a review's alone (ADR 0146). */
+/** The margin's parts, each a tab of its Sheet below the desk's width (CONTEXT.md "Margin"); Reports are a review's alone (ADR 0148). */
 export type MarginTab = "links" | "calendar" | "reviews" | "on-this-day" | "reports";
 
-/** What the margin sits beside: a Day, or a review (a Week, Month, Quarter or Year, ADR 0146). */
+/** What the margin sits beside: a Day, or a review (a Week, Month, Quarter or Year, ADR 0148). */
 export type MarginOf = "day" | "period";
 
 /**

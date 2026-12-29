@@ -3,7 +3,7 @@ import { test } from "./support/test";
 import { openPeriod, seedJournal, titlesOf, workLocally } from "./support/journal";
 
 /**
- * The Journal's places and its Reviews place (spec #901, ADR 0146): Write,
+ * The Journal's places and its Reviews place (spec #901, ADR 0148): Write,
  * Reviews, Memories, Types, and a shelf of past reviews to start one from.
  * Templates is Types' second tab. Which stretches the shelf lists is
  * `reviews.test.ts`'s; the place list and where each old address leads are
@@ -101,7 +101,7 @@ test("a review that can't exist says so and leads to Reviews", { tag: "@also-pho
 });
 
 /**
- * A review's margin on a phone (ADR 0146): its links, calendar, Reviews, On
+ * A review's margin on a phone (ADR 0148): its links, calendar, Reviews, On
  * this day and Reports, one Sheet away from the Phone dock's Margin button, as a
  * Day's. Which tabs it has is `margin.test.ts`'s.
  */

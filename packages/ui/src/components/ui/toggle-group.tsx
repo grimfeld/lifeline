@@ -18,6 +18,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from ".
  *
  * Always one choice: clicking the chosen one again keeps it (Radix would
  * clear it). Name it with `aria-label` — the phone select carries it too.
+ * `size="touch"` makes that select 44 px high, for a control a thumb reaches
+ * for in the Phone dock; on the desk it changes nothing.
  */
 function ToggleGroup({
   className,
@@ -25,16 +27,18 @@ function ToggleGroup({
   onValueChange,
   children,
   "aria-label": ariaLabel,
+  size = "default",
   ...props
 }: Omit<React.ComponentProps<typeof ToggleGroupPrimitive.Root>, "type" | "value" | "defaultValue" | "onValueChange"> & {
   value: string
   onValueChange: (value: string) => void
+  size?: "default" | "touch"
 }) {
   const narrow = useNarrow()
   if (narrow) {
     return (
       <Select value={value} onValueChange={onValueChange}>
-        <SelectTrigger data-slot="toggle-group" aria-label={ariaLabel} className={cn("min-w-0 *:data-[slot=select-value]:gap-1.5", className)}>
+        <SelectTrigger data-slot="toggle-group" size={size} aria-label={ariaLabel} className={cn("min-w-0 *:data-[slot=select-value]:gap-1.5", className)}>
           <SelectValue />
         </SelectTrigger>
         <SelectContent>

@@ -583,7 +583,7 @@
     --sidebar-primary-foreground: oklch(0.985 0 0);
     --sidebar-accent: oklch(0.97 0 0);
     --sidebar-accent-foreground: oklch(0.205 0 0);
-    /* The sidebar's labels and a Module's list of places (ADR 0146): muted-foreground's, so a theme may restyle them apart. */
+    /* The sidebar's labels and a Module's list of places (ADR 0148): muted-foreground's, so a theme may restyle them apart. */
     --sidebar-muted-foreground: oklch(0.542 0 0);
     --sidebar-border: oklch(0.922 0 0);
     --sidebar-ring: oklch(0.205 0 0);

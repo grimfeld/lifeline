@@ -1,7 +1,7 @@
 ---
 status: accepted
 amends: ADR 0068 (in part — the amendment's Journal sidebar becomes a Day's margin, and a Day's local graph comes back in it)
-amended-by: ADR 0146 (in part — a review's page takes the margin)
+amended-by: ADR 0148 (in part — a review's page takes the margin)
 ---
 
 # A Day's margin holds its links, local graph, calendar, Reviews and On this day, shown or hidden at the desk and one Sheet on a phone

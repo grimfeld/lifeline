@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, Navigate, useLocation, useNavigate } from "react-router";
 import { Badge, Button, Input, toast, useNarrow } from "@lifeline/ui";
 import { createDocument, documentsOf, templatesFor, defaultTemplateFor, makeDefaultTemplate, useAllDocuments, useDocumentTypes, isVaultType, type DocumentTypeDef } from "@lifeline/core";
@@ -8,7 +8,7 @@ import { journalDocHref, leadsTo } from "../domain/addresses";
 
 /**
  * /app/journal/templates — the old Templates page, now Types' Templates tab
- * (ADR 0146); `#templates-<type>` is kept, so a link to one type's Templates
+ * (ADR 0148); `#templates-<type>` is kept, so a link to one type's Templates
  * still lands on its section.
  */
 export function OldTemplatesRedirect() {
@@ -17,7 +17,7 @@ export function OldTemplatesRedirect() {
 }
 
 /**
- * Types' Templates tab (`/app/journal/t?tab=templates`, ADR 0146) — every
+ * Types' Templates tab (`/app/journal/t?tab=templates`, ADR 0148) — every
  * Document type's own Templates (CONTEXT.md "Template"): the starting bodies a
  * new Day, Week, Note or Chapter can be made from. The one titled by the type
  * id is its default; a built-in's code template applies when it has none.
@@ -34,6 +34,15 @@ export function TemplatesTab() {
   const narrow = useNarrow();
   const [names, setNames] = useState<Record<string, string>>({});
   const [saving, setSaving] = useState(false);
+  /** The Template just made default: its button goes, so its link takes the focus once the list shows it. */
+  const madeDefault = useRef<string | null>(null);
+  const links = useRef(new Map<string, HTMLAnchorElement>());
+  useEffect(() => {
+    const made = docs.find((d) => d.id === madeDefault.current);
+    if (!made || made.title !== made.forType) return;
+    madeDefault.current = null;
+    links.current.get(made.id)?.focus();
+  }, [docs, saving]); // `saving` too: the list may show the change before the save is reported.
   const { hash } = useLocation();
   useEffect(() => {
     if (hash) document.getElementById(decodeURIComponent(hash.slice(1)))?.scrollIntoView({ block: "start" });
@@ -58,6 +67,7 @@ export function TemplatesTab() {
     setSaving(true);
     try {
       await makeDefaultTemplate(t.id, d.id);
+      madeDefault.current = d.id;
     } catch (e) {
       toast.error(`Couldn't change the default: ${(e as Error).message}`);
     } finally {
@@ -81,7 +91,7 @@ export function TemplatesTab() {
               <ul className="grid gap-1">
                 {mine.map((d) => (
                   <li key={d.id} className="flex min-w-0 items-center gap-2">
-                    <Link to={journalDocHref(d.id)} className="min-w-0 flex-1 truncate text-sm hover:underline">
+                    <Link ref={(el) => void (el ? links.current.set(d.id, el) : links.current.delete(d.id))} to={journalDocHref(d.id)} className="min-w-0 flex-1 truncate text-sm hover:underline">
                       {d.title}
                     </Link>
                     {def?.id === d.id ? (
