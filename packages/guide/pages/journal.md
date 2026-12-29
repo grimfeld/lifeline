@@ -35,6 +35,7 @@ and the Templates every kind of page starts from.
   up to today, its Mood; **Start writing** makes the page. Looking makes nothing.
 - At the foot of the page are the day before and the day after, written or not (a written one
   dotted, as in the calendar): tap one to open it. Opening a day with no page from there makes nothing; it shows **Start writing**.
+  On a phone they step aside while you write.
 - On a wide screen the **margin** sits beside the page:
   - the page's **links** — the Memories dated this day (and **Remember** on today's), names in
     your text you could link, what links to this Day, and its **Graph**: the pages around it,
