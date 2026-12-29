@@ -1,17 +1,15 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, Navigate, useNavigate, useParams } from "react-router";
-import { Button, PhoneDock } from "@lifeline/ui";
+import { Button, EmptyState, Page, PageHeader, PhoneDock, useNarrow } from "@lifeline/ui";
 import { documentType, excerpt, formatHuman, todayStr, useAllDocumentsFresh, useLinkIndex, useDaylog, type DateStr } from "@lifeline/core";
 import { DocumentEditor } from "@lifeline/editor";
 import { ChevronLeft, ChevronRight, ChevronUp, PenLine } from "lucide-react";
 import { ensurePeriod, useNotes } from "../data/repo";
 import { PERIOD_KINDS, PERIOD_LABELS, daysOf, kindOfKey, partsOf, periodKey, periodLabel, periodRange, shiftPeriod, type PeriodKind } from "../domain/periods";
-import { DAILY, journalHref, periodHref, type Note } from "../domain/types";
+import { DAILY, JOURNAL_HREF, journalHref, periodHref, type Note } from "../domain/types";
 import { isWrittenDay, ownWords } from "../domain/written";
-import { PeriodAside } from "../components/JournalAside";
-import { JournalLinksButton } from "../components/JournalLinks";
+import { MarginButton, MarginSheetButton, PeriodAside, useMargin } from "../components/JournalAside";
 import { useJournalPaging } from "../components/useJournalPaging";
-import { PeriodReports } from "../components/TypeReports";
 
 /** The stretch one step coarser: a Week's Month (by its Thursday), a Month's Quarter, a Quarter's Year. */
 function parentOf(key: string): string | undefined {
@@ -48,6 +46,25 @@ function DayRow({ date, day }: { date: DateStr; day: Note | undefined }) {
   );
 }
 
+/** An address for a review that can't exist (`2026-W60`, `2026-13`, anything else): it says so and leads to Reviews (ADR 0146). */
+function NoSuchReview({ raw }: { raw: string }) {
+  const narrow = useNarrow();
+  return (
+    <Page>
+      <PageHeader title="No such review" />
+      <EmptyState
+        action={
+          <Button asChild size={narrow ? "touch" : "default"}>
+            <Link to={`${JOURNAL_HREF}/p`}>Go to Reviews</Link>
+          </Button>
+        }
+      >
+        “<span className="text-foreground font-medium">{raw}</span>” is no week, month, quarter or year, so there is no review of it.
+      </EmptyState>
+    </Page>
+  );
+}
+
 /**
  * /app/journal/p/:key — a review stretch (CONTEXT.md "Week, Month, Quarter,
  * Year"): its own Document, written from its Template, then what lies inside
@@ -76,9 +93,11 @@ export function PeriodScreen() {
   const days = useMemo(() => new Map(notes.filter((n) => n.type === DAILY).map((n) => [n.title, n])), [notes]);
   useJournalPaging(notes, key, (k) => navigate(periodHref(k)));
   const writtenParts = useMemo(() => new Set(notes.filter((n) => n.type !== DAILY).map((n) => `${n.type}|${n.title}`)), [notes]);
+  const margin = useMargin();
 
   if (current) return <Navigate to={periodHref(current)} replace />;
-  if (!kind) return <div className="text-muted-foreground p-6 text-sm">“{raw}” is not a week, month, quarter or year.</div>;
+  if (!kind) return <NoSuchReview raw={raw} />;
+  const from = periodRange(key)!.from;
   const up = parentOf(key);
   const finer = partsOf(key);
   const finerKind = finer[0] ? kindOfKey(finer[0]) : undefined;
@@ -103,13 +122,10 @@ export function PeriodScreen() {
             </Button>
           )}
           <span className="min-w-0 truncate text-sm font-medium max-md:hidden">{periodLabel(key)}</span>
-          {doc && (
-            <div className="ml-auto max-md:contents">
-              <JournalLinksButton docId={doc.id} index={index}>
-                <PeriodReports periodKey={key} index={index} />
-              </JournalLinksButton>
-            </div>
-          )}
+          <div className="ml-auto flex items-center gap-2 max-md:contents">
+            <MarginSheetButton date={from} doc={doc} index={index} periodKey={key} />
+            <MarginButton margin={margin} docId={doc?.id} index={index} />
+          </div>
         </div>
       </PhoneDock>
       <div className="flex min-h-0 flex-1">
@@ -156,7 +172,8 @@ export function PeriodScreen() {
           )}
         </div>
       </div>
-      <PeriodAside docId={doc?.id} periodKey={key} />
+      {/* Drawn at the desk only, as a Day's margin: below it the margin is a Sheet. */}
+      {margin.shown && margin.desk && <PeriodAside docId={doc?.id} periodKey={key} columnRef={margin.columnRef} />}
       </div>
     </div>
   );
