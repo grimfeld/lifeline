@@ -168,6 +168,13 @@ const ELEMENT_RULES = [
     message: "raw <button> without type — add type=\"button\" (a raw button is for a whole row or tile; otherwise use Button)",
   },
   {
+    id: "keep-tabs",
+    heading: "Layout",
+    // ADR 0064, and its one exception (ADR 0147).
+    test: (tag) => /^<TabsList\b/.test(tag) && /\bkeepTabs\b/.test(tag),
+    message: "tabs kept as tabs on a phone — selectors, not tabs (ADR 0064): drop keepTabs and the list becomes a select by itself",
+  },
+  {
     id: "box-radius",
     heading: "Layout",
     // Narrowest pattern with no false positives: a container tag (never a button/control), padded

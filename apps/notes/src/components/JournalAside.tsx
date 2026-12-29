@@ -174,7 +174,7 @@ function MarginCalendar({ date, open, written, touch, onFollow }: { date: DateSt
   );
 }
 
-/** A section's heading: in the Sheet (`sheet`) for a screen reader alone, the tab's selector naming the part already. */
+/** A section's heading: in the Sheet (`sheet`) for a screen reader alone, its tab naming the part already. */
 const heading = (sheet?: boolean) => (sheet ? "sr-only" : "text-muted-foreground text-sm font-medium");
 
 /** A row of the margin: on a phone's Sheet (`touch`), 44 px to a thumb. */
@@ -245,8 +245,6 @@ export function MarginSheetButton({ date, doc, index }: { date: DateStr; doc?: D
   const tabs = marginTabs(!!doc);
   const tab = marginTab(!!doc, picked);
   const close = () => setOpen(false);
-  // Narrow, the tabs are a select: no trigger is left for a panel to be labelled by, so each names itself.
-  const panel = (t: MarginTab) => (narrow ? { "aria-label": TAB_LABELS[t], "aria-labelledby": undefined } : {});
   return (
     <>
       {/* ui-allow: control-size — a thumb's 44 px when narrow; the kit's touch size isn't an icon size, so the Phone dock's line would stretch it full width, and the line zeroes its items' min-width, hence a width. It grows into the line's padding (-my-2), so the line stays as low as its other buttons and a short screen keeps the caret in sight. */}
@@ -258,8 +256,10 @@ export function MarginSheetButton({ date, doc, index }: { date: DateStr; doc?: D
         <SheetContent side="bottom" aria-describedby={undefined} className="max-h-[80vh]">
           <SheetTitle>Margin</SheetTitle>
           <Tabs value={tab} onValueChange={(v) => setPicked(v as MarginTab)} className="min-h-0 flex-1">
-            <div className="px-4">
-              <TabsList aria-label="Part of the margin" className={cn("w-full", narrow && "min-h-11")}>
+            {/* Narrow, by the thumb at the Sheet's bottom; still first for the keyboard and a screen reader, so a tab leads into its part. */}
+            <div className={cn("px-4", narrow && "order-last border-t py-2")}>
+              {/* ui-allow: keep-tabs — the margin's parts stay in view on a phone, one tap each (ADR 0147). */}
+              <TabsList keepTabs aria-label="Part of the margin" className="w-full">
                 {tabs.map((t) => (
                   <TabsTrigger key={t} value={t}>
                     {TAB_LABELS[t]}
@@ -268,13 +268,13 @@ export function MarginSheetButton({ date, doc, index }: { date: DateStr; doc?: D
               </TabsList>
             </div>
             {/* A link followed (a Memory, a review, a day in an earlier year) closes the Sheet; the calendar's days and the links' graph say so themselves. */}
-            <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-4" onClickCapture={(e) => (e.target as HTMLElement).closest("a[href]") && close()}>
+            <div className={cn("min-h-0 flex-1 overflow-y-auto px-4 pb-4", narrow && "pt-2")} onClickCapture={(e) => (e.target as HTMLElement).closest("a[href]") && close()}>
               {doc && (
-                <TabsContent value="links" {...panel("links")}>
+                <TabsContent value="links">
                   <JournalLinks docId={doc.id} doc={doc} index={index} graph onFollow={close} />
                 </TabsContent>
               )}
-              <SheetSections date={date} open={doc ? date : undefined} touch={narrow} panel={panel} onFollow={close} />
+              <SheetSections date={date} open={doc ? date : undefined} touch={narrow} onFollow={close} />
             </div>
           </Tabs>
         </SheetContent>
@@ -284,17 +284,17 @@ export function MarginSheetButton({ date, doc, index }: { date: DateStr; doc?: D
 }
 
 /** The Sheet's Calendar, Reviews and On this day panels, reading the store once for the three. */
-function SheetSections({ date, open, touch, panel, onFollow }: { date: DateStr; open?: DateStr; touch: boolean; panel: (t: MarginTab) => object; onFollow: () => void }) {
+function SheetSections({ date, open, touch, onFollow }: { date: DateStr; open?: DateStr; touch: boolean; onFollow: () => void }) {
   const journal = useJournalNotes();
   return (
     <>
-      <TabsContent value="calendar" {...panel("calendar")}>
+      <TabsContent value="calendar">
         <MarginCalendar date={date} open={open} written={journal.written} touch={touch} onFollow={onFollow} />
       </TabsContent>
-      <TabsContent value="reviews" {...panel("reviews")}>
+      <TabsContent value="reviews">
         <MarginReviews date={date} notes={journal.notes} touch={touch} sheet />
       </TabsContent>
-      <TabsContent value="on-this-day" {...panel("on-this-day")}>
+      <TabsContent value="on-this-day">
         <MarginOnThisDay date={date} dailies={journal.dailies} written={journal.written} touch={touch} sheet />
       </TabsContent>
     </>

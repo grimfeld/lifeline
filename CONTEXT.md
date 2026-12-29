@@ -541,7 +541,7 @@ The Journal's review Documents for a longer stretch, one each per ISO week (`202
 _Avoid_: weekly note, review (a Review is my words on a work), period summary
 
 ### Margin
-What lies beside a Day in the Journal, in this order: its **Links** (the Day's Memories with Remember, its unlinked names, its Backlinks and its Local graph), its **month** as a small calendar (not the Calendar App), the **Reviews** it belongs to, and **On this day**. At the desk it is a column beside the page that one button, or `Ctrl+\` (`⌘\` on a Mac), shows and hides; the choice is kept on the device, never synced, and the page keeps a readable width while it is hidden, the button counting the Day's unlinked names. Below the desk's width (a phone, a narrow Window) one button opens it instead, as a Sheet with a tab for each part; following anything in it closes it. Today's parts, gathered under one name: nothing in it is stored.
+What lies beside a Day in the Journal, in this order: its **Links** (the Day's Memories with Remember, its unlinked names, its Backlinks and its Local graph), its **month** as a small calendar (not the Calendar App), the **Reviews** it belongs to, and **On this day**. At the desk it is a column beside the page that one button, or `Ctrl+\` (`⌘\` on a Mac), shows and hides; the choice is kept on the device, never synced, and the page keeps a readable width while it is hidden, the button counting the Day's unlinked names. Below the desk's width (a phone, a narrow Window) one button opens it instead, as a Sheet with a tab for each part, all in view on a phone too; following anything in it closes it. Today's parts, gathered under one name: nothing in it is stored.
 _Avoid_: sidebar, side column, aside, panel (the editor's links panel)
 
 ### Journal
