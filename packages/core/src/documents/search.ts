@@ -1,7 +1,7 @@
 import { excerpt, splitFrontmatter } from "../markdown";
 import { visibleUnder, type PrivateGate } from "../private";
 import { aliasesOf, type Document, type DocumentTypeDef } from "./types";
-import { isVaultType } from "./registry";
+import { isVaultDoc } from "./registry";
 import { TEMPLATE_TYPE } from "./ops";
 
 const bodyOf = (n: Document) => (typeof n.body === "string" ? n.body : "");
@@ -69,8 +69,8 @@ export const PAGE_SEARCH_MIN = 3;
 
 /**
  * The palette's search (#899): Days and other pages whose words match, with the
- * words around the match. A page is a Document with words of its own: a body-first
- * type's, or any other with a body written; never a template or an internal one.
+ * words around the match. A page is what the Vault lists (`isVaultDoc`), never a
+ * template.
  * Pages behind the Private lock are never listed while it is locked, even should
  * a caller hand them in (ADR 0038). Nothing below `PAGE_SEARCH_MIN` letters.
  */
@@ -80,12 +80,7 @@ export function searchPages(
   { gate, typeOf }: { gate: PrivateGate; typeOf: (type: string) => DocumentTypeDef | undefined },
 ): SearchHit[] {
   if (query.trim().length < PAGE_SEARCH_MIN) return [];
-  const pages = visibleUnder(docs, gate).filter((d) => {
-    if (d.type === TEMPLATE_TYPE) return false;
-    const def = typeOf(d.type);
-    if (def?.internal) return false;
-    return (def && isVaultType(def)) || bodyOf(d).trim() !== "";
-  });
+  const pages = visibleUnder(docs, gate).filter((d) => d.type !== TEMPLATE_TYPE && isVaultDoc(d, typeOf(d.type)));
   return searchDocuments(pages, query, (d) => aliasesOf(d, typeOf(d.type)));
 }
 

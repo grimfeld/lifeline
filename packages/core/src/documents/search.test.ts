@@ -37,6 +37,7 @@ describe("searchPages (the palette's search)", () => {
     template: { body: "required" },
     version: { body: "required", internal: true },
     task: { body: "optional" },
+    contact: { body: "none" },
   };
   const typeOf = (id: string) => (types[id] ? ({ id, label: id, titleRule: "name", fields: [], builtIn: true, body: "optional", ...types[id] } as DocumentTypeDef) : undefined);
   const page = (id: string, type: string, folder: string, title: string, body: string): Document => ({ id, title, body, type, folder, tags: [], createdAt: "2026-01-01", updatedAt: "2026-01-01", deleted: 0 });
@@ -48,6 +49,7 @@ describe("searchPages (the palette's search)", () => {
     page("ver", "version", "", "Essay v1", "lighthouse draft"),
     page("task", "task", "", "Paint the lighthouse", ""),
     page("taskbody", "task", "", "Call", "about the lighthouse"),
+    page("keeper", "contact", "", "Ana", "keeps the lighthouse"),
   ];
   const locked = { configured: true, locked: true };
   const open = { configured: true, locked: false };
@@ -75,6 +77,10 @@ describe("searchPages (the palette's search)", () => {
     expect(ids).not.toContain("ver");
     expect(ids).not.toContain("task");
     expect(ids).toContain("taskbody");
+  });
+
+  it("lists what the Vault lists: never a Document whose type takes no body, even with text in it", () => {
+    expect(searchPages(pages, "lighthouse", { gate: open, typeOf }).map((h) => h.doc.id)).not.toContain("keeper");
   });
 
   it("gives the words around the match", () => {
