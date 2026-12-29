@@ -30,7 +30,7 @@ import {
 import { attachmentDrop } from "./attachmentCommands";
 import { caretRoom } from "./caretRoom";
 import { isUserScrollUp } from "./userScroll";
-import { ACCESSORY_BAR_HEIGHT, EditorAccessoryBar } from "./EditorAccessoryBar";
+import { ACCESSORY_BAR_HEIGHT, EditorAccessoryBar, endWritingKeymap } from "./EditorAccessoryBar";
 import { textChange } from "./textDiff";
 import { provideEditorFinder, SELECTION_EVENT } from "./selection";
 import "./editor.css";
@@ -150,6 +150,7 @@ export function MarkdownEditor({
         attachmentDrop,
         room.of([]),
         keymap.of([...defaultKeymap, ...historyKeymap, ...completionKeymap, indentWithTab]),
+        endWritingKeymap,
         placeholder ? cmPlaceholder(placeholder) : [],
         EditorView.updateListener.of((u) => {
           // `focusedField` and not `u.focusChanged`: the field is the editor's own
@@ -275,7 +276,8 @@ export function MarkdownEditor({
     return () => onQuietChangeRef.current?.(false);
   }, [focused, revealed]);
 
-  // What covers the editor's foot is the accessory bar alone: the keyboard and the
+  // What covers the editor's foot is the phone's accessory bar alone (the desk's row
+  // is in the page, below the editor's box, and covers nothing): the keyboard and the
   // phone nav need no room of their own, the frame ending above both (the nav
   // reserves the keyboard's strip, Chromium's viewport resize does it there).
   // The bar's height is what the caret must clear; the band is what it keeps
@@ -299,7 +301,7 @@ export function MarkdownEditor({
   return (
     <>
       <div ref={host} className={cn("ll-editor min-h-0 flex-1", className)} />
-      {isMobile && focused && view && <EditorAccessoryBar view={view} inset={inset} />}
+      {focused && view && (isMobile ? <EditorAccessoryBar view={view} inset={inset} /> : <EditorAccessoryBar view={view} place="page" />)}
     </>
   );
 }

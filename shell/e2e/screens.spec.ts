@@ -1544,6 +1544,17 @@ async function hideMargin(page: Page) {
 }
 
 /**
+ * Today's Day being written (#900): the caret in its text, so the editor's row
+ * of buttons shows, at the page's foot on the desk and above the keyboard on a phone.
+ */
+async function writeToday(page: Page) {
+  await workLocally(page);
+  await expect(page.getByRole("button", { name: "Previous day" })).toBeVisible();
+  await page.locator(".cm-content").first().click();
+  await expect(page.getByRole("toolbar", { name: "Markdown actions", exact: true })).toBeVisible();
+}
+
+/**
  * The margin's Sheet on a phone (#893), at its On this day: today a year ago
  * written at the longest, under its tabs. At the desk the margin is a column
  * (its own rows), so nothing to open.
@@ -1960,6 +1971,7 @@ const SCREENS: ScreenCase[] = [
   { name: "Journal · Day with a Memory", path: "/app/journal", afterOpen: seedDayMemory },
   { name: "Journal · Day, What happened unfolded", path: "/app/journal", afterOpen: unfoldWhatHappened },
   { name: "Journal · Day, margin hidden", path: "/app/journal", afterOpen: hideMargin },
+  { name: "Journal · Today, writing with the row of buttons", path: "/app/journal", afterOpen: writeToday },
   { name: "Journal · Day, the margin's Sheet", path: "/app/journal", afterOpen: openMarginSheet },
   { name: "Journal · Week", path: "/app/journal/p/:key", params: { key: "2026-W42" } },
   { name: "Journal · Year", path: "/app/journal/p/2026" },

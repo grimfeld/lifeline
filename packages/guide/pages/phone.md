@@ -61,7 +61,8 @@ The strip right above the bar, where a page's controls sit, under your thumb:
   search, its main **add** button.
 - Any other filters fold behind one **Filters** button, which opens them in a sheet.
 - Titles, quick-add fields and a single item's own buttons (back, edit, delete) stay at the top.
-- When you type in a body, the editor's key bar sits above the dock, not over it.
+- When you type in a body, the editor's row of buttons sits above the dock, not over it; **Done**
+  at its end closes the keyboard. See [Documents](documents.md).
 
 ## Capture
 
