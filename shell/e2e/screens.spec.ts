@@ -1,4 +1,5 @@
 import { expect, type Page } from "@playwright/test";
+import { dayStrip } from "./support/journal";
 import { test } from "./support/test";
 import AxeBuilder from "@axe-core/playwright";
 import { encodeHandoff } from "@lifeline/handoff";
@@ -1542,10 +1543,10 @@ async function unfoldWhatHappened(page: Page) {
     },
     { coreUrl: CORE_URL, long: longText("memory") },
   );
-  const fold = page.getByRole("group", { name: "The day", exact: true }).getByRole("button", { name: /^What happened · \d+$/ });
+  const fold = dayStrip(page).getByRole("button", { name: /^What happened · \d+$/ });
   await fold.click();
   await expect(fold).toHaveAttribute("aria-expanded", "true");
-  await expect(page.getByRole("group", { name: "The day", exact: true }).getByRole("link", { name: new RegExp(longText("memory").slice(0, 20)) })).toBeVisible();
+  await expect(dayStrip(page).getByRole("link", { name: new RegExp(longText("memory").slice(0, 20)) })).toBeVisible();
 }
 
 /** The Journal sidebar's calendar zoomed out `levels` times (1: a year's months, 2: the years list) — desk only, the sidebar is hidden below `lg`. */
