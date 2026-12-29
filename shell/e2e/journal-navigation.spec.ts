@@ -374,3 +374,24 @@ test.describe("Journal navigation · What happened under the date (#889)", () =>
     await expect(page).toHaveURL((u) => u.pathname === `/app/journal/memories/${ids["Picnic by the river"]}`);
   });
 });
+
+/** A Day's date line reads with its week, and its words are counted as they are typed (#891). */
+test.describe("Journal navigation · the date line and the word count (#891)", () => {
+  test.use({ locale: "en-GB" });
+
+  test("the date is the page's title with its week, and the count follows typing", { tag: "@also-phone" }, async ({ page }) => {
+    await seedJournal(page, { days: { "2001-04-10": `${TEMPLATE}A picnic.` } });
+    await openDay(page, "2001-04-10");
+    await expect(page.getByRole("heading", { level: 1, name: "Tuesday 10 April 2001 · W15", exact: true })).toBeVisible();
+    await expect(dayStrip(page).getByText("2 words", { exact: true })).toBeVisible();
+
+    await page.locator(".cm-content").getByText("A picnic.").click();
+    await page.keyboard.press("End");
+    await page.keyboard.type(" Then rain");
+    await expect(dayStrip(page).getByText("4 words", { exact: true })).toBeVisible();
+
+    await page.goto("/app/journal");
+    await workLocally(page);
+    await expect(page.getByRole("heading", { level: 1, name: / · W\d{2} · today$/ })).toBeVisible();
+  });
+});

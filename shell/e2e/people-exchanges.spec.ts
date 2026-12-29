@@ -1,6 +1,7 @@
 import { expect, type Page } from "@playwright/test";
 import { test } from "./support/test";
 import { inCore } from "./support/core";
+import { unfoldDaylog } from "./support/journal";
 import { datePickerLabelled, dayFromToday, pickDate } from "./support/date-picker";
 
 /**
@@ -79,6 +80,7 @@ test("a talk in person is logged as In person: a Daylog line \"Talked with\", an
 
   await page.goto("/app/journal");
   await workLocally(page);
+  await unfoldDaylog(page);
   await expect(page.getByRole("listitem").filter({ hasText: name })).toContainText("Talked with");
 });
 
@@ -135,6 +137,7 @@ test("an Exchange stands on its People's Timeline, names others as mentioned, ge
 
   await page.goto(`/app/journal?d=${DAY}`);
   await workLocally(page);
+  await unfoldDaylog(page);
   const line = page.getByRole("listitem").filter({ hasText: grandma });
   await expect(line).toContainText("Called");
 

@@ -16,6 +16,10 @@ and the Templates every kind of page starts from.
 
 - One page per day, titled by its date. Today's Day is made for you the first time you open it,
   from the Day's Template, so you can start typing at once.
+- The page is headed by its date and week, with **today** or **ahead** when it is: "Tuesday 29
+  December · W53 · today".
+- Under the date, beside What happened, is how many **words** the Day holds. It follows what you
+  type, and leaves out headings, the Template's empty lines and the daylog block.
 - It opens on your words. Under the date sits **What happened · 6**, folded: tap it to unfold
   the Day's Daylog (below), and tap a line to go to where it came from. It is folded again each
   time you open a Day. With nothing recorded it says **Nothing recorded this day**; on a day still

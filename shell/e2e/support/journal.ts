@@ -105,3 +105,10 @@ export async function expectCalendarAt(page: Page, title: string): Promise<void>
 
 /** A day, month or year tile in the calendar (or the sidebar), by its key (`2001-02-14`, `2001-02`, `2001`): named by the key, ", written" after it when written. */
 export const calendarTile = (scope: Locator, key: string): Locator => scope.getByRole("button", { name: new RegExp(`^${key}(, written)?$`) });
+
+/** Unfold What happened on the open Day, so its lines can be read; a Day with nothing recorded has nothing to unfold. */
+export async function unfoldDaylog(page: Page): Promise<void> {
+  const fold = dayStrip(page).getByRole("button", { name: /^(What happened|Planned) · \d+$/ });
+  await expect(fold.or(dayStrip(page).getByText(/^Nothing (recorded|planned) this day$/))).toBeVisible();
+  if (await fold.isVisible()) await fold.click();
+}

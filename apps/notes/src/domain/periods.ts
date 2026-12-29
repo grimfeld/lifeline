@@ -181,6 +181,23 @@ function dayLabel(date: DateStr, locale?: string): string {
 }
 
 /**
+ * A Day page's date line: "Tuesday 29 December", then its ISO week and, when
+ * it is so, "today" or "ahead" ("W53 · today"). The year is named only when it
+ * is not today's.
+ */
+export function dayLine(date: DateStr, today: DateStr, locale?: string): { date: string; note: string } {
+  const { y, m, d } = parts(date);
+  const at = new Date(Date.UTC(y, m - 1, d));
+  const weekday = at.toLocaleDateString(locale, { weekday: "long", timeZone: "UTC" });
+  const year = y === parts(today).y ? undefined : "numeric";
+  const when = date === today ? " · today" : date > today ? " · ahead" : "";
+  return {
+    date: `${weekday} ${at.toLocaleDateString(locale, { day: "numeric", month: "long", year, timeZone: "UTC" })}`,
+    note: `W${pad(isoWeek(date).week)}${when}`,
+  };
+}
+
+/**
  * Typed text read as a Journal page (ADR 0088): an ISO date opens its Day, and
  * the keys the Journal titles its stretches with — `2023-W11`, `2023-03`,
  * `2023-Q1`, `2023` — open that review. Checked against the calendar; no

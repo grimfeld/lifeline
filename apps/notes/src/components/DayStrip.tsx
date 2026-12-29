@@ -3,6 +3,7 @@ import { ChevronDown, ChevronRight } from "lucide-react";
 import { Button } from "@lifeline/ui";
 import { useDaylog, type DateStr } from "@lifeline/core";
 import { DaylogList } from "@lifeline/editor";
+import { wordCount } from "../domain/written";
 
 /**
  * The strip under a Day's date (ADR 0144): **What happened**, folded, then
@@ -10,11 +11,22 @@ import { DaylogList } from "@lifeline/editor";
  * Journal's Day page in the editor's `banner`; keyed by the date, so it folds
  * again on each Day and a Day always opens on its words.
  */
-export function DayStrip({ date, today }: { date: DateStr; today: DateStr }) {
+export function DayStrip({ date, today, body }: { date: DateStr; today: DateStr; body: string }) {
   return (
     <div role="group" aria-label="The day" className="flex flex-wrap items-center gap-x-4 gap-y-1 border-b px-3 py-1 cq-md:px-4">
       <WhatHappened date={date} ahead={date > today} />
+      <Words body={body} />
     </div>
+  );
+}
+
+/** How many words the Day holds, following what is typed. */
+function Words({ body }: { body: string }) {
+  const count = wordCount(body);
+  return (
+    <span className="text-muted-foreground py-1.5 text-xs tabular-nums">
+      {count} {count === 1 ? "word" : "words"}
+    </span>
   );
 }
 

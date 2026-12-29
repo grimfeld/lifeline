@@ -4,7 +4,7 @@ import { Button, DatePickerButton, PhoneDock, cn } from "@lifeline/ui";
 import { addDays, documentType, formatHuman, todayStr, useDocuments, useLinkIndex, type DateStr } from "@lifeline/core";
 import { DocumentEditor } from "@lifeline/editor";
 import { ArrowLeft, ArrowRight, ChevronLeft, ChevronRight, PenLine } from "lucide-react";
-import { isCalendarDay } from "../domain/periods";
+import { dayLine, isCalendarDay } from "../domain/periods";
 import { DAILY, JOURNAL_HREF, journalHref, type Note } from "../domain/types";
 import { nearestWrittenDay, type Nearest } from "../domain/nearest";
 import { isWrittenDay, writtenDates } from "../domain/written";
@@ -33,6 +33,7 @@ export function JournalScreen() {
   const def = documentType(DAILY);
   const go = (d: DateStr) => navigate(journalHref(d, today));
   useJournalPaging(dailies, date, go);
+  const line = dayLine(date, today);
   const written = writtenDates(dailies);
   // A Day holding only its Template is not written either: both offer the nearest written Days.
   const near = isWrittenDay(note) ? undefined : nearestWrittenDay(dailies, date);
@@ -93,7 +94,12 @@ export function JournalScreen() {
               index={index}
               docDate={date}
               hideOwnDaylog
-              banner={<DayStrip key={date} date={date} today={today} />}
+              dateHeading={
+                <>
+                  {line.date} <span className="text-muted-foreground text-sm font-normal whitespace-nowrap">· {line.note}</span>
+                </>
+              }
+              banner={(body) => <DayStrip key={date} date={date} today={today} body={body} />}
               autoFocus={date === today}
               linksPanel={false}
               onDeleted={() => navigate(JOURNAL_HREF)}

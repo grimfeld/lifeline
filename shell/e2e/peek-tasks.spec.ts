@@ -2,6 +2,7 @@ import { expect, type Page } from "@playwright/test";
 import { test } from "./support/test";
 import type { Placement } from "@lifeline/core";
 import { inCore } from "./support/core";
+import { unfoldDaylog } from "./support/journal";
 import { datePickerLabelled, dayFromToday, openCalendar, pickDate, pickInCalendar } from "./support/date-picker";
 import { setTime } from "./support/time-field";
 
@@ -153,6 +154,7 @@ test("a Task ticked on the Tasks page is put on an earlier day through the toast
 
   await page.goto(`/app/journal?d=${earlier}`);
   await workLocally(page);
+  await unfoldDaylog(page);
   await expect(page.getByRole("listitem").filter({ hasText: title })).toContainText("Completed");
 });
 

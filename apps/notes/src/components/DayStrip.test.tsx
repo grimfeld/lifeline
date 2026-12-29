@@ -19,11 +19,11 @@ afterEach(() => {
   document.body.innerHTML = "";
 });
 
-const render = (date: string, today: string) => {
+const render = (date: string, today: string, body = "") => {
   const host = document.createElement("div");
   document.body.append(host);
   root = createRoot(host);
-  act(() => root!.render(<DayStrip date={date} today={today} />));
+  act(() => root!.render(<DayStrip date={date} today={today} body={body} />));
   return host;
 };
 const toggle = (host: HTMLElement) => host.querySelector<HTMLButtonElement>("button[aria-expanded]");
@@ -57,5 +57,18 @@ describe("DayStrip · What happened", () => {
     items = [line(1)];
     const host = render("2026-10-04", "2026-10-03");
     expect(toggle(host)!.textContent).toBe("Planned · 1");
+  });
+});
+
+describe("DayStrip · words", () => {
+  it("says how many words the Day holds", () => {
+    items = [];
+    expect(render("2026-10-03", "2026-10-03", "### A heading\nRain all day.").textContent).toContain("3 words");
+  });
+
+  it("says one word in the singular", () => {
+    items = [];
+    expect(render("2026-10-03", "2026-10-03", "Rain").textContent).toContain("1 word");
+    expect(document.body.textContent).not.toContain("1 words");
   });
 });
