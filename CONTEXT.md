@@ -529,7 +529,7 @@ A Field whose key and kind Lifeline recognises and acts on: **Aliases** (other n
 _Avoid_: system field, magic field, reserved field, preset
 
 ### Template
-A body a Document type offers as the starting text for a new Document of that type — the Day's sections, a meeting Note, a Chapter skeleton. Every type has its own Templates; picking one copies it into the new body once and forgets it, never a link. A user-defined type's starting body comes only from its Templates; a built-in type may also carry a default of its own, used when it has none. Not an Event template (that shapes an Event, not a body).
+A body a Document type offers as the starting text for a new Document of that type — the Day's sections, a meeting Note, a Chapter skeleton. Every type has its own Templates; picking one copies it into the new body once and forgets it, never a link. A user-defined type's starting body comes only from its Templates; a built-in type may also carry a default of its own, used when it has none. A type's **default** Template is the one titled by the type's id, the one a new Document of it starts from; making another the default swaps their titles, and the old one keeps a name of its own. Not an Event template (that shapes an Event, not a body).
 _Avoid_: note template (old name), template (bare, when an Event template is near), preset, skeleton
 
 ### Day
@@ -545,7 +545,7 @@ What lies beside a Day in the Journal, in this order: its **Links** (the Day's M
 _Avoid_: sidebar, side column, aside, panel (the editor's links panel)
 
 ### Journal
-The Module for living day to day in writing: Days and their Weeks, Months, Quarters and Years, the user-defined types they talk about (things, kinds of notes…), and a writing interface of its own built for heavy markdown pages. Agnostic about what those other types are — the user defines them and homes them here. The Journal lists them as its **Types** and is where the user creates, edits and deletes them: a type made here is homed here, and one re-homed elsewhere leaves. It manages only the user-defined types homed in it — built-in types and types homed elsewhere are managed from Bases.
+The Module for living day to day in writing: Days and their Weeks, Months, Quarters and Years, the user-defined types they talk about (things, kinds of notes…), and a writing interface of its own built for heavy markdown pages. Agnostic about what those other types are — the user defines them and homes them here. The Journal lists them as its **Types** and is where the user creates, edits and deletes them: a type made here is homed here, and one re-homed elsewhere leaves. It manages only the user-defined types homed in it — built-in types and types homed elsewhere are managed from Bases. Its places are **Write** (today's Day), **Reviews** (this Week, Month, Quarter and Year, then a shelf of the past ones), **Memories**, **Types** (with every type's Templates as a tab); **Overview** and **Settings** are to join them (ADR 0146).
 _Avoid_: diary, vault (the raw editor), collections (for its Types — a Collection is a Stat kind)
 
 ### World
