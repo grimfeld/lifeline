@@ -1564,7 +1564,7 @@ async function writeTodayNotSaved(page: Page) {
   await writeToday(page);
   await breakDocumentWrites(page);
   await page.keyboard.type(" more");
-  const line = page.getByRole("status").filter({ hasText: "Not saved yet" });
+  const line = page.locator("[data-not-saved]");
   await expect(line).toBeVisible();
   if ((page.viewportSize()?.width ?? 0) >= 768) return;
   const box = await line.getByRole("button", { name: "Try now", exact: true }).boundingBox();

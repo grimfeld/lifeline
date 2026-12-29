@@ -51,15 +51,22 @@ test("a save that fails then works: the line stays while the page isn't saved, T
   const ids = await seedJournal(page, { days: { "2003-04-08": "Say hello" } });
   await openDay(page, "2003-04-08");
   const text = page.locator(".cm-content");
-  const line = page.getByRole("status").filter({ hasText: "Not saved yet" });
+  const line = page.locator("[data-not-saved]");
+  // Announced from a status region mounted from the start, empty until a save fails:
+  // one that mounts already filled may never be read out.
+  const status = page.locator("[data-save-status]");
   await expect(text).toContainText("Say hello");
   await expect(line).toHaveCount(0);
+  await expect(status).toHaveAttribute("role", "status");
+  await expect(status).toHaveText("");
 
   const writes = await breakDocumentWrites(page);
   await text.getByText("Say hello").click();
   await page.keyboard.press("End");
   await page.keyboard.type(" there");
   await expect(line, "the page isn't saved").toBeVisible();
+  await expect(status, "said once, from the region already there").toHaveText("Not saved yet");
+  await expect(line.getByRole("status"), "the visible line isn't a second region").toHaveCount(0);
   const tryNow = line.getByRole("button", { name: "Try now", exact: true });
   await tryNow.click();
   await expect(line, "still failing: the line stays").toBeVisible();
@@ -72,6 +79,7 @@ test("a save that fails then works: the line stays while the page isn't saved, T
   await writes.mend();
   await tryNow.click();
   await expect(line, "saved: the line goes").toHaveCount(0);
+  await expect(status).toHaveText("");
   const body = () => inCore(page, async (core, id: string) => (await core.getDocument(id))?.body, ids["2003-04-08"]!);
   await expect.poll(body, { message: "nothing typed is lost" }).toBe("Say hello there");
 });
@@ -84,7 +92,7 @@ test("leaving a page that isn't saved still tries again", async ({ page }) => {
   await text.getByText("Say hello").click();
   await page.keyboard.press("End");
   await page.keyboard.type(" again");
-  await expect(page.getByRole("status").filter({ hasText: "Not saved yet" })).toBeVisible();
+  await expect(page.locator("[data-not-saved]")).toBeVisible();
 
   await writes.mend();
   await page.getByRole("button", { name: "Previous day" }).click();

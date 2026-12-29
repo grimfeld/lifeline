@@ -335,6 +335,15 @@ export function DocumentEditor({ doc, def, index, autoFocus, showPanel = true, l
   }
 
   const unsaved = notSaved(queue) ? { onTryNow: flush } : null;
+  /**
+   * Says Not saved yet to a screen reader: mounted from the start and filled while a save fails,
+   * since a live region that mounts already filled may never be announced. The line is what shows.
+   */
+  const saveStatus = (
+    <div role="status" data-save-status="" className="sr-only">
+      {unsaved ? "Not saved yet" : ""}
+    </div>
+  );
   const editor = (
     <MarkdownEditor
       notSaved={unsaved}
@@ -356,6 +365,7 @@ export function DocumentEditor({ doc, def, index, autoFocus, showPanel = true, l
       // Names the Document, so selecting in its body can open the Selection menu (ADR 0086).
       <div ref={root} className="flex min-h-0 flex-1 flex-col" data-origin={doc.id}>
         {editor}
+        {saveStatus}
       </div>
     );
   }
@@ -561,6 +571,7 @@ export function DocumentEditor({ doc, def, index, autoFocus, showPanel = true, l
         )}
         {/* With no body editor showing (reading mode, raw text, a type with no body), the line sits at the page's foot itself. */}
         {unsaved && !(hasBody && mode === "edit") && <NotSavedLine onTryNow={unsaved.onTryNow} className="px-3 cq-md:px-4" />}
+        {saveStatus}
       </div>
       {/* Not merely CSS-hidden on a phone: the sheet below holds the same panel, and mounting both
           would run every App's document panel twice. */}
