@@ -42,8 +42,8 @@ import { FieldsForm } from "./FieldsForm";
 import { LinksPanel } from "./LinksPanel";
 import { DocumentReports } from "./Reports";
 import { LocalGraphPanel } from "./LocalGraphPanel";
-import { draftedValues, sameValue, settleDraft, type FieldDraft } from "./fieldDraft";
-import { initialSaveQueue, notSaved, retryDelay, saveQueue, toRetry } from "./saveQueue";
+import { draftedValues, settleDraft, type FieldDraft } from "./fieldDraft";
+import { caughtUp, extended, initialSaveQueue, newest, notSaved, retryDelay, saveQueue, takenBack, toRetry, type Trails } from "./saveQueue";
 import { KEEPS_TRYING, NotSavedLine } from "./NotSavedLine";
 
 /** Whether the device has a connection, kept current. */
@@ -161,19 +161,11 @@ export function DocumentEditor({ doc, def, index, autoFocus, showPanel = true, l
   const waiting = useRef(false);
   /** Failures since a write last landed: each makes the next try by itself wait longer (`retryDelay`). */
   const failures = useRef(0);
-  /** What was written and the store hasn't shown yet, and the Document it was written over (`bodyEcho` has the why). */
-  const sent = useRef<{ patch: Partial<Document>; over: Document } | null>(null);
-  useEffect(() => {
-    if (sent.current) sent.current = { ...sent.current, patch: settleDraft(sent.current.patch, doc) };
-  }, [doc]);
-  /** Those of `sent` the store still shows as they were before: one it shows changed to anything else is news, and wins. */
-  const unseen = useCallback((): Partial<Document> => {
-    if (!sent.current) return {};
-    const { patch, over } = sent.current;
-    return Object.fromEntries(Object.entries(patch).filter(([key]) => sameValue(docRef.current[key], over[key])));
-  }, []);
+  /** What was written and the store hasn't shown yet (`Trails`). */
+  const trails = useRef<Trails>({});
+  trails.current = caughtUp(trails.current, doc);
   /** The Document as the editor holds it: the stored one, with what the store hasn't shown yet and what isn't saved. */
-  const held = () => ({ ...docRef.current, ...unseen(), ...pending.current }) as Document;
+  const held = () => ({ ...docRef.current, ...newest(trails.current), ...pending.current }) as Document;
   /** Whether the Document is being deleted, or was: a try after that would bring it back. */
   const removed = useRef(false);
   /** Whether the editor has gone (unmounted): a write failing after that has no line to show it. */
@@ -195,15 +187,12 @@ export function DocumentEditor({ doc, def, index, autoFocus, showPanel = true, l
       return;
     }
     const patch = pending.current;
-    const over = docRef.current;
-    const before = sent.current;
-    const written = { ...unseen(), ...patch };
-    const next = { ...over, ...written } as Document;
+    const next = { ...docRef.current, ...newest(trails.current), ...patch } as Document;
     pending.current = {};
     if (typeof next.body === "string") noteWritten(echoes.current, typeof docRef.current.body === "string" ? docRef.current.body : "", next.body);
     const id = ++writeSeq.current;
     for (const key of Object.keys(patch)) carried.current[key] = id;
-    sent.current = { patch: written, over };
+    trails.current = extended(trails.current, docRef.current, patch);
     /** Sent once the editor had gone: nothing is left to try it again. */
     const lastTry = gone.current;
     report({ type: "start", id });
@@ -212,7 +201,7 @@ export function DocumentEditor({ doc, def, index, autoFocus, showPanel = true, l
       report({ type: "done", id });
     };
     const failed = (err: unknown) => {
-      sent.current = before;
+      trails.current = takenBack(trails.current, patch);
       const back = toRetry(patch, id, carried.current);
       if (err instanceof TitleTaken) {
         // A title another Document has (a Place's, unique in every folder): never retried. The rest
@@ -248,7 +237,7 @@ export function DocumentEditor({ doc, def, index, autoFocus, showPanel = true, l
       waiting.current = false;
       flush();
     });
-  }, [write, unseen]);
+  }, [write]);
   const stage = useCallback(
     (patch: Partial<Document>, immediate = false) => {
       if (typeof patch.body === "string") noteStaged(echoes.current, patch.body);
@@ -359,9 +348,9 @@ export function DocumentEditor({ doc, def, index, autoFocus, showPanel = true, l
   async function commitTitle() {
     if (def?.titleRule === "date" || def?.titleRule === "derived") return;
     // Against the title as it will be saved: one typed back while its rename waits must replace that.
-    const now = held().title;
-    if (title.trim() && title.trim() !== now) stage({ title: title.trim() }, true);
-    else setTitle(now);
+    const heldTitle = held().title;
+    if (title.trim() && title.trim() !== heldTitle) stage({ title: title.trim() }, true);
+    else setTitle(heldTitle);
   }
 
   async function remove() {

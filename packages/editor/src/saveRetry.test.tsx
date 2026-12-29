@@ -49,8 +49,8 @@ function held() {
 }
 
 let root: Root | null = null;
-const draw = (doc: Document = stored, remove?: () => Promise<unknown>, type = def) =>
-  act(async () => root!.render(<MemoryRouter><DocumentEditor bodyOnly={!remove} doc={doc} def={type} index={index} save={save} remove={remove} onDeleted={() => {}} linksPanel={false} /></MemoryRouter>));
+const draw = (doc: Document = stored, removeFn?: () => Promise<unknown>, docType = def) =>
+  act(async () => root!.render(<MemoryRouter><DocumentEditor bodyOnly={!removeFn} doc={doc} def={docType} index={index} save={save} remove={removeFn} onDeleted={() => {}} linksPanel={false} /></MemoryRouter>));
 const wait = (ms: number) => act(async () => void (await vi.advanceTimersByTimeAsync(ms)));
 const type = (text: string) => act(async () => body.onChange(text));
 async function rename(to: string) {
@@ -218,6 +218,57 @@ describe("what a retry writes", () => {
     expect(writes.at(-1)).toMatchObject({ title: "Fen", body: "from the phone" });
   });
 
+  it("never writes over a change made elsewhere after a save that failed", async () => {
+    answer = land;
+    await draw(stored, land);
+    await type("one two");
+    await wait(500);
+    const second = held();
+    await rename("Fen");
+    await draw({ ...stored, body: "one two" } as Document, land);
+    await act(async () => second.refuse());
+    await draw({ ...stored }, land);
+    answer = land;
+    await wait(3000);
+    expect(writes.at(-1)).toMatchObject({ title: "Fen", body: "one" });
+  });
+
+  it("never builds on a save in between, which the store shows before the last one", async () => {
+    const first = held();
+    await draw(stored, land);
+    await type("one two");
+    await wait(500);
+    await type("one two three");
+    await wait(500);
+    const second = held();
+    await act(async () => first.land());
+    await rename("Fen");
+    await draw({ ...stored, body: "one two" } as Document, land);
+    answer = land;
+    await act(async () => second.land());
+    expect(writes.at(-1)).toMatchObject({ title: "Fen", body: "one two three" });
+  });
+
+  it("keeps a rename that landed, when a save after it fails before the store shows it", async () => {
+    answer = land;
+    await draw(stored, land);
+    await rename("Fen");
+    answer = refuse;
+    await type("one two");
+    await wait(500);
+    answer = land;
+    await wait(3000);
+    expect(writes.at(-1)).toMatchObject({ title: "Fen", body: "one two" });
+  });
+
+  it("lets a rename be typed back before the store shows it", async () => {
+    answer = land;
+    await draw(stored, land);
+    await rename("Fen");
+    await rename("Moor");
+    expect(writes.map((w) => w.title)).toEqual(["Fen", "Moor"]);
+  });
+
   it("never applies a rename typed back meanwhile", async () => {
     await draw(stored, land);
     await rename("Fen");
@@ -237,6 +288,24 @@ describe("what a retry writes", () => {
     answer = land;
     await act(async () => [...document.querySelectorAll("button")].find((b) => b.textContent === "Apply")!.click());
     expect(writes.at(-1)!.body).toBe("one two");
+  });
+
+  it("lets raw text clear a Field whose save is failing", async () => {
+    await draw(stored, land, withField);
+    const apply = async (text: string) => {
+      await act(async () => document.querySelector<HTMLElement>("[aria-label='Raw text']")!.click());
+      const area = document.querySelector<HTMLTextAreaElement>("[aria-label='Document text']")!;
+      await act(async () => {
+        Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")!.set!.call(area, text);
+        area.dispatchEvent(new Event("input", { bubbles: true }));
+      });
+      await act(async () => [...document.querySelectorAll("button")].find((b) => b.textContent === "Apply")!.click());
+    };
+    await apply("---\nwhere: moor\n---\none");
+    expect(writes.at(-1)!.where).toBe("moor");
+    answer = land;
+    await apply("one");
+    expect(writes.at(-1)!.where ?? null).toBeNull();
   });
 
   it("leaves a title another Document has alone: never tried again", async () => {

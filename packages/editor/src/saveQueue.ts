@@ -1,3 +1,5 @@
+import { sameValue } from "./fieldDraft";
+
 /**
  * Where the editor's save queue stands (`DocumentEditor`'s `pending` and
  * `flush`), as the Not saved yet line reads it. Pure: the editor reports each
@@ -74,4 +76,38 @@ export function toRetry<T extends object>(patch: T, id: number, carried: Readonl
  */
 export function retryDelay(failures: number): number {
   return Math.min(60_000, 3000 * 2 ** (failures - 1));
+}
+
+/**
+ * For each field written that the store hasn't shown yet: the value it showed then, and each
+ * one written since, newest last. The store lags behind a write (`bodyEcho`), so the next one
+ * builds on the newest of these rather than put back an older value.
+ */
+export type Trails = Readonly<Record<string, readonly unknown[]>>;
+
+const mapTrails = (trails: Trails, next: (trail: readonly unknown[], key: string) => readonly unknown[]): Trails =>
+  // A trail of one value has nothing written left in it.
+  Object.fromEntries(Object.entries(trails).map(([key, trail]) => [key, next(trail, key)] as const).filter(([, trail]) => trail.length > 1));
+
+/** `trails` once `patch` is written over a Document the store shows as `doc`. */
+export function extended(trails: Trails, doc: Record<string, unknown>, patch: Record<string, unknown>): Trails {
+  return { ...trails, ...Object.fromEntries(Object.entries(patch).map(([key, value]) => [key, [...(trails[key] ?? [doc[key]]), value]])) };
+}
+
+/** `trails` now the store shows `doc`: a value of ours is it catching up; any other is a change made elsewhere, and wins. */
+export function caughtUp(trails: Trails, doc: Record<string, unknown>): Trails {
+  return mapTrails(trails, (trail, key) => {
+    const at = trail.findIndex((value) => sameValue(value, doc[key]));
+    return at < 0 ? [] : trail.slice(at);
+  });
+}
+
+/** `trails` without the write that carried `patch`, the last one: it failed. */
+export function takenBack(trails: Trails, patch: object): Trails {
+  return mapTrails(trails, (trail, key) => (key in patch ? trail.slice(0, -1) : trail));
+}
+
+/** The newest value written of each field. */
+export function newest(trails: Trails): Record<string, unknown> {
+  return Object.fromEntries(Object.entries(trails).map(([key, trail]) => [key, trail.at(-1)]));
 }
