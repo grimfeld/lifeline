@@ -1,6 +1,7 @@
-import { test, expect, type Page } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
+import { test } from "./support/test";
 import { inCore } from "./support/core";
-import { openDay, seedJournal } from "./support/journal";
+import { openDay, seedJournal, sidebar } from "./support/journal";
 import { openPalette } from "./support/palette";
 
 /**
@@ -158,7 +159,8 @@ test("a Memory's page shows what links to it, and its Delete is undone from the 
   await workLocally(page);
   await keep(page, "Old harbour", "2020-05-01");
   await page.locator("main ul > li > a").filter({ hasText: "Old harbour" }).click();
-  await expect(page.getByRole("heading", { name: /Backlinks/ })).toBeVisible();
+  await expect((await openMemoryMargin(page)).getByRole("heading", { name: /Backlinks/ })).toBeVisible();
+  await page.keyboard.press("Escape");
   await page.getByRole("button", { name: "Delete" }).click();
   await expect(page).toHaveURL(/\/app\/journal\/memories$/);
   await page.getByRole("button", { name: "Undo" }).click();
@@ -186,4 +188,103 @@ test("a Memory sharing its title says which it is, oldest first", async ({ page 
   await tiles.filter({ hasText: "Only once" }).click();
   await expect(page.getByRole("textbox", { name: "Title" })).toHaveValue("Only once");
   await expect(page.getByText(/with this title/)).toHaveCount(0);
+});
+
+/**
+ * A Memory's page takes a Day's margin and foot (#932): its Links (what links
+ * to it, names not linked) and its Day, as a column at the desk and the one
+ * Sheet below it; its foot leads to its Day and the Memory before and after.
+ */
+// Before the layout seed's Memory (dated today), and one after it: the ends are these.
+const MEMORIES = { "1990-03-01": "Spring walk", "1990-05-01": "Harbour lunch", "1990-09-01": "Autumn fair", "2999-01-01": "Far ahead" };
+
+/** The margin of the page: the column at the desk, or the Sheet the Margin button opens below the desk's width. */
+async function openMemoryMargin(page: Page) {
+  const button = page.getByRole("button", { name: /^Margin/ });
+  if (!(await button.isVisible())) return sidebar(page);
+  await button.click();
+  return page.getByRole("dialog", { name: "Margin" });
+}
+
+test("a Memory's margin holds what links to it and its Day, and its foot steps to its Day and the Memories either side", { tag: "@also-phone" }, async ({ page }) => {
+  const ids = await seedJournal(page, { memories: MEMORIES, days: { "1991-01-01": "Thinking of [[Harbour lunch]] again." } });
+  await page.goto(`/app/journal/memories/${ids["Harbour lunch"]}`);
+  await workLocally(page);
+  await expect(page.getByRole("textbox", { name: "Title" })).toHaveValue("Harbour lunch");
+
+  const margin = await openMemoryMargin(page);
+  await expect(margin.getByRole("heading", { name: /^Backlinks/ })).toBeVisible();
+  await expect(margin.getByRole("button", { name: "1991-01-01" })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  // Below the desk's width the Day is the Sheet's other tab.
+  const tabs = margin.getByRole("combobox", { name: "Part of the margin" });
+  if (await tabs.isVisible()) {
+    await tabs.click();
+    await page.getByRole("option", { name: "Day", exact: true }).click();
+  }
+  await margin.getByRole("link", { name: /^Day, / }).click();
+  await expect(page).toHaveURL(/\/app\/journal\?d=1990-05-01$/);
+  await expect(page.getByRole("dialog", { name: "Margin" })).toHaveCount(0);
+
+  await page.goto(`/app/journal/memories/${ids["Harbour lunch"]}`);
+  await workLocally(page);
+  const foot = page.getByRole("navigation", { name: "Day and Memories before and after" });
+  await expect(foot.getByRole("link", { name: /^Day, / })).toBeVisible();
+  await foot.getByRole("link", { name: "Next Memory, Autumn fair" }).click();
+  await expect(page.getByRole("textbox", { name: "Title" })).toHaveValue("Autumn fair");
+  await foot.getByRole("link", { name: "Previous Memory, Harbour lunch" }).click();
+  await foot.getByRole("link", { name: "Previous Memory, Spring walk" }).click();
+  await expect(page.getByRole("textbox", { name: "Title" })).toHaveValue("Spring walk");
+  // The oldest has none before it; the newest none after it.
+  await expect(foot.getByRole("link", { name: /^Previous Memory/ })).toHaveCount(0);
+  await expect(foot.getByRole("link", { name: /^Next Memory/ })).toHaveCount(1);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  await page.goto(`/app/journal/memories/${ids["Far ahead"]}`);
+  await workLocally(page);
+  await expect(page.getByRole("textbox", { name: "Title" })).toHaveValue("Far ahead");
+  await expect(foot.getByRole("link", { name: /^Previous Memory/ })).toHaveCount(1);
+  await expect(foot.getByRole("link", { name: /^Next Memory/ })).toHaveCount(0);
+});
+
+test("a Memory's margin hides and shows with its button and Ctrl+\\, the same choice as a Day's", async ({ page }) => {
+  const ids = await seedJournal(page, { memories: MEMORIES });
+  await page.goto(`/app/journal/memories/${ids["Harbour lunch"]}`);
+  await workLocally(page);
+  await expect(sidebar(page)).toBeVisible();
+  await page.getByRole("button", { name: /^Hide margin/ }).click();
+  await expect(sidebar(page)).toBeHidden();
+  await page.keyboard.press("Control+\\");
+  await expect(sidebar(page)).toBeVisible();
+  await page.keyboard.press("Control+\\");
+  await expect(sidebar(page)).toBeHidden();
+
+  // Hidden beside a Memory, it is hidden beside a Day too.
+  await openDay(page, "1990-05-01");
+  await expect(page.getByRole("button", { name: /^Show margin/ })).toBeVisible();
+  await expect(sidebar(page)).toBeHidden();
+});
+
+test("on a phone a Memory's back, Delete and Margin sit in the Phone dock, each a thumb's size", { tag: "@phone" }, async ({ page }) => {
+  const ids = await seedJournal(page, { memories: MEMORIES });
+  await page.goto(`/app/journal/memories/${ids["Harbour lunch"]}`);
+  await workLocally(page);
+  await expect(page.getByRole("textbox", { name: "Title" })).toHaveValue("Harbour lunch");
+  await expect(page.locator("aside[aria-label='Journal']")).toHaveCount(0);
+  // The dock's line, holding the page's controls (the Journal's own places are links named Memories too).
+  const dock = page.getByRole("button", { name: "Delete" }).locator("../..");
+  const words = (await page.getByRole("textbox", { name: "Words" }).boundingBox())!;
+  for (const control of [dock.getByRole("link", { name: "Memories", exact: true }), dock.getByRole("button", { name: "Delete" }), dock.getByRole("button", { name: /^Margin/ })]) {
+    const box = (await control.boundingBox())!;
+    expect(Math.min(box.width, box.height), "each control of the dock is at least 44 px each way").toBeGreaterThanOrEqual(44);
+    expect(box.y, "the control sits in the dock, under the page's words").toBeGreaterThan(words.y);
+  }
+});
+
+test("a Memory that is gone says so and leads back to Memories", { tag: "@also-phone" }, async ({ page }) => {
+  await seedJournal(page, {});
+  await page.goto("/app/journal/memories/not-a-memory");
+  await workLocally(page);
+  await expect(page.getByText(/This memory isn.t here/)).toBeVisible();
+  await page.getByRole("link", { name: "Back to Memories" }).click();
+  await expect(page).toHaveURL(/\/app\/journal\/memories$/);
 });

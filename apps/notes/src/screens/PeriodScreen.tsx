@@ -2,13 +2,13 @@ import { useEffect, useMemo, useState } from "react";
 import { Link, Navigate, useNavigate, useParams } from "react-router";
 import { Button, EmptyState, Page, PageHeader, PhoneDock, cn, useNarrow } from "@lifeline/ui";
 import { documentType, excerpt, formatHuman, todayStr, useAllDocumentsFresh, useLinkIndex, useDaylog, type DateStr } from "@lifeline/core";
-import { DocumentEditor } from "@lifeline/editor";
+import { DocumentEditor, MarginButton, useMargin } from "@lifeline/editor";
 import { ChevronLeft, ChevronRight, ChevronUp, PenLine } from "lucide-react";
 import { ensurePeriod, useNotes } from "../data/repo";
 import { PERIOD_LABELS, daysOf, isPeriodKind, kindOfKey, partsOf, periodKey, periodLabel, periodRange, shiftPeriod, type PeriodKind } from "../domain/periods";
 import { DAILY, JOURNAL_HREF, journalHref, periodHref, type Note } from "../domain/types";
 import { isWrittenDay, ownWords } from "../domain/written";
-import { MarginButton, MarginSheetButton, PeriodAside, useMargin } from "../components/JournalAside";
+import { MarginSheetButton, PeriodAside } from "../components/JournalAside";
 import { useJournalPaging } from "../components/useJournalPaging";
 
 /** The stretch one step coarser: a Week's Month (by its Thursday), a Month's Quarter, a Quarter's Year. */

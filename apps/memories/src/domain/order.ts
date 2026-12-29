@@ -9,3 +9,11 @@ export function newestFirst(memories: readonly Memory[]): Memory[] {
 export function oldestFirst(memories: readonly Memory[]): Memory[] {
   return [...memories].sort((a, b) => a.date.localeCompare(b.date) || a.createdAt.localeCompare(b.createdAt) || a.id.localeCompare(b.id));
 }
+
+/** The Memory before and after one by date (`oldestFirst`), for its page's foot; at either end, or for a Memory not listed, none. */
+export function beside(memories: readonly Memory[], id: string): { before?: Memory; after?: Memory } {
+  const list = oldestFirst(memories);
+  const at = list.findIndex((m) => m.id === id);
+  if (at < 0) return { before: undefined, after: undefined };
+  return { before: list[at - 1], after: list[at + 1] };
+}

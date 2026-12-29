@@ -20,3 +20,8 @@ export function basePath(type: string): string {
 export function templatesPath(type: string): string {
   return `/app/journal/t?tab=templates#templates-${type}`;
 }
+
+/** Route of the Day of a date, in the Journal: any App can lead to a Day without importing the Journal. */
+export function dayPath(date: string): string {
+  return `/app/journal?d=${date}`;
+}
