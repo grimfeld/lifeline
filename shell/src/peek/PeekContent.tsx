@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { Button, Field, TagInput, toast } from "@lifeline/ui";
-import { DocumentEditor, FieldsForm, MarkdownView, tickTask } from "@lifeline/editor";
+import { DocumentEditor, FieldsForm, MarkdownView, patchBody, tickTask, type BodyUpdate, type TaskPlace } from "@lifeline/editor";
 import { BlockTiming } from "./BlockTiming";
 import { TimedTiming } from "./TimedTiming";
 import {
@@ -256,20 +256,13 @@ const dayOf = (doc: Document) => (doc.type === "daily" ? doc.title : null);
  */
 function Body({ doc, tickable }: { doc: Document; tickable: boolean }) {
   const index = useLinkIndex();
-  const latest = useRef(doc);
-  latest.current = doc;
   const body = typeof doc.body === "string" ? doc.body : "";
   if (!body) return null;
   const id = doc.id;
-  const onToggleTask =
-    tickable && !inPrivateFolder(doc.folder)
-      ? (n: number) =>
-          tickTask(n, () => (typeof latest.current.body === "string" ? latest.current.body : ""), (next) => {
-            patchDocument(id, { body: next }).catch((err: unknown) =>
-              toast.error("Couldn’t tick that task", { description: err instanceof Error ? err.message : String(err) }),
-            );
-          })
-      : undefined;
+  // The tick and its Undo are worked out from the body stored when each is written, not the one drawn:
+  // two quick ticks keep both, and an Undo after the Peek has moved on changes that line alone.
+  const write = (update: BodyUpdate) => patchBody(id, update).catch((err: unknown) => void toast.error("Couldn’t tick that task", { description: err instanceof Error ? err.message : String(err) }));
+  const onToggleTask = tickable && !inPrivateFolder(doc.folder) ? (at: TaskPlace) => void tickTask(at, write) : undefined;
   return <MarkdownView body={body} index={index} compact docDate={dayOf(doc)} origin={doc.id} onToggleTask={onToggleTask} />;
 }
 

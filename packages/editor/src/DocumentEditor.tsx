@@ -46,7 +46,7 @@ import { LocalGraphPanel } from "./LocalGraphPanel";
 import { draftedValues, settleDraft, type FieldDraft } from "./fieldDraft";
 import { initialSaveQueue, notSaved, saveQueue, toRetry } from "./saveQueue";
 import { NotSavedLine } from "./NotSavedLine";
-import { tickTask } from "./taskTick";
+import { patchBody, tickTask, type BodyUpdate, type TaskPlace } from "./taskTick";
 
 /** Whether the device has a connection, kept current. */
 function useOnline(): boolean {
@@ -379,16 +379,24 @@ export function DocumentEditor({ doc, def, index, autoFocus, showPanel = true, l
       placeholder="Write… [[ links any Document, #tags, ```daylog for the day's facts"
     />
   );
+  /** The text as it is now, typing not yet saved included (the editor stages each keystroke). */
+  const latestBody = (): string => {
+    if (typeof pending.current.body === "string") return pending.current.body;
+    if (echoes.current.editor !== null) return echoes.current.editor;
+    return typeof docRef.current.body === "string" ? docRef.current.body : "";
+  };
   // A task ticked while reading changes that line alone, as a keystroke would; a page in Private is left as it is.
-  // Its Undo reads the text as it is by then, typing since included (the editor stages each keystroke).
-  const latestBody = () => (typeof pending.current.body === "string" ? pending.current.body : (echoes.current.editor ?? (typeof docRef.current.body === "string" ? docRef.current.body : "")));
-  const onToggleTask = inPrivateFolder(doc.folder)
-    ? undefined
-    : (n: number) =>
-        tickTask(n, latestBody, (next) => {
-          stage({ body: next, tags: effectiveTags(explicitTags, next) }, true);
-          setKeystrokes((k) => k + 1);
-        });
+  // Worked out from the text as it is when written: once this editor is gone (or shows another
+  // Document), its Undo patches the stored body instead, and nothing else of the Document.
+  const id = doc.id;
+  const writeBody = async (update: BodyUpdate): Promise<void> => {
+    if (gone.current || docRef.current.id !== id) return patchBody(id, update).catch((err: unknown) => void toast.error(`Couldn’t change that task — ${err instanceof Error ? err.message : String(err)}`));
+    const next = update(latestBody());
+    if (next === null) return;
+    stage({ body: next, tags: effectiveTags(explicitTags, next) }, true);
+    setKeystrokes((k) => k + 1);
+  };
+  const onToggleTask = inPrivateFolder(doc.folder) ? undefined : (at: TaskPlace) => void tickTask(at, writeBody);
   if (bodyOnly) {
     return (
       // Names the Document, so selecting in its body can open the Selection menu (ADR 0086).

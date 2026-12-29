@@ -6,6 +6,7 @@ import { extractBlocks, openPrivateDialog, parseBlockOptions, splitFrontmatter, 
 import { DaylogBlock } from "./DaylogBlock";
 import { useOpenDocument } from "./openDocument";
 import { offerLink } from "./linkOffer";
+import type { TaskPlace } from "./taskTick";
 import { AttachmentImage } from "./AttachmentImage";
 import { RemoteImage } from "./RemoteImage";
 import { wikify } from "./wikify";
@@ -21,11 +22,13 @@ import "./editor.css";
 /**
  * `origin` names the Document the body belongs to, so a selection in it can be handed off with that Document as its origin (ADR 0073).
  * `hideOwnDaylog` leaves out the plain daylog block of `docDate`, which a Day's page draws itself (ADR 0144).
- * `onToggleTask` makes a task's box tickable, handed the task's place among them (`toggleTaskAt`); without it the boxes are drawn and nothing more (a page not written here).
+ * `onToggleTask` makes a task's box tickable, handed where its list item starts in `body` (`toggleTaskAt`): the parse that drew the box names its line. Without it the boxes are drawn and nothing more (a page not written here).
  */
-export function MarkdownView({ body, index, docDate, hideOwnDaylog, className, compact, origin, onToggleTask }: { body: string; index: LinkIndex; docDate?: string | null; hideOwnDaylog?: boolean; className?: string; compact?: boolean; origin?: string; onToggleTask?: (n: number) => void }) {
+export function MarkdownView({ body, index, docDate, hideOwnDaylog, className, compact, origin, onToggleTask }: { body: string; index: LinkIndex; docDate?: string | null; hideOwnDaylog?: boolean; className?: string; compact?: boolean; origin?: string; onToggleTask?: (at: TaskPlace) => void }) {
   const openDoc = useOpenDocument();
-  const { content } = useMemo(() => splitFrontmatter(body), [body]);
+  const { content, raw } = useMemo(() => splitFrontmatter(body), [body]);
+  // The lines the frontmatter takes, ahead of the drawn text's first: `prepared` keeps every line of `content` where it was.
+  const skipped = raw.split("\n").length - 1;
   // Turn [[Name|alias]] into markdown links with a wikilink: scheme so ReactMarkdown keeps them as <a>.
   const prepared = useMemo(() => {
     const blocks = extractBlocks(content);
@@ -44,8 +47,8 @@ export function MarkdownView({ body, index, docDate, hideOwnDaylog, className, c
   // changes: a fresh map each render gave ReactMarkdown new component types,
   // and every image and daylog in the note remounted (and refetched) on any
   // re-render. Whatever the ref holds is read when they render.
-  const live = useRef({ index, openDoc, docDate, hideOwnDaylog, onToggleTask });
-  live.current = { index, openDoc, docDate, hideOwnDaylog, onToggleTask };
+  const live = useRef({ index, openDoc, docDate, hideOwnDaylog, onToggleTask, skipped });
+  live.current = { index, openDoc, docDate, hideOwnDaylog, onToggleTask, skipped };
   const components = useMemo<Components>(
     () => ({
       img: ({ src, alt }) => {
@@ -98,12 +101,15 @@ export function MarkdownView({ body, index, docDate, hideOwnDaylog, className, c
         );
       },
       pre: ({ children }) => <>{children}</>,
-      // A task's item tells its box what it says, the box's name.
+      // A task's item tells its box what it says, the box's name, and where it starts in the body, the line a tick changes.
       li: ({ node, children, ...rest }) => {
         const li = <li {...rest}>{children}</li>;
-        return /\btask-list-item\b/.test(String(rest.className ?? "")) ? <TaskText.Provider value={textOf(node).replace(/\s+/g, " ").trim()}>{li}</TaskText.Provider> : li;
+        const start = node?.position?.start;
+        if (!start || !/\btask-list-item\b/.test(String(rest.className ?? ""))) return li;
+        const task = { label: textOf(node).replace(/\s+/g, " ").trim(), at: { line: start.line - 1 + live.current.skipped, column: start.column - 1 } };
+        return <TaskOf.Provider value={task}>{li}</TaskOf.Provider>;
       },
-      input: ({ node: _node, ...props }) => (props.type === "checkbox" && live.current.onToggleTask ? <TaskBox checked={!!props.checked} onToggle={(n) => live.current.onToggleTask?.(n)} /> : <input {...props} />),
+      input: ({ node: _node, ...props }) => (props.type === "checkbox" && live.current.onToggleTask ? <TaskBox checked={!!props.checked} onToggle={(at) => live.current.onToggleTask?.(at)} /> : <input {...props} />),
     }),
     [],
   );
@@ -121,7 +127,8 @@ export function MarkdownView({ body, index, docDate, hideOwnDaylog, className, c
   );
 }
 
-const TaskText = createContext("");
+/** The task a box belongs to: what it says, and where its list item starts in the body. */
+const TaskOf = createContext<{ label: string; at: TaskPlace } | null>(null);
 
 /** The text of a list item, without the lists nested in it (their tasks are named by their own). */
 function textOf(node: unknown): string {
@@ -130,22 +137,19 @@ function textOf(node: unknown): string {
   return n.type === "text" ? (n.value ?? "") : (n.children ?? []).map(textOf).join("");
 }
 
-/** A task's box, ticked while reading: its place among the page's boxes is the task's (`toggleTaskAt`). 44px to touch in a narrow box. */
-function TaskBox({ checked, onToggle }: { checked: boolean; onToggle: (n: number) => void }) {
-  const label = useContext(TaskText);
+/** A task's box, ticked while reading: it hands on where its task starts (`toggleTaskAt`). 44px to touch in a narrow box. */
+function TaskBox({ checked, onToggle }: { checked: boolean; onToggle: (at: TaskPlace) => void }) {
+  const task = useContext(TaskOf);
+  if (!task) return <input type="checkbox" checked={checked} disabled readOnly />;
   return (
     <Checkbox
       data-task=""
       className="mr-1.5 inline-flex align-middle cq-max-md:after:-inset-3.5"
       checked={checked}
-      aria-label={label || "Task"}
+      aria-label={task.label || "Task"}
       // Ticking twice fast is not a double click on the page (which starts writing).
       onDoubleClick={(e) => e.stopPropagation()}
-      onClick={(e) => {
-        const page = e.currentTarget.closest(".prose-note");
-        const n = page ? [...page.querySelectorAll("[data-task]")].indexOf(e.currentTarget) : -1;
-        if (n >= 0) onToggle(n);
-      }}
+      onClick={() => onToggle(task.at)}
     />
   );
 }

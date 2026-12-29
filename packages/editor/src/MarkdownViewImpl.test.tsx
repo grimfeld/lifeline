@@ -9,7 +9,7 @@ vi.mock("./AttachmentImage", () => ({ AttachmentImage: () => null }));
 vi.mock("./openDocument", () => ({ useOpenDocument: () => () => {} }));
 
 import { MarkdownView } from "./MarkdownViewImpl";
-import { toggleTaskAt } from "./taskTick";
+import { toggleTaskAt, type TaskPlace } from "./taskTick";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -53,7 +53,7 @@ describe("MarkdownView on a link with no page", () => {
   });
 });
 
-const boxes = (body: string, onToggleTask?: (n: number) => void) => {
+const boxes = (body: string, onToggleTask?: (at: TaskPlace) => void) => {
   const host = document.createElement("div");
   document.body.append(host);
   root = createRoot(host);
@@ -61,10 +61,10 @@ const boxes = (body: string, onToggleTask?: (n: number) => void) => {
   return host;
 };
 
-/** Reading mode ticks a task where the page may be written: the box names its task, the n-th box the n-th task. */
+/** Reading mode ticks a task where the page may be written: the box names its task, and where it starts in the body. */
 describe("MarkdownView's tasks", () => {
   const body = "---\nx: 1\n---\n- [ ]\n- [ ] one\n  - sub\n\n```\n- [ ] code\n```\n\n> - [x] quoted **two**\n\n1. [ ] three";
-  it("hands the n-th task to onToggleTask, as toggleTaskAt counts them", () => {
+  it("hands where its task starts to onToggleTask, the frontmatter's lines counted, which toggleTaskAt ticks", () => {
     const tick = vi.fn();
     const host = boxes(body, tick);
     const all = [...host.querySelectorAll<HTMLElement>("[role=checkbox]")];
@@ -74,9 +74,10 @@ describe("MarkdownView's tasks", () => {
       ["three", "false"],
     ]);
     act(() => all[1]!.click());
-    expect(tick).toHaveBeenCalledWith(1);
-    expect(toggleTaskAt(body, 1)?.body).toContain("> - [ ] quoted **two**");
-    expect(toggleTaskAt(body, 2)?.body).toContain("1. [x] three");
+    expect(tick).toHaveBeenCalledWith({ line: 11, column: 2 });
+    expect(toggleTaskAt(body, { line: 11, column: 2 })?.body).toBe(body.replace("> - [x] quoted", "> - [ ] quoted"));
+    act(() => all[2]!.click());
+    expect(toggleTaskAt(body, tick.mock.lastCall![0])?.body).toBe(body.replace("1. [ ] three", "1. [x] three"));
   });
   it("draws them disabled when the page is not written here", () => {
     const host = boxes(body);
