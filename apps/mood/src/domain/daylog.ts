@@ -38,7 +38,7 @@ export function moodDayMarks(moods: Mood[], from: DateStr, to: DateStr, today: D
   const last = to < today ? to : today;
   for (let d = from; d <= last; d = addDays(d, 1)) {
     const level = byDate.get(d);
-    out.set(d, level ? { label: moodLabel(level), color: stepOf(level).color } : { label: "Mood" });
+    out.set(d, level ? { label: moodLabel(level), color: stepOf(level).color, order: level } : { label: "Mood" });
   }
   return out;
 }

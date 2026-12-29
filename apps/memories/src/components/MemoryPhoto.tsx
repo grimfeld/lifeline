@@ -6,7 +6,7 @@ import { cn } from "@lifeline/ui";
  * The first image embedded in a Memory's body, fitted to the box it is given
  * (the grid's tile, later an Event's panel). While it is fetching it shows a
  * placeholder of that box's size; with no photo in the body, a name that
- * resolves to no Attachment, or its bytes gone, it renders nothing, so the
+ * resolves to no Attachment, or its bytes gone or not drawable here, it renders nothing, so the
  * caller shows the title alone. The live Attachments list cannot tell "not
  * read yet" from "empty", so an unresolved name is confirmed by one read of
  * the store before it counts as missing: the placeholder shows meanwhile.
@@ -46,5 +46,5 @@ export function MemoryPhoto({ body, className, onMissing }: { body: string | und
   }, [name, att]);
   if (!name || failed || (!att && absent === name)) return <>{onMissing?.()}</>;
   if (!src) return <div className={cn("bg-muted animate-pulse", className)} role="img" aria-label="Loading photo" />;
-  return <img src={src} alt="" className={cn("object-cover", className)} draggable={false} />;
+  return <img src={src} alt="" className={cn("object-cover", className)} draggable={false} onError={() => setFailed(true)} />;
 }

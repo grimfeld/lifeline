@@ -9,6 +9,8 @@ export * from "./AtField";
 export * from "./Reports";
 export * from "./Timeline";
 export * from "./LocalGraphPanel";
+export * from "./Margin";
+export * from "./marginChoice";
 export * from "./DaylogBlock";
 export * from "./DocumentEditor";
 export * from "./AttachmentImage";

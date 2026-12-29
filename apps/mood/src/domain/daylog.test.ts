@@ -24,9 +24,9 @@ describe("moodDayMarks", () => {
   it("marks each date of the stretch with its Mood and colour, or the App's name when it has none", () => {
     const marks = moodDayMarks([mood("2026-09-01", 5), mood("2026-09-03", 1), mood("2026-08-31", 3)], "2026-09-01", "2026-09-03", "2026-09-10");
     expect([...marks.entries()]).toEqual([
-      ["2026-09-01", { label: "😄 Great", color: "var(--chart-green)" }],
+      ["2026-09-01", { label: "😄 Great", color: "var(--chart-green)", order: 5 }],
       ["2026-09-02", { label: "Mood" }],
-      ["2026-09-03", { label: "😞 Rough", color: "var(--chart-red)" }],
+      ["2026-09-03", { label: "😞 Rough", color: "var(--chart-red)", order: 1 }],
     ]);
   });
   it("leaves out the days still ahead, which can't have a Mood", () => {

@@ -15,7 +15,7 @@ The Journal is read at four **distances**: **Page** (one Day, as today), **Days*
 - **Days folds what wasn't written.** Each run of unwritten days folds into one line that opens, and each week leads to its review. Written means what it means elsewhere: a Day holding only its Template is not written.
 - **The keys follow the distance.** Alt+←/→ steps the open Day by one step of the distance and Alt+Shift+←/→ to the nearest written Day; neither fires while you write.
 
-Month and Year arrive with their own parts; until then their addresses open Page.
+Month and Year have landed, each with its own part; their addresses open them.
 
 ## Considered options
 
