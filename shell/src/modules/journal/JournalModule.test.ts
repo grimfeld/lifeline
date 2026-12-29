@@ -6,7 +6,7 @@ import { leadsTo, templatesHref } from "@lifeline/app-notes/src/domain/addresses
 
 /**
  * The Journal's places (ADR 0146): Write, Reviews, Memories, Types (with
- * Templates as its second tab), then its Overview of Cards, and every address the Journal ever had still
+ * Templates as its second tab), then its Overview of Cards and its Settings, and every address the Journal ever had still
  * opens one of its screens and leads where it did.
  */
 let JOURNAL_PLACES: typeof import("./JournalModule").JOURNAL_PLACES;
@@ -28,12 +28,12 @@ const screenAt = (address: string) => {
 };
 
 describe("the Journal's places", () => {
-  it("are Write, Reviews, Memories, Types and Overview, in that order: Templates is a tab of Types", () => {
-    expect(JOURNAL_PLACES.map((p) => p.title)).toEqual(["Write", "Reviews", "Memories", "Types", "Overview"]);
+  it("are Write, Reviews, Memories, Types, Overview and Settings, in that order: Templates is a tab of Types", () => {
+    expect(JOURNAL_PLACES.map((p) => p.title)).toEqual(["Write", "Reviews", "Memories", "Types", "Overview", "Settings"]);
   });
 
-  it("open today's Day, Reviews, Memories and Types, then the Module's own Overview page", () => {
-    expect(JOURNAL_PLACES.map((p) => p.screen ?? `page:${p.page}`)).toEqual(["notes.journal", "notes.reviews", "memories.memories", "notes.types", "page:overview"]);
+  it("open today's Day, Reviews, Memories and Types, then the Module's own Overview and Settings pages", () => {
+    expect(JOURNAL_PLACES.map((p) => p.screen ?? `page:${p.page}`)).toEqual(["notes.journal", "notes.reviews", "memories.memories", "notes.types", "page:overview", "page:settings"]);
     expect(screens().find((s) => s.id === "notes.reviews")?.path).toBe("journal/p");
   });
 
