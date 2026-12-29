@@ -1,6 +1,7 @@
 import { expect, type Locator, type Page } from "@playwright/test";
 import { test } from "./support/test";
 import { inCore } from "./support/core";
+import { workLocally } from "./support/journal";
 
 /**
  * The Journal's theme (#885, ADR 0143): chosen in the Journal's Settings, saved
@@ -9,11 +10,6 @@ import { inCore } from "./support/core";
  * dock, while the Hub keeps Lifeline's. The choice, its save and the theme's
  * contrast are unit tests (`shell/src/modules/journal/`).
  */
-
-async function workLocally(page: Page) {
-  const local = page.getByRole("button", { name: "Work locally" });
-  await local.waitFor({ timeout: 3000 }).then(() => local.click(), () => {});
-}
 
 /** The theme an element wears (its nearest `data-theme`) and the page colour it draws with there. */
 const wears = (el: Locator) =>
