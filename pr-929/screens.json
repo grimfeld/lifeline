@@ -1,0 +1,40 @@
+[
+  {
+    "url": "https://github.com/grimfeld/lifeline/raw/ship-media/pr-929/01.png",
+    "caption": "Write a Day in the Journal with a phrase you'll remember, such as \"the letter about the lighthouse\". Open the palette (Mod+K) and type `lighthouse`. Below every Command, a Pages group lists that Day with the words around the match."
+  },
+  {
+    "url": "https://github.com/grimfeld/lifeline/raw/ship-media/pr-929/02.png",
+    "caption": "Type only two letters, `li`. No Pages group appears; the Commands show at once."
+  },
+  {
+    "url": "https://github.com/grimfeld/lifeline/raw/ship-media/pr-929/03.png",
+    "caption": "Pick the Day from the results. The palette closes and the Day opens in the Journal."
+  },
+  {
+    "url": "https://github.com/grimfeld/lifeline/raw/ship-media/pr-929/04.png",
+    "caption": "Lock a page behind the Private lock and search for one of its words. The page isn't listed."
+  },
+  {
+    "url": "https://github.com/grimfeld/lifeline/raw/ship-media/pr-929/05.png",
+    "caption": "Type a word that's in none of your pages, such as `zzqx`. The palette says nothing was found in your pages."
+  },
+  {
+    "url": "https://github.com/grimfeld/lifeline/raw/ship-media/pr-929/06.png",
+    "caption": "Make a page with a very long title and one long unbroken word, and search for it at a 360 px width and at 1280 px, in light and dark. The title wraps or ends with an ellipsis, and nothing scrolls sideways."
+  },
+  {
+    "url": "https://github.com/grimfeld/lifeline/raw/ship-media/pr-929/07.png",
+    "caption": "Go offline and search again. The results still appear."
+  },
+  {
+    "url": "https://github.com/grimfeld/lifeline/raw/ship-media/pr-929/demo.gif",
+    "caption": "Try it steps 1–7 in one run",
+    "kind": "gif"
+  },
+  {
+    "url": "https://github.com/grimfeld/lifeline/raw/ship-media/pr-929/demo.mp4",
+    "caption": "Try it steps 1–7 in one run",
+    "kind": "video"
+  }
+]
