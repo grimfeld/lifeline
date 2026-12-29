@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { formatHuman } from "@lifeline/core";
 import { DAILY_TEMPLATE } from "./types";
-import { dayName, hasPhoto, monthStep, monthWeeks } from "./month";
+import { dayName, hasPhoto, moodFace, moodOf, monthWeeks } from "./month";
 
 describe("monthWeeks", () => {
   it("lays a month out as weeks from Monday, each keyed by its week, with no day of another month", () => {
@@ -19,11 +19,23 @@ describe("monthWeeks", () => {
   });
 });
 
-describe("monthStep", () => {
-  it("moves to the same day of the next or previous month, kept within a shorter month", () => {
-    expect(monthStep("2023-03-13", 1)).toBe("2023-04-13");
-    expect(monthStep("2023-01-31", -1)).toBe("2022-12-31");
-    expect(monthStep("2023-03-30", -1)).toBe("2023-02-28");
+describe("moodOf", () => {
+  const open = { dialog: () => null };
+  it("reads the Mood App's mark that holds a Mood as its label and colour", () => {
+    expect(moodOf({ appId: "mood", label: "🙂 Good", color: "red", open })).toEqual({ label: "🙂 Good", color: "red" });
+  });
+
+  it("leaves out a Mood not set, and another App's mark however coloured", () => {
+    expect(moodOf({ appId: "mood", label: "Mood", open })).toBeUndefined();
+    expect(moodOf({ appId: "workout", label: "💪 Legs", color: "blue", open })).toBeUndefined();
+    expect(moodOf(undefined)).toBeUndefined();
+  });
+});
+
+describe("moodFace", () => {
+  it("splits a Mood's label into the face it opens with and its word", () => {
+    expect(moodFace("🙂 Good")).toEqual({ face: "🙂", word: "Good" });
+    expect(moodFace("Good")).toEqual({ face: "", word: "Good" });
   });
 });
 

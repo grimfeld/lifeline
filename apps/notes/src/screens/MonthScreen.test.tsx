@@ -11,7 +11,7 @@ vi.mock("@lifeline/editor", () => ({
 }));
 
 // The Mood's day marks, as the Mood App gives them through the Daylog Contract; each call's stretch is kept.
-const marks = vi.hoisted(() => ({ map: new Map<string, { label: string; color?: string }>(), asked: [] as [string, string][] }));
+const marks = vi.hoisted(() => ({ map: new Map<string, { appId: string; label: string; color?: string }>(), asked: [] as [string, string][] }));
 vi.mock("@lifeline/core", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@lifeline/core")>()),
   useDayMarks: (from: string, to: string) => {
@@ -77,7 +77,7 @@ describe("Month", () => {
   });
 
   it("reads the Mood once for the month, and shows it by its face as well as its colour", () => {
-    marks.map = new Map([["2001-02-13", { label: "🙂 Good", color: "red" }], ["2001-02-12", { label: "Mood" }]]);
+    marks.map = new Map([["2001-02-13", { appId: "mood", label: "🙂 Good", color: "red" }], ["2001-02-12", { appId: "mood", label: "Mood" }], ["2001-02-11", { appId: "workout", label: "💪 Legs", color: "blue" }]]);
     const { host } = render([note("2001-02-13", "Lunch.")], "2001-02-14");
     expect(marks.asked.every(([from, to]) => from === "2001-02-01" && to === "2001-02-28")).toBe(true);
     expect(day(host, "2001-02-13").getAttribute("aria-label")).toBe(`${formatHuman("2001-02-13")}, written, Mood: Good`);
@@ -85,6 +85,9 @@ describe("Month", () => {
     // A date the Mood holds nothing for has no Mood.
     expect(day(host, "2001-02-12").getAttribute("aria-label")).toBe(`${formatHuman("2001-02-12")}, not written`);
     expect(day(host, "2001-02-12").querySelector("[data-mood]")).toBeNull();
+    // Another App's coloured mark is not a Mood.
+    expect(day(host, "2001-02-11").getAttribute("aria-label")).toBe(`${formatHuman("2001-02-11")}, not written`);
+    expect(day(host, "2001-02-11").querySelector("[data-mood]")).toBeNull();
   });
 
   it("marks a day with photos, today, the picked day and days ahead, each by more than colour", () => {

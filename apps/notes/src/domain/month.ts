@@ -5,7 +5,7 @@
  * out again.
  */
 
-import { addDays, clampedDate, extractLinks, formatHuman, isImageEmbed, parts, startOfWeek, type DateStr } from "@lifeline/core";
+import { addDays, extractLinks, formatHuman, isImageEmbed, startOfWeek, type DateStr, type SurfaceDayMark } from "@lifeline/core";
 import { periodKey } from "./periods";
 
 /** One row of the month: its week's key (`2001-W07`) and its seven days from Monday, `null` where the day is another month's. */
@@ -22,11 +22,18 @@ export function monthWeeks(date: DateStr): MonthWeek[] {
   return weeks;
 }
 
-/** The same day of the month `by` months on, kept to the last day of a shorter month: Alt+←/→ at Month. */
-export function monthStep(date: DateStr, by: -1 | 1): DateStr {
-  const { y, m, day } = parts(date);
-  const idx = y * 12 + (m - 1) + by;
-  return clampedDate(Math.floor(idx / 12), (idx % 12) + 1, day);
+/** The Mood App's id: its day marks are the Days' Moods (other Apps' marks are not shown on the month). */
+const MOOD_APP = "mood";
+
+/** A day mark that holds a Mood (the Mood App's, with a colour), as its label and colour; none for another App's mark or a date the Mood holds nothing for. */
+export function moodOf(mark: SurfaceDayMark | undefined): { label: string; color: string } | undefined {
+  return mark?.appId === MOOD_APP && mark.color ? { label: mark.label, color: mark.color } : undefined;
+}
+
+/** A Mood's label as the face it opens with and its word: "🙂 Good" is 🙂 and Good. */
+export function moodFace(label: string): { face: string; word: string } {
+  const face = label.match(/^[^\p{L}\p{N}]+/u)?.[0] ?? "";
+  return { face: face.trim(), word: label.slice(face.length) };
 }
 
 /** Whether a Day's words embed an image: the photo mark on its square. */
@@ -40,7 +47,7 @@ export function hasPhoto(body: string | undefined): boolean {
  */
 export function dayName(date: DateStr, { written, mood, photo }: { written: boolean; mood?: string; photo?: boolean }): string {
   const said = [formatHuman(date), written ? "written" : "not written"];
-  if (mood) said.push(`Mood: ${mood.replace(/^[^\p{L}\p{N}]+/u, "")}`);
+  if (mood) said.push(`Mood: ${moodFace(mood).word}`);
   if (photo) said.push("with photos");
   return said.join(", ");
 }

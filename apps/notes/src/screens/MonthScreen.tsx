@@ -1,10 +1,10 @@
 import { memo, useMemo } from "react";
 import { Link } from "react-router";
 import { Button, EmptyState, cn, useNarrow } from "@lifeline/ui";
-import { daysInMonth, formatHuman, useDayMarks, type DateStr, type LinkIndex, type SurfaceDayMark } from "@lifeline/core";
+import { daysInMonth, formatHuman, useDayMarks, type DateStr, type LinkIndex } from "@lifeline/core";
 import { MarkdownView } from "@lifeline/editor";
 import { BookOpen, Camera, PenLine } from "lucide-react";
-import { dayName, hasPhoto, monthWeeks } from "../domain/month";
+import { dayName, hasPhoto, moodFace, moodOf, monthWeeks } from "../domain/month";
 import type { Distance } from "../domain/distance";
 import { isWrittenDay, ownWords } from "../domain/written";
 import { periodKey, periodLabel } from "../domain/periods";
@@ -14,9 +14,6 @@ const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
 /** How much of a Day's own words its square holds: more than three lines can show, so the ellipsis is the box's, not a count's. */
 const OPENING = 200;
-
-/** The face a Mood's label opens with ("🙂" of "🙂 Good"), shown on its day beside its colour. */
-const faceOf = (label: string) => label.match(/^[^\p{L}\p{N}]+/u)?.[0]?.trim() ?? "";
 
 /**
  * The Journal at Month (ADR 0146): the open Day's month as weeks from Monday,
@@ -169,11 +166,6 @@ function ReviewLink({ period, review }: { period: string; review: string | undef
   );
 }
 
-/** A day mark that holds a Mood (it has a colour), as its label and colour; none when the date holds nothing. */
-function moodOf(mark: SurfaceDayMark | undefined): { label: string; color: string } | undefined {
-  return mark?.color ? { label: mark.label, color: mark.color } : undefined;
-}
-
 /**
  * One day's square: its number, and its marks: today's number in a filled
  * disc, the picked day ringed, a written day boxed, a day ahead dashed and
@@ -224,7 +216,7 @@ const MonthDay = memo(function MonthDay({
         </span>
         {mood && (
           <span data-mood aria-hidden className="text-2xs grid size-5 shrink-0 place-items-center rounded-full" style={{ background: `color-mix(in oklab, ${mood.color} 35%, transparent)` }}>
-            {faceOf(mood.label)}
+            {moodFace(mood.label).face}
           </span>
         )}
         {photo && <Camera data-photo aria-hidden className="text-muted-foreground size-3 shrink-0" />}

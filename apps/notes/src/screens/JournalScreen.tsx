@@ -14,7 +14,7 @@ import { JournalFoot } from "../components/JournalFoot";
 import { DayStrip } from "../components/DayStrip";
 import { DaysStats } from "../components/DaysStats";
 import { useJournalPaging } from "../components/useJournalPaging";
-import { DAY_STEP } from "../domain/paging";
+import { DAY_STEP, STEP_NAME } from "../domain/paging";
 import { ensureDailyNote } from "../data/repo";
 import { DaysScreen } from "./DaysScreen";
 import { MonthScreen } from "./MonthScreen";
@@ -184,7 +184,7 @@ const NO_DAYS: Note[] = [];
 
 /** Previous and next's names: what they move by; at Month also the month they go to, apart from the margin calendar's own "Next month". */
 function stepName(distance: Distance, date: DateStr, by: -1 | 1): string {
-  const name = `${by < 0 ? "Previous" : "Next"} ${distance === "month" ? "month" : "day"}`;
+  const name = `${by < 0 ? "Previous" : "Next"} ${STEP_NAME[distance]}`;
   return distance === "month" ? `${name}, ${periodLabel(periodKey("month", DAY_STEP.month(date, by)))}` : name;
 }
 

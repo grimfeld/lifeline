@@ -6,11 +6,10 @@
  * (`nearest.ts`).
  */
 
-import { addDays, type DateStr } from "@lifeline/core";
+import { addDays, stepView, type DateStr } from "@lifeline/core";
 import { isCalendarDay, kindOfKey, shiftPeriod } from "./periods";
 import { nearestReview, nearestWrittenDay } from "./nearest";
 import type { Distance } from "./distance";
-import { monthStep } from "./month";
 import type { DayLike } from "./written";
 
 /** One page back or forward; `skip` passes over the unwritten ones. */
@@ -26,7 +25,10 @@ export function pagingStep(e: KeyLike): PagingStep | undefined {
 }
 
 /** How far Alt+←/→ moves the open Day at each distance. A distance that joins says its step here. */
-export const DAY_STEP: Record<Distance, (date: DateStr, by: -1 | 1) => DateStr> = { page: addDays, days: addDays, month: monthStep };
+export const DAY_STEP: Record<Distance, (date: DateStr, by: -1 | 1) => DateStr> = { page: addDays, days: addDays, month: (date, by) => stepView("month", date, by) };
+
+/** What one step is called at each distance, on Previous and Next. */
+export const STEP_NAME: Record<Distance, string> = { page: "day", days: "day", month: "month" };
 
 /** The Day a step leads to from `date` at `distance`, or undefined when a skip finds no written Day that way. */
 export function dayTo(notes: readonly DayLike[], distance: Distance, date: DateStr, step: PagingStep): DateStr | undefined {
