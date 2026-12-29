@@ -42,7 +42,13 @@ Press **Ctrl+K** (⌘K on a Mac) anywhere. Type to filter.
   and each Module's own. Each Module's page in this Guide lists them.
 - **Guide · …** — every page of this Guide by name, under Go to: "guide money" finds it.
 - The palette is never limited by the Workspace's Modules: everything is reachable from here.
-- It does not search inside Documents; for that use the Vault's **Search**, or a Base.
+- **Pages** — from three letters, the Days and other pages whose words match what you typed,
+  each with the words around the match, last of all: pick one to open it. Your Commands above
+  never wait for it, and it works offline. Pages in the Private folder are left out while it is
+  locked. When nothing matches, it says **Nothing found in your pages.** A page with
+  exactly that title comes first. Capitals, accents and curly or straight apostrophes make no
+  difference: `ete` finds "été". Otherwise it finds the words as typed, one after the other, not
+  near misses; for more than a page to open, use the Vault's **Search**, or a Base.
 - A Command you gave a key shows that key beside it. Pressing the key runs it without the
   palette; see [Keys](keys.md).
 

@@ -743,3 +743,38 @@ test.describe("Journal navigation · the margin's Sheet on a phone (#893)", { ta
     expect(cut, "the month's title isn't cut").toBe(false);
   });
 });
+
+/**
+ * The palette finds Days by their words (#899): below its Commands, a Day holding
+ * what was typed, with the words around it; picking it opens the Day. Which pages
+ * are listed (three letters, the Private lock) is `search.test.ts`'s and
+ * `PalettePages.test.tsx`'s.
+ */
+test.describe("Journal navigation · the palette finds Days by their words (#899)", () => {
+  // Desktop only (no phone tag): the palette is opened with Mod+K, on the desk (ADR 0021).
+  test("a Day holding the words is listed below the Commands, and picking it opens the Day", async ({ page }) => {
+    await seedJournal(page, { days: { "1998-02-04": "Marie wrote back. Open today the letter about the lighthouse." } });
+    await openPalette(page);
+    const palette = page.getByRole("dialog");
+    await palette.getByRole("combobox").fill("open today");
+    // The Commands lead; the Day that holds the same words comes after every one of them.
+    await expect(palette.getByRole("option", { name: /^Open today/ }).first()).toBeVisible();
+    const day = palette.getByRole("option", { name: /Open today the letter/ });
+    await expect(day).toBeVisible();
+    await expect(palette.getByRole("option").last()).toContainText("Open today the letter");
+    await day.click();
+    await expect(page).toHaveURL(/\?d=1998-02-04$/);
+    await expect(page.locator(".cm-content")).toContainText("Marie wrote back.");
+  });
+
+  test("a query with a ! is an inline line, not a search: no Pages are listed", async ({ page }) => {
+    await seedJournal(page, { days: { "1998-02-04": "Marie wrote back about the lighthouse." } });
+    await openPalette(page);
+    const palette = page.getByRole("dialog");
+    await palette.getByRole("combobox").fill("lighthouse");
+    await expect(palette.getByRole("option", { name: /Marie wrote back/ })).toBeVisible();
+    await palette.getByRole("combobox").fill("lighthouse !");
+    await expect(palette.getByText("Pages", { exact: true })).toHaveCount(0);
+    await expect(palette.getByRole("option", { name: /Marie wrote back/ })).toHaveCount(0);
+  });
+});

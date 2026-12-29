@@ -6,7 +6,7 @@ import { MarkdownView } from "@lifeline/editor";
 import { Dices } from "lucide-react";
 import { useNotes } from "../data/repo";
 import { useTypeOptions } from "../data/options";
-import { pickRandom } from "../domain/search";
+import { pickRandom } from "../domain/random";
 import { DAILY, TEMPLATE } from "../domain/types";
 import { EmptyCard } from "../components/EmptyCard";
 

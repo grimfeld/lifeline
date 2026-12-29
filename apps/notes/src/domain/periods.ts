@@ -9,6 +9,10 @@ export type PeriodKind = "week" | "month" | "quarter" | "year";
 
 export const PERIOD_KINDS: PeriodKind[] = ["week", "month", "quarter", "year"];
 
+export function isPeriodKind(s: string | null | undefined): s is PeriodKind {
+  return (PERIOD_KINDS as readonly (string | null | undefined)[]).includes(s);
+}
+
 export const PERIOD_LABELS: Record<PeriodKind, { one: string; many: string; this: string }> = {
   week: { one: "Week", many: "Weeks", this: "This week" },
   month: { one: "Month", many: "Months", this: "This month" },
@@ -61,13 +65,25 @@ export function periodKey(kind: PeriodKind, date: DateStr): string {
   }
 }
 
-/** Which kind a title is, or undefined when it is no stretch's. */
+/** How many ISO weeks a year has: 53 when its 28 December (always in its last week) falls in a week 53, else 52. */
+function weeksIn(year: number): number {
+  return isoWeek(`${year}-12-28`).week;
+}
+
+/**
+ * Which kind a title is, or undefined when it is no stretch's — nor one that
+ * could be: a year from 1000 to 9999, a month 01 to 12, a quarter Q1 to Q4 and
+ * a week its year holds (W53 in a long ISO year alone), so `2026-13` or
+ * `2027-W53` reads as nothing (ADR 0148).
+ */
 export function kindOfKey(key: string): PeriodKind | undefined {
-  if (/^\d{4}-W\d{2}$/.test(key)) return "week";
-  if (/^\d{4}-\d{2}$/.test(key)) return "month";
-  if (/^\d{4}-Q[1-4]$/.test(key)) return "quarter";
-  if (/^\d{4}$/.test(key)) return "year";
-  return undefined;
+  const m = /^([1-9]\d{3})(?:-(?:W(\d{2})|Q([1-4])|(\d{2})))?$/.exec(key);
+  if (!m) return undefined;
+  const [, year, week, quarter, month] = m;
+  if (week) return Number(week) >= 1 && Number(week) <= weeksIn(Number(year)) ? "week" : undefined;
+  if (quarter) return "quarter";
+  if (month) return Number(month) >= 1 && Number(month) <= 12 ? "month" : undefined;
+  return "year";
 }
 
 /** First and last day of a stretch, inclusive. */
@@ -157,20 +173,6 @@ export function isCalendarDay(date: string): boolean {
   return at.getUTCFullYear() === y && at.getUTCMonth() === m - 1 && at.getUTCDate() === d;
 }
 
-/** Whether a well-formed key names a stretch the calendar has: no year 0, month 13, week 0 or a 53rd week in a 52-week year. */
-function isCalendarPeriod(kind: PeriodKind, key: string): boolean {
-  const y = Number(key.slice(0, 4));
-  if (y < 1) return false;
-  if (kind === "month") return Number(key.slice(5)) >= 1 && Number(key.slice(5)) <= 12;
-  // Quarters 1–4 are all kindOfKey reads.
-  if (kind === "week") {
-    const w = Number(key.slice(-2));
-    // 28 December is always in its year's last ISO week.
-    return w >= 1 && w <= isoWeek(`${key.slice(0, 4)}-12-28`).week;
-  }
-  return true;
-}
-
 /** "Tuesday 14 March 2023": the weekday, then the date in the locale's order; without the year when `withYear` is false; "Tue 14 Mar 2023" when `names` are short. */
 function dayLabel(date: DateStr, locale?: string, withYear = true, names: "long" | "short" = "long"): string {
   const { y, m, d } = parts(date);
@@ -220,6 +222,6 @@ export function journalPageOf(text: string, locale?: string): JournalPage | unde
   const t = text.trim().toUpperCase();
   if (isCalendarDay(t)) return { kind: "day", key: t, label: dayLabel(t, locale) };
   const kind = kindOfKey(t);
-  if (!kind || !isCalendarPeriod(kind, t)) return undefined;
+  if (!kind) return undefined;
   return { kind, key: t, label: periodLabel(t, locale) };
 }

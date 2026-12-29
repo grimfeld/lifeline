@@ -22,6 +22,25 @@ describe("periodKey", () => {
   it("is read back by kindOfKey, and nothing else is a stretch", () => {
     expect(["2026-W42", "2026-10", "2026-Q4", "2026", "2026-10-15", "notes"].map(kindOfKey)).toEqual(["week", "month", "quarter", "year", undefined, undefined]);
   });
+
+  it("reads a week only when its year has it: 53 in a long ISO year, 52 otherwise", () => {
+    expect(["2026-W01", "2026-W53", "2020-W53", "2026-W52"].map(kindOfKey)).toEqual(["week", "week", "week", "week"]);
+    expect(["2027-W53", "2026-W00", "2026-W54", "2026-W60", "2026-W1"].map(kindOfKey)).toEqual([undefined, undefined, undefined, undefined, undefined]);
+  });
+
+  it("reads a month 01 to 12 only", () => {
+    expect(["2026-01", "2026-12"].map(kindOfKey)).toEqual(["month", "month"]);
+    expect(["2026-00", "2026-13", "2026-99"].map(kindOfKey)).toEqual([undefined, undefined, undefined]);
+  });
+
+  it("reads no quarter past the fourth, and no year before 1000", () => {
+    expect(["2026-Q0", "2026-Q5", "0999", "0000-01", "0042-Q1", "0001-W01"].map(kindOfKey)).toEqual([undefined, undefined, undefined, undefined, undefined, undefined]);
+    expect(["1000", "9999-Q4"].map(kindOfKey)).toEqual(["year", "quarter"]);
+  });
+
+  it("reads nothing else: garbage, spaces, lower case, a key inside other text", () => {
+    expect(["", "garbage", " 2026", "2026 ", "2026-w42", "2026-q4", "x2026-10", "2026-10x", "2026-W42-1"].map(kindOfKey)).toEqual(Array(9).fill(undefined));
+  });
 });
 
 describe("periodRange", () => {
