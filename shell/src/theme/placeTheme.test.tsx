@@ -5,7 +5,7 @@ import { act, useState, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { closePeek, createWorkspace, currentWorkspace, initApps, LIFELINE_THEME, openPeek, openDb, registerTheme, saveAppTheme, saveModuleTheme, saveScheme, saveWorkspace, type AppManifest, type Theme } from "@lifeline/core";
 import { LIFELINE_THEME_ID, Popover, PopoverAnchor, PopoverContent } from "@lifeline/ui";
-import { PeekTheme, PlaceTheme, placeOfPath, ThemeWorkspaceProvider, windowPlace } from "./placeTheme";
+import { OpenerTheme, PeekTheme, PlaceTheme, placeOfPath, ThemeWorkspaceProvider, windowPlace } from "./placeTheme";
 import { rememberedScheme, rememberScheme } from "./pageScheme";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -315,6 +315,41 @@ describe("PlaceTheme", () => {
       act(() => closePeek());
       peekFrom("hub");
       expect(wears(opened("peek"))).toEqual({ theme: "lifeline", background: "" });
+    });
+  });
+
+  // What the app draws once for every page (the private folder's dialogs, the offer on a
+  // link with no page, the Selection menu) belongs to the page it is opened from (#885).
+  describe("what is drawn once for the whole app", () => {
+    const app = (
+      <>
+        <PlaceTheme place={windowPlace("culture")} asChild>
+          <section>
+            <button type="button" data-from="culture" />
+          </section>
+        </PlaceTheme>
+        <button type="button" data-from="hub" />
+        <OpenerTheme>
+          <Popover open>
+            <PopoverAnchor />
+            <PopoverContent data-opened="once">
+              <button type="button" data-from="itself" />
+            </PopoverContent>
+          </Popover>
+        </OpenerTheme>
+      </>
+    );
+    const press = (name: string) => act(() => document.querySelector<HTMLElement>(`[data-from=${name}]`)!.click());
+
+    it("wears the theme of the Window last pressed, keeps it while used, and Lifeline's from the Hub", async () => {
+      await render(app);
+      expect(wears(opened("once")).theme).toBe("lifeline");
+      press("culture");
+      expect(wears(opened("once"))).toEqual({ theme: "paper", background: "sepia" });
+      press("itself");
+      expect(wears(opened("once")).theme).toBe("paper");
+      press("hub");
+      expect(wears(opened("once"))).toEqual({ theme: "lifeline", background: "" });
     });
   });
 });

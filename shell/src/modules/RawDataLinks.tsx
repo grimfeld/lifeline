@@ -33,6 +33,6 @@ export function RawDataLinks({ moduleId }: { moduleId: string }) {
 export function navRowClass({ isActive }: { isActive: boolean }) {
   return cn(
     "flex items-center gap-2 rounded-md px-2 py-1.5 text-sm transition-colors",
-    isActive ? "bg-sidebar-accent text-sidebar-accent-foreground font-medium" : "hover:bg-sidebar-accent/50",
+    isActive ? "bg-sidebar-accent text-sidebar-accent-foreground font-medium" : "hover:bg-sidebar-accent/(--places-hover)",
   );
 }

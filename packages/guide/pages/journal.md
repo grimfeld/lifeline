@@ -235,6 +235,18 @@ The Journal's Cards on one page, a grid you may rearrange as on any Module's Ove
 
 The last of the Journal's places. In order:
 
+- **Theme** — what the Journal looks like, for this Workspace, synced to your other devices. It
+  applies at once. If it can't be saved, a message says so and the earlier one stays.
+  - **Lifeline's theme**: the Journal looks like the rest of Lifeline. This is where it starts.
+  - **Journal's theme**: a sheet of paper on a desk, Literata to write and read in, EB Garamond
+    for titles, the Day's date in italics, nearly square corners and a green list of places; in
+    dark, slate with a brass accent. It changes how the Journal looks, never what is on its pages
+    or where. It follows Lifeline's light or dark ([Settings](settings.md)). It dresses the
+    Journal's whole Window, or its page and title bar on a phone, with its rows in the Phone dock,
+    and whatever opens from it: dialogs, menus, Sheets, Peeks and the writing buttons. The Hub,
+    the Phone bar, the palette, the Bases and your other Windows keep Lifeline's, and the
+    Journal's Cards placed on a Screen or another Module's page take that page's look. If its
+    fonts can't load, text shows in Georgia or your device's own serif.
 - **Open the Journal at** — what opening the Journal from the Hub shows: **Today's Day** (at
   first), **Where I left off** (the place you last had open in the Journal), or **The month**
   (this month's review). This device keeps the choice; another device keeps its own. **Open

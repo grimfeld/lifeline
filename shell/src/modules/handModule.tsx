@@ -92,7 +92,7 @@ export function handModule(opts: {
     return (
       <>
         {!focused && (
-          <aside className="bg-sidebar text-sidebar-foreground flex w-56 shrink-0 flex-col border-r cq-max-md:hidden">
+          <aside className="bg-sidebar text-sidebar-foreground places-focus flex w-56 shrink-0 flex-col border-r cq-max-md:hidden">
             <Nav />
           </aside>
         )}
@@ -126,7 +126,7 @@ function TabRow({ children }: { children: ReactNode }) {
     row.current.scrollLeft += c.left + c.width / 2 - (r.left + r.width / 2);
   }, [pathname]);
   return (
-    <div ref={row} className="flex gap-1 overflow-x-auto px-2 cq-md:hidden">
+    <div ref={row} className="bg-places-row places-focus flex gap-1 overflow-x-auto px-2 cq-md:hidden">
       {children}
     </div>
   );

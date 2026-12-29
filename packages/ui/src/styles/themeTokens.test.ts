@@ -33,6 +33,66 @@ describe("the kit's token sets", () => {
   });
 });
 
+// The tokens the Journal's theme sets (#885): in Lifeline's they are the page's own, so nothing looks different.
+const PAGE_TOKENS = {
+  page: "var(--background)",
+  "page-surround": "var(--background)",
+  "page-foreground": "var(--foreground)",
+  "page-muted-foreground": "var(--muted-foreground)",
+  "page-shadow": "none",
+  link: "var(--primary)",
+  "font-reading": "var(--font-sans)",
+  "day-title-size": "var(--page-title-size)",
+  "day-title-style": "normal",
+  "reading-size": "0.95rem",
+  "reading-size-phone": "1rem",
+  "reading-size-read": "0.9rem",
+  "reading-leading": "1.6",
+  "day-title-size-narrow": "var(--day-title-size)",
+  // Where a theme's list of places differs from its cards: a Window's bar, the
+  // Phone dock's row of places, a row under the pointer and its focus ring.
+  "window-bar": "var(--sidebar)",
+  "places-row": "transparent",
+  "places-hover": "50%",
+  "places-focus": "var(--ring)",
+  "places-focus-share": "50%",
+  "places-scrollbar": "var(--sidebar-border)",
+  // A Day's Mood colour: its share under the day's number (Month) and alone (Year).
+  "mood-tint": "35%",
+  "mood-shade": "70%",
+  // The titles of a page's parts (a month, a Day picked in it, a Sheet) and of a page a person names.
+  "part-title-font": "var(--font-sans)",
+  "part-title-color": "var(--muted-foreground)",
+  "part-title-size": "0.875rem",
+  "part-title-sm-size": "0.875rem",
+  "part-title-day-size": "1rem",
+  "doc-title-font": "var(--font-sans)",
+  "doc-title-weight": "600",
+  "doc-title-size": "1.125rem",
+  "doc-title-size-md": "0.875rem",
+  "doc-title-fill": "var(--control-fill)",
+  "review-title-size": "var(--doc-title-size)",
+  "review-title-size-md": "var(--doc-title-size-md)",
+  // A field's and an outlined button's fill in dark, and how strong a focus ring alone is drawn.
+  "control-fill": "30%",
+  "control-fill-hover": "50%",
+  "control-fill-disabled": "80%",
+  "focus-share": "50%",
+  "focus-share-danger": "40%",
+  // Over a Mood's colour, under its name.
+  "mood-deepen": "none",
+};
+
+describe("the reading page's tokens (#885)", () => {
+  it.each(["light", "dark"] as const)("have Lifeline's values in %s", (scheme) => {
+    expect(wornTokens(css, scheme)).toMatchObject(PAGE_TOKENS);
+  });
+
+  it.each(["page", "page-surround", "page-foreground", "page-muted-foreground", "link", "window-bar", "places-row"])("registers %s as a Tailwind colour", (name) => {
+    expect(css).toContain(`--color-${name}: var(--${name});`);
+  });
+});
+
 // Lifeline in light (#850) reads as well as in dark: text at 4.5:1 or more (WCAG
 // 1.4.3), control edges and focus rings at 3:1 or more as drawn (WCAG 1.4.11).
 describe("the light set's contrast", () => {

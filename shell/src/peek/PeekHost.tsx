@@ -153,7 +153,7 @@ function PeekBody({ doc, def, writing, onToggleWriting }: { doc: Document; def: 
           {def ? singularOf(def) : doc.type}
           {home && <span>· {home.title}</span>}
         </div>
-        <SheetTitle className="px-0 pt-0 text-base leading-snug">{displayTitle(doc, def)}</SheetTitle>
+        <SheetTitle className="title-part-day px-0 pt-0 leading-snug not-italic">{displayTitle(doc, def)}</SheetTitle>
       </div>
       <div className={cn("min-h-0 flex-1 overflow-y-auto px-4 py-3", writing && "flex flex-col")}>
         <PeekContent doc={doc} def={def} writing={writing} onWrite={onToggleWriting && !writing ? onToggleWriting : undefined} />

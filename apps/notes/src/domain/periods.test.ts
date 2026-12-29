@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dayFoot, daysOf, isoWeek, dayLine, journalPageOf, kindOfKey, partsOf, periodKey, periodLabel, periodRange, shiftPeriod } from "./periods";
+import { dayFoot, daysOf, isoWeek, dayLine, isLongDayLine, journalPageOf, kindOfKey, partsOf, periodKey, periodLabel, periodRange, shiftPeriod } from "./periods";
 
 describe("isoWeek", () => {
   it("follows the Thursday rule at year edges", () => {
@@ -120,6 +120,13 @@ describe("journalPageOf", () => {
   });
 });
 
+
+describe("isLongDayLine", () => {
+  it("calls a date line long past 60 letters", () => {
+    expect(isLongDayLine("a".repeat(60))).toBe(false);
+    expect(isLongDayLine("a".repeat(61))).toBe(true);
+  });
+});
 
 describe("dayLine", () => {
   it("reads the date with its ISO week and today", () => {

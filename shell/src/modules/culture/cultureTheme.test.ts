@@ -13,6 +13,20 @@ const versions = [
 ] as const;
 
 describe("Culture's theme", () => {
+  // The reading page's tokens (#885): Culture sets none, so they follow its own colours, font and title size.
+  it.each(["dark", "light"] as const)("keeps Lifeline's values of the reading page's tokens in %s, following its own", (scheme) => {
+    const css = readFileSync(fileURLToPath(new URL("../../../../packages/ui/src/styles/globals.css", import.meta.url)), "utf8");
+    const own = CULTURE_THEME[scheme]!;
+    const worn = kitWornTokens(css, scheme, own);
+    const value = (name: string): string => worn[name]!.replace(/var\(--([\w-]+)\)/g, (_, of: string) => value(of));
+    const follows = { page: "background", "page-surround": "background", "page-foreground": "foreground", "page-muted-foreground": "muted-foreground", link: "primary", "font-reading": "font-sans", "day-title-size": "page-title-size", "places-scrollbar": "sidebar-border" };
+    for (const [token, of] of Object.entries(follows)) {
+      expect(own, token).not.toHaveProperty(token);
+      expect(value(token), token).toBe(own[of]);
+    }
+    expect([value("page-shadow"), value("day-title-style"), value("reading-size"), value("reading-size-phone"), value("reading-size-read"), value("reading-leading")]).toEqual(["none", "normal", "0.95rem", "1rem", "0.9rem", "1.6"]);
+  });
+
   it("is registered, with a light and a dark version that set the same tokens", () => {
     expect(themeById("culture")).toBe(CULTURE_THEME);
     expect(Object.keys(light).sort()).toEqual(Object.keys(CULTURE_THEME.dark).sort());

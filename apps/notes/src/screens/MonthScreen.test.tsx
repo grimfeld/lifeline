@@ -161,4 +161,11 @@ describe("Month", () => {
     expect(links.map((a) => a.getAttribute("href"))).toEqual(["/app/journal/p/2001-02", "/app/journal/p/2001-Q1", "/app/journal/p/2001"]);
     expect(links.map((a) => a.textContent)).toEqual([`${february}Write the review`, "Q1 2001A quiet quarter.", "2001Write the review"]);
   });
+
+  it("draws the month's and the picked Day's titles in the type a theme may set, and opening words in its reading font (#885)", () => {
+    const { host } = render([note("2001-02-13", "Lunch by the river."), note("2001-02-14", "Valentine's.")], "2001-02-14");
+    expect(host.querySelector("section > h2.title-part")?.textContent).toBe(periodLabel("2001-02"));
+    expect(host.querySelector("[aria-label='Picked Day'] > .title-part-day")?.textContent).toBe(formatHuman("2001-02-14"));
+    expect(day(host, "2001-02-13").querySelector(".font-reading")?.textContent).toBe("Lunch by the river.");
+  });
 });

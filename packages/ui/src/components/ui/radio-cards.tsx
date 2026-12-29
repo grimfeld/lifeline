@@ -33,7 +33,7 @@ function RadioCards<V extends string>({
       {options.map((o, i) => (
         <label
           key={o.value}
-          className="hover:bg-accent has-[:checked]:border-primary has-[:focus-visible]:ring-ring/50 flex min-h-11 cursor-pointer items-start gap-3 rounded-lg border px-3 py-2.5 has-[:focus-visible]:ring-3"
+          className="hover:bg-accent has-[:checked]:border-primary has-[:focus-visible]:ring-ring/(--focus-share) flex min-h-11 cursor-pointer items-start gap-3 rounded-lg border px-3 py-2.5 has-[:focus-visible]:ring-3"
         >
           <input
             type="radio"

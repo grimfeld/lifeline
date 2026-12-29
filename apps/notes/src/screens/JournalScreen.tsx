@@ -4,7 +4,7 @@ import { Button, DatePickerButton, PageHeader, PhoneDock, ToggleGroup, ToggleGro
 import { addDays, documentType, documentsOf, formatHuman, todayStr, useCurrentWorkspaceId, useLinkIndex, useLiveQuery, type DateStr } from "@lifeline/core";
 import { DocumentEditor, MarginButton, useMargin } from "@lifeline/editor";
 import { ArrowLeft, ArrowRight, ChevronLeft, ChevronRight, PenLine } from "lucide-react";
-import { dayLine, periodKey, periodLabel } from "../domain/periods";
+import { dayLine, isLongDayLine, periodKey, periodLabel } from "../domain/periods";
 import { distanceHref, readAddress, type Distance } from "../domain/distance";
 import { DAILY, JOURNAL_HREF, MONTH, QUARTER, WEEK, YEAR, journalHref, type Note } from "../domain/types";
 import { nearestWrittenDay, type Nearest } from "../domain/nearest";
@@ -69,7 +69,7 @@ export function JournalScreen() {
   const line = dayLine(date, today);
   const heading = (
     <>
-      {line.date} <span className="text-muted-foreground text-sm font-normal whitespace-nowrap">· {line.note}</span>
+      <span className="title-day" data-long={isLongDayLine(line.date) || undefined}>{line.date}</span> <span className="text-muted-foreground text-sm font-normal whitespace-nowrap">· {line.note}</span>
     </>
   );
   const written = useMemo(() => writtenDates(dailies), [dailies]);
@@ -86,6 +86,9 @@ export function JournalScreen() {
     void ensureDailyNote(today).finally(() => setCreating(false));
     // eslint-disable-next-line react-hooks/exhaustive-deps -- keyed on the distance, the Day and its note's id; `creating` only guards a second create and must not re-run it
   }, [distance, date, today, note?.id]);
+
+  // Page and Days read a Day down the page.
+  const readDown = distance === "page" || distance === "days";
 
   return (
     <div className="flex h-full min-h-0 flex-col">
@@ -122,7 +125,7 @@ export function JournalScreen() {
                 className={cn(
                   "text-2xs size-6 rounded tabular-nums",
                   d === date ? "bg-primary text-primary-foreground" : written.has(d) ? "bg-muted hover:bg-accent" : cn("hover:bg-accent", d > today ? "text-muted-foreground" : "dark:text-muted-foreground"),
-                  d > today && "dark:opacity-40",
+                  d > today && "dark:faded-40",
                 )}
               >
                 {Number(d.slice(-2))}
@@ -132,9 +135,10 @@ export function JournalScreen() {
           <div className="text-muted-foreground ml-auto truncate text-xs max-md:hidden">{note?.folder ? `/ ${note.folder.split("/").join(" / ")} /` : ""}</div>
         </div>
       </PhoneDock>
-      <div className="flex min-h-0 flex-1">
+      {/* Where a Day is read down the page, its column is a sheet with a surround (#885). */}
+      <div className={cn("flex min-h-0 flex-1", readDown && "bg-page-surround")}>
         {/* With the margin hidden at the desk, the Day keeps a readable width rather than the whole desk; below it (a Sheet there) it keeps the narrow layout's full width. Month takes the width, for the month and the picked Day beside it, and Year for its months. */}
-        <div className={cn("group/day flex min-w-0 flex-1 flex-col", !margin.shown && margin.desk && distance !== "month" && distance !== "year" && "mx-auto max-w-3xl")} {...swipe}>
+        <div className={cn("group/day flex min-w-0 flex-1 flex-col", distance === "page" && "page-sheet", !margin.shown && margin.desk && readDown && "mx-auto max-w-3xl")} {...swipe}>
           {distance === "days" ? (
             <DaysScreen dailies={dailies} weeks={weeks ?? NO_DAYS} written={written} date={date} today={today} loaded={read !== undefined && weeks !== undefined} index={index} go={goTo} />
           ) : distance === "month" ? (

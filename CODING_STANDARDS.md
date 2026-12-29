@@ -54,6 +54,10 @@ nearest existing pattern and don't hand-roll a new one.
   tooltip (**(check)** on an icon-size `<Button>` only). It shows on the desk only, never on touch. `Tip` sets its `label` as the Button's
   `aria-label`, so the name is written once and the tooltip shows exactly what a screen
   reader hears. **(check)** No `aria-label` on the element inside a `<Tip label>`.
+- When an action removes, disables or closes what holds the keyboard focus, move the focus on
+  purpose: to what the action opened or added, else the next item, else the control that opened
+  it or the list's heading, never to `<body>`. Kit dialogs return it only to an opener that is
+  still on the page. Test it.
 - A component copied between apps belongs in `packages/parts`.
 - A built-in type's Fields are drawn by one Form component in its App, shared by its add dialog
   (adding) and its Peek or page (editing); no second set of Field controls for the same type
@@ -108,9 +112,25 @@ whatever draws with a token inside follows it.
   `text-*` tokens, the Marks' colours (`love*`, `star*`), the shading of drawn objects (`paper*`, `deck-*`,
   `book-*`, `plank*`, `poster-*`, `case*`, `record-*`, `handheld*`…), a read Part
   and a plank's button (`part-read*`, `plank-button*`), the stage's (`stage-layer-strength`,
-  `stage-pale-dim`, `stage-control`), the strength of a shelf tab's count (`count-opacity`)
+  `stage-pale-dim`, `stage-control`), a written page's (`page`, `page-surround`,
+  `page-foreground`, `page-muted-foreground`, `page-shadow`; links in text and their tint,
+  `link`; its body's `font-reading`, `reading-size`, `reading-size-phone`, `reading-size-read`,
+  `reading-leading`; a Day's date, `day-title-size`, `day-title-size-narrow`, `day-title-style`),
+  a list of places that is a colour of its own (`window-bar`, `places-row`, `places-hover`,
+  `places-focus`, `places-focus-share`; rows of one draw with these; `places-scrollbar`, its bar), a Day's Mood colour
+  (`mood-tint`, `mood-shade`; with its name on it, `mood-tile` and `mood-name`: `mood-ink`, `mood-deepen`), the
+  titles of a page's parts (`part-title-*`, drawn by `title-part`, `title-part-sm`, `title-part-day`) and of a
+  page a person names in a field (`doc-title-*`, `review-title-*`), how much of its edge fills a field in dark
+  (`control-fill`, `control-fill-hover`, `control-fill-disabled`), how strong a focus ring drawn alone is
+  (`focus-share`, `focus-share-danger`), the strength of a shelf tab's count (`count-opacity`)
   and the least opacity of what is faded (`fade-floor`). It never sets layout:
   spacing, widths, breakpoints, positions or which component is used.
+- A page written on is `page-sheet` inside `bg-page-surround`, and a link in text is drawn
+  with `link` (`text-link`, `var(--link)`), so a theme can make the page paper.
+- What a person wrote, read back outside its page (a list's opening words), is `font-reading`; a
+  ring that is a row's or a link's only sign of focus is `ring-ring/(--focus-share)`, never `/50`.
+- What the shell draws once for the whole app and a page opens (a dialog host, the Selection menu)
+  goes inside `OpenerTheme`, so it wears the theme of the page it is opened from.
 - A theme with no light version yet leaves out `light`: it is worn dark whatever the
   Workspace's light or dark, its `dark:` variants and overlays included (`ThemeScope`).
   Never copy the dark set into `light` to get there: the class would still say light.

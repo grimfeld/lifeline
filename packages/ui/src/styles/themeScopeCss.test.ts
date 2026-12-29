@@ -318,6 +318,47 @@ describe("a ThemeScope's tokens reach what draws with them", () => {
       "tick-edge": "red",
       "tinted-muted-foreground": "red",
       "faded-muted-foreground": "red",
+      page: "red",
+      "page-surround": "red",
+      "page-foreground": "red",
+      "page-muted-foreground": "red",
+      "page-shadow": "none",
+      link: "red",
+      "font-reading": "Paper Reading",
+      "day-title-size": "5rem",
+      "day-title-style": "italic",
+      "reading-size": "5rem",
+      "reading-size-phone": "5rem",
+      "reading-size-read": "5rem",
+      "reading-leading": "3",
+      "day-title-size-narrow": "5rem",
+      "window-bar": "red",
+      "places-row": "red",
+      "places-hover": "1%",
+      "places-focus": "red",
+      "places-focus-share": "1%",
+      "places-scrollbar": "red",
+      "mood-tint": "1%",
+      "mood-shade": "1%",
+      "part-title-font": "Paper Display",
+      "part-title-color": "red",
+      "part-title-size": "5rem",
+      "part-title-sm-size": "5rem",
+      "part-title-day-size": "5rem",
+      "doc-title-font": "Paper Display",
+      "doc-title-weight": "900",
+      "doc-title-size": "5rem",
+      "doc-title-size-md": "5rem",
+      "doc-title-fill": "1%",
+      "review-title-size": "5rem",
+      "review-title-size-md": "5rem",
+      "control-fill": "1%",
+      "control-fill-hover": "1%",
+      "control-fill-disabled": "1%",
+      "focus-share": "1%",
+      "focus-share-danger": "1%",
+      "mood-deepen": "red",
+      "mood-ink": "red",
     };
     const nest = () => {
       document.documentElement.className = scheme;
@@ -345,6 +386,117 @@ describe("a ThemeScope's tokens reach what draws with them", () => {
       const outer = nest().parentElement!;
       const own = computedVars(outer, sheet);
       for (const [name, value] of Object.entries(themed)) expect(own.get(`--${name}`), name).toBe(value);
+    });
+  });
+
+  // The reading page's tokens (#885): the sheet, its surround and a Day's date.
+  describe("the sheet a page is written on", () => {
+    let css: Rule[];
+    beforeAll(async () => {
+      css = rules(await build(["page-sheet", "bg-page-surround", "text-link", "title-day", "text-muted-foreground"]), 1000);
+    });
+    const theme = {
+      page: "ivory",
+      "page-surround": "tan",
+      "page-foreground": "navy",
+      "page-muted-foreground": "olive",
+      "page-shadow": "0 1px 3px teal",
+      link: "plum",
+      "day-title-size": "38px",
+      "day-title-style": "italic",
+    };
+
+    it("takes the scope's colours and shadow, its second lines too", () => {
+      const { inside } = area(theme, `<div class="page-sheet"><i class="text-muted-foreground"></i></div>`);
+      expect(resolved(inside, "background-color", css)).toBe("ivory");
+      expect(resolved(inside, "color", css)).toBe("navy");
+      expect(resolved(inside, "box-shadow", css)).toBe("0 1px 3px teal");
+      expect(resolved(inside.firstElementChild!, "color", css)).toBe("olive");
+    });
+
+    it("is Lifeline's page outside a theme: its background, text and second lines, with no shadow", () => {
+      const { outside } = area(theme, `<div class="page-sheet"><i class="text-muted-foreground"></i></div>`);
+      const page = computedVars(document.documentElement, css);
+      expect(resolved(outside, "background-color", css)).toBe(page.get("--background"));
+      expect(resolved(outside, "color", css)).toBe(page.get("--foreground"));
+      expect(resolved(outside, "box-shadow", css)).toBe("none");
+      expect(resolved(outside.firstElementChild!, "color", css)).toBe(page.get("--muted-foreground"));
+    });
+
+    it.each([
+      ["bg-page-surround", "background-color", "tan"],
+      ["text-link", "color", "plum"],
+      ["title-day", "font-size", "38px"],
+      ["title-day", "font-style", "italic"],
+    ])("draws %s's %s as the scope says", (utility, property, value) => {
+      const { inside } = area(theme, `<span class="${utility}"></span>`);
+      expect(resolved(inside, property, css)).toBe(value);
+    });
+
+    it.each([
+      [360, "27px"],
+      [767, "27px"],
+      [768, "38px"],
+      [1600, "38px"],
+    ])("draws a Day's date in a %ipx container at the scope's size for it: %s", async (width, expected) => {
+      const { inside } = area({ "day-title-size": "38px", "day-title-size-narrow": "27px" }, `<span class="title-day"></span>`);
+      expect(resolved(inside, "font-size", rules(await build(["title-day"]), width))).toBe(expected);
+    });
+
+    it("draws a Day's date of over 60 letters at the narrow size at any width", () => {
+      const { inside } = area({ "day-title-size": "38px", "day-title-size-narrow": "27px" }, `<span class="title-day" data-long></span>`);
+      expect(resolved(inside, "font-size", css)).toBe("27px");
+    });
+
+    it("draws a Day's date at the page title's size, upright, on Lifeline's theme", () => {
+      const { outside } = area({}, `<span class="title-day"></span>`);
+      expect(resolved(outside, "font-size", css)).toBe("1.25rem");
+      expect(resolved(outside, "font-style", css)).toBe("normal");
+    });
+  });
+
+  // The titles of a page's parts (#885): what Lifeline's theme draws them at, and a theme's own.
+  describe("the title of a page's part", () => {
+    let css: Rule[];
+    beforeAll(async () => {
+      css = rules(await build(["title-part", "title-part-sm", "title-part-day", "title-doc", "font-reading", "mood-tile", "mood-name"]), 1000);
+    });
+
+    it.each([
+      ["title-part", "0.875rem"],
+      ["title-part-sm", "0.875rem"],
+      ["title-part-day", "1rem"],
+    ])("keeps %s at %s, upright, in the page's font, on Lifeline's theme", (utility, size) => {
+      const { outside } = area({}, `<h2 class="${utility}"></h2>`);
+      expect(resolved(outside, "font-size", css)).toBe(size);
+      expect(resolved(outside, "font-family", css)).toMatch(/Geist/);
+      expect(resolved(outside, "font-style", css) ?? "normal").toBe("normal");
+    });
+
+    it.each([
+      ["title-part", "part-title-size"],
+      ["title-part-sm", "part-title-sm-size"],
+      ["title-part-day", "part-title-day-size"],
+    ])("draws %s as the scope says", (utility, token) => {
+      const { inside } = area({ [token]: "2rem", "part-title-font": "Paper Display" }, `<h2 class="${utility}"></h2>`);
+      expect(resolved(inside, "font-size", css)).toBe("2rem");
+      expect(resolved(inside, "font-family", css)).toBe("Paper Display");
+    });
+
+    it("draws a page's own name, and words read back, in the scope's fonts", () => {
+      const { inside, outside } = area({ "doc-title-font": "Paper Display", "doc-title-weight": "500", "font-reading": "Paper Reading" }, `<p class="title-doc font-reading"></p>`);
+      expect(resolved(inside, "font-weight", css)).toBe("500");
+      expect(resolved(outside, "font-weight", css)).toBe("600");
+      const words = area({ "font-reading": "Paper Reading" }, `<p class="font-reading"></p>`);
+      expect(resolved(words.inside, "font-family", css)).toBe("Paper Reading");
+      expect(resolved(words.outside, "font-family", css)).toMatch(/Geist/);
+    });
+
+    it("draws a Mood's name in the scope's ink, over its colour deepened as the scope says", () => {
+      const { inside, outside } = area({ "mood-ink": "navy", "mood-deepen": "linear-gradient(teal, teal)" }, `<button class="mood-tile mood-name"></button>`);
+      expect(resolved(inside, "color", css)).toBe("navy");
+      expect(resolved(inside, "background-image", css)).toContain("teal");
+      expect(resolved(outside, "background-image", css)).toBe("none");
     });
   });
 

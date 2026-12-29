@@ -137,6 +137,29 @@ function themeAt(el: Element | null): string | undefined {
   return id === LIFELINE_THEME_ID ? undefined : id;
 }
 
+/** The element the last press or key went to, while something here watches for it. */
+let pressed: Element | null = null;
+const watchers = new Set<() => void>();
+const PRESSES = ["pointerdown", "keydown", "click"] as const;
+
+function notePress(e: Event) {
+  pressed = e.target instanceof Element ? e.target : null;
+  watchers.forEach((changed) => changed());
+}
+
+function watchPresses(changed: () => void) {
+  if (!watchers.size) for (const type of PRESSES) document.addEventListener(type, notePress, true);
+  watchers.add(changed);
+  return () => {
+    watchers.delete(changed);
+    if (watchers.size) return;
+    for (const type of PRESSES) document.removeEventListener(type, notePress, true);
+    pressed = null;
+  };
+}
+
+const pressedTheme = () => themeAt(pressed);
+
 /**
  * Tell the Peek's store where each Peek is opened (ADR 0143): the theme of
  * the element the last press or key went to, so a Peek opened from a themed
@@ -145,18 +168,31 @@ function themeAt(el: Element | null): string | undefined {
  */
 function useSetPeekThemeReader() {
   useEffect(() => {
-    let last: Element | null = null;
-    const note = (e: Event) => {
-      last = e.target instanceof Element ? e.target : null;
-    };
-    const events = ["pointerdown", "keydown", "click"] as const;
-    for (const type of events) document.addEventListener(type, note, true);
-    const stop = setPeekThemeReader(() => themeAt(last));
+    const unwatch = watchPresses(() => {});
+    const stop = setPeekThemeReader(pressedTheme);
     return () => {
       stop();
-      for (const type of events) document.removeEventListener(type, note, true);
+      unwatch();
     };
   }, []);
+}
+
+/**
+ * Around what the shell draws once for the whole app and a page opens (the
+ * private folder's dialogs, the offer on a link with no page, the Selection
+ * menu): it wears the theme of the place last pressed or typed in, which is
+ * the one that opens it. Used, it is that place itself, so it keeps its theme.
+ */
+export function OpenerTheme({ children }: { children: ReactNode }) {
+  const scheme = useWorkspaceScheme();
+  const id = useSyncExternalStore(watchPresses, pressedTheme, () => undefined);
+  const theme = themeById(id) ?? LIFELINE_THEME;
+  useThemeFonts(theme);
+  return (
+    <ThemeScope theme={theme} scheme={scheme} className="contents">
+      {children}
+    </ThemeScope>
+  );
 }
 
 /**
