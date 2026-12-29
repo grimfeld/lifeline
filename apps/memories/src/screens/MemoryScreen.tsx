@@ -1,15 +1,28 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { Button, toast } from "@lifeline/ui";
-import { documentType, patchDocument, useDocument, useLinkIndex, type Document } from "@lifeline/core";
+import { documentType, patchDocument, useDocument, useDocuments, useLinkIndex, type Document } from "@lifeline/core";
 import { BacklinksSection, DocumentEditor, UnlinkedMentionsSection, useOpenLinkRef } from "@lifeline/editor";
 import { ArrowLeft, Trash2 } from "lucide-react";
 import { MemoryForm } from "../components/MemoryForm";
 import { deleteMemory, patchMemory, restoreMemory } from "../data/repo";
+import { sameTitle } from "../domain/title";
 import { MEMORY, type Memory } from "../domain/types";
 
 /** Where a Memory leads back to: the Memories grid. */
 const BACK = "/app/journal/memories";
+
+/** "1 of 2 with this title", oldest first, on a Memory another one shares its title with; else nothing. */
+function SameTitleLine({ id }: { id: string }) {
+  const memories = useDocuments<Memory>(MEMORY);
+  const same = sameTitle(memories, id);
+  if (!same) return null;
+  return (
+    <p className="text-muted-foreground text-xs">
+      {same.position} of {same.count} with this title
+    </p>
+  );
+}
 
 /** The Memory's Fields, saved as they change; its title when the box is left. */
 function Fields({ memory }: { memory: Memory }) {
@@ -78,6 +91,7 @@ export function MemoryScreen() {
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto">
         <div className="mx-auto grid w-full max-w-3xl min-w-0 gap-4 p-3">
+          <SameTitleLine id={memory.id} />
           <Fields key={memory.id} memory={memory} />
           <div className="min-h-40 min-w-0 rounded-lg border p-2">
             <DocumentEditor key={memory.id} doc={memory} def={documentType(MEMORY)} index={index} bodyOnly bodyLabel="Words" save={saveBody} />
