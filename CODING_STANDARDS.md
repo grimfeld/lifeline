@@ -55,8 +55,9 @@ nearest existing pattern and don't hand-roll a new one.
   `aria-label`, so the name is written once and the tooltip shows exactly what a screen
   reader hears. **(check)** No `aria-label` on the element inside a `<Tip label>`.
 - When an action removes, disables or closes what holds the keyboard focus, move the focus on
-  purpose: to the next item, else to the control that opened it or the list's heading, never to
-  `<body>`. Kit dialogs return it only to an opener that is still on the page. Test it.
+  purpose: to what the action opened or added, else the next item, else the control that opened
+  it or the list's heading, never to `<body>`. Kit dialogs return it only to an opener that is
+  still on the page. Test it.
 - A component copied between apps belongs in `packages/parts`.
 - A built-in type's Fields are drawn by one Form component in its App, shared by its add dialog
   (adding) and its Peek or page (editing); no second set of Field controls for the same type
