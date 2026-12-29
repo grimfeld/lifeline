@@ -165,10 +165,10 @@ const DayLine = memo(function DayLine({ date, written, body, pick }: { date: Dat
       <button
         type="button"
         onClick={() => pick(date)}
-        className="hover:bg-accent focus-visible:ring-ring/50 flex min-h-11 w-full min-w-0 flex-col items-start gap-1 rounded-lg border p-3 text-left outline-none focus-visible:ring-3"
+        className="hover:bg-accent focus-visible:ring-ring/(--focus-share) flex min-h-11 w-full min-w-0 flex-col items-start gap-1 rounded-lg border p-3 text-left outline-none focus-visible:ring-3"
       >
-        <span className="text-sm font-medium">{formatHuman(date)}</span>
-        <span className="text-muted-foreground line-clamp-2 text-sm">{written ? openingWords(body) : "Nothing written."}</span>
+        <span className="title-part-sm font-medium">{formatHuman(date)}</span>
+        <span className="text-muted-foreground font-reading line-clamp-2 text-sm">{written ? openingWords(body) : "Nothing written."}</span>
       </button>
     </li>
   );
@@ -179,9 +179,9 @@ const WeekLine = memo(function WeekLine({ week, review }: { week: string; review
   const words = openingWords(review);
   return (
     <li className="min-w-0 pt-2">
-      <Link to={periodHref(week)} className="hover:bg-accent focus-visible:ring-ring/50 grid min-h-11 min-w-0 content-center gap-1 rounded-lg px-3 py-1 outline-none focus-visible:ring-3">
+      <Link to={periodHref(week)} className="hover:bg-accent focus-visible:ring-ring/(--focus-share) grid min-h-11 min-w-0 content-center gap-1 rounded-lg px-3 py-1 outline-none focus-visible:ring-3">
         <span className="text-muted-foreground text-sm font-medium">{periodLabel(week)}</span>
-        {words ? <span className="line-clamp-2 text-sm cq-md:line-clamp-3">{words}</span> : <span className="text-primary text-sm">Write the review</span>}
+        {words ? <span className="font-reading line-clamp-2 text-sm cq-md:line-clamp-3">{words}</span> : <span className="text-primary text-sm">Write the review</span>}
       </Link>
     </li>
   );
@@ -206,7 +206,7 @@ function OpenDay({ ref, dateRef, row, note, index, go }: { ref: React.Ref<HTMLLI
     // `scroll-mt`: brought to the top, its week's line stays in view above it.
     <li ref={ref} data-date={row.date} aria-current="date" className={cn("bg-card grid scroll-mt-20 min-w-0 gap-2 rounded-lg border p-3 cq-md:p-4", "border-primary")}>
       {/* 44 px high to touch in the narrow layout. */}
-      <button ref={dateRef} type="button" onClick={() => go("page", row.date)} className="hover:text-primary focus-visible:ring-ring/50 flex w-fit max-w-full items-center rounded-md text-left font-medium outline-none focus-visible:ring-3 cq-max-md:min-h-11">
+      <button ref={dateRef} type="button" onClick={() => go("page", row.date)} className="hover:text-primary focus-visible:ring-ring/(--focus-share) flex w-fit max-w-full items-center title-part-day rounded-md text-left font-medium outline-none focus-visible:ring-3 cq-max-md:min-h-11">
         {formatHuman(row.date)}
       </button>
       {row.written && note ? (

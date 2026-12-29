@@ -269,4 +269,11 @@ describe("Days", () => {
     // A review holding only its Template is not written.
     expect(lines[1]!.textContent).toBe("Week 14, 2025Write the review");
   });
+
+  it("draws the Days' dates in the type a theme may set, and opening words in its reading font (#885)", () => {
+    const { host } = render([note("2026-12-28", "Rain."), note("2026-12-27", "Sun.")], "2026-12-28");
+    expect(host.querySelector("[data-date='2026-12-28'] > .title-part-day")?.textContent).toBe(formatHuman("2026-12-28"));
+    expect(host.querySelector("[data-date='2026-12-27'] .title-part-sm")?.textContent).toBe(formatHuman("2026-12-27"));
+    expect(host.querySelector("[data-date='2026-12-27'] .font-reading")?.textContent).toBe("Sun.");
+  });
 });

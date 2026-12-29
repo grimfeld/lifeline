@@ -21,7 +21,7 @@ const WORD_LEGEND = WORD_STEPS.map((from, i) => {
 type Mood = { label: string; color: string; order: number };
 
 /** How a Mood's colour shades a square, the same in a day and in the legend. */
-const moodTint = (color: string) => ({ background: `color-mix(in oklab, ${color} 70%, transparent)` });
+const moodTint = (color: string) => ({ background: `color-mix(in oklab, ${color} var(--mood-shade), transparent)` });
 
 /**
  * The Journal at Year (ADR 0146): the open Day's year as twelve small months,
@@ -121,7 +121,7 @@ export function YearScreen({
                 aria-current={b.year === year ? "true" : undefined}
                 onClick={() => go("year", sameDayInYear(date, b.year))}
                 className={cn(
-                  "hover:bg-accent focus-visible:ring-ring/50 flex min-h-11 min-w-11 shrink-0 scroll-mx-1 flex-col items-center justify-end gap-1 rounded-md px-1 py-1 outline-none focus-visible:ring-3",
+                  "hover:bg-accent focus-visible:ring-ring/(--focus-share) flex min-h-11 min-w-11 shrink-0 scroll-mx-1 flex-col items-center justify-end gap-1 rounded-md px-1 py-1 outline-none focus-visible:ring-3",
                   b.year === year && "bg-accent ring-primary ring-1",
                 )}
               >
@@ -135,7 +135,7 @@ export function YearScreen({
             ))}
           </nav>
           <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
-            <h2 className="text-muted-foreground min-w-0 truncate text-sm font-medium">
+            <h2 className="title-part min-w-0 truncate font-medium">
               {year} · {daysWritten(yearCount)}
             </h2>
             <div className="flex min-w-0 flex-wrap items-center gap-3">
@@ -216,13 +216,13 @@ function YearMonth({
       aria-current={open ? "date" : undefined}
       onClick={onOpen}
       className={cn(
-        "bg-card hover:bg-accent focus-visible:ring-ring/50 grid min-h-11 min-w-0 content-start gap-1.5 rounded-lg border p-2 text-left outline-none focus-visible:ring-3",
+        "bg-card hover:bg-accent focus-visible:ring-ring/(--focus-share) grid min-h-11 min-w-0 content-start gap-1.5 rounded-lg border p-2 text-left outline-none focus-visible:ring-3",
         ahead && "faded-60 border-dashed",
         open && "ring-primary ring-2",
       )}
     >
       <span aria-hidden className="flex min-w-0 items-baseline justify-between gap-2">
-        <span className="min-w-0 flex-1 truncate text-sm font-medium">{label}</span>
+        <span className="title-part-sm min-w-0 flex-1 truncate font-medium">{label}</span>
         <span className="text-muted-foreground shrink-0 text-xs tabular-nums">{ahead && count === 0 ? "ahead" : count}</span>
       </span>
       <span aria-hidden className="grid grid-cols-7 gap-0.5">

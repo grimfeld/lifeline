@@ -480,7 +480,7 @@ function WindowFrame({
           }}
           // The bar's height is core's BAR_HEIGHT: the part of a Window always kept on the stage.
           style={{ height: BAR_HEIGHT }}
-          className={cn("bg-sidebar flex shrink-0 cursor-default touch-none items-center gap-2 border-b pr-1 pl-3 select-none", front && "border-t-primary border-t-2")}
+          className={cn("bg-window-bar flex shrink-0 cursor-default touch-none items-center gap-2 border-b pr-1 pl-3 select-none", front && "border-t-primary border-t-2")}
         >
           <span className="min-w-0 flex-1 truncate text-sm font-medium">{title}</span>
           {!full && (

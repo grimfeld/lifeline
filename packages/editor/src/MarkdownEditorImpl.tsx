@@ -53,7 +53,7 @@ const mdHighlight = HighlightStyle.define([
   { tag: t.strong, fontWeight: "700" },
   { tag: t.emphasis, fontStyle: "italic" },
   { tag: t.strikethrough, textDecoration: "line-through" },
-  { tag: t.link, color: "var(--primary)", textDecoration: "underline" },
+  { tag: t.link, color: "var(--link)", textDecoration: "underline" },
   { tag: t.url, color: "var(--muted-foreground)" },
   { tag: t.monospace, fontFamily: "ui-monospace, monospace", background: "color-mix(in oklab, var(--muted) 60%, transparent)", borderRadius: "0.25rem" },
   { tag: t.quote, color: "var(--muted-foreground)", fontStyle: "italic" },

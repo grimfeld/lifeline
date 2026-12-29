@@ -1,8 +1,9 @@
 import { useId, useState, type ReactNode } from "react";
 import { useNavigate } from "react-router";
 import { Button, Page, PageHeader, RadioCards, toast, useNarrow } from "@lifeline/ui";
-import { useCurrentWorkspaceId, usePrivateGate, type CommandDef } from "@lifeline/core";
+import { LIFELINE_THEME, saveModuleTheme, useCurrentWorkspace, useCurrentWorkspaceId, usePrivateGate, type CommandDef } from "@lifeline/core";
 import { notesApp, usePrivateCommands } from "@lifeline/app-notes";
+import { JOURNAL_THEME } from "./journalTheme";
 import { JOURNAL_OPENINGS, useJournalOpening, type JournalOpening } from "./journalOpening";
 
 const OPENINGS: Record<JournalOpening, { label: string; blurb: string }> = {
@@ -11,11 +12,22 @@ const OPENINGS: Record<JournalOpening, { label: string; blurb: string }> = {
   month: { label: "The month", blurb: "This month's review." },
 };
 
+const THEMES = [
+  { value: LIFELINE_THEME.id, label: "Lifeline's theme", blurb: "The Journal looks like the rest of Lifeline." },
+  {
+    value: JOURNAL_THEME.id,
+    label: "Journal's theme",
+    blurb: "Paper, a serif and colours of its own, in the Journal and what opens from it. Light or dark, as Lifeline is.",
+  },
+];
+
 /** One of the Notes App's Commands, by id: Settings runs the very Command the palette does. */
 const notesCommand = (id: string) => notesApp.commands?.find((c) => c.id === id);
 
 /**
- * The Journal's Settings (spec #903): where opening the Journal from the Hub
+ * The Journal's Settings (spec #903): which theme the Journal wears (#885, ADR
+ * 0143), Lifeline's until the Journal's is chosen, the Workspace's choice,
+ * synced; then where opening the Journal from the Hub
  * leads, kept on this device (Open today and links to a date go where they
  * say), then what was only in Commands: Types and Templates, the Private
  * folder and Unused attachments, each entry running its Command, which stays.
@@ -27,6 +39,19 @@ export function JournalSettings() {
   const gate = usePrivateGate();
   const privateCommands = usePrivateCommands();
   const openingId = useId();
+
+  const ws = useCurrentWorkspace();
+  const theme = ws?.appearance?.modules?.journal === JOURNAL_THEME.id ? JOURNAL_THEME.id : LIFELINE_THEME.id;
+  const themeHeadingId = useId();
+
+  async function chooseTheme(themeId: string) {
+    try {
+      await saveModuleTheme("journal", themeId === JOURNAL_THEME.id ? themeId : undefined);
+    } catch (err) {
+      console.error("[journal] the theme was not saved", err);
+      toast.error("The theme couldn't be saved. Try again.");
+    }
+  }
 
   function choose(choice: JournalOpening) {
     try {
@@ -40,6 +65,10 @@ export function JournalSettings() {
   return (
     <Page>
       <PageHeader title="Settings" />
+      <section className="flex min-w-0 flex-col gap-2">
+        <SectionHeading id={themeHeadingId}>Theme</SectionHeading>
+        <RadioCards aria-labelledby={themeHeadingId} name="journal-theme" value={theme} options={THEMES} onValueChange={(themeId) => void chooseTheme(themeId)} />
+      </section>
       <section className="flex min-w-0 flex-col gap-2">
         <SectionHeading id={openingId}>Open the Journal at</SectionHeading>
         <RadioCards

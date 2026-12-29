@@ -112,7 +112,7 @@ export function LinkOfferHost() {
           {name !== null && (
             <Command className="bg-transparent pb-2">
               <NameActive list={list} />
-              <CommandList ref={list} label="What to make" className="max-h-none rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:ring-inset">
+              <CommandList ref={list} label="What to make" className="max-h-none rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring/(--focus-share) focus-visible:ring-inset">
                 <CommandGroup>
                   {entries.map((e, i) => (
                     <CommandItem key={e.key} value={e.key} onSelect={() => void choose(name, e)} className={cn("min-w-0", narrow && "min-h-11")}>

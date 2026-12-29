@@ -102,7 +102,7 @@ function OuttakesView({ manuscriptId, chapters, current }: { manuscriptId: strin
                 <Trash2 className="size-3" />
               </Button>
             </div>
-            <div className="font-serif text-sm">
+            <div className="font-serif text-sm [--font-reading:var(--font-serif)]">
               <MarkdownView body={o.body} index={index} compact origin={o.id} />
             </div>
           </div>
@@ -179,7 +179,7 @@ export function ManuscriptScreen() {
     <div className="text-muted-foreground p-6 text-sm">That chapter isn't here any more.</div>
   );
 
-  if (focus) return <div className="bg-background fixed inset-0 z-50 flex flex-col font-serif">{page}</div>;
+  if (focus) return <div className="bg-background fixed inset-0 z-50 flex flex-col font-serif [--font-reading:var(--font-serif)]">{page}</div>;
 
   return (
     <div className="flex h-full min-h-0">

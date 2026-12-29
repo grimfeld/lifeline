@@ -38,7 +38,7 @@ export function TodayJournalCard({ settings }: CardProps) {
         <span>{formatHuman(date)}</span>
         {mood && <span>{mood.title}</span>}
       </div>
-      <div className="min-h-0 flex-1 overflow-hidden text-sm whitespace-pre-line">{text || <span className="text-muted-foreground italic">Empty so far — click to write.</span>}</div>
+      <div className="font-reading min-h-0 flex-1 overflow-hidden text-sm whitespace-pre-line">{text || <span className="text-muted-foreground italic">Empty so far — click to write.</span>}</div>
     </button>
   );
 }

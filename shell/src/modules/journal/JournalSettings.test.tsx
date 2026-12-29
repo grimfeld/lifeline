@@ -4,7 +4,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router";
-import { createWorkspace, currentWorkspaceId, initApps, openDb, setCurrentWorkspace, setPrivatePassword } from "@lifeline/core";
+import { createWorkspace, currentWorkspace, currentWorkspaceId, initApps, openDb, saveModuleTheme, setCurrentWorkspace, setPrivatePassword } from "@lifeline/core";
 import { Toaster } from "@lifeline/ui";
 import { JournalSettings } from "./JournalSettings";
 import { journalOpening } from "./journalOpening";
@@ -37,7 +37,10 @@ beforeAll(async () => {
 });
 
 let root: Root | null = null;
-beforeEach(() => localStorage.clear());
+beforeEach(async () => {
+  localStorage.clear();
+  await saveModuleTheme("journal", undefined);
+});
 afterEach(() => {
   act(() => root?.unmount());
   root = null;
@@ -69,15 +72,50 @@ async function render() {
   await settle();
 }
 
-const radios = () => [...document.querySelectorAll<HTMLInputElement>("input[type=radio]")];
-const choice = (name: string) => radios().find((r) => r.labels?.[0]?.textContent?.includes(name))!;
+const radios = (name = "journal-opens") => [...document.querySelectorAll<HTMLInputElement>(`input[type=radio][name=${name}]`)];
+const choice = (name: string) => [...radios(), ...radios("journal-theme")].find((r) => r.labels?.[0]?.textContent?.includes(name))!;
 const chosen = () => radios().filter((r) => r.checked).map((r) => r.labels?.[0]?.querySelector("span span")?.textContent);
 const button = (name: string) => [...document.querySelectorAll("button")].find((b) => b.textContent?.trim() === name);
 
 describe("the Journal's Settings", () => {
   it("lists where it opens, Types and Templates, the Private folder and Unused attachments, in that order", async () => {
     await render();
-    expect([...document.querySelectorAll("h2")].map((h) => h.textContent)).toEqual(["Open the Journal at", "Types and Templates", "Private folder", "Unused attachments"]);
+    expect([...document.querySelectorAll("h2")].map((h) => h.textContent)).toEqual(["Theme", "Open the Journal at", "Types and Templates", "Private folder", "Unused attachments"]);
+  });
+
+  const theme = async () => (await currentWorkspace())?.appearance?.modules?.journal;
+  const themeChosen = () => radios("journal-theme").filter((r) => r.checked).map((r) => r.value);
+
+  it("offers Lifeline's theme and the Journal's first, Lifeline's chosen at first", async () => {
+    await render();
+    expect(radios("journal-theme").map((r) => r.labels?.[0]?.querySelector("span span")?.textContent)).toEqual(["Lifeline's theme", "Journal's theme"]);
+    expect(themeChosen()).toEqual(["lifeline"]);
+  });
+
+  it("saves the Journal's theme in the Workspace when chosen, and drops the choice for Lifeline's", async () => {
+    await render();
+    await act(async () => choice("Journal's theme").click());
+    await settle();
+    expect(await theme()).toBe("journal");
+    expect(themeChosen()).toEqual(["journal"]);
+    await act(async () => choice("Lifeline's theme").click());
+    await settle();
+    expect(await theme()).toBeUndefined();
+    expect(themeChosen()).toEqual(["lifeline"]);
+  });
+
+  it("keeps the saved theme when a save fails, and says so", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    await render();
+    const failing = vi.spyOn(IDBObjectStore.prototype, "put").mockImplementation(() => {
+      throw new DOMException("The disk is full", "QuotaExceededError");
+    });
+    await act(async () => choice("Journal's theme").click());
+    await settle();
+    failing.mockRestore();
+    expect(document.querySelector("[data-sonner-toaster]")?.textContent).toContain("The theme couldn't be saved. Try again.");
+    expect(themeChosen()).toEqual(["lifeline"]);
+    expect(await theme()).toBeUndefined();
   });
 
   it("opens on today's Day at first, and keeps another choice on this device", async () => {
