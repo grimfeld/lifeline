@@ -27,7 +27,7 @@ export function JournalAside({ date, doc }: { date: DateStr; doc?: Document }) {
   const index = useLinkIndex();
   return (
     <aside className={ASIDE} aria-label="Journal">
-      {doc && <JournalLinks docId={doc.id} doc={doc} index={index} />}
+      {doc && <JournalLinks docId={doc.id} doc={doc} index={index} graph />}
       <JournalSections date={date} open={date} />
     </aside>
   );
@@ -88,8 +88,9 @@ export function MarginButton({ margin, docId, index }: { margin: Margin; docId?:
 }
 
 /**
- * The side column beside a Week, Month, Quarter or Year: its links, as on a
- * Day, then the Journal's sections at the period's first day, then the
+ * The column beside a Week, Month, Quarter or Year (no margin: that is a
+ * Day's): its links, less the Day's local graph, then the Journal's sections
+ * at the period's first day, then the
  * period's Reports. A period whose review isn't started keeps all but the
  * links, so the column is never empty (#204).
  */
@@ -235,7 +236,7 @@ export function MarginSheetButton({ date, doc, index }: { date: DateStr; doc?: D
             <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-4" onClickCapture={(e) => (e.target as HTMLElement).closest("a[href]") && close()}>
               {doc && (
                 <TabsContent value="links">
-                  <JournalLinks docId={doc.id} doc={doc} index={index} onFollow={close} />
+                  <JournalLinks docId={doc.id} doc={doc} index={index} graph onFollow={close} />
                 </TabsContent>
               )}
               <TabsContent value="calendar">

@@ -6,13 +6,28 @@ import { Link2 } from "lucide-react";
 
 /**
  * A Journal page's links (ADR 0068, amended): the unlinked names in its own
- * words, ready to link, then what links to it, then its local graph (one or
- * two steps, missing pages as Ghost nodes). Days are never mention targets,
+ * words, ready to link, then what links to it, then, beside a Day (`graph`,
+ * set by its margin alone), its local graph (one or two steps, missing pages
+ * as Ghost nodes). Days are never mention targets,
  * so their unlinked mentions are always empty and not shown. Given the Day
  * itself (`doc`), the other Apps' document panels come first, as in the editor's
  * side column (the Memories panel lists the Memories dated that day).
  */
-export function JournalLinks({ docId, doc, index, onFollow }: { docId: string; doc?: Document; index: LinkIndex; /** After a link is followed (a sheet closes). */ onFollow?: () => void }) {
+export function JournalLinks({
+  docId,
+  doc,
+  index,
+  graph,
+  onFollow,
+}: {
+  docId: string;
+  doc?: Document;
+  index: LinkIndex;
+  /** The local graph too: a Day's margin, never a period's page. */
+  graph?: boolean;
+  /** After a link is followed (a sheet closes). */
+  onFollow?: () => void;
+}) {
   const open = useOpenLinkRef(index);
   const onOpen: typeof open = (ref, name) => {
     onFollow?.();
@@ -31,7 +46,7 @@ export function JournalLinks({ docId, doc, index, onFollow }: { docId: string; d
         })}
       <UnlinkedNamesSection docId={docId} index={index} />
       <BacklinksSection docId={docId} index={index} onOpen={onOpen} />
-      <LocalGraphPanel docId={docId} index={index} onOpen={onOpen} />
+      {graph && <LocalGraphPanel docId={docId} index={index} onOpen={onOpen} />}
     </div>
   );
 }
