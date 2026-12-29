@@ -1,6 +1,6 @@
 import { expect, type Page } from "@playwright/test";
 import { test } from "./support/test";
-import { openDay, seedJournal, workLocally } from "./support/journal";
+import { calendar, calendarTile, openDay, seedJournal, workLocally } from "./support/journal";
 
 /**
  * The Journal's distances (spec #904, ADR 0146): Page and Days keep the open
@@ -68,6 +68,11 @@ test.describe("Journal distances · beside Days and its keys (#920)", () => {
     await press("Alt+Shift+ArrowRight", "2001-02-20");
     await press("Alt+Shift+ArrowLeft", "2001-02-14");
     await press("Alt+ArrowLeft", "2001-02-13");
+
+    // A day picked in the margin's calendar opens at Days too, as the other date controls do.
+    await calendarTile(calendar(page), "2001-02-20").click();
+    await expect(open).toHaveAttribute("data-date", "2001-02-20");
+    await at(page, "/app/journal?d=2001-02-20&z=days");
   });
 
   test("on a phone the streak and a year's words are in the margin's Calendar tab, not beside Days", { tag: "@phone" }, async ({ page }) => {
@@ -78,9 +83,10 @@ test.describe("Journal distances · beside Days and its keys (#920)", () => {
     await at(page, "/app/journal?d=2001-02-14&z=days");
     await expect(page.getByRole("list", { name: "Days" })).toBeVisible();
     await expect(page.getByText("Words, last 12 months")).toBeHidden();
-    // The open Day's date, which goes to Page, is 44 px high to touch.
+    // The open Day's date and Open page, which go to Page, are 44 px high to touch.
     const date = page.getByRole("list", { name: "Days" }).locator("[aria-current='date'] > button").first();
     expect((await date.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    expect((await page.getByRole("button", { name: "Open page" }).boundingBox())!.height).toBeGreaterThanOrEqual(44);
 
     await page.getByRole("button", { name: /^Margin/ }).click();
     const sheet = page.getByRole("dialog", { name: "Margin" });

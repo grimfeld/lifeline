@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useState, type Ref } from "react";
-import { Link, useNavigate } from "react-router";
+import { Link, useNavigate, useSearchParams } from "react-router";
 import { chordLabel, excerpt, formatHuman, todayStr, useAllDocumentsFresh, useLinkIndex, useUnlinkedIn, type DateStr, type Document, type LinkIndex } from "@lifeline/core";
 import { Button, Sheet, SheetContent, SheetTitle, Tabs, TabsContent, TabsList, TabsTrigger, Tip, cn, useNarrow } from "@lifeline/ui";
 import { PanelBottomOpen, PanelRightClose, PanelRightOpen } from "lucide-react";
 import { useNotes } from "../data/repo";
 import { isMarginKey, marginShown, marginTab, marginTabs, marginToggleName, storeMargin, withUnlinked, type MarginTab } from "../domain/margin";
+import { distanceHref, readAddress } from "../domain/distance";
 import { onThisDay } from "../domain/journalStats";
 import { writtenDates } from "../domain/written";
 import { PERIOD_KINDS, PERIOD_LABELS, periodKey, periodLabel, periodRange } from "../domain/periods";
@@ -158,9 +159,10 @@ function useJournalNotes(): JournalNotes {
   return { notes, dailies, written };
 }
 
-/** The margin's month, paging by itself; a day picked opens (and `onFollow` closes a Sheet). On a phone's Sheet (`touch`), 44 px to a thumb. */
+/** The margin's month, paging by itself; a day picked opens at the distance the Journal is read at (and `onFollow` closes a Sheet). On a phone's Sheet (`touch`), 44 px to a thumb. */
 function MarginCalendar({ date, open, written, touch, onFollow }: { date: DateStr; open?: DateStr; written: Set<string>; touch?: boolean; onFollow?: () => void }) {
   const navigate = useNavigate();
+  const [params] = useSearchParams();
   return (
     <JournalCalendar
       date={date}
@@ -169,7 +171,8 @@ function MarginCalendar({ date, open, written, touch, onFollow }: { date: DateSt
       touch={touch}
       onPick={(d) => {
         onFollow?.();
-        navigate(journalHref(d, todayStr()));
+        const today = todayStr();
+        navigate(distanceHref(readAddress(params, today).distance, d, today));
       }}
     />
   );

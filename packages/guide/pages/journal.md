@@ -58,8 +58,8 @@ The Journal is read at two **distances**, picked in the tabs of the date bar (on
 in the Phone dock): **Page**, one Day as above, and **Days**, your written Days one under the
 other. The Day you have open stays open as you switch.
 
-- **The date controls keep the distance**: **‹ ›**, the date picker and **Today** move the open Day,
-  so **Today** at Days brings you to today in the list.
+- **The date controls keep the distance**: **‹ ›**, the date picker, **Today** and the margin's
+  calendar move the open Day, so **Today** at Days brings you to today in the list.
 - **Linking and going back** — the Day and the distance are in the page's address, so a link or a
   reload opens the same thing, and your browser's **Back** returns to what you read before. The palette's **Open today** and **Go to date…** open at Page.
 - **Days** lists what you wrote, newest first, 14 Days at a time and more as you scroll; when it

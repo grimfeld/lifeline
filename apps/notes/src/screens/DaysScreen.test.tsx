@@ -33,6 +33,8 @@ import { writtenDates } from "../domain/written";
 let watched: { cb: IntersectionObserverCallback; el: Element }[] = [];
 beforeEach(() => {
   watched = [];
+  // The desk: `useNarrow()` answers with the viewport here, which jsdom can't measure.
+  window.matchMedia = ((q: string) => ({ matches: false, media: q, addEventListener: () => {}, removeEventListener: () => {} })) as unknown as typeof window.matchMedia;
   globalThis.IntersectionObserver = class {
     constructor(private cb: IntersectionObserverCallback) {}
     observe(el: Element) {
@@ -92,6 +94,12 @@ describe("Days", () => {
     const other = host.querySelector("li[data-date='2025-04-02']")!;
     expect(other.textContent).toContain(formatHuman("2025-04-02"));
     expect(other.textContent).toContain("Rain all day.");
+  });
+
+  it("reads opening words without their Markdown, a Day's and a review's", () => {
+    const { host } = render([note("2025-04-02", "**Rain** with [[Ada Lovelace|Ada]]."), note("2025-04-05", "Sun.")], "2025-04-05", { weeks: [review("2025-W14", "A _slow_ week in [[Cork]].")] });
+    expect(host.querySelector("li[data-date='2025-04-02']")!.textContent).toContain("Rain with Ada.");
+    expect(host.querySelector("a[href$='2025-W14']")!.textContent).toContain("A slow week in Cork.");
   });
 
   it("shows the open Day in full, to read, not to edit", () => {
@@ -162,6 +170,30 @@ describe("Days", () => {
     } finally {
       delete (Element.prototype as Partial<Element>).scrollIntoView;
     }
+  });
+
+  it("arrives with the open Day at the top, its words loading below it, then moves only as far as another Day needs", () => {
+    const blocks: unknown[] = [];
+    Element.prototype.scrollIntoView = (arg) => void blocks.push((arg as ScrollIntoViewOptions).block);
+    try {
+      const { show } = render([note("2025-04-02", "Rain."), note("2025-04-05", "Sun.")], "2025-04-02");
+      show("2025-04-05");
+      expect(blocks).toEqual(["start", "nearest"]);
+    } finally {
+      delete (Element.prototype as Partial<Element>).scrollIntoView;
+    }
+  });
+
+  it("keeps the place read at when newer Days are drawn above it", () => {
+    const days = Array.from({ length: 60 }, (_, i) => note(new Date(Date.UTC(2000, 0, 1 + i)).toISOString().slice(0, 10), "Words."));
+    const { host } = render(days, "2000-01-30");
+    const scroller = host.querySelector("ol[aria-label='Days']")!.parentElement!;
+    // jsdom lays nothing out: a row is 100 px high here.
+    Object.defineProperty(scroller, "scrollHeight", { get: () => scroller.querySelectorAll("li[data-date]").length * 100 });
+    scroller.scrollTop = 30;
+    act(() => button(host, /Newer Days/).click());
+    expect(rows(host)).toHaveLength(28);
+    expect(scroller.scrollTop).toBe(1430);
   });
 
   it("draws 14 Days from the open one, then 14 more as the end comes into view, and newer ones on asking", () => {
