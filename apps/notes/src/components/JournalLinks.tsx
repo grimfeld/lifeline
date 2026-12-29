@@ -37,9 +37,10 @@ export function JournalLinks({ docId, doc, index, onFollow }: { docId: string; d
 }
 
 /**
- * Below `lg`, where the side column is hidden: a Links button (in the phone
- * dock on a phone) opening the same links in a bottom sheet, its badge
- * counting the names left to link.
+ * Beside a Week, Month, Quarter or Year below `lg`, where the side column is
+ * hidden: a Links button (in the phone dock on a phone) opening the same links
+ * in a bottom sheet, its badge counting the names left to link. A Day opens
+ * its whole margin instead (`MarginSheetButton`).
  */
 export function JournalLinksButton({ docId, doc, index, children }: { docId: string; doc?: Document; index: LinkIndex; /** More for the sheet, under the links (a period's Reports). */ children?: ReactNode }) {
   const [open, setOpen] = useState(false);

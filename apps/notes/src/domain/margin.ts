@@ -27,3 +27,16 @@ export function storeMargin(storage: Kept, shown: boolean): void {
 export function isMarginKey(e: Pick<KeyboardEvent, "key" | "metaKey" | "ctrlKey" | "altKey" | "shiftKey" | "defaultPrevented">, apple?: boolean): boolean {
   return isModShortcut(e, "\\", apple);
 }
+
+/** The margin's parts, each a tab of its Sheet below the desk's width (CONTEXT.md "Margin"). */
+export type MarginTab = "links" | "calendar" | "reviews" | "on-this-day";
+
+/** The tabs of the margin's Sheet, in the margin's order; a date with no Day has no Links, there being nothing to link from. */
+export function marginTabs(hasDay: boolean): MarginTab[] {
+  return hasDay ? ["links", "calendar", "reviews", "on-this-day"] : ["calendar", "reviews", "on-this-day"];
+}
+
+/** The name of the button opening the margin's Sheet, counting the Day's names not linked. */
+export function marginButtonName(unlinked: number): string {
+  return unlinked ? `Margin, ${unlinked} unlinked` : "Margin";
+}

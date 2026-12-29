@@ -44,8 +44,10 @@ and the Templates every kind of page starts from.
   Day at a comfortable reading width; **Show margin**, or the same key, brings it back. This
   device remembers which you chose. While it is hidden, the button's badge counts the names
   still to link.
-- On a narrower screen the links open from the **Links** button, its badge counting names
-  still to link.
+- On a phone, or in a narrow window, the **Margin** button in the date bar (in the Phone dock on a
+  phone) opens the whole margin as a sheet from the bottom, its badge counting names still to
+  link. Pick its part at the top: **Links**, **Calendar**, **Reviews** or **On this day** (a day
+  with no page has no Links). Following anything in it — a link, a day, a review — closes it.
 
 ### The Daylog
 
@@ -208,8 +210,8 @@ for today's Day, stamped with the time.
 
 - Select words in a Day to link them, or to make a [Person](people.md) (or a page of your own type) from them in one go.
 - A quote can go straight into today's Day: **Insert into today's note** on any quote in Notes.
-- The Day page stays light on a phone: links, Reviews and On this day are a tap away rather
-  than on screen.
+- The Day page stays light on a phone: its links, calendar, Reviews and On this day are a tap
+  away in the **Margin** sheet rather than on screen.
 
 ## Related
 

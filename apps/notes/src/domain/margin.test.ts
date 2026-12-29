@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isMarginKey, marginShown, storeMargin } from "./margin";
+import { isMarginKey, marginButtonName, marginShown, marginTabs, storeMargin } from "./margin";
 
 /** A Storage stand-in: the two calls the margin makes. */
 function memory(): Pick<Storage, "getItem" | "setItem"> {
@@ -41,5 +41,20 @@ describe("Ctrl+\\ (⌘\\ on a Mac)", () => {
     expect(isMarginKey(key({ ctrlKey: true }), true)).toBe(false);
     expect(isMarginKey(key({ ctrlKey: true, defaultPrevented: true }), false)).toBe(false);
     expect(isMarginKey(key({ ctrlKey: true, key: "|" }), false)).toBe(false);
+  });
+});
+
+describe("the margin's Sheet, below the desk's width", () => {
+  it("has the four tabs in the margin's order on a Day, Links first", () => {
+    expect(marginTabs(true)).toEqual(["links", "calendar", "reviews", "on-this-day"]);
+  });
+
+  it("has no Links on a date with no Day: nothing to link from", () => {
+    expect(marginTabs(false)).toEqual(["calendar", "reviews", "on-this-day"]);
+  });
+
+  it("names its button Margin, counting the names not linked", () => {
+    expect(marginButtonName(0)).toBe("Margin");
+    expect(marginButtonName(2)).toBe("Margin, 2 unlinked");
   });
 });

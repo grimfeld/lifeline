@@ -8,8 +8,7 @@ import { dayLine, isCalendarDay } from "../domain/periods";
 import { DAILY, JOURNAL_HREF, journalHref, type Note } from "../domain/types";
 import { nearestWrittenDay, type Nearest } from "../domain/nearest";
 import { isWrittenDay, writtenDates } from "../domain/written";
-import { JournalAside, MarginButton, useMargin } from "../components/JournalAside";
-import { JournalLinksButton } from "../components/JournalLinks";
+import { JournalAside, MarginButton, MarginSheetButton, useMargin } from "../components/JournalAside";
 import { JournalFoot } from "../components/JournalFoot";
 import { DayStrip } from "../components/DayStrip";
 import { useJournalPaging } from "../components/useJournalPaging";
@@ -21,7 +20,8 @@ import { ensureDailyNote } from "../data/repo";
  * happened folded under the date (ADR 0144), with a date toolbar (in the phone
  * dock above the Phone bar on a phone) and, on a wide desk, the month, the
  * reviews the day belongs to and the same day in earlier years beside it: the
- * margin, shown or hidden there with its button or `Ctrl+\`.
+ * margin, shown or hidden there with its button or `Ctrl+\`; below the desk's
+ * width one button opens it as a Sheet.
  * Today's Day is created on first visit so writing can start immediately.
  * Under the body, its foot leads to the day before and the day after.
  */
@@ -66,7 +66,7 @@ export function JournalScreen() {
             Today
           </Button>
           <DatePickerButton aria-label="Jump to date" variant="ghost" size="icon-sm" value={date} onPick={go} />
-          {note && <JournalLinksButton docId={note.id} doc={note} index={index} />}
+          <MarginSheetButton date={date} doc={note} index={index} />
           <MarginButton margin={margin} docId={note?.id} index={index} />
           <div role="group" aria-label="Days around" className="hidden items-center gap-1 cq-xl:flex">
             {strip.map((d) => (
