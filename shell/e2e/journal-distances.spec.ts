@@ -275,6 +275,14 @@ test.describe("Journal distances · Year (#924)", () => {
     await at(page, "/app/journal?d=2001-02-14&z=year");
     await expect(year).toBeVisible();
 
+    // Previous is named by the year it goes to, and goes there.
+    await page.getByRole("button", { name: "Previous year, 2000", exact: true }).click();
+    await at(page, "/app/journal?d=2000-02-14&z=year");
+    await expect(page.getByRole("region", { name: "2000" })).toBeVisible();
+    await page.getByRole("button", { name: "Next year, 2001", exact: true }).click();
+    await at(page, "/app/journal?d=2001-02-14&z=year");
+    await expect(year).toBeVisible();
+
     // A month opens at Month, on the open Day's day of it.
     await year.getByRole("button", { name: /^March 2001, 1 Day written$/ }).click();
     await at(page, "/app/journal?d=2001-03-14&z=month");
