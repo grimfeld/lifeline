@@ -21,7 +21,11 @@ export function templatesPath(type: string): string {
   return `/app/journal/t?tab=templates#templates-${type}`;
 }
 
-/** Route of the Day of a date, in the Journal: any App can lead to a Day without importing the Journal. */
-export function dayPath(date: string): string {
-  return `/app/journal?d=${date}`;
+/**
+ * Route of the Day of a date, in the Journal: any App can lead to a Day without
+ * importing the Journal. Given `today`, today's Day is the bare Journal, as the
+ * Journal's own links are.
+ */
+export function dayPath(date: string, today?: string): string {
+  return today && date === today ? "/app/journal" : `/app/journal?d=${date}`;
 }

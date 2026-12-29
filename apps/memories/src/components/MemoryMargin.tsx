@@ -1,5 +1,5 @@
 import { Link } from "react-router";
-import { dayPath, formatHuman, useUnlinkedIn, type LinkIndex } from "@lifeline/core";
+import { dayPath, formatHuman, todayStr, useUnlinkedIn, type LinkIndex } from "@lifeline/core";
 import { BacklinksSection, FootLink, MarginColumn, MarginFoot, MarginPart, MarginSheet, UnlinkedMentionsSection, UnlinkedNamesSection, useOpenLinkRef, type Margin } from "@lifeline/editor";
 import { cn, useNarrow } from "@lifeline/ui";
 import { CalendarDays } from "lucide-react";
@@ -40,7 +40,7 @@ function MemoryDay({ date, sheet }: { date: string; sheet?: boolean }) {
   return (
     <section className="grid min-w-0 gap-1">
       <h2 className={sheet ? "sr-only" : "text-muted-foreground text-sm font-medium"}>Day</h2>
-      <Link to={dayPath(date)} aria-label={`Day, ${day}`} className={cn("hover:bg-accent flex min-w-0 items-center gap-2 rounded px-1.5 py-1 text-sm", sheet && narrow && "min-h-11")}>
+      <Link to={dayPath(date, todayStr())} aria-label={`Day, ${day}`} className={cn("hover:bg-accent flex min-w-0 items-center gap-2 rounded px-1.5 py-1 text-sm", sheet && narrow && "min-h-11")}>
         <CalendarDays className="text-muted-foreground size-4 shrink-0" />
         <span className="truncate">{day}</span>
       </Link>
@@ -94,7 +94,7 @@ export function MemoryFoot({ memory, memories, className }: { memory: Memory; me
       ) : (
         <span aria-hidden />
       )}
-      <FootLink to={dayPath(memory.date)} name={`Day, ${day}`} className="text-muted-foreground max-w-1/3">
+      <FootLink to={dayPath(memory.date, todayStr())} name={`Day, ${day}`} className="text-muted-foreground max-w-1/3">
         <CalendarDays />
         <span className="truncate">{day}</span>
       </FootLink>
