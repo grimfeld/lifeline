@@ -1,0 +1,240 @@
+import { useMemo, useState } from "react";
+import { Button, ContentContainer, EmptyState, ToggleGroup, ToggleGroupItem, cn } from "@lifeline/ui";
+import { clampedDate, parts, useDayMarks, type DateStr } from "@lifeline/core";
+import { PenLine } from "lucide-react";
+import { moodFace, moodOf, monthWeeks } from "../domain/month";
+import type { Distance } from "../domain/distance";
+import { WORD_STEPS, countIn, dayWords, monthName, storeYearShade, wordShade, yearBars, yearName, yearShade, type YearShade } from "../domain/year";
+import type { Note } from "../domain/types";
+import { ReviewLink } from "./MonthScreen";
+
+/** A day's square shaded by its words, from the faintest to the fullest (`wordShade`'s 1 to 4). */
+const WORD_FILL = ["bg-muted", "bg-primary/25", "bg-primary/50", "bg-primary/75", "bg-primary"] as const;
+
+/** The legend's words for each shade by words. */
+const WORD_LEGEND = WORD_STEPS.map((from, i) => (i === WORD_STEPS.length - 1 ? `${from}+` : `${from}–${WORD_STEPS[i + 1]! - 1}`));
+
+type Mood = { label: string; color: string };
+
+/**
+ * The Journal at Year (ADR 0146): the open Day's year as twelve small months,
+ * each day shaded by its Mood (the Daylog Contract's day marks, read once for
+ * the year) or by its words, with a legend; the choice is kept on this device
+ * and starts at Mood. Each month is named by how many Days it holds (or that it
+ * lies ahead) and opens at Month. Over them, one bar per year jumps to it;
+ * under them, the year's review. `written` comes from `writtenDates`, `go`
+ * moves to a distance and a Day.
+ */
+export function YearScreen({
+  dailies,
+  reviews,
+  written,
+  date,
+  today,
+  loaded,
+  go,
+}: {
+  dailies: readonly Note[];
+  reviews: readonly Note[];
+  written: ReadonlySet<string>;
+  date: DateStr;
+  today: DateStr;
+  /** Whether the store has been read: until then nothing shows, not even the empty state. */
+  loaded: boolean;
+  go: (distance: Distance, date: DateStr) => void;
+}) {
+  const { y: year, day } = parts(date);
+  const thisYear = parts(today).y;
+  const marks = useDayMarks(`${year}-01-01`, `${year}-12-31`);
+  const [shade, setShade] = useState<YearShade>(() => yearShade(localStorage));
+  const moods = useMemo(() => {
+    const out = new Map<string, Mood>();
+    for (const [d, mark] of marks) {
+      const mood = moodOf(mark);
+      if (mood) out.set(d, mood);
+    }
+    return out;
+  }, [marks]);
+  // Only this year's Days are looked at, however many years the Journal holds.
+  const words = useMemo(() => (shade === "words" ? dayWords(dailies, year) : new Map<string, number>()), [dailies, year, shade]);
+  const bars = useMemo(() => yearBars(written, thisYear, year), [written, thisYear, year]);
+  const review = reviews.find((n) => n.title === String(year));
+
+  if (!loaded) return <div className="min-h-0 flex-1" />;
+  if (written.size === 0)
+    return (
+      <div className="min-h-0 flex-1 overflow-y-auto p-4 cq-md:p-6">
+        <EmptyState
+          className="mx-auto max-w-3xl"
+          action={
+            <Button onClick={() => go("page", today)}>
+              <PenLine /> Write today
+            </Button>
+          }
+        >
+          No Day written yet.
+        </EmptyState>
+      </div>
+    );
+
+  const choose = (next: string) => {
+    if (next !== "mood" && next !== "words") return;
+    storeYearShade(localStorage, next);
+    setShade(next);
+  };
+  const most = Math.max(1, ...bars.map((b) => b.count));
+  const months = Array.from({ length: 12 }, (_, i) => `${year}-${String(i + 1).padStart(2, "0")}`);
+  return (
+    <ContentContainer className="flex min-h-0 flex-1 flex-col">
+      <div className="min-h-0 flex-1 overflow-y-auto">
+        <div className="mx-auto grid w-full max-w-6xl content-start gap-4 p-3 cq-md:p-6">
+          {/* Meant to scroll sideways when the years outgrow the width; a swipe never starts in it. */}
+          <nav aria-label="Years" data-no-swipe className="flex min-w-0 gap-1 overflow-x-auto pb-1">
+            {bars.map((b) => (
+              <button
+                key={b.year}
+                type="button"
+                aria-label={yearName(b.year, written)}
+                aria-current={b.year === year ? "true" : undefined}
+                onClick={() => go("year", clampedDate(b.year, parts(date).m, day))}
+                className={cn(
+                  "hover:bg-accent focus-visible:ring-ring/50 flex min-h-11 min-w-11 shrink-0 flex-col items-center justify-end gap-1 rounded-md px-1 py-1 outline-none focus-visible:ring-3",
+                  b.year === year && "bg-accent ring-primary ring-1",
+                )}
+              >
+                <span aria-hidden className="bg-muted relative h-8 w-2 overflow-hidden rounded-sm">
+                  <span className="bg-primary absolute inset-x-0 bottom-0" style={{ height: `${(b.count / most) * 100}%` }} />
+                </span>
+                <span aria-hidden className={cn("text-2xs tabular-nums", b.year === year ? "font-medium" : "text-muted-foreground")}>
+                  {b.year}
+                </span>
+              </button>
+            ))}
+          </nav>
+          <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
+            <h2 className="text-muted-foreground min-w-0 truncate text-sm font-medium">
+              {year} · {yearName(year, written).split(", ")[1]}
+            </h2>
+            <div className="flex min-w-0 flex-wrap items-center gap-3">
+              <ToggleGroup aria-label="Shade by" size="touch" value={shade} onValueChange={choose}>
+                <ToggleGroupItem value="mood">Mood</ToggleGroupItem>
+                <ToggleGroupItem value="words">Words</ToggleGroupItem>
+              </ToggleGroup>
+              <Legend shade={shade} moods={moods} />
+            </div>
+          </div>
+          <section aria-label={String(year)} className="grid grid-cols-2 gap-2 cq-sm:grid-cols-3 cq-lg:grid-cols-4">
+            {months.map((key) => (
+              <YearMonth
+                key={key}
+                month={key}
+                name={monthName(key, written, today)}
+                count={countIn(written, key)}
+                open={key === date.slice(0, 7)}
+                ahead={key > today.slice(0, 7)}
+                shadeOf={(d) => (shade === "mood" ? moodShade(moods.get(d), written.has(d)) : wordFill(words.get(d) ?? 0))}
+                onOpen={() => go("month", clampedDate(year, Number(key.slice(5)), day))}
+              />
+            ))}
+          </section>
+          <nav aria-label={`Review of ${year}`} className="grid gap-2 cq-lg:grid-cols-3">
+            <ReviewLink period={String(year)} review={review?.body} />
+          </nav>
+        </div>
+      </div>
+    </ContentContainer>
+  );
+}
+
+/** How a day's square is shaded: its `data-shade` (none when unshaded), its class and its colour. */
+type DayShade = { shade?: string; className: string; color?: string };
+
+const moodShade = (mood: Mood | undefined, written: boolean): DayShade =>
+  mood ? { shade: "mood", className: "", color: mood.color } : written ? { shade: "written", className: "bg-muted-foreground/40" } : { className: "bg-muted" };
+
+function wordFill(words: number): DayShade {
+  const level = wordShade(words);
+  return { shade: level ? String(level) : undefined, className: WORD_FILL[level] };
+}
+
+/** One small month: its name and count, and its days in weeks from Monday, each shaded. The whole month is one button, opening it at Month. */
+function YearMonth({
+  month,
+  name,
+  count,
+  open,
+  ahead,
+  shadeOf,
+  onOpen,
+}: {
+  month: string;
+  name: string;
+  count: number;
+  open: boolean;
+  ahead: boolean;
+  shadeOf: (date: DateStr) => DayShade;
+  onOpen: () => void;
+}) {
+  const weeks = monthWeeks(`${month}-01`);
+  const label = new Date(Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5)) - 1, 1)).toLocaleDateString(undefined, { month: "long", timeZone: "UTC" });
+  return (
+    <button
+      type="button"
+      data-month={month}
+      data-ahead={ahead || undefined}
+      aria-label={name}
+      aria-current={open ? "date" : undefined}
+      onClick={onOpen}
+      className={cn(
+        "bg-card hover:bg-accent focus-visible:ring-ring/50 grid min-h-11 min-w-0 content-start gap-1.5 rounded-lg border p-2 text-left outline-none focus-visible:ring-3",
+        ahead && "faded-60 border-dashed",
+        open && "ring-primary ring-2",
+      )}
+    >
+      <span aria-hidden className="flex min-w-0 items-baseline justify-between gap-2">
+        <span className="min-w-0 truncate text-sm font-medium">{label}</span>
+        {!ahead && <span className="text-muted-foreground text-xs tabular-nums">{count}</span>}
+      </span>
+      <span aria-hidden className="grid grid-cols-7 gap-0.5">
+        {weeks.flatMap((w) =>
+          w.days.map((d, i) => {
+            if (!d) return <span key={`${w.key}-${i}`} />;
+            const s = shadeOf(d);
+            return (
+              <span
+                key={d}
+                data-date={d}
+                data-shade={s.shade}
+                className={cn("aspect-square rounded-xs", s.className)}
+                style={s.color ? { background: `color-mix(in oklab, ${s.color} 70%, transparent)` } : undefined}
+              />
+            );
+          }),
+        )}
+      </span>
+    </button>
+  );
+}
+
+/** What the shades mean: each Mood seen this year by its face, word and colour, or the steps of words. */
+function Legend({ shade, moods }: { shade: YearShade; moods: ReadonlyMap<string, Mood> }) {
+  const items: { key: string; label: string; className?: string; color?: string }[] =
+    shade === "words"
+      ? [...WORD_LEGEND.map((label, i) => ({ key: label, label, className: WORD_FILL[i + 1] })), { key: "unit", label: "words" }]
+      : [
+          ...[...new Map([...moods.values()].map((m) => [m.label, m])).values()].map((m) => ({ key: m.label, label: m.label, color: m.color })),
+          { key: "written", label: "written, no Mood", className: "bg-muted-foreground/40" },
+        ];
+  return (
+    <ul aria-label="Legend" className="text-muted-foreground flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-xs">
+      {items.map((it) => (
+        <li key={it.key} className="flex max-w-full min-w-0 items-center gap-1">
+          {(it.className || it.color) && (
+            <span aria-hidden className={cn("size-3 shrink-0 rounded-xs", it.className)} style={it.color ? { background: `color-mix(in oklab, ${it.color} 70%, transparent)` } : undefined} />
+          )}
+          <span className="truncate">{it.color ? `${moodFace(it.label).face} ${moodFace(it.label).word}`.trim() : it.label}</span>
+        </li>
+      ))}
+    </ul>
+  );
+}
