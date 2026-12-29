@@ -89,6 +89,41 @@ describe("tags / headings / blocks", () => {
     expect(text.slice(blocks[1]!.from, blocks[1]!.to)).toBe("```daylog\n```");
     expect(parseBlockOptions(blocks[0]!.body)).toEqual({ apps: "tasks" });
   });
+  it("ends an empty fence at its very next line, not at a later block's closing fence", () => {
+    const text = "```daylog\n```\n\nRain all day.\n\n```js\nx\n```";
+    const blocks = extractBlocks(text);
+    expect(blocks.map((b) => [b.lang, b.body])).toEqual([["daylog", ""], ["js", "x"]]);
+    expect(text.slice(blocks[0]!.from, blocks[0]!.to)).toBe("```daylog\n```");
+    expect(text.slice(blocks[1]!.from, blocks[1]!.to)).toBe("```js\nx\n```");
+    expect(blocks[1]!.from).toBe(text.indexOf("```js"));
+  });
+  it("reads an empty block at the end of the text", () => {
+    const text = "words\n```daylog\n```";
+    expect(extractBlocks(text)).toEqual([{ lang: "daylog", body: "", from: 6, to: text.length }]);
+  });
+  it("reads ~~~ fences, empty and filled, without crossing into a ``` block", () => {
+    const text = "~~~daylog\n~~~\nmid\n~~~py\na\n~~~\n```\nb\n```";
+    expect(extractBlocks(text).map((b) => [b.lang, b.body, text.slice(b.from, b.to)])).toEqual([
+      ["daylog", "", "~~~daylog\n~~~"],
+      ["py", "a", "~~~py\na\n~~~"],
+      ["", "b", "```\nb\n```"],
+    ]);
+  });
+  it("reads an opening fence ending in a carriage return", () => {
+    expect(extractBlocks("```js\r\nx\n```").map((b) => [b.lang, b.body])).toEqual([["js", "x"]]);
+  });
+  it("finds no block in an unclosed fence", () => {
+    expect(extractBlocks("```js\nx\ny")).toEqual([]);
+    expect(extractBlocks("```daylog\n~~~\nwords")).toEqual([]);
+  });
+  it("reads many empty and unclosed fences in linear time", () => {
+    const started = performance.now();
+    expect(extractBlocks("```\n```\n".repeat(20_000))).toHaveLength(20_000);
+    expect(extractBlocks(`\`\`\`a\n${"\n".repeat(50_000)}`)).toEqual([]);
+    expect(extractBlocks("```a\n".repeat(20_000))).toEqual([]);
+    expect(extractBlocks("~~~a\n```\n".repeat(10_000))).toHaveLength(5_000);
+    expect(performance.now() - started).toBeLessThan(1000);
+  });
   it("reads a CRLF heading without its carriage return", () => {
     expect(extractHeadings("## Title ##\r\ntext")).toEqual([{ level: 2, text: "Title", line: 0 }]);
   });

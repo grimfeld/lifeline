@@ -97,6 +97,9 @@ describe("daylogField on a Day's page that leaves out its own Daylog (ADR 0144)"
     expect(drawn(`${plain}\n\nwords`, true)).toBe(0);
     expect(hidden(`${plain}\n\nwords`, true)).toEqual([plain]);
   });
+  it("hides only the plain block's range when a later ```js block follows, keeping the words between", () => {
+    expect(hidden(`${plain}\n\nRain all day.\n\n\`\`\`js\nx\n\`\`\``, true)).toEqual([plain]);
+  });
   it("still draws a plain block where the option is off", () => expect(drawn(`${plain}\n\nwords`, false)).toBe(1));
   it("draws a block with another date", () => expect(drawn(`${other}\n\nwords`, true)).toBe(1));
   it("draws a block with Apps", () => expect(drawn(`${apps}\n\nwords`, true)).toBe(1));
