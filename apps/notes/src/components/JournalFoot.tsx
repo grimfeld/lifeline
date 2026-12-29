@@ -1,6 +1,6 @@
 import { cn, useNarrow } from "@lifeline/ui";
 import type { DateStr } from "@lifeline/core";
-import { FootLink as Foot, MarginFoot } from "@lifeline/editor";
+import { FootLink, MarginFoot } from "@lifeline/editor";
 import { dayFoot, type FootDay } from "../domain/periods";
 import { journalHref } from "../domain/types";
 
@@ -19,20 +19,20 @@ export function JournalFoot({ date, today, written }: { date: DateStr; today: Da
     // While you write on a phone the editor's key bar lies over it, so no tap reaches it there: it gives its room to the caret.
     // ui-allow: viewport-breakpoint — follows the key bar, which only a phone has: in a narrow Window the foot stays in reach of the mouse.
     <MarginFoot label="Day before and after" className="cq-max-md:group-has-[[data-day-list]:not([hidden])]/day:hidden max-md:group-has-[.cm-focused]/day:hidden">
-      <FootLink day={before} today={today} side="before" />
-      <FootLink day={after} today={today} side="after" />
+      <DayFootLink day={before} today={today} side="before" />
+      <DayFootLink day={after} today={today} side="after" />
     </MarginFoot>
   );
 }
 
-function FootLink({ day, today, side }: { day: FootDay; today: DateStr; side: "before" | "after" }) {
+function DayFootLink({ day, today, side }: { day: FootDay; today: DateStr; side: "before" | "after" }) {
   const narrow = useNarrow();
   const name = `${side === "before" ? "Previous Day" : "Next Day"}, ${day.label}${day.written ? ", written" : ""}`;
   return (
-    <Foot to={journalHref(day.date, today)} name={name} side={side} className={cn("max-w-1/2", !day.written && "text-muted-foreground")}>
+    <FootLink to={journalHref(day.date, today)} name={name} side={side} className={cn("max-w-1/2", !day.written && "text-muted-foreground")}>
       <span className="truncate">{narrow ? day.short : day.label}</span>
       {/* Written, marked as the calendar marks it: not by colour alone. */}
       {day.written && <span aria-hidden className="bg-primary size-1 shrink-0 rounded-full" />}
-    </Foot>
+    </FootLink>
   );
 }
