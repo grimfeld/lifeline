@@ -114,11 +114,19 @@ whatever draws with a token inside follows it.
   `reading-leading`; a Day's date, `day-title-size`, `day-title-size-narrow`, `day-title-style`),
   a list of places that is a colour of its own (`window-bar`, `places-row`, `places-hover`,
   `places-focus`, `places-focus-share`; rows of one draw with these; `places-scrollbar`, its bar), a Day's Mood colour
-  (`mood-tint`, `mood-shade`), the strength of a shelf tab's count (`count-opacity`)
+  (`mood-tint`, `mood-shade`; with its name on it, `mood-tile`: `mood-ink`, `mood-deepen`), the
+  titles of a page's parts (`part-title-*`, drawn by `title-part`, `title-part-sm`, `title-part-day`) and of a
+  page a person names in a field (`doc-title-*`, `review-title-*`), how much of its edge fills a field in dark
+  (`control-fill`, `control-fill-hover`, `control-fill-disabled`), how strong a focus ring drawn alone is
+  (`focus-share`, `focus-share-danger`), the strength of a shelf tab's count (`count-opacity`)
   and the least opacity of what is faded (`fade-floor`). It never sets layout:
   spacing, widths, breakpoints, positions or which component is used.
 - A page written on is `page-sheet` inside `bg-page-surround`, and a link in text is drawn
   with `link` (`text-link`, `var(--link)`), so a theme can make the page paper.
+- What a person wrote, read back outside its page (a list's opening words), is `font-reading`; a
+  ring that is a row's or a link's only sign of focus is `ring-ring/(--focus-share)`, never `/50`.
+- What the shell draws once for the whole app and a page opens (a dialog host, the Selection menu)
+  goes inside `OpenerTheme`, so it wears the theme of the page it is opened from.
 - A theme with no light version yet leaves out `light`: it is worn dark whatever the
   Workspace's light or dark, its `dark:` variants and overlays included (`ThemeScope`).
   Never copy the dark set into `light` to get there: the class would still say light.

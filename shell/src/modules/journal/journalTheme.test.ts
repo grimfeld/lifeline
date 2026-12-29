@@ -117,6 +117,19 @@ describe("the Journal's theme", () => {
       "reading-size-read": "1.09rem",
       "reading-leading": "1.72",
       radius: "0.125rem",
+      // A month's, a picked Day's, a Sheet's and a review's titles too.
+      "part-title-font": "'EB Garamond Variable', Georgia, serif",
+      "part-title-size": "1.625rem",
+      "part-title-sm-size": "1.1875rem",
+      "part-title-day-size": "1.4375rem",
+      "doc-title-font": "'EB Garamond Variable', Georgia, serif",
+      "doc-title-weight": "500",
+      "doc-title-size": "1.5rem",
+      "doc-title-size-md": "1.5rem",
+      // Written on the sheet, not in a box.
+      "doc-title-fill": "0%",
+      "review-title-size": "1.6875rem",
+      "review-title-size-md": "2.375rem",
     });
     // Controls and lists keep Lifeline's font.
     expect(own(scheme)).not.toHaveProperty("font-sans");
@@ -182,6 +195,28 @@ describe.each(schemes)("the Journal's contrast in %s", (scheme) => {
     expect(t["places-scrollbar"]).toBe(t["sidebar-muted-foreground"]);
     expect(at("sidebar-muted-foreground", "sidebar")).toBeGreaterThanOrEqual(3);
     expect(contrast(over(t["places-focus"]!, parseFloat(t["places-focus-share"]!) / 100, parse(t.sidebar!)), t.sidebar!)).toBeGreaterThanOrEqual(3);
+  });
+
+  it("keeps a placeholder at 4.5:1 or more in a field, on its fill, as in an outlined button and under the pointer", () => {
+    // In light a field has no fill of its own.
+    if (scheme === "light") return;
+    for (const share of ["control-fill", "control-fill-hover"])
+      for (const under of ["background", "card", "popover", "page"]) {
+        const field = over(t.input!, parseFloat(t[share]!) / 100, parse(t[under]!));
+        for (const text of ["foreground", "muted-foreground"]) expect(contrast(t[text]!, field), `${text}, ${share}, on ${under}`).toBeGreaterThanOrEqual(4.5);
+      }
+  });
+
+  it("draws a focus ring at 3:1 or more where it is drawn alone, with no edge under it", () => {
+    for (const ground of fills) {
+      expect(contrast(over(t.ring!, parseFloat(t["focus-share"]!) / 100, parse(t[ground]!)), t[ground]!), ground).toBeGreaterThanOrEqual(3);
+      expect(contrast(over(t.destructive!, parseFloat(t["focus-share-danger"]!) / 100, parse(t[ground]!)), t[ground]!), `danger on ${ground}`).toBeGreaterThanOrEqual(3);
+    }
+  });
+
+  it("keeps a Mood's name at 4.5:1 or more on its colour, where a Mood is picked", () => {
+    for (const mood of ["chart-green", "chart-aqua", "chart-yellow", "chart-orange", "chart-red"])
+      expect(contrast(t["mood-ink"]!, over(t["mood-deepen"]!, 1, parse(t[mood]!))), mood).toBeGreaterThanOrEqual(4.5);
   });
 
   it("keeps faded text, a day ahead's too, at 4.5:1 or more", () => {

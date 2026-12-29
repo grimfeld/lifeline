@@ -37,7 +37,7 @@ function DayRow({ date, day }: { date: DateStr; day: Note | undefined }) {
         <span className="shrink-0 text-sm font-medium">{formatHuman(date)}</span>
         {!isWrittenDay(day) && <span className="text-muted-foreground text-xs">not written</span>}
       </div>
-      {words && <span className="text-muted-foreground line-clamp-2 min-w-0 text-sm">{excerpt(words, 200)}</span>}
+      {words && <span className="text-muted-foreground font-reading line-clamp-2 min-w-0 text-sm">{excerpt(words, 200)}</span>}
       {kinds.size > 0 && (
         <span className="text-muted-foreground min-w-0 truncate text-xs">
           {[...kinds].map(([k, n]) => (n > 1 ? `${k} ×${n}` : k)).join(" · ")}
@@ -132,7 +132,7 @@ export function PeriodScreen() {
       <div className="flex min-h-0 flex-1">
       <div className="bg-page-surround min-h-0 min-w-0 flex-1 overflow-y-auto">
         {/* With the margin hidden at the desk, the review keeps a readable width, as a Day does; the scrollbar stays at the edge. */}
-        <div className={cn("page-sheet min-h-full", !margin.shown && margin.desk && "mx-auto max-w-3xl")}>
+        <div className={cn("page-sheet title-review min-h-full", !margin.shown && margin.desk && "mx-auto max-w-3xl")}>
           {doc ? (
             <div className="flex min-h-[50vh] flex-col">
               <DocumentEditor key={doc.id} doc={doc} def={documentType(kind)} index={index} linksPanel={false} onDeleted={() => navigate(periodHref(key))} />

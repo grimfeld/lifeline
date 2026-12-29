@@ -41,6 +41,9 @@ type Palette = {
   orange: string;
   red: string;
   magenta: string;
+  /** A Mood's name on its own colour, and what deepens that colour under it. */
+  moodInk: string;
+  moodDeepen: string;
 };
 
 /** Every kit token a palette decides, in either version. */
@@ -84,6 +87,8 @@ const colours = (c: Palette): Record<string, string> => ({
   "chart-orange": c.orange,
   "chart-red": c.red,
   "chart-magenta": c.magenta,
+  "mood-ink": c.moodInk,
+  "mood-deepen": c.moodDeepen,
 });
 
 /** What both versions share: the fonts, titles, reading type and corners, and how the list of places is drawn. */
@@ -119,6 +124,26 @@ const SHARED: Record<string, string> = {
   // Year, whole, so the mark keeps 3:1.
   "mood-tint": "30%",
   "mood-shade": "100%",
+  // The titles of a page's parts, and of a page a person names; a review's is set as a Day's date is.
+  "part-title-font": "'EB Garamond Variable', Georgia, serif",
+  "part-title-color": "var(--foreground)",
+  "part-title-size": "1.625rem",
+  "part-title-sm-size": "1.1875rem",
+  "part-title-day-size": "1.4375rem",
+  "doc-title-font": "'EB Garamond Variable', Georgia, serif",
+  "doc-title-weight": "500",
+  "doc-title-size": "1.5rem",
+  "doc-title-size-md": "1.5rem",
+  "doc-title-fill": "0%",
+  "review-title-size": "1.6875rem",
+  "review-title-size-md": "2.375rem",
+  // Its control edge is opaque, so a field takes little of it in dark for a placeholder to read on.
+  "control-fill": "10%",
+  "control-fill-hover": "15%",
+  "control-fill-disabled": "15%",
+  // A focus ring drawn alone keeps 3:1.
+  "focus-share": "100%",
+  "focus-share-danger": "100%",
 };
 
 /**
@@ -162,6 +187,8 @@ export const JOURNAL_THEME: Theme = {
       orange: "#9a5420",
       red: "#9c2f1b",
       magenta: "#9a3f66",
+      moodInk: "#ffffff",
+      moodDeepen: "#0000001f",
     }),
   },
   dark: {
@@ -195,6 +222,8 @@ export const JOURNAL_THEME: Theme = {
       orange: "#dd9560",
       red: "#dc7360",
       magenta: "#e58ab0",
+      moodInk: "#181c20",
+      moodDeepen: "#00000000",
     }),
   },
   // Self-hosted, weight axis only, upright and italic, loaded the first time a place wears the theme.

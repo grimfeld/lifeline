@@ -176,6 +176,60 @@
         font-size: var(--day-title-size-narrow);
     }
 }
+/*
+ * The title of a part of a page (#885), which a theme may set in its titles' font and
+ * at a size of its own: `title-part` a month's or a year's, `title-part-sm` a smaller
+ * one's (a month in its year, a Day in a list, a Sheet's), `title-part-day` the Day
+ * picked in either, slanted as a Day's date is. The weight stays the class's own.
+ */
+@utility title-part {
+    font-family: var(--part-title-font);
+    font-size: var(--part-title-size);
+    line-height: calc(1.25 / 0.875);
+    color: var(--part-title-color);
+}
+@utility title-part-sm {
+    font-family: var(--part-title-font);
+    font-size: var(--part-title-sm-size);
+    line-height: calc(1.25 / 0.875);
+}
+@utility title-part-day {
+    font-family: var(--part-title-font);
+    font-size: var(--part-title-day-size);
+    font-style: var(--day-title-style);
+    line-height: 1.5;
+}
+/*
+ * The title a page is given in a field of its own (#885): its font, weight and slant,
+ * its fill in dark, and room for its size, which the field takes from `--doc-title-size` (a phone) and
+ * `--doc-title-size-md`. `title-review`, around a review's page, gives it a review's.
+ */
+@utility title-doc {
+    font-family: var(--doc-title-font);
+    font-style: var(--doc-title-style);
+    font-weight: var(--doc-title-weight);
+    line-height: calc(1.25 / 0.875);
+    --control-fill: var(--doc-title-fill);
+    min-height: calc(var(--doc-title-size) * 1.35);
+    @variant md {
+        min-height: calc(var(--doc-title-size-md) * 1.35);
+    }
+}
+@utility title-review {
+    --doc-title-size: var(--review-title-size);
+    --doc-title-size-md: var(--review-title-size-md);
+    --doc-title-style: var(--day-title-style);
+}
+/* What a person wrote, read back outside its page (#885): opening words in a list. */
+@utility font-reading {
+    font-family: var(--font-reading);
+}
+/* A Mood's own colour (its `background-color`) with the Mood's name on it (#885): deepened as a theme needs for its ink to read. */
+@utility mood-tile {
+    background-image: linear-gradient(var(--mood-deepen), var(--mood-deepen));
+    background-origin: border-box;
+    color: var(--mood-ink);
+}
 /* The focus ring of the rows in a Module's list of places, which may be a colour of its own (#885). */
 @utility places-focus {
     & :focus-visible {
@@ -608,6 +662,32 @@
     /* A Day's Mood colour: its share under the day's number (Month) and alone (Year). */
     --mood-tint: 35%;
     --mood-shade: 70%;
+    /* Laid over a Mood's colour where its name is written on it (mood-tile). */
+    --mood-deepen: transparent;
+    /*
+     * The titles of a page's parts, and of a page a person names in a field (#885): in
+     * Lifeline's theme the sizes they were written at, in its own font.
+     */
+    --part-title-font: var(--font-sans);
+    --part-title-color: var(--muted-foreground);
+    --part-title-size: 0.875rem;
+    --part-title-sm-size: 0.875rem;
+    --part-title-day-size: 1rem;
+    --doc-title-font: var(--font-sans);
+    --doc-title-style: normal;
+    --doc-title-weight: 600;
+    --doc-title-size: 1.125rem;
+    --doc-title-size-md: 0.875rem;
+    --review-title-size: var(--doc-title-size);
+    --review-title-size-md: var(--doc-title-size-md);
+    /* The share of the control edge that fills a field or an outlined button in dark, at rest, under the pointer and disabled. */
+    --control-fill: 30%;
+    --control-fill-hover: 50%;
+    --control-fill-disabled: 80%;
+    /* How strong a focus ring is where it is drawn alone, with no edge under it, and the edge of a button that deletes. */
+    --focus-share: 50%;
+    --focus-share-danger: 40%;
+    --doc-title-fill: var(--control-fill);
 }
 
 /* The light set: the page's by default, and any area that wears the `light` class (a ThemeScope, ADR 0143) inside a dark page. */
@@ -711,6 +791,8 @@
     --love-foreground: #ffffff;
     --love-muted-foreground: #ffffffd9;
     --love-tile: #d53b3d;
+    /* A Mood's name on its colour (mood-tile). */
+    --mood-ink: #ffffff;
     --star: oklch(0.555 0.163 48.998);
     --star-hover: oklch(0.6 0.16 62);
     --star-glance: oklch(0.473 0.137 46.201);
@@ -788,6 +870,7 @@
     --love-foreground: #ffffff;
     --love-muted-foreground: #ffffffb3;
     --love-tile: #e66767;
+    --mood-ink: oklch(1 0 0 / 90%);
     --star: oklch(82.8% 0.189 84.429);
     --star-hover: oklch(87.9% 0.169 91.605);
     --star-glance: oklch(76.9% 0.188 70.08);
@@ -796,7 +879,7 @@
 
 @layer base {
   * {
-    @apply border-border outline-ring/50;
+    @apply border-border outline-ring/(--focus-share);
     }
   body {
     @apply bg-background text-foreground;

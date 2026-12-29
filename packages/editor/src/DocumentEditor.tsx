@@ -535,7 +535,7 @@ export function DocumentEditor({ doc, def, index, autoFocus, showPanel = true, l
             <PageHeader className="contents" title={displayTitle(doc, def)} />
           ) : (
             <Input
-              className="max-w-md border-transparent px-1 text-lg font-semibold tracking-tight shadow-none focus-visible:border-input"
+              className="title-doc max-w-md border-transparent px-1 text-(length:--doc-title-size) tracking-tight md:text-(length:--doc-title-size-md) shadow-none focus-visible:border-input"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               onBlur={() => void commitTitle()}

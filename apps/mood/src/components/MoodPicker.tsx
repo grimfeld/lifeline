@@ -12,11 +12,11 @@ export function MoodPicker({ current, onPick }: { current: MoodLevel | null; onP
           aria-label={s.label}
           aria-pressed={current === s.level}
           onClick={() => onPick(s.level)}
-          className={cn("focus-visible:ring-ring flex min-w-0 flex-col items-center gap-1 rounded-md border-2 py-3 text-2xl transition-all focus-visible:ring-2 focus-visible:outline-none", current === s.level ? "border-foreground" : "border-transparent hover:opacity-80")}
-          style={{ background: s.color }}
+          className={cn("mood-tile focus-visible:ring-ring flex min-w-0 flex-col items-center gap-1 rounded-md border-2 py-3 text-2xl transition-all focus-visible:ring-2 focus-visible:outline-none", current === s.level ? "border-foreground" : "border-transparent hover:opacity-80")}
+          style={{ backgroundColor: s.color }}
         >
           <span>{s.emoji}</span>
-          <span className="text-2xs max-w-full truncate leading-none text-white dark:text-white/90">{s.label}</span>
+          <span className="text-2xs max-w-full truncate leading-none">{s.label}</span>
         </button>
       ))}
     </div>

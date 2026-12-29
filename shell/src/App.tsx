@@ -19,7 +19,7 @@ import { DemoBanner, DemoFilling } from "./demo/DemoBanner";
 import { RouteBoundary } from "./components/ErrorBoundary";
 import { Places } from "./Places";
 import { Hub } from "./hub/Hub";
-import { PlaceTheme, placeOfPath, ThemeWorkspaceProvider } from "./theme/placeTheme";
+import { OpenerTheme, PlaceTheme, placeOfPath, ThemeWorkspaceProvider } from "./theme/placeTheme";
 
 /**
  * Once the first page has painted and the browser is idle, fetch every lazy
@@ -97,9 +97,12 @@ export default function App() {
           <KeyBindingHost />
           <PeekHost />
           <MacroHost />
-          <SelectionMenu />
-          <LinkOfferHost />
-          <PrivateDialogs />
+          {/* Opened from a page, they wear its theme (ADR 0143). */}
+          <OpenerTheme>
+            <SelectionMenu />
+            <LinkOfferHost />
+            <PrivateDialogs />
+          </OpenerTheme>
           {/* The Demo never signs in (ADR 0077): no sign-in, no signed-out notice, no account switch. */}
           {!isDemo() && <AccountDialogs />}
           <Toaster position="bottom-right" />

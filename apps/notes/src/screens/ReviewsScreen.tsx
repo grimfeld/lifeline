@@ -22,7 +22,7 @@ function CurrentRow({ r, fresh }: { r: CurrentReview; fresh: boolean }) {
         <span className="text-muted-foreground shrink-0 text-xs tabular-nums">{daysLeft(r.daysLeft)}</span>
       </span>
       <span className="text-muted-foreground min-w-0 truncate text-xs">{r.label}</span>
-      <span className={cn("line-clamp-2 min-w-0 text-sm", !r.written && "text-muted-foreground")}>{r.written ? excerpt(r.words, 200) : fresh ? "Not written yet" : "\u00a0"}</span>
+      <span className={cn("font-reading line-clamp-2 min-w-0 text-sm", !r.written && "text-muted-foreground")}>{r.written ? excerpt(r.words, 200) : fresh ? "Not written yet" : "\u00a0"}</span>
     </Link>
   );
 }

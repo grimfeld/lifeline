@@ -72,11 +72,27 @@ it.each(["days", "month", "year"])("draws a surround at %s only where a Day is r
   expect(document.querySelector(".page-sheet")).toBeNull();
 });
 
+// A theme may set these in its titles' font and what a person wrote in its reading font (#885).
+it("draws the month's and its picked Day's titles, and the Days', in the type of a page's parts", async () => {
+  await putDocument({ type: "daily", title: "2025-03-02", folder: "Journal/2025", body: "Words" });
+  await putDocument({ type: "daily", title: "2025-03-01", folder: "Journal/2025", body: "Rain" });
+  open(<JournalScreen />, "/", "/?d=2025-03-02&z=month");
+  expect((await shown("section > h2.title-part")).textContent).toContain("2025");
+  expect((await shown("[aria-label='Picked Day'] > .title-part-day")).textContent).toContain("2");
+  act(() => root?.unmount());
+  open(<JournalScreen />, "/", "/?d=2025-03-02&z=days");
+  await shown("[data-date='2025-03-02'] > .title-part-day");
+  await shown("[data-date='2025-03-01'] .title-part-sm");
+  expect((await shown("[data-date='2025-03-01'] .font-reading")).textContent).toBe("Rain");
+});
+
 it("writes a review on the sheet, inside its surround", async () => {
   await putDocument({ type: "week", title: "2025-W09", folder: "Journal/2025", body: "Words" });
   open(<PeriodScreen />, "/:key", "/2025-W09");
   const editor = await shown("[data-testid=editor]");
   expect(editor.closest(".page-sheet")?.closest(".bg-page-surround")).toBeTruthy();
+  // Its title is a review's, which a theme may set as it sets a Day's date.
+  expect(editor.closest(".title-review")).toBeTruthy();
 });
 
 it("writes a page of the Journal's own on the sheet, inside its surround", async () => {

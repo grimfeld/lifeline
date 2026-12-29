@@ -60,6 +60,27 @@ const PAGE_TOKENS = {
   // A Day's Mood colour: its share under the day's number (Month) and alone (Year).
   "mood-tint": "35%",
   "mood-shade": "70%",
+  // The titles of a page's parts (a month, a Day picked in it, a Sheet) and of a page a person names.
+  "part-title-font": "var(--font-sans)",
+  "part-title-color": "var(--muted-foreground)",
+  "part-title-size": "0.875rem",
+  "part-title-sm-size": "0.875rem",
+  "part-title-day-size": "1rem",
+  "doc-title-font": "var(--font-sans)",
+  "doc-title-weight": "600",
+  "doc-title-size": "1.125rem",
+  "doc-title-size-md": "0.875rem",
+  "doc-title-fill": "var(--control-fill)",
+  "review-title-size": "var(--doc-title-size)",
+  "review-title-size-md": "var(--doc-title-size-md)",
+  // A field's and an outlined button's fill in dark, and how strong a focus ring alone is drawn.
+  "control-fill": "30%",
+  "control-fill-hover": "50%",
+  "control-fill-disabled": "80%",
+  "focus-share": "50%",
+  "focus-share-danger": "40%",
+  // Over a Mood's colour, under its name.
+  "mood-deepen": "transparent",
 };
 
 describe("the reading page's tokens (#885)", () => {

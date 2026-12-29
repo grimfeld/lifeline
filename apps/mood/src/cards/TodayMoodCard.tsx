@@ -28,13 +28,13 @@ export function TodayMoodCard() {
             aria-pressed={current === s.level}
             onClick={() => void toggleMood(today, s.level, current)}
             className={cn(
-              "flex min-h-10 flex-col items-center justify-center gap-0.5 rounded-md border-2 text-lg transition-all",
+              "mood-tile flex min-h-10 flex-col items-center justify-center gap-0.5 rounded-md border-2 text-lg transition-all",
               current === s.level ? "border-foreground" : "border-transparent hover:opacity-80",
             )}
-            style={{ background: s.color }}
+            style={{ backgroundColor: s.color }}
           >
             <span>{s.emoji}</span>
-            <span className="text-2xs leading-none text-white dark:text-white/90">{s.label}</span>
+            <span className="text-2xs leading-none">{s.label}</span>
           </button>
         ))}
       </div>

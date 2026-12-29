@@ -88,7 +88,7 @@ export function MonthScreen({
       <div className="min-h-0 flex-1 overflow-y-auto">
         <div className="mx-auto grid w-full max-w-6xl content-start gap-4 px-0.5 py-3 cq-md:grid-cols-[minmax(0,1fr)_20rem] cq-md:grid-rows-[auto_1fr] cq-md:items-start cq-md:p-6">
           <section aria-label={periodLabel(month)} className="grid min-w-0 gap-1">
-            <h2 className="text-muted-foreground text-sm font-medium cq-max-md:px-2.5">{periodLabel(month)}</h2>
+            <h2 className="title-part font-medium cq-max-md:px-2.5">{periodLabel(month)}</h2>
             <div aria-hidden className={cn(WEEK_ROW, "text-muted-foreground text-2xs text-center")}>
               <span />
               {WEEKDAYS.map((d) => (
@@ -136,7 +136,7 @@ function PickedDay({ date, note, index, go }: { date: DateStr; note: Note | unde
   const narrow = useNarrow();
   return (
     <section aria-label="Picked Day" className="bg-card grid min-w-0 gap-2 rounded-lg border p-3 cq-max-md:mx-2.5 cq-md:col-start-2 cq-md:row-span-2 cq-md:row-start-1 cq-md:p-4">
-      <h2 className="font-medium">{formatHuman(date)}</h2>
+      <h2 className="title-part-day font-medium">{formatHuman(date)}</h2>
       {note ? <MarkdownView body={note.body} index={index} docDate={date} hideOwnDaylog compact origin={note.id} /> : <p className="text-muted-foreground text-sm">Nothing written.</p>}
       <Button variant="outline" size={narrow ? "touch" : "sm"} className="w-fit" onClick={() => go("page", date)}>
         <BookOpen /> Open page
@@ -158,7 +158,7 @@ function WeekDot({ week, written }: { week: string; written: boolean }) {
     <Link
       to={periodHref(week)}
       aria-label={`${periodLabel(week)} review, ${written ? "written" : "not written"}`}
-      className="hover:bg-accent focus-visible:ring-ring/50 grid min-h-11 place-items-center rounded-md outline-none focus-visible:ring-3"
+      className="hover:bg-accent focus-visible:ring-ring/(--focus-share) grid min-h-11 place-items-center rounded-md outline-none focus-visible:ring-3"
     >
       {written ? <span data-written className="bg-primary size-2.5 rounded-full" /> : <span className="border-muted-foreground size-2.5 rounded-full border" />}
     </Link>
@@ -169,9 +169,9 @@ function WeekDot({ week, written }: { week: string; written: boolean }) {
 export function ReviewLink({ period, review }: { period: string; review: string | undefined }) {
   const words = ownWords(review ?? "").slice(0, OPENING);
   return (
-    <Link to={periodHref(period)} className="hover:bg-accent focus-visible:ring-ring/50 grid min-h-11 min-w-0 content-start gap-1 rounded-lg border p-2 outline-none focus-visible:ring-3">
+    <Link to={periodHref(period)} className="hover:bg-accent focus-visible:ring-ring/(--focus-share) grid min-h-11 min-w-0 content-start gap-1 rounded-lg border p-2 outline-none focus-visible:ring-3">
       <span className="text-muted-foreground text-sm font-medium">{periodLabel(period)}</span>
-      {words ? <span className="line-clamp-2 text-sm">{words}</span> : <span className="text-primary text-sm">Write the review</span>}
+      {words ? <span className="font-reading line-clamp-2 text-sm">{words}</span> : <span className="text-primary text-sm">Write the review</span>}
     </Link>
   );
 }
@@ -214,7 +214,7 @@ function MonthDay({
       aria-current={today ? "date" : undefined}
       onClick={() => pick(date)}
       className={cn(
-        "hover:bg-accent focus-visible:ring-ring/50 relative flex min-h-11 min-w-0 flex-col gap-0.5 overflow-hidden rounded-md border p-1 text-left outline-none focus-visible:z-2 focus-visible:ring-3 cq-sm:cq-max-md:h-24 cq-md:p-1.5 cq-lg:h-24",
+        "hover:bg-accent focus-visible:ring-ring/(--focus-share) relative flex min-h-11 min-w-0 flex-col gap-0.5 overflow-hidden rounded-md border p-1 text-left outline-none focus-visible:z-2 focus-visible:ring-3 cq-sm:cq-max-md:h-24 cq-md:p-1.5 cq-lg:h-24",
         written ? "bg-card border-border" : "border-transparent",
         ahead && "border-border border-dashed",
         // Over the next day: with no gap between them its box would hide this ring's right side.
@@ -232,7 +232,7 @@ function MonthDay({
         )}
         {photo && <Camera data-photo aria-hidden className="text-muted-foreground size-3 shrink-0" />}
       </span>
-      {words && <span className="text-muted-foreground hidden text-xs cq-sm:cq-max-md:line-clamp-2 cq-lg:line-clamp-2 cq-xl:line-clamp-3">{words}</span>}
+      {words && <span className="text-muted-foreground font-reading hidden text-xs cq-sm:cq-max-md:line-clamp-2 cq-lg:line-clamp-2 cq-xl:line-clamp-3">{words}</span>}
     </button>
   );
 }
