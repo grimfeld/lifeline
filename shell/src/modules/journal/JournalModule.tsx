@@ -1,20 +1,27 @@
-import { Navigate } from "react-router";
-import { CalendarRange, Images, LayoutGrid, NotebookPen, Shapes } from "lucide-react";
-import type { OverviewSlot } from "@lifeline/core";
+import { useEffect, type ReactNode } from "react";
+import { Navigate, useLocation } from "react-router";
+import { CalendarRange, Images, LayoutGrid, NotebookPen, Settings, Shapes } from "lucide-react";
+import { currentWorkspaceId, type OverviewSlot } from "@lifeline/core";
 import { handModule, type ModulePlace } from "../handModule";
 import { overviewPage } from "../Overview";
+import { JournalSettings } from "./JournalSettings";
+import { rememberJournalPlace, whereTheJournalOpens } from "./journalOpening";
 
-/** Home: the Journal opens on today. */
+/**
+ * Home (`/module/journal`, where the Hub opens the Journal): today's Day, or
+ * where it was left off, or this month's review, as its Settings say on this
+ * device. Open today and links to a date have addresses of their own.
+ */
 function JournalHome() {
-  return <Navigate to="/app/journal" replace />;
+  return <Navigate to={whereTheJournalOpens(currentWorkspaceId())} replace />;
 }
 
 /**
  * The Journal's places (ADR 0146): Write (today's Day), Reviews (this week,
  * month, quarter and year, then the past ones), Memories, and Types, whose
  * second tab is Templates (`/app/journal/t?tab=templates`, still the Types
- * place), then the Journal's Overview of Cards, a Module page of its own. A
- * stretch is chosen inside Reviews, never here.
+ * place), then the Journal's Overview of Cards and its Settings, Module pages
+ * of its own. A stretch is chosen inside Reviews, never here.
  */
 export const JOURNAL_PLACES: ModulePlace[] = [
   { key: "write", title: "Write", icon: NotebookPen, screen: "notes.journal" },
@@ -22,6 +29,7 @@ export const JOURNAL_PLACES: ModulePlace[] = [
   { key: "memories", title: "Memories", icon: Images, screen: "memories.memories" },
   { key: "types", title: "Types", icon: Shapes, screen: "notes.types" },
   { key: "overview", title: "Overview", icon: LayoutGrid, page: "overview" },
+  { key: "settings", title: "Settings", icon: Settings, page: "settings" },
 ];
 
 /**
@@ -51,12 +59,22 @@ const JournalOverview = overviewPage({ moduleId: "journal", title: "Overview", d
  * Types homed here, and every type's Templates. The Vault is only the raw
  * editor now.
  */
-export const journalShell = handModule({
+const journalModule = handModule({
   id: "journal",
   title: "Journal",
   places: JOURNAL_PLACES,
   pages: [
     { path: "", component: JournalHome },
     { path: "overview", component: JournalOverview },
+    { path: "settings", component: JournalSettings },
   ],
 });
+
+/** The Journal's chrome, noting each place it shows as where it was left off (its Settings may open there). */
+function JournalLayout({ children, bare }: { children: ReactNode; bare?: boolean }) {
+  const { pathname, search } = useLocation();
+  useEffect(() => rememberJournalPlace(currentWorkspaceId(), pathname + search), [pathname, search]);
+  return <journalModule.Layout bare={bare}>{children}</journalModule.Layout>;
+}
+
+export const journalShell = { ...journalModule, Layout: JournalLayout };

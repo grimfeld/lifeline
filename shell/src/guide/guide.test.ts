@@ -109,5 +109,6 @@ describe("the Guide", () => {
     expect(guideSlugForPath("/app/journal/p/2026-W42")).toBe("journal");
     // A Module page of the Journal's own: its Overview (spec #903).
     expect(guideSlugForPath("/module/journal/overview")).toBe("journal");
+    expect(guideSlugForPath("/module/journal/settings")).toBe("journal");
   });
 });

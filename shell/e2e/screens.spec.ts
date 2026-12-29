@@ -1921,6 +1921,7 @@ const SCREENS: ScreenCase[] = [
   { name: "Knowledge · Practice end summary", path: "/module/languages", afterOpen: practiceEnded },
   { name: "Journal module", path: "/module/journal" },
   { name: "Journal · Overview", path: "/module/journal/overview", afterOpen: workLocally },
+  { name: "Journal · Settings", path: "/module/journal/settings", afterOpen: workLocally },
   // World has no map (ADR 0135): its home lands on the People screen.
   { name: "World module", path: "/module/people" },
   { name: "Notes module", path: "/module/notes" },

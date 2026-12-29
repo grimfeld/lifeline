@@ -299,3 +299,5 @@ export const notesApp: AppManifest = {
 
 export { DAILY, TEMPLATE, type Note } from "./domain/types";
 export { noteTypes } from "./types";
+/** The Private folder's Commands, as the Journal's Settings offers them too (spec #903). */
+export { usePrivateCommands } from "./commands";
