@@ -766,4 +766,15 @@ test.describe("Journal navigation · the palette finds Days by their words (#899
     await expect(page).toHaveURL(/\?d=1998-02-04$/);
     await expect(page.locator(".cm-content")).toContainText("Marie wrote back.");
   });
+
+  test("a query with a ! is an inline line, not a search: no Pages are listed", async ({ page }) => {
+    await seedJournal(page, { days: { "1998-02-04": "Marie wrote back about the lighthouse." } });
+    await openPalette(page);
+    const palette = page.getByRole("dialog");
+    await palette.getByRole("combobox").fill("lighthouse");
+    await expect(palette.getByRole("option", { name: /Marie wrote back/ })).toBeVisible();
+    await palette.getByRole("combobox").fill("lighthouse !");
+    await expect(palette.getByText("Pages", { exact: true })).toHaveCount(0);
+    await expect(palette.getByRole("option", { name: /Marie wrote back/ })).toHaveCount(0);
+  });
 });
