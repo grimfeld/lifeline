@@ -1,17 +1,6 @@
 import { useMemo } from "react";
 import { useLocation, useParams, useSearchParams } from "react-router";
-import { isVaultType, todayStr, useAllDocuments, useDocumentTypes, type Document, type DocumentTypeDef } from "@lifeline/core";
-
-/**
- * What the Vault tree shows (CONTEXT.md "Vault"): every Document of a
- * body-first type, plus any other non-internal Document that has a body.
- */
-export function isVaultDoc(d: Document, def: DocumentTypeDef | undefined): boolean {
-  if (!def) return typeof d.body === "string" && d.body.trim() !== "";
-  if (def.internal) return false;
-  if (isVaultType(def)) return true;
-  return def.body !== "none" && typeof d.body === "string" && d.body.trim() !== "";
-}
+import { isVaultDoc, todayStr, useAllDocuments, useDocumentTypes, type Document, type DocumentTypeDef } from "@lifeline/core";
 
 export function useVaultDocs(): Document[] {
   const docs = useAllDocuments();

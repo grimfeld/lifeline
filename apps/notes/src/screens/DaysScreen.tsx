@@ -1,7 +1,7 @@
-import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router";
-import { Button, EmptyState, cn } from "@lifeline/ui";
-import { formatHuman, type DateStr, type LinkIndex } from "@lifeline/core";
+import { Button, EmptyState, cn, useNarrow } from "@lifeline/ui";
+import { excerpt, formatHuman, type DateStr, type LinkIndex } from "@lifeline/core";
 import { MarkdownView } from "@lifeline/editor";
 import { BookOpen, ChevronDown, ChevronRight, PenLine } from "lucide-react";
 import { closeRange, daysRows, daysWindow, growWindow, type DaysRange, type DaysRow, type DaysWindow } from "../domain/days";
@@ -15,6 +15,9 @@ type QuietRow = Extract<DaysRow, { kind: "quiet" }>;
 
 /** How much of a Day's or a review's own words a row holds: more than two lines can show, so the ellipsis is the box's, not a count's. */
 const OPENING = 400;
+
+/** The opening words of a Day or a review: its own, without their Markdown. */
+const openingWords = (body: string | undefined) => excerpt(ownWords(body ?? ""), OPENING);
 
 /**
  * The Journal at Days (ADR 0146): the written Days one under the other,
@@ -78,10 +81,28 @@ export function DaysScreen({
   }, [win.from, win.to, rows]); // eslint-disable-line react-hooks/exhaustive-deps -- `win` is new each render; its bounds are what matter
 
   const open = useRef<HTMLLIElement>(null);
-  // Again once the store has been read: until then the open Day isn't drawn.
+  const arrived = useRef(false);
+  // Again once the store has been read: until then the open Day isn't drawn. On arrival it goes to the top (the reading mode may still be loading, so its words come after this scroll and grow it downwards); from then on, only as far as it takes.
   useEffect(() => {
-    open.current?.scrollIntoView?.({ block: "nearest" });
+    if (!open.current) return;
+    open.current.scrollIntoView?.({ block: arrived.current ? "nearest" : "start" });
+    arrived.current = true;
   }, [date, loaded]);
+
+  // Newer Days are drawn above what is being read: the list keeps its distance from the end, so that stays where it was.
+  const scroller = useRef<HTMLDivElement>(null);
+  const fromEnd = useRef<number | null>(null);
+  const showNewer = () => {
+    const el = scroller.current;
+    if (el) fromEnd.current = el.scrollHeight - el.scrollTop;
+    keep(growWindow(rows, win, "newer"));
+  };
+  useLayoutEffect(() => {
+    const el = scroller.current;
+    if (el && fromEnd.current !== null) el.scrollTop = el.scrollHeight - fromEnd.current;
+    fromEnd.current = null;
+  }, [win.from]);
+  const narrow = useNarrow();
 
   // A Day picked from the list keeps the focus, on its date: the row it was picked from is gone, and Enter again goes to Page. Moved some other way (a key, Today, the picker), the focus stays where it was.
   const picked = useRef<DateStr | null>(null);
@@ -116,11 +137,11 @@ export function DaysScreen({
     );
 
   return (
-    <div className="min-h-0 flex-1 overflow-y-auto">
+    <div ref={scroller} className="min-h-0 flex-1 overflow-y-auto">
       <ol aria-label="Days" className="mx-auto grid w-full max-w-3xl gap-2 p-4 cq-md:p-6">
         {win.from > 0 && (
           <li className="flex justify-center">
-            <Button variant="ghost" size="sm" onClick={() => keep(growWindow(rows, win, "newer"))}>
+            <Button variant="ghost" size={narrow ? "touch" : "sm"} onClick={showNewer}>
               Newer Days
             </Button>
           </li>
@@ -147,7 +168,7 @@ const DayLine = memo(function DayLine({ date, written, body, pick }: { date: Dat
         className="hover:bg-accent focus-visible:ring-ring/50 flex min-h-11 w-full min-w-0 flex-col items-start gap-1 rounded-lg border p-3 text-left outline-none focus-visible:ring-3"
       >
         <span className="text-sm font-medium">{formatHuman(date)}</span>
-        <span className="text-muted-foreground line-clamp-2 text-sm">{written ? ownWords(body ?? "").slice(0, OPENING) : "Nothing written."}</span>
+        <span className="text-muted-foreground line-clamp-2 text-sm">{written ? openingWords(body) : "Nothing written."}</span>
       </button>
     </li>
   );
@@ -155,7 +176,7 @@ const DayLine = memo(function DayLine({ date, written, body, pick }: { date: Dat
 
 /** A week's line: its review's opening words (`review` its body), cut to the lines there is room for, or Write the review. It leads to the review. Drawn again only when its own props change. */
 const WeekLine = memo(function WeekLine({ week, review }: { week: string; review: string | undefined }) {
-  const words = ownWords(review ?? "").slice(0, OPENING);
+  const words = openingWords(review);
   return (
     <li className="min-w-0 pt-2">
       <Link to={periodHref(week)} className="hover:bg-accent focus-visible:ring-ring/50 grid min-h-11 min-w-0 content-center gap-1 rounded-lg px-3 py-1 outline-none focus-visible:ring-3">
@@ -180,8 +201,10 @@ function QuietLine({ row, toggle }: { row: QuietRow; toggle: (row: QuietRow) => 
 
 /** The open Day at Days: its date, which goes to Page, and its words in full, read through the editor's reading mode. */
 function OpenDay({ ref, dateRef, row, note, index, go }: { ref: React.Ref<HTMLLIElement>; dateRef: React.Ref<HTMLButtonElement>; row: DayRow; note: Note | undefined; index: LinkIndex; go: (distance: Distance, date: DateStr) => void }) {
+  const narrow = useNarrow();
   return (
-    <li ref={ref} data-date={row.date} aria-current="date" className={cn("bg-card grid min-w-0 gap-2 rounded-lg border p-3 cq-md:p-4", "border-primary")}>
+    // `scroll-mt`: brought to the top, its week's line stays in view above it.
+    <li ref={ref} data-date={row.date} aria-current="date" className={cn("bg-card grid scroll-mt-20 min-w-0 gap-2 rounded-lg border p-3 cq-md:p-4", "border-primary")}>
       {/* 44 px high to touch in the narrow layout. */}
       <button ref={dateRef} type="button" onClick={() => go("page", row.date)} className="hover:text-primary focus-visible:ring-ring/50 flex w-fit max-w-full items-center rounded-md text-left font-medium outline-none focus-visible:ring-3 cq-max-md:min-h-11">
         {formatHuman(row.date)}
@@ -191,7 +214,7 @@ function OpenDay({ ref, dateRef, row, note, index, go }: { ref: React.Ref<HTMLLI
       ) : (
         <p className="text-muted-foreground text-sm">Nothing written.</p>
       )}
-      <Button variant="outline" size="sm" className="w-fit" onClick={() => go("page", row.date)}>
+      <Button variant="outline" size={narrow ? "touch" : "sm"} className="w-fit" onClick={() => go("page", row.date)}>
         <BookOpen /> Open page
       </Button>
     </li>

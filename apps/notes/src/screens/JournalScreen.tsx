@@ -35,7 +35,7 @@ import { YearScreen } from "./YearScreen";
  * to it, its local graph), then the month, the reviews the day belongs to and
  * the same day in earlier years, shown or hidden there with its button or
  * `Ctrl+\`; below the desk's width one button opens it as a Sheet.
- * Today's Day is created on first visit so writing can start immediately.
+ * Today's Day is created on first visit to its Page so writing can start immediately; Days, Month and Year only read.
  * Under the body, its foot leads to the day before and the day after.
  */
 export function JournalScreen() {
@@ -75,19 +75,20 @@ export function JournalScreen() {
 
   const [creating, setCreating] = useState(false);
   useEffect(() => {
-    if (date !== today || note || creating) return;
+    // At Page only, where it is written: reading at Days, Month or Year makes no Day.
+    if (distance !== "page" || date !== today || note || creating) return;
     setCreating(true);
     void ensureDailyNote(today).finally(() => setCreating(false));
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- keyed on the Day and its note's id; `creating` only guards a second create and must not re-run it
-  }, [date, today, note?.id]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- keyed on the distance, the Day and its note's id; `creating` only guards a second create and must not re-run it
+  }, [distance, date, today, note?.id]);
 
   return (
     <div className="flex h-full min-h-0 flex-col">
       <PhoneDock>
         <div className="flex items-center gap-2 border-b px-4 py-1.5 max-md:contents">
           <PhoneDock order={1}>
-            {/* A select under a thumb on a phone, 44 px high there. */}
-            <ToggleGroup aria-label="Distance" size="touch" value={distance} onValueChange={(z) => goTo(z as Distance, date)}>
+            {/* A select under a thumb on a phone, 44 px high there. Like the Margin button it grows into the line's padding, so the line stays low and a short screen keeps the caret in sight; it draws no box, which the line would cut. */}
+            <ToggleGroup aria-label="Distance" size="touch" className="cq-max-md:-my-2 cq-max-md:border-transparent cq-max-md:bg-transparent dark:cq-max-md:bg-transparent" value={distance} onValueChange={(z) => goTo(z as Distance, date)}>
               <ToggleGroupItem value="page">Page</ToggleGroupItem>
               <ToggleGroupItem value="days">Days</ToggleGroupItem>
               <ToggleGroupItem value="month">Month</ToggleGroupItem>

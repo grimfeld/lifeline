@@ -457,14 +457,14 @@ test.describe("Journal navigation · the strip on a phone (#887)", () => {
     await last.scrollIntoViewIfNeeded();
     await expect(last).toBeInViewport();
     expect(await page.locator(".cm-scroller").evaluate((el) => el.clientHeight)).toBeGreaterThan(150);
-    // The foot (#888) steps aside while the list is unfolded, and comes back when it folds.
+    // The foot (#888) steps aside while the list is unfolded, and while you write.
     const foot = page.getByRole("navigation", { name: "Day before and after" });
     await expect(foot).toBeHidden();
 
     await text.getByText("A picnic.").tap();
     await expect(text).toBeFocused();
     await expect(fold).toHaveAttribute("aria-expanded", "false");
-    await expect(foot).toBeVisible();
+    await expect(foot).toBeHidden();
     await fold.tap();
     await expect(fold).toHaveAttribute("aria-expanded", "true");
   });
@@ -623,6 +623,41 @@ test.describe("Journal navigation · the foot of the page (#894)", () => {
     await expect(page.locator(".cm-content")).toContainText("Sea fog.");
     expect(await titlesOf(page, "daily")).not.toContain("1997-05-11");
   });
+
+  test("on a phone the foot reads short dates in full, and steps aside while you write so the caret stays in sight over the keyboard", { tag: "@phone" }, async ({ page }) => {
+    const lines = Array.from({ length: 40 }, (_, i) => `Line ${i + 1} of a long day.`);
+    await seedJournal(page, { days: { "1997-09-16": lines.join("\n\n"), "1997-09-17": "Rain." } });
+    await openDay(page, "1997-09-16");
+    const next = foot(page).getByRole("link", { name: "Next Day, Wednesday 17 September 1997, written" });
+    await expect(next).toHaveText(/^Wed 17 Sept?$/);
+    for (const label of await foot(page).locator(".truncate").all()) {
+      expect(await label.evaluate((el) => el.scrollWidth - el.clientWidth), "the foot's date is not cut").toBeLessThanOrEqual(0);
+    }
+
+    const text = page.locator(".cm-content");
+    await page.locator(".cm-line", { hasText: "Line 6 of" }).tap();
+    await expect(text).toBeFocused();
+    await expect(foot(page)).toBeHidden();
+    const bar = page.getByRole("toolbar", { name: "Markdown actions" });
+    const caretInSight = async () => {
+      const [caret, scroller, keys] = await Promise.all([page.locator(".cm-cursor-primary"), page.locator(".cm-scroller"), bar].map((l) => l.boundingBox()));
+      return caret!.y >= scroller!.y && caret!.y + caret!.height <= keys!.y;
+    };
+    // The heights an open keyboard leaves a small phone.
+    for (const height of [290, 310, 330, 345]) {
+      await page.setViewportSize({ width: 390, height });
+      // At a person's pace: the first key folds the page's header (200ms), and a burst inside that isn't scrolled to until the next key.
+      await page.keyboard.type(" more words", { delay: 100 });
+      await expect.poll(caretInSight, `the caret stays in sight while typing at ${height}px`).toBe(true);
+    }
+
+    // Out of the text it is back, and a tap on it follows it.
+    await page.setViewportSize({ width: 390, height: 664 });
+    await page.keyboard.press("Escape");
+    await expect(text).not.toBeFocused();
+    await next.tap();
+    await expect(page).toHaveURL(/\?d=1997-09-17$/);
+  });
 });
 
 /**
@@ -706,5 +741,40 @@ test.describe("Journal navigation · the margin's Sheet on a phone (#893)", { ta
     await expectThumb(title, "both", "the title is at least 44 px each way");
     const cut = await title.locator("span").evaluate((el) => el.scrollWidth > el.clientWidth);
     expect(cut, "the month's title isn't cut").toBe(false);
+  });
+});
+
+/**
+ * The palette finds Days by their words (#899): below its Commands, a Day holding
+ * what was typed, with the words around it; picking it opens the Day. Which pages
+ * are listed (three letters, the Private lock) is `search.test.ts`'s and
+ * `PalettePages.test.tsx`'s.
+ */
+test.describe("Journal navigation · the palette finds Days by their words (#899)", () => {
+  // Desktop only (no phone tag): the palette is opened with Mod+K, on the desk (ADR 0021).
+  test("a Day holding the words is listed below the Commands, and picking it opens the Day", async ({ page }) => {
+    await seedJournal(page, { days: { "1998-02-04": "Marie wrote back. Open today the letter about the lighthouse." } });
+    await openPalette(page);
+    const palette = page.getByRole("dialog");
+    await palette.getByRole("combobox").fill("open today");
+    // The Commands lead; the Day that holds the same words comes after every one of them.
+    await expect(palette.getByRole("option", { name: /^Open today/ }).first()).toBeVisible();
+    const day = palette.getByRole("option", { name: /Open today the letter/ });
+    await expect(day).toBeVisible();
+    await expect(palette.getByRole("option").last()).toContainText("Open today the letter");
+    await day.click();
+    await expect(page).toHaveURL(/\?d=1998-02-04$/);
+    await expect(page.locator(".cm-content")).toContainText("Marie wrote back.");
+  });
+
+  test("a query with a ! is an inline line, not a search: no Pages are listed", async ({ page }) => {
+    await seedJournal(page, { days: { "1998-02-04": "Marie wrote back about the lighthouse." } });
+    await openPalette(page);
+    const palette = page.getByRole("dialog");
+    await palette.getByRole("combobox").fill("lighthouse");
+    await expect(palette.getByRole("option", { name: /Marie wrote back/ })).toBeVisible();
+    await palette.getByRole("combobox").fill("lighthouse !");
+    await expect(palette.getByText("Pages", { exact: true })).toHaveCount(0);
+    await expect(palette.getByRole("option", { name: /Marie wrote back/ })).toHaveCount(0);
   });
 });

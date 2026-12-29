@@ -171,13 +171,13 @@ function isCalendarPeriod(kind: PeriodKind, key: string): boolean {
   return true;
 }
 
-/** "Tuesday 14 March 2023": the weekday, then the date in the locale's order; without the year when `withYear` is false. */
-function dayLabel(date: DateStr, locale?: string, withYear = true): string {
+/** "Tuesday 14 March 2023": the weekday, then the date in the locale's order; without the year when `withYear` is false; "Tue 14 Mar 2023" when `names` are short. */
+function dayLabel(date: DateStr, locale?: string, withYear = true, names: "long" | "short" = "long"): string {
   const { y, m, d } = parts(date);
   const at = new Date(Date.UTC(y, m - 1, d));
   // Weekday and date apart: joined, en-GB puts a comma after the weekday.
-  const weekday = at.toLocaleDateString(locale, { weekday: "long", timeZone: "UTC" });
-  return `${weekday} ${at.toLocaleDateString(locale, { day: "numeric", month: "long", year: withYear ? "numeric" : undefined, timeZone: "UTC" })}`;
+  const weekday = at.toLocaleDateString(locale, { weekday: names, timeZone: "UTC" });
+  return `${weekday} ${at.toLocaleDateString(locale, { day: "numeric", month: names, year: withYear ? "numeric" : undefined, timeZone: "UTC" })}`;
 }
 
 /**
@@ -193,15 +193,20 @@ export function dayLine(date: DateStr, today: DateStr, locale?: string): { date:
   };
 }
 
-/** One end of a Day page's foot: the neighbouring date, its date line and whether it is written. */
-export type FootDay = { date: DateStr; label: string; written: boolean };
+/** One end of a Day page's foot: the neighbouring date, its date line, a short form with no year ("Thu 12 Nov", for a phone) and whether it is written. */
+export type FootDay = { date: DateStr; label: string; short: string; written: boolean };
 
 /**
  * A Day page's foot (spec #888): the day before and the day after, whether or
  * not either is written, each read as its date line (`dayLine`).
  */
 export function dayFoot(date: DateStr, today: DateStr, written: ReadonlySet<string>, locale?: string): { before: FootDay; after: FootDay } {
-  const end = (d: DateStr): FootDay => ({ date: d, label: dayLine(d, today, locale).date, written: written.has(d) });
+  const end = (d: DateStr): FootDay => ({
+    date: d,
+    label: dayLine(d, today, locale).date,
+    short: dayLabel(d, locale, false, "short"),
+    written: written.has(d),
+  });
   return { before: end(addDays(date, -1)), after: end(addDays(date, 1)) };
 }
 

@@ -1,7 +1,6 @@
 import { useMemo } from "react";
 import { useNavigate } from "react-router";
-import { aliasesOf, displayTitle, docHref, documentType, formatHuman, useLinkIndex, type CardProps } from "@lifeline/core";
-import { searchNotes } from "../domain/search";
+import { aliasesOf, displayTitle, docHref, documentType, formatHuman, searchDocuments, useLinkIndex, type CardProps } from "@lifeline/core";
 import { DAILY, TEMPLATE } from "../domain/types";
 import { EmptyCard } from "../components/EmptyCard";
 
@@ -14,13 +13,13 @@ export function SavedSearchCard({ settings }: CardProps) {
   const navigate = useNavigate();
   const hits = useMemo(() => {
     const pool = Array.from(index.byId.values()).filter((n) => n.type !== TEMPLATE && !documentType(n.type)?.internal && (!type || n.type === type));
-    return searchNotes(pool, query, (n) => aliasesOf(n, documentType(n.type))).slice(0, count);
+    return searchDocuments(pool, query, (n) => aliasesOf(n, documentType(n.type))).slice(0, count);
   }, [index, query, type, count]);
   if (!query.trim()) return <div className="text-muted-foreground flex h-full items-center justify-center text-sm">Set a query in the card settings.</div>;
   if (hits.length === 0) return <EmptyCard>No notes match “{query}”.</EmptyCard>;
   return (
     <ul className="grid h-full content-start gap-1 overflow-y-auto">
-      {hits.map(({ note: n, snippet }) => {
+      {hits.map(({ doc: n, snippet }) => {
         const I = documentType(n.type)?.icon;
         return (
           <li key={n.id}>

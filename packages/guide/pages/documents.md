@@ -86,6 +86,25 @@ book. This page covers what every Document has, whatever its type.
   nothing already made.
 - Placeholders: `{{title}}`, `{{date}}`, `{{time}}`.
 
+## Writing a body
+
+- Click or tap into a body to write in it. While it has the caret, a **row of buttons** shows at
+  the foot of the page, below the text, so it never covers the line you are writing: **Link a
+  note**, **Image**, **Tag**, **Heading**, **Bold**, **Italic**, **Strikethrough**, **Code**,
+  **Bullet**, **Task**, **Quote**, **Outdent**, **Indent**, **Undo** and **Redo**. A button acts on
+  what you selected and leaves the caret where it was.
+- On a phone the row sits right above the keyboard, with **Left** and **Right** first to move
+  the caret by one letter. See [Using Lifeline on a phone](phone.md).
+- **Done**, at the row's end, stops writing: the row goes, and on a phone the keyboard closes.
+  **Esc** does the same at the desk.
+- What you write saves by itself, a moment after you stop typing. If a save fails, a line
+  says **Not saved yet** above the row (below the text once you stop writing), with **Try
+  now** to save again. It stays until the Document is saved, and nothing you typed is lost: your
+  next change, or leaving the Document, tries again too. If that last try fails as well, a message
+  says **Couldn’t save**, with why.
+- Without a connection the Document is still saved, on this device, and syncs when you are back
+  online: no line shows.
+
 ## Attachments
 
 - Drop or paste an image into a body to attach it. It is embedded by name: `![[photo.png]]`.

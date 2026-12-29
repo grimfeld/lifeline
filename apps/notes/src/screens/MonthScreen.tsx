@@ -214,10 +214,11 @@ function MonthDay({
       aria-current={today ? "date" : undefined}
       onClick={() => pick(date)}
       className={cn(
-        "hover:bg-accent focus-visible:ring-ring/50 flex min-h-11 min-w-0 flex-col gap-0.5 overflow-hidden rounded-md border p-1 text-left outline-none focus-visible:ring-3 cq-sm:cq-max-md:h-24 cq-md:p-1.5 cq-lg:h-24",
+        "hover:bg-accent focus-visible:ring-ring/50 relative flex min-h-11 min-w-0 flex-col gap-0.5 overflow-hidden rounded-md border p-1 text-left outline-none focus-visible:z-2 focus-visible:ring-3 cq-sm:cq-max-md:h-24 cq-md:p-1.5 cq-lg:h-24",
         written ? "bg-card border-border" : "border-transparent",
         ahead && "border-border border-dashed",
-        picked && "ring-primary ring-2",
+        // Over the next day: with no gap between them its box would hide this ring's right side.
+        picked && "ring-primary z-1 ring-2",
       )}
     >
       <span className="flex w-full min-w-0 flex-wrap items-center gap-0.5">
