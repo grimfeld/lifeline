@@ -16,7 +16,7 @@ beforeEach(async () => {
 const tpl = (id: string, title: string, body: string, forType: string | undefined = "day") =>
   putDocument({ id, type: "template", title, folder: "Templates", body, ...(forType ? { forType } : {}) });
 
-describe("makeDefaultTemplate (CONTEXT.md \"Template\", ADR 0146)", () => {
+describe("makeDefaultTemplate (CONTEXT.md \"Template\", ADR 0148)", () => {
   it("swaps titles: the chosen one takes the type's id, the old default keeps its body under a name of its own", async () => {
     await tpl("old", "day", "old body");
     await tpl("new", "Gratitude day", "new body");

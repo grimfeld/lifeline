@@ -65,7 +65,7 @@ export function defaultTemplateFor(type: string, docs: readonly Document[]): Doc
 }
 
 /**
- * Make a type's Template its default (CONTEXT.md "Template", ADR 0146): the
+ * Make a type's Template its default (CONTEXT.md "Template", ADR 0148): the
  * chosen one takes the type's id as its title, and the old default — titled
  * by the id, so it has no name beyond it — becomes "<Type> (previous default)",
  * numbered when that is taken in its Folder by any but the chosen one, whose name is free. Both keep `forType`, so an old

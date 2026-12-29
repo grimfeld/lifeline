@@ -47,7 +47,7 @@ function DayRow({ date, day }: { date: DateStr; day: Note | undefined }) {
   );
 }
 
-/** An address for a review that can't exist (`2026-W60`, `2026-13`, anything else): it says so and leads to Reviews (ADR 0146). */
+/** An address for a review that can't exist (`2026-W60`, `2026-13`, anything else): it says so and leads to Reviews (ADR 0148). */
 function NoSuchReview({ raw }: { raw: string }) {
   const narrow = useNarrow();
   return (

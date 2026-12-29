@@ -11,7 +11,7 @@ import { DASHBOARD_FRAME, type AppManifest } from "@lifeline/core";
  * with the reason.
  */
 const EXCEPTIONS: Record<string, string> = {
-  "notes.templates": "Types' second tab (ADR 0146), reached from there; listed for the palette and the Phone bar",
+  "notes.templates": "Types' second tab (ADR 0148), reached from there; listed for the palette and the Phone bar",
 };
 
 let MODULE_SHELLS: typeof import("./shells").MODULE_SHELLS;

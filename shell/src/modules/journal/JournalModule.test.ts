@@ -5,7 +5,7 @@ import { screenRoute, templatesPath, type AppManifest } from "@lifeline/core";
 import { leadsTo, templatesHref } from "@lifeline/app-notes/src/domain/addresses";
 
 /**
- * The Journal's places (ADR 0146): Write, Reviews, Memories, Types (with
+ * The Journal's places (ADR 0148): Write, Reviews, Memories, Types (with
  * Templates as its second tab), and every address the Journal ever had still
  * opens one of its screens and leads where it did.
  */
@@ -42,7 +42,7 @@ describe("the Journal's places", () => {
 
   /**
    * Every address the Journal ever had: the screen it opens, and where that screen leads (an old
-   * address that moved redirects; the rest stay). Templates became Types' second tab (ADR 0146).
+   * address that moved redirects; the rest stay). Templates became Types' second tab (ADR 0148).
    */
   const OLD_ADDRESSES: [address: string, screen: string, leadsTo: string][] = [
     ["/app/journal", "notes.journal", "/app/journal"],

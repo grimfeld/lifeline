@@ -112,10 +112,10 @@ export function useDesk(stage: Stage | null) {
       const step = stepRoute(histories.current.get(front.target), index - previous);
       if (step) {
         histories.current.set(front.target, step.history);
-        if (step.route !== path) {
-          dispatch({ type: "route", id: front.id, route: step.route });
-          navigate(step.route, { replace: true });
-        }
+        // The Window takes the route it steps to even when the browser already shows it (it
+        // usually does): otherwise the URL moves back and the Window's page stays where it was.
+        if (step.route !== front.route) dispatch({ type: "route", id: front.id, route: step.route });
+        if (step.route !== path) navigate(step.route, { replace: true });
         return;
       }
     }

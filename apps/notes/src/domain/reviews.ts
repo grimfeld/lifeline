@@ -3,7 +3,7 @@ import { PERIOD_KINDS, daysOf, isPeriodKind, kindOfKey, periodKey, periodLabel, 
 import { isWrittenDay, ownWords, writtenDates, type DayLike } from "./written";
 
 /**
- * The Journal's Reviews place (ADR 0146): this week, month, quarter and year,
+ * The Journal's Reviews place (ADR 0148): this week, month, quarter and year,
  * then a shelf of the past stretches of one kind, written or not. Pure: it
  * reads the Journal's Documents as `DayLike`s.
  */

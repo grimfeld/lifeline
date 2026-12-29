@@ -70,7 +70,7 @@ export const notesApp: AppManifest = {
     // The old "Collections" links, kept working.
     { id: "notes.collections", title: "Collections", path: "journal/c", component: OldCollectionsRedirect, hidden: true },
     { id: "notes.collection", title: "Collection", path: "journal/c/:type", component: OldCollectionsRedirect, hidden: true },
-    // No place of its own now, but Types' Templates tab (`journal/t?tab=templates`, ADR 0146); listed, so the palette and a Phone bar slot still open it.
+    // No place of its own now, but Types' Templates tab (`journal/t?tab=templates`, ADR 0148); listed, so the palette and a Phone bar slot still open it.
     { id: "notes.templates", title: "Templates", path: "journal/templates", icon: LayoutTemplate, component: OldTemplatesRedirect },
     { id: "notes.doc", title: "Page", path: "journal/d/:id", component: JournalDocScreen, hidden: true },
   ],

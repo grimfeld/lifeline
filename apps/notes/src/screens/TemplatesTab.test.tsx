@@ -9,7 +9,7 @@ import { toast } from "@lifeline/ui";
 import { notesApp } from "../index";
 import { TemplatesTab } from "./TemplatesScreen";
 
-/** Templates' Make default (ADR 0146): the swap itself is Core's, tested in `defaultTemplate.test.ts`. */
+/** Templates' Make default (ADR 0148): the swap itself is Core's, tested in `defaultTemplate.test.ts`. */
 
 initApps([notesApp]);
 

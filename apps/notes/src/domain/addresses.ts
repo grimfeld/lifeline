@@ -1,6 +1,6 @@
 import { JOURNAL_HREF } from "./types";
 
-/** The Journal's Types (ADR 0146): its first tab, the user's own Types. */
+/** The Journal's Types (ADR 0148): its first tab, the user's own Types. */
 export const TYPES_HREF = `${JOURNAL_HREF}/t`;
 /** The `?tab=` value of Types' second tab. */
 export const TEMPLATES_TAB = "templates";
@@ -20,7 +20,7 @@ export function templatesHref(type?: string): string {
 }
 
 /**
- * Where a Journal address leads now (ADR 0146): the old Templates page (`/app/journal/templates`,
+ * Where a Journal address leads now (ADR 0148): the old Templates page (`/app/journal/templates`,
  * its `#templates-<type>` kept) is Types' Templates tab, and the old Collections (`/app/journal/c`,
  * `/app/journal/c/:type`) are the Types. Any other address leads to itself.
  */

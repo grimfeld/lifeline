@@ -43,7 +43,7 @@ function ShelfRow({ r, touch }: { r: ShelfReview; touch: boolean }) {
 }
 
 /**
- * /app/journal/p — the Journal's Reviews place (ADR 0146): this week, month,
+ * /app/journal/p — the Journal's Reviews place (ADR 0148): this week, month,
  * quarter and year, then a shelf of the past ones by the stretch chosen
  * (`?by=month`), newest first, written or not. Opening one goes to its review;
  * an unwritten past one offers Start the review there and makes nothing.

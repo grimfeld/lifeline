@@ -21,7 +21,7 @@ the Outtakes you cut from it.
   - **Chapters** in order — move one up or down with the arrows; **Chapter** adds a new one;
   - **Outtakes** — what you cut, kept.
 - The page in the middle. **Focus** (the expand icon) takes everything else away; **Esc**
-  leaves it.
+  leaves it. While you are writing, the first **Esc** ends writing and the second leaves Focus.
 - Each Chapter has its own status.
 
 ### Outtakes

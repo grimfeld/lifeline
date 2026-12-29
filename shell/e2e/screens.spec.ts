@@ -5,6 +5,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { encodeHandoff } from "@lifeline/handoff";
 import { CORE_URL, LONG_WORD, longText } from "./support/seed";
 import { inCore } from "./support/core";
+import { breakDocumentWrites } from "./support/saves";
 import { openPalette } from "./support/palette";
 import { expectNoBrokenLayout, layoutProblems } from "./support/layout";
 import { selectText } from "./support/selection";
@@ -1527,7 +1528,7 @@ function isoWeekKey(date: string): string {
 }
 
 /**
- * Reviews with a shelf (ADR 0146): this week's review and a past one written with the longest
+ * Reviews with a shelf (ADR 0148): this week's review and a past one written with the longest
  * words, and a written Day in the week between, so the shelf holds a written and an unwritten row.
  */
 async function seedReviews(page: Page) {
@@ -1572,6 +1573,33 @@ async function hideMargin(page: Page) {
 }
 
 /**
+ * Today's Day being written (#900): the caret in its text, so the editor's row
+ * of buttons shows, at the page's foot on the desk and above the keyboard on a phone.
+ */
+async function writeToday(page: Page) {
+  await workLocally(page);
+  await expect(page.getByRole("button", { name: "Previous day" })).toBeVisible();
+  await page.locator(".cm-content").first().click();
+  await expect(page.getByRole("toolbar", { name: "Markdown actions", exact: true })).toBeVisible();
+}
+
+/**
+ * Today's Day being written while its save fails (#902): the Not saved yet line
+ * above the row of buttons, in the page on the desk and on the row in the
+ * Phone dock, where Try now is at least 44 px to touch.
+ */
+async function writeTodayNotSaved(page: Page) {
+  await writeToday(page);
+  await breakDocumentWrites(page);
+  await page.keyboard.type(" more");
+  const line = page.locator("[data-not-saved]");
+  await expect(line).toBeVisible();
+  if ((page.viewportSize()?.width ?? 0) >= 768) return;
+  const box = await line.getByRole("button", { name: "Try now", exact: true }).boundingBox();
+  expect(Math.min(box!.width, box!.height), "Try now is at least 44 px each way").toBeGreaterThanOrEqual(44);
+}
+
+/**
  * The margin's Sheet on a phone (#893), at its On this day: today a year ago
  * written at the longest, under its tabs. At the desk the margin is a column
  * (its own rows), so nothing to open.
@@ -1598,7 +1626,7 @@ async function openMarginSheet(page: Page) {
 }
 
 /**
- * A review's margin as a Sheet on a phone (ADR 0146), at its Reports: the
+ * A review's margin as a Sheet on a phone (ADR 0148), at its Reports: the
  * seed's long-titled Documents ranked. At the desk the margin is a column (the
  * Week row's), so nothing to open.
  */
@@ -1628,6 +1656,37 @@ async function unfoldWhatHappened(page: Page) {
   await fold.click();
   await expect(fold).toHaveAttribute("aria-expanded", "true");
   await expect(dayStrip(page).getByRole("link", { name: new RegExp(longText("memory").slice(0, 20)) })).toBeVisible();
+}
+
+/**
+ * The Journal at Days (ADR 0146) with written Days at their longest: the open
+ * Day and another, quiet runs between them (one opened), a week whose review's
+ * opening words are long with an unbroken word and a week with none.
+ */
+async function seedDays(page: Page) {
+  await workLocally(page);
+  await page.evaluate(
+    async ({ coreUrl, long }: { coreUrl: string; long: string }) => {
+      const core = await import(/* @vite-ignore */ coreUrl);
+      for (const date of ["2001-02-05", "2001-02-13", "2001-02-18"]) await core.createDocument({ type: "daily", title: date, body: long });
+      await core.createDocument({ type: "week", title: "2001-W07", body: long });
+    },
+    { coreUrl: CORE_URL, long: `${longText("opening words")} ${LONG_WORD}${LONG_WORD} ${"and many more words ".repeat(30)}` },
+  );
+  const days = page.getByRole("list", { name: "Days" });
+  await days.getByRole("button", { name: "4 quiet days", exact: true }).click();
+  await expect(days.getByRole("link", { name: /opening words/ })).toBeVisible();
+  await expect(days.getByRole("link", { name: "Week 6, 2001 Write the review" })).toBeVisible();
+}
+
+/** Days with no written Day: every Day the seed made is emptied, leaving the empty state. */
+async function emptyDays(page: Page) {
+  await workLocally(page);
+  await page.evaluate(async (coreUrl) => {
+    const core = await import(/* @vite-ignore */ coreUrl);
+    for (const d of await core.documentsOf("daily")) await core.patchDocument(d.id, { body: "" });
+  }, CORE_URL);
+  await expect(page.getByText("No Day written yet.")).toBeVisible();
 }
 
 /** The Journal sidebar's calendar zoomed out `levels` times (1: a year's months, 2: the years list) — desk only, the sidebar is hidden below `lg`. */
@@ -2005,8 +2064,10 @@ const SCREENS: ScreenCase[] = [
   { name: "Journal · Day with a Memory", path: "/app/journal", afterOpen: seedDayMemory },
   { name: "Journal · Day, What happened unfolded", path: "/app/journal", afterOpen: unfoldWhatHappened },
   { name: "Journal · Day, margin hidden", path: "/app/journal", afterOpen: hideMargin },
+  { name: "Journal · Today, writing with the row of buttons", path: "/app/journal", afterOpen: writeToday },
+  { name: "Journal · Today, a page not saved", path: "/app/journal", afterOpen: writeTodayNotSaved },
   { name: "Journal · Day, the margin's Sheet", path: "/app/journal", afterOpen: openMarginSheet },
-  // Reviews (ADR 0146): the current four and the shelf, with long reviews, and with none (the seed's Days are today's).
+  // Reviews (ADR 0148): the current four and the shelf, with long reviews, and with none (the seed's Days are today's).
   { name: "Journal · Reviews", path: "/app/journal/p", afterOpen: seedReviews },
   { name: "Journal · Reviews (none)", path: "/app/journal/p" },
   { name: "Journal · Week", path: "/app/journal/p/:key", params: { key: "2026-W42" } },
@@ -2019,6 +2080,9 @@ const SCREENS: ScreenCase[] = [
   { name: "Journal · Month without a review", path: "/app/journal/p/:key", params: { key: "2001-02" } },
   { name: "Journal · Calendar months of a year", path: "/app/journal?d=2001-02-14", afterOpen: zoomCalendar(1) },
   { name: "Journal · Calendar years", path: "/app/journal?d=2001-02-14", afterOpen: zoomCalendar(2) },
+  // Days (ADR 0146): written Days with quiet runs and week lines, and the empty state.
+  { name: "Journal · Days", path: "/app/journal?d=2001-02-18&z=days", afterOpen: seedDays },
+  { name: "Journal · Days (none written)", path: "/app/journal?d=2001-02-18&z=days", afterOpen: emptyDays },
   { name: "Journal · Types", path: "/app/journal/t" },
   { name: "Journal · Types (old link)", path: "/app/journal/c" },
   // The Memories grid (ADR 0136): a tile with the longest title, and the empty state.

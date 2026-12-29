@@ -27,7 +27,7 @@ describe("the kit's token sets", () => {
     for (const name of Object.keys(dark)) expect(light, name).toHaveProperty(name);
   });
 
-  it("gives the sidebar a muted foreground of its own, equal to muted-foreground in either set (ADR 0146)", () => {
+  it("gives the sidebar a muted foreground of its own, equal to muted-foreground in either set (ADR 0148)", () => {
     for (const set of [block(/:root,\s*\.light/)!, block(/\.dark/)!]) expect(set["sidebar-muted-foreground"]).toBe(set["muted-foreground"]);
     expect(css).toContain("--color-sidebar-muted-foreground: var(--sidebar-muted-foreground);");
   });

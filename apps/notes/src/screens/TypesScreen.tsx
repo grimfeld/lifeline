@@ -51,7 +51,7 @@ function NewInTypeDialog({ type, open, onOpenChange }: { type: DocumentTypeDef; 
 }
 
 /**
- * /app/journal/t — the Journal's Types place (ADR 0146): a Types tab and a
+ * /app/journal/t — the Journal's Types place (ADR 0148): a Types tab and a
  * Templates tab, the tab in the address (`?tab=templates`; the Types tab has
  * none) so a link opens Templates, `#templates-<type>` one type's. The tabs
  * sit in the Phone dock on a phone, where they are a select.
