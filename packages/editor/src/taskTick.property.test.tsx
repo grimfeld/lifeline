@@ -73,6 +73,9 @@ const PIECES = [
   "---",
   "```daylog",
   "intro\rmore",
+  "see [[A\r]] there",
+  "see [[A|b\r]] and ![[c.png|d\r]]",
+  "- [ ] with [[A\r]] in it",
 ];
 
 function body(next: () => number): string {
@@ -80,7 +83,7 @@ function body(next: () => number): string {
   const lines: string[] = [];
   for (let i = 0; i < n; i++) lines.push(PIECES[Math.floor(next() * PIECES.length)]!);
   const bom = next() < 0.1 ? "\uFEFF" : "";
-  const front = next() < 0.25 ? '---\nnote: "- [ ] not one"\n---\n' : "";
+  const front = next() < 0.25 ? `---\nnote: "- [ ] not one"\n---\n${next() < 0.3 ? "\uFEFF" : ""}` : "";
   const end = next();
   return bom + front + lines.join(end < 0.15 ? "\r\n" : end < 0.3 ? "\r" : "\n");
 }

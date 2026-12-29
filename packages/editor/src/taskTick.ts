@@ -2,21 +2,19 @@ import { getDocument, patchDocument } from "@lifeline/core";
 import { toast } from "@lifeline/ui";
 
 /**
- * Where a drawn task's list item starts in the body, as the parse that drew
- * its box read it (`MarkdownView`): its line (from 0, the frontmatter's
- * counted, a `\r\n`, lone `\r` or `\n` ending each) and the column of its
- * marker (from 0, past a leading byte order mark).
+ * A task's box in a body: the line it is on (from 0, the frontmatter's counted,
+ * a `\r\n`, lone `\r` or `\n` ending each), where its mark sits on that line, and
+ * the line itself as it was drawn or written. The line is looked at again before
+ * anything changes, so a tick lands on that task or nowhere.
  */
 export interface TaskPlace {
   line: number;
-  column: number;
-}
-
-/** A box as a tick wrote it: its line (from 0), where its mark sits on it, the line as written, and whether it is ticked now. */
-export interface TickedBox {
-  line: number;
   mark: number;
   text: string;
+}
+
+/** A box as a tick wrote it, and whether it is ticked now. */
+interface TickedBox extends TaskPlace {
   checked: boolean;
 }
 
@@ -34,53 +32,58 @@ function markAfter(body: string, from: number): number {
 /** A line end as the parser counts one: `\r\n`, a lone `\r` or `\n`. */
 const LINE_END = /\r\n|\r|\n/g;
 
-/** Where each line of `body` starts (from 0), its lines ended as the parser ends them. */
-function lineStarts(body: string): number[] {
+/** Where each line of `body` starts, its lines ended as the parser ends them. */
+export function lineStarts(body: string): number[] {
   const starts = [0];
   for (const m of body.matchAll(LINE_END)) starts.push(m.index + m[0].length);
   return starts;
 }
 
-/** The body with the mark at `at` flipped, and the box as it is then. */
-function flip(body: string, at: number): { body: string; box: TickedBox } {
-  const checked = body[at] === " ";
-  const next = body.slice(0, at) + (checked ? "x" : " ") + body.slice(at + 1);
-  const starts = lineStarts(next);
-  let line = starts.length - 1;
-  while (starts[line]! > at) line--;
-  const start = starts[line]!;
-  const end = next.slice(start).search(/\r|\n/);
-  return { body: next, box: { line, mark: at - start, text: next.slice(start, end < 0 ? next.length : start + end), checked } };
+/**
+ * The box of the task whose list item starts at `line` and `column` of `body` (both from 0),
+ * as the parse that drew it read them. Null when no task starts there.
+ */
+export function taskAt(body: string, line: number, column: number): TaskPlace | null {
+  const starts = lineStarts(body);
+  if (line < 0 || line >= starts.length || column < 0) return null;
+  // The parser drops a byte order mark ahead of the text it draws, before it counts columns: a task starts on no other line that has one.
+  const from = starts[line]! + (body[starts[line]!] === "\uFEFF" ? 1 : 0) + column;
+  if (from >= (starts[line + 1] ?? body.length)) return null;
+  const at = markAfter(body, from);
+  if (at < 0) return null;
+  // The box may sit on a line under its marker's.
+  let on = line;
+  while (on + 1 < starts.length && starts[on + 1]! <= at) on++;
+  return { line: on, mark: at - starts[on]!, text: body.split(LINE_END)[on]! };
 }
 
+/** A line without what its box says: what a task is known by, ticked or not. */
+const unmarked = (text: string, mark: number) => text.slice(0, mark) + text.slice(mark + 1);
+
 /**
- * Ticks or unticks the task whose list item starts at `place`, as reading
- * mode drew it: only its box changes. Null when no task starts there.
+ * Ticks or unticks the task at `place`: only its box changes. On its line if that still reads
+ * as it did, ticked or not, else on the one line that does. Null when no line does, or several:
+ * the task has gone or changed since, and no other is ticked in its place.
  */
 export function toggleTaskAt(body: string, place: TaskPlace): { body: string; box: TickedBox } | null {
+  const { mark } = place;
   const lines = body.split(LINE_END);
-  const starts = lineStarts(body);
-  // The parser drops a leading byte order mark before it counts columns.
-  const bom = place.line === 0 && body.startsWith("\uFEFF") ? 1 : 0;
-  if (place.line < 0 || place.line >= lines.length || place.column < 0 || bom + place.column >= lines[place.line]!.length) return null;
-  const at = markAfter(body, starts[place.line]! + bom + place.column);
-  return at < 0 ? null : flip(body, at);
-}
-
-/**
- * Flips back the box a tick wrote: on its line if that line still reads as
- * written, else on the one line that does. Null when no line does, or several:
- * the task has gone, changed or been flipped back since, and nothing is written.
- */
-export function untickTask(body: string, box: TickedBox): string | null {
-  const lines = body.split(LINE_END);
-  let line = lines[box.line] === box.text ? box.line : -1;
-  if (line < 0) {
-    const same = lines.flatMap((l, i) => (l === box.text ? [i] : []));
+  const reads = (text: string | undefined) => !!text?.[mark] && " xX".includes(text[mark]) && unmarked(text, mark) === unmarked(place.text, mark);
+  let line = place.line;
+  if (!reads(lines[line])) {
+    const same = lines.flatMap((text, i) => (reads(text) ? [i] : []));
     if (same.length !== 1) return null;
     line = same[0]!;
   }
-  return flip(body, lineStarts(body)[line]! + box.mark).body;
+  const checked = lines[line]![mark] === " ";
+  const put = (text: string, at: number) => text.slice(0, at) + (checked ? "x" : " ") + text.slice(at + 1);
+  return { body: put(body, lineStarts(body)[line]! + mark), box: { line, mark, text: put(lines[line]!, mark), checked } };
+}
+
+/** Flips back the box a tick wrote (`toggleTaskAt`), or null when it has gone, changed or been flipped back since. */
+export function untickTask(body: string, box: TickedBox): string | null {
+  const back = toggleTaskAt(body, box);
+  return back && back.box.checked !== box.checked ? back.body : null;
 }
 
 /** A change to a body worked out from the body as it is when written: null writes nothing. */

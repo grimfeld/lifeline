@@ -435,25 +435,19 @@ export function DocumentEditor({ doc, def, index, autoFocus, showPanel = true, l
       placeholder="Write… [[ links any Document, #tags, ```daylog for the day's facts"
     />
   );
-  /** The text as it is now, typing not yet saved included (the editor stages each keystroke). */
-  const latestBody = (): string => {
-    if (typeof pending.current.body === "string") return pending.current.body;
-    if (echoes.current.editor !== null) return echoes.current.editor;
-    return typeof docRef.current.body === "string" ? docRef.current.body : "";
-  };
-  // A task ticked while reading changes that line alone, as a keystroke would; a page in Private is left as it is.
+  // A task ticked while reading changes that line alone, saved as a keystroke is, one save at a time; a page in Private is left as it is.
   // Worked out from the text as it is when written: once this editor is gone (or shows another
-  // Document), its Undo patches the stored body instead, and nothing else of the Document.
+  // Document), its Undo patches the stored body instead, after the last save on its way, and nothing else of the Document.
   const id = doc.id;
   const writeBody = async (update: BodyUpdate): Promise<void> => {
-    if (gone.current || docRef.current.id !== id) return patchBody(id, update);
-    const was = latestBody();
-    const next = update(was);
+    if (gone.current || docRef.current.id !== id) {
+      while (writing.current) await writing.current;
+      return patchBody(id, update);
+    }
+    const was = held().body;
+    const next = update(typeof was === "string" ? was : "");
     if (next === null) return;
-    // The tags the page has now (an Undo comes later than its tick), less those its text gives it.
-    const tags = Array.isArray(pending.current.tags) ? pending.current.tags : docRef.current.tags;
-    const inText = extractProseTags(was);
-    stage({ body: next, tags: effectiveTags(tags.filter((t) => !inText.includes(t)), next) }, true);
+    stage({ body: next }, true);
     setKeystrokes((k) => k + 1);
   };
   const onToggleTask = inPrivateFolder(doc.folder) ? undefined : (at: TaskPlace) => void tickTask(at, writeBody);

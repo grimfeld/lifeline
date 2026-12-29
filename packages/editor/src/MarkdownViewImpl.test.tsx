@@ -66,7 +66,7 @@ const boxes = (body: string, onToggleTask?: (at: TaskPlace) => void) => {
 /** Reading mode ticks a task where the page may be written: the box names its task, and where it starts in the body. */
 describe("MarkdownView's tasks", () => {
   const body = "---\nx: 1\n---\n- [ ]\n- [ ] one\n  - sub\n\n```\n- [ ] code\n```\n\n> - [x] quoted **two**\n\n1. [ ] three";
-  it("hands where its task starts to onToggleTask, the frontmatter's lines counted, which toggleTaskAt ticks", () => {
+  it("hands its task's place to onToggleTask, the frontmatter's lines counted, which toggleTaskAt ticks", () => {
     const tick = vi.fn();
     const host = boxes(body, tick);
     const all = [...host.querySelectorAll<HTMLElement>("[role=checkbox]")];
@@ -76,8 +76,8 @@ describe("MarkdownView's tasks", () => {
       ["three", "false"],
     ]);
     act(() => all[1]!.click());
-    expect(tick).toHaveBeenCalledWith({ line: 11, column: 2 });
-    expect(toggleTaskAt(body, { line: 11, column: 2 })?.body).toBe(body.replace("> - [x] quoted", "> - [ ] quoted"));
+    expect(tick).toHaveBeenCalledWith({ line: 11, mark: 5, text: "> - [x] quoted **two**" });
+    expect(toggleTaskAt(body, tick.mock.lastCall![0])?.body).toBe(body.replace("> - [x] quoted", "> - [ ] quoted"));
     act(() => all[2]!.click());
     expect(toggleTaskAt(body, tick.mock.lastCall![0])?.body).toBe(body.replace("1. [ ] three", "1. [x] three"));
   });
