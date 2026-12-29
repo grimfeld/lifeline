@@ -98,12 +98,18 @@ export function MarkdownView({ body, index, docDate, hideOwnDaylog, className, c
       },
       pre: ({ children }) => <>{children}</>,
       // A task's item tells its box what it says, the box's name, and where it starts in the body, the line a tick changes.
+      // A tickable one makes room for its box's touch area (`data-tickable`, editor.css).
       li: ({ node, children, ...rest }) => {
-        const li = <li {...rest}>{children}</li>;
         const start = node?.position?.start;
-        if (!start || !/\btask-list-item\b/.test(String(rest.className ?? ""))) return li;
+        if (!start || !/\btask-list-item\b/.test(String(rest.className ?? ""))) return <li {...rest}>{children}</li>;
         const task = { label: textOf(node).replace(/\s+/g, " ").trim(), at: { line: start.line - 1 + live.current.skipped, column: start.column - 1 } };
-        return <TaskOf.Provider value={task}>{li}</TaskOf.Provider>;
+        return (
+          <TaskOf.Provider value={task}>
+            <li {...rest} data-tickable={live.current.onToggleTask ? "" : undefined}>
+              {children}
+            </li>
+          </TaskOf.Provider>
+        );
       },
       input: ({ node: _node, ...props }) => (props.type === "checkbox" && live.current.onToggleTask ? <TaskBox checked={!!props.checked} onToggle={(at) => live.current.onToggleTask?.(at)} /> : <input {...props} />),
     }),

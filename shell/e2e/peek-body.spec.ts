@@ -136,3 +136,30 @@ test("the body is read and written beneath an App's own part too (a Project's)",
     )
     .toBe("The plan so far. And more.");
 });
+
+test("a read Peek's task box is ticked by a tap anywhere on its touch area, never by one meant for the task beside it", { tag: "@also-phone" }, async ({ page }) => {
+  const title = `Peek tasks ${Date.now()}`;
+  const peek = await peekNoteOverDay(page, [{ title, body: "- [ ] one\n- [ ] two\n- [ ] three" }]);
+  const two = peek.getByRole("checkbox", { name: "two" });
+  await expect(two).toBeVisible();
+  const box = (await two.boundingBox())!;
+  // The box's touch area reaches past its edges: the kit's 8px, 14px on a phone (44px in all).
+  const reach = (page.viewportSize()?.width ?? 0) < 768 ? 14 : 8;
+  const x = box.x + box.width / 2;
+  for (const y of [box.y - reach + 2, box.y + box.height + reach - 2]) {
+    const hit = await page.evaluate(([x, y]) => document.elementFromPoint(x!, y!)?.closest("[role=checkbox]")?.getAttribute("aria-label") ?? null, [x, y]);
+    expect(hit, `the point ${Math.round(y - box.y)}px from the box's top`).toBe("two");
+  }
+  await page.mouse.click(x, box.y + box.height + reach - 2);
+  await expect
+    .poll(() =>
+      page.evaluate(
+        async ({ coreUrl, title }) => {
+          const core = await import(/* @vite-ignore */ coreUrl);
+          return ((await core.documentsOf("note")) as { title: string; body?: string }[]).find((d) => d.title === title)?.body;
+        },
+        { coreUrl: CORE_URL, title },
+      ),
+    )
+    .toBe("- [ ] one\n- [x] two\n- [ ] three");
+});

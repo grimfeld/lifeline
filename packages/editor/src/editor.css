@@ -115,6 +115,13 @@
 .prose-note ul, .prose-note ol { padding-left: 1.4em; margin: 0.35em 0; }
 .prose-note ul { list-style: disc; } .prose-note ol { list-style: decimal; }
 .prose-note li > input[type="checkbox"] { margin-right: 0.4em; }
+/* A box ticked while reading is touched through an area taller than its row (the kit's 32px, 44px
+   in a narrow container): each tickable task takes that much room around its first line, so no two
+   areas overlap and a tap never ticks the task beside the one meant. */
+.prose-note li[data-tickable] { padding-block: max(0px, calc((2rem - 1lh) / 2)); }
+@container content (width < 48rem) {
+  .prose-note li[data-tickable] { padding-block: max(0px, calc((2.75rem - 1lh) / 2)); }
+}
 .prose-note blockquote { border-left: 2px solid var(--border); padding-left: 0.75em; color: var(--muted-foreground); margin: 0.5em 0; }
 .prose-note hr { border-color: var(--border); margin: 0.75em 0; }
 .prose-note code { font-family: ui-monospace, monospace; background: color-mix(in oklab, var(--muted) 60%, transparent); border-radius: 0.25rem; padding: 0 0.25em; font-size: 0.9em; }
