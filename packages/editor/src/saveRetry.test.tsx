@@ -290,6 +290,32 @@ describe("what a retry writes", () => {
     expect(writes.at(-1)!.body).toBe("one two");
   });
 
+  it("never writes over a change made elsewhere to a value typed and typed back here", async () => {
+    answer = land;
+    await draw(stored, land);
+    await rename("Fen");
+    await rename("Moor");
+    await draw({ ...stored }, land);
+    await draw({ ...stored, title: "Fen" } as Document, land);
+    await type("one two");
+    await wait(500);
+    expect(writes.at(-1)).toMatchObject({ title: "Fen", body: "one two" });
+  });
+
+  it("keeps a value typed back when the store still shows the one in between", async () => {
+    answer = land;
+    await draw(stored, land);
+    await rename("Fen");
+    const back = held();
+    await rename("Moor");
+    await type("one two");
+    await wait(500);
+    await draw({ ...stored, title: "Fen" } as Document, land);
+    answer = land;
+    await act(async () => back.land());
+    expect(writes.at(-1)).toMatchObject({ title: "Moor", body: "one two" });
+  });
+
   it("lets raw text clear a Field whose save is failing", async () => {
     await draw(stored, land, withField);
     const apply = async (text: string) => {

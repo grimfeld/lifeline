@@ -97,7 +97,8 @@ export function extended(trails: Trails, doc: Record<string, unknown>, patch: Re
 /** `trails` now the store shows `doc`: a value of ours is it catching up; any other is a change made elsewhere, and wins. */
 export function caughtUp(trails: Trails, doc: Record<string, unknown>): Trails {
   return mapTrails(trails, (trail, key) => {
-    const at = trail.findIndex((value) => sameValue(value, doc[key]));
+    // The last that matches: one written, changed and written back is the newest, landed.
+    const at = trail.map((value) => sameValue(value, doc[key])).lastIndexOf(true);
     return at < 0 ? [] : trail.slice(at);
   });
 }

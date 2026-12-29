@@ -103,6 +103,10 @@ describe("what was written and the store hasn't shown yet", () => {
     expect(caughtUp(caughtUp(trails, { body: "b" }), { body: "a" })).toEqual({});
   });
 
+  it("is nothing once the store shows a value written, changed and written back", () => {
+    expect(caughtUp({ title: ["Moor", "Fen", "Moor"] }, { title: "Moor" })).toEqual({});
+  });
+
   it("goes back to the write before, when the last one fails", () => {
     expect(newest(takenBack(trails, { body: "c" }))).toEqual({ body: "b" });
     expect(takenBack(takenBack(trails, { body: "c" }), { body: "b" })).toEqual({});

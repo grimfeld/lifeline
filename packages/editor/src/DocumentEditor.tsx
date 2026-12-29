@@ -135,7 +135,10 @@ export function DocumentEditor({ doc, def, index, autoFocus, showPanel = true, l
   const [title, setTitle] = useState(doc.title);
   useEffect(() => setTitle(doc.title), [doc.title]);
 
+  /** What was written and the store hasn't shown yet (`Trails`): only a Document it shows anew says it has. */
+  const trails = useRef<Trails>({});
   const docRef = useRef(doc);
+  if (docRef.current !== doc) trails.current = caughtUp(trails.current, doc);
   docRef.current = doc;
   // Kept in a ref: an App usually passes a fresh closure every render, and a
   // changing `write` used to re-run the unmount effect below on every render —
@@ -161,9 +164,6 @@ export function DocumentEditor({ doc, def, index, autoFocus, showPanel = true, l
   const waiting = useRef(false);
   /** Failures since a write last landed: each makes the next try by itself wait longer (`retryDelay`). */
   const failures = useRef(0);
-  /** What was written and the store hasn't shown yet (`Trails`). */
-  const trails = useRef<Trails>({});
-  trails.current = caughtUp(trails.current, doc);
   /** The Document as the editor holds it: the stored one, with what the store hasn't shown yet and what isn't saved. */
   const held = () => ({ ...docRef.current, ...newest(trails.current), ...pending.current }) as Document;
   /** Whether the Document is being deleted, or was: a try after that would bring it back. */
