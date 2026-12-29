@@ -110,8 +110,9 @@ export function MarginButton({ margin, docId, index }: { margin: Margin; docId?:
 /**
  * The column beside a Week, Month, Quarter or Year (no margin: that is a
  * Day's): its links, less the Day's local graph, then the Journal's sections
- * at the period's first day, then the period's Reports. A period whose review isn't started keeps all but the
- * links, so the column is never empty (#204).
+ * at the period's first day, then the period's Reports. A period whose
+ * review isn't started keeps all but the links, so the column is never empty
+ * (#204).
  */
 export function PeriodAside({ docId, periodKey: key }: { docId?: string; periodKey: string }) {
   const index = useLinkIndex();
@@ -128,7 +129,8 @@ export function PeriodAside({ docId, periodKey: key }: { docId?: string; periodK
 /**
  * What the margin beside a Day and a period's column both show around a
  * date: the calendar at its month (it pages by itself), the stretches the date
- * belongs to (each a review of its own) and the same day in earlier years. `open` is the Day open beside it, if one is.
+ * belongs to (each a review of its own) and the same day in earlier years.
+ * `open` is the Day open beside it, if one is.
  */
 function JournalSections({ date, open }: { date: DateStr; open?: DateStr }) {
   return (
