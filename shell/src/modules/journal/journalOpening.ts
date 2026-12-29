@@ -41,7 +41,7 @@ export function saveJournalOpening(workspaceId: string, choice: JournalOpening):
  * only leads on, and Settings is not a place to come back to, so neither counts.
  */
 export function rememberJournalPlace(workspaceId: string, path: string): void {
-  const pathname = path.split(/[?#]/)[0];
+  const pathname = path.replace(/[?#].*$/, "").replace(/\/+$/, "");
   if (pathname === "/module/journal" || pathname === "/module/journal/settings") return;
   try {
     localStorage.setItem(key(workspaceId, "left-off"), path);

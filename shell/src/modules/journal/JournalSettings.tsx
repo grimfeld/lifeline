@@ -90,8 +90,9 @@ function Entry({ title, blurb, commands }: { title: string; blurb: ReactNode; co
       <SectionHeading>{title}</SectionHeading>
       <p className="text-sm">{blurb}</p>
       <div className="flex min-w-0 flex-wrap gap-2 cq-max-md:flex-col">
-        {present.map((c) => (
-          <CommandButton key={c.id} command={c} />
+        {/* Keyed by place, not id: locking turns Lock into Unlock under the finger, and the keyboard's focus stays on it. */}
+        {present.map((c, i) => (
+          <CommandButton key={i} command={c} />
         ))}
       </div>
     </section>

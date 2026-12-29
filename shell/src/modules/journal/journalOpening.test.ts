@@ -45,6 +45,14 @@ describe("where the Journal opens", () => {
     expect(whereTheJournalOpens("home")).toBe("/app/journal/p/week");
   });
 
+  it("never leaves off at the Module's own address with a slash after it, which would only lead back to itself", () => {
+    saveJournalOpening("home", "left-off");
+    rememberJournalPlace("home", "/app/journal/p/week");
+    rememberJournalPlace("home", "/module/journal/");
+    rememberJournalPlace("home", "/module/journal/settings/");
+    expect(whereTheJournalOpens("home")).toBe("/app/journal/p/week");
+  });
+
   it("remembers where it was left off even while another choice holds, for when it is chosen", () => {
     rememberJournalPlace("home", "/app/journal/p");
     expect(whereTheJournalOpens("home")).toBe("/app/journal");

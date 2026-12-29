@@ -178,7 +178,8 @@ The last of the Journal's places. In order:
 - **Open the Journal at** — what opening the Journal from the Hub shows: **Today's Day** (at
   first), **Where I left off** (the place you last had open in the Journal), or **The month**
   (this month's review). This device keeps the choice; another device keeps its own. **Open
-  today** and links to a date still go where they say. A choice that can't be saved says so, and
+  today** and links to a date still go where they say, and a Journal Window already open at the desk
+  comes to the front as it is. A choice that can't be saved says so, and
   the earlier one stays.
 - **Types and Templates** — **Document types & templates…**, as in the palette: the Bases.
 - **Private folder** — whether it is set up, locked or unlocked, and its Commands (below).

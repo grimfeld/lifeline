@@ -4,7 +4,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router";
-import { createWorkspace, currentWorkspaceId, initApps, openDb, setCurrentWorkspace } from "@lifeline/core";
+import { createWorkspace, currentWorkspaceId, initApps, openDb, setCurrentWorkspace, setPrivatePassword } from "@lifeline/core";
 import { Toaster } from "@lifeline/ui";
 import { JournalSettings } from "./JournalSettings";
 import { journalOpening } from "./journalOpening";
@@ -111,6 +111,16 @@ describe("the Journal's Settings", () => {
   it("offers to set up the Private folder while there is none, as its Command does", async () => {
     await render();
     expect(button("Set up private notes…")).toBeTruthy();
+  });
+
+  it("keeps the keyboard's place when the Private folder is locked: the button is then Unlock", async () => {
+    await setPrivatePassword("hunter22");
+    await render();
+    const lock = button("Lock private notes")!;
+    lock.focus();
+    await act(async () => lock.click());
+    await settle();
+    expect(document.activeElement?.textContent?.trim()).toBe("Unlock private notes…");
   });
 
   it("opens Clean up unused attachments…, as its Command does", async () => {
