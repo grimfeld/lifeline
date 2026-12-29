@@ -516,6 +516,8 @@ test.describe("Journal navigation · the margin's Sheet on a phone (#893)", { ta
     expect((await tabs.boundingBox())!.height, "the tabs are at least 44 px high").toBeGreaterThanOrEqual(44);
     await expect(tabs).toHaveText("Links");
     await expect(sheet(page).getByRole("heading", { name: "Graph" })).toBeVisible();
+    const step = (await sheet(page).getByRole("button", { name: "2 steps" }).boundingBox())!;
+    expect(Math.min(step.width, step.height), "the graph's steps are at least 44 px each way").toBeGreaterThanOrEqual(44);
     await tabs.click();
     await expect(page.getByRole("option")).toHaveText(["Links", "Calendar", "Reviews", "On this day"]);
     await page.keyboard.press("Escape");
