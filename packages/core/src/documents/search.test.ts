@@ -1,6 +1,14 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+import { splitFrontmatter } from "../markdown";
 import { searchDocuments, searchPages, tagSnippet } from "./search";
 import type { Document, DocumentTypeDef } from "./types";
+
+// A pass-through spy: how many times search.ts strips a body down to its words.
+vi.mock("../markdown", async (load) => {
+  const real = await load<typeof import("../markdown")>();
+  return { ...real, splitFrontmatter: vi.fn(real.splitFrontmatter) };
+});
+const strips = () => vi.mocked(splitFrontmatter).mock.calls.length;
 
 const note = (id: string, title: string, body: string, updatedAt = "2026-01-01"): Document => ({ id, title, body, type: "note", folder: "", tags: [], createdAt: "2026-01-01", updatedAt, deleted: 0 });
 
@@ -27,6 +35,20 @@ describe("searchDocuments", () => {
   it("snippets around a body match and returns nothing for an empty query", () => {
     expect(searchDocuments(notes, "particle")[0]?.snippet).toContain("alpha particle");
     expect(searchDocuments(notes, "  ")).toEqual([]);
+  });
+  it("strips each Document's body once: a second search over the same Documents strips none again", () => {
+    const fresh = Array.from({ length: 5 }, (_, i) => note(`s${i}`, `Note ${i}`, `**bold** words number ${i} about tides`));
+    searchDocuments(fresh, "tides");
+    const before = strips();
+    expect(searchDocuments(fresh, "number").map((h) => h.doc.id)).toHaveLength(5);
+    expect(searchDocuments(fresh, "tides")[0]?.snippet).toContain("bold words number");
+    expect(strips()).toBe(before);
+  });
+  it("keeps at most `limit` hits, the best ranked, and builds the words around a match only for those", () => {
+    const fresh = Array.from({ length: 5 }, (_, i) => note(`l${i}`, `Harbour ${i}`, `body ${i}`, `2026-02-0${i + 1}`));
+    const before = strips();
+    expect(searchDocuments(fresh, "harbour", () => [], 2).map((h) => h.doc.id)).toEqual(["l4", "l3"]);
+    expect(strips() - before).toBeLessThanOrEqual(2);
   });
 });
 
@@ -81,6 +103,10 @@ describe("searchPages (the palette's search)", () => {
 
   it("lists what the Vault lists: never a Document whose type takes no body, even with text in it", () => {
     expect(searchPages(pages, "lighthouse", { gate: open, typeOf }).map((h) => h.doc.id)).not.toContain("keeper");
+  });
+
+  it("keeps at most `limit` pages", () => {
+    expect(searchPages(pages, "lighthouse", { gate: open, typeOf, limit: 2 })).toHaveLength(2);
   });
 
   it("gives the words around the match", () => {

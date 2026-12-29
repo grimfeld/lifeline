@@ -18,7 +18,7 @@ function plainText(body: string): string {
 }
 
 /** `radius` chars either side of [from, to) in `text`, with ellipses where cut. */
-export function snippetAround(text: string, from: number, to: number, radius = 60): string {
+function snippetAround(text: string, from: number, to: number, radius = 60): string {
   const start = Math.max(0, from - radius);
   const end = Math.min(text.length, to + radius);
   return (start > 0 ? "…" : "") + text.slice(start, end).trim() + (end < text.length ? "…" : "");
@@ -40,28 +40,63 @@ export interface SearchHit {
   snippet: string;
 }
 
+interface Words {
+  body: string;
+  plain: string;
+  lower: string;
+}
+
+/**
+ * Each Document's words, stripped and lower-cased once: the store hands back the
+ * same object for a Document that hasn't changed, so typing in the palette
+ * re-strips nothing. Keyed by the object, so a dropped Document drops its entry.
+ */
+const wordsCache = new WeakMap<Document, Words>();
+
+function wordsOf(doc: Document): Words {
+  const body = bodyOf(doc);
+  const cached = wordsCache.get(doc);
+  if (cached && cached.body === body) return cached;
+  const plain = plainText(body);
+  const words = { body, plain, lower: plain.toLowerCase() };
+  wordsCache.set(doc, words);
+  return words;
+}
+
+/** The start of a body's words, as `excerpt` gives it. */
+function opening(plain: string, n = 120): string {
+  return plain.length > n ? plain.slice(0, n - 1) + "…" : plain;
+}
+
 /**
  * Case-insensitive full-text over title, aliases (frontmatter) and body.
  * Ranking: title match, then alias, then body; ties by most recently updated.
+ * Keeps the best `limit` hits, and builds the words around a match only for those.
  */
-export function searchDocuments(docs: Document[], query: string, aliasesOf: (n: Document) => string[] = () => []): SearchHit[] {
+export function searchDocuments(
+  docs: Document[],
+  query: string,
+  aliasesFor: (n: Document) => string[] = () => [],
+  limit = Infinity,
+): SearchHit[] {
   const q = query.trim().toLowerCase();
   if (!q) return [];
-  const hits: { doc: Document; rank: number; snippet: string }[] = [];
+  const hits: { doc: Document; rank: number; at: number }[] = [];
   for (const doc of docs) {
-    if (doc.title.toLowerCase().includes(q)) {
-      hits.push({ doc, rank: 0, snippet: excerpt(bodyOf(doc), 120) });
-      continue;
+    if (doc.title.toLowerCase().includes(q)) hits.push({ doc, rank: 0, at: -1 });
+    else if (aliasesFor(doc).some((a) => a.toLowerCase().includes(q))) hits.push({ doc, rank: 1, at: -1 });
+    else {
+      const at = wordsOf(doc).lower.indexOf(q);
+      if (at >= 0) hits.push({ doc, rank: 2, at });
     }
-    if (aliasesOf(doc).some((a) => a.toLowerCase().includes(q))) {
-      hits.push({ doc, rank: 1, snippet: excerpt(bodyOf(doc), 120) });
-      continue;
-    }
-    const text = plainText(bodyOf(doc));
-    const i = text.toLowerCase().indexOf(q);
-    if (i >= 0) hits.push({ doc, rank: 2, snippet: snippetAround(text, i, i + q.length) });
   }
-  return hits.sort((a, b) => a.rank - b.rank || b.doc.updatedAt.localeCompare(a.doc.updatedAt)).map(({ doc, snippet }) => ({ doc, snippet }));
+  return hits
+    .sort((a, b) => a.rank - b.rank || b.doc.updatedAt.localeCompare(a.doc.updatedAt))
+    .slice(0, limit)
+    .map(({ doc, at }) => {
+      const { plain } = wordsOf(doc);
+      return { doc, snippet: at < 0 ? opening(plain) : snippetAround(plain, at, at + q.length) };
+    });
 }
 
 /** The palette searches pages from this many letters on: fewer would match half of everything. */
@@ -77,11 +112,11 @@ export const PAGE_SEARCH_MIN = 3;
 export function searchPages(
   docs: Document[],
   query: string,
-  { gate, typeOf }: { gate: PrivateGate; typeOf: (type: string) => DocumentTypeDef | undefined },
+  { gate, typeOf, limit }: { gate: PrivateGate; typeOf: (type: string) => DocumentTypeDef | undefined; limit?: number },
 ): SearchHit[] {
   if (query.trim().length < PAGE_SEARCH_MIN) return [];
   const pages = visibleUnder(docs, gate).filter((d) => d.type !== TEMPLATE_TYPE && isVaultDoc(d, typeOf(d.type)));
-  return searchDocuments(pages, query, (d) => aliasesOf(d, typeOf(d.type)));
+  return searchDocuments(pages, query, (d) => aliasesOf(d, typeOf(d.type)), limit);
 }
 
 function escapeRe(s: string): string {
