@@ -481,3 +481,70 @@ test.describe("Journal navigation · the foot of the page (#894)", () => {
     expect(await titlesOf(page, "daily")).not.toContain("1997-05-11");
   });
 });
+
+/**
+ * The margin on a phone (#893): one button in the Phone dock opens it as a
+ * bottom Sheet whose tabs (a select under a thumb) are Links, Calendar, Reviews
+ * and On this day. Following anything in it closes it.
+ */
+test.describe("Journal navigation · the margin's Sheet on a phone (#893)", { tag: "@phone" }, () => {
+  const sheet = (page: Page) => page.getByRole("dialog", { name: "Margin" });
+  const openMargin = async (page: Page, name: string | RegExp = /^Margin/) => {
+    await page.getByRole("button", { name }).click();
+    await expect(sheet(page)).toBeVisible();
+  };
+  const showTab = async (page: Page, tab: string) => {
+    await sheet(page).getByRole("combobox", { name: "Part of the margin" }).click();
+    await page.getByRole("option", { name: tab, exact: true }).click();
+  };
+
+  test("the dock's Margin button opens Links, Calendar, Reviews and On this day, and following a date, a review or a day closes it", async ({ page }) => {
+    await seedJournal(page, {
+      persons: ["Ada Lovelace", "Charles Babbage"],
+      days: { "1998-03-03": "Tea with [[Ada Lovelace]]; Charles Babbage came too.", "1997-03-03": "A year before, by the sea." },
+    });
+    await openDay(page, "1998-03-03");
+
+    // The button counts the names not linked, and is a thumb's size.
+    const button = page.getByRole("button", { name: "Margin, 1 unlinked" });
+    const box = await button.boundingBox();
+    expect(Math.min(box!.width, box!.height), "the Margin button is at least 44 px each way").toBeGreaterThanOrEqual(44);
+    await openMargin(page, "Margin, 1 unlinked");
+
+    // Links first: the unlinked names, the backlinks and the local graph.
+    const tabs = sheet(page).getByRole("combobox", { name: "Part of the margin" });
+    expect((await tabs.boundingBox())!.height, "the tabs are at least 44 px high").toBeGreaterThanOrEqual(44);
+    await expect(tabs).toHaveText("Links");
+    await expect(sheet(page).getByRole("heading", { name: "Graph" })).toBeVisible();
+    await tabs.click();
+    await expect(page.getByRole("option")).toHaveText(["Links", "Calendar", "Reviews", "On this day"]);
+    await page.keyboard.press("Escape");
+
+    // On this day: following the year before opens it and closes the Sheet.
+    await showTab(page, "On this day");
+    await sheet(page).getByRole("link", { name: /A year before, by the sea\./ }).click();
+    await expect(page).toHaveURL(/\?d=1997-03-03$/);
+    await expect(sheet(page)).toBeHidden();
+
+    // Calendar: its arrows page it and keep the Sheet; a picked day opens and closes it.
+    await openDay(page, "1998-03-03");
+    await openMargin(page);
+    await showTab(page, "Calendar");
+    const cal = sheet(page).getByRole("group", { name: "Calendar" });
+    await cal.getByRole("button", { name: "Next month" }).click();
+    await expect(cal.getByRole("button", { name: "April 1998" })).toBeVisible();
+    await cal.getByRole("button", { name: "Previous month" }).click();
+    await calendarTile(cal, "1998-03-10").click();
+    await expect(page).toHaveURL(/\?d=1998-03-10$/);
+    await expect(sheet(page)).toBeHidden();
+
+    // A date with no Day: no Links, the Sheet opens on the calendar; a review opens and closes it.
+    await openMargin(page, "Margin");
+    await expect(sheet(page).getByRole("combobox", { name: "Part of the margin" })).toHaveText("Calendar");
+    await showTab(page, "Reviews");
+    await sheet(page).getByRole("link", { name: /^Month March 1998/ }).click();
+    await expect(page).toHaveURL(/\/p\/1998-03$/);
+    await expect(sheet(page)).toBeHidden();
+    expect(await titlesOf(page, "daily")).not.toContain("1998-03-10");
+  });
+});

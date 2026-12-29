@@ -90,9 +90,9 @@ test("from a past Event's Peek, Add a memory keeps a Memory about it, and its th
   await expect(panel.locator("a img")).toHaveCount(1);
 });
 
-/** Below `lg` the Day's side column is the Links sheet, opened from the Links button. */
+/** Below `lg` the Day's margin is a Sheet, opened on its Links from the Margin button. */
 async function showDayLinks(page: Page) {
-  const links = page.getByRole("button", { name: /^Links/ });
+  const links = page.getByRole("button", { name: /^Margin/ });
   if (await links.isVisible()) await links.click();
 }
 

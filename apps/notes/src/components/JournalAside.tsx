@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { chordLabel, excerpt, formatHuman, todayStr, useAllDocumentsFresh, useLinkIndex, useUnlinkedIn, type DateStr, type Document, type LinkIndex } from "@lifeline/core";
-import { Button, Tooltip, TooltipContent, TooltipTrigger } from "@lifeline/ui";
-import { PanelRightClose, PanelRightOpen } from "lucide-react";
+import { Button, Sheet, SheetContent, SheetTitle, Tabs, TabsContent, TabsList, TabsTrigger, Tooltip, TooltipContent, TooltipTrigger, cn, useNarrow } from "@lifeline/ui";
+import { PanelBottomOpen, PanelRightClose, PanelRightOpen } from "lucide-react";
 import { useNotes } from "../data/repo";
-import { isMarginKey, marginShown, storeMargin } from "../domain/margin";
+import { isMarginKey, marginButtonName, marginShown, marginTabs, storeMargin, type MarginTab } from "../domain/margin";
 import { onThisDay } from "../domain/journalStats";
 import { writtenDates } from "../domain/written";
 import { PERIOD_KINDS, PERIOD_LABELS, periodKey, periodLabel, periodRange } from "../domain/periods";
@@ -66,7 +66,7 @@ export function useMargin(): Margin {
 /**
  * At the desk (from `lg`, where the margin is a column), the button that
  * shows and hides it. Hidden, its badge counts the Day's names not linked.
- * Below `lg` the Links button opens the margin instead.
+ * Below `lg` `MarginSheetButton` opens the margin instead.
  */
 export function MarginButton({ margin, docId, index }: { margin: Margin; docId?: string; index: LinkIndex }) {
   const unlinked = useUnlinkedIn(index, docId ?? "").length;
@@ -112,44 +112,145 @@ export function PeriodAside({ docId, periodKey: key }: { docId?: string; periodK
  * years. `open` is the Day open beside it, if one is.
  */
 function JournalSections({ date, open }: { date: DateStr; open?: DateStr }) {
-  const navigate = useNavigate();
-  const notes = useNotes();
-  const fresh = useAllDocumentsFresh();
-  const dailies = useMemo(() => notes.filter((n) => n.type === DAILY), [notes]);
-  const written = useMemo(() => writtenDates(dailies), [dailies]);
-  const periods = useMemo(() => new Set(notes.filter((n) => (PERIOD_TYPES as readonly string[]).includes(n.type)).map((n) => n.title)), [notes]);
-  const byDate = useMemo(() => new Map(dailies.map((n) => [n.title, n])), [dailies]);
-  const earlier = useMemo(() => onThisDay([...written], date, { years: "all", alsoWeeks: false }), [written, date]);
-
   return (
     <>
-      <JournalCalendar date={date} open={open} written={written} onPick={(d) => navigate(journalHref(d, todayStr()))} />
-      <section className="grid gap-1">
-        <h2 className="text-muted-foreground text-xs font-medium tracking-wide uppercase">Reviews</h2>
-        {PERIOD_KINDS.map((k) => {
-          const key = periodKey(k, date);
-          return (
-            <Link key={k} to={periodHref(key)} className="hover:bg-accent flex min-w-0 items-center gap-2 rounded px-1.5 py-1 text-sm">
-              <span className="text-muted-foreground w-14 shrink-0 text-xs">{PERIOD_LABELS[k].one}</span>
-              <span className="min-w-0 flex-1 truncate">{periodLabel(key)}</span>
-              {periods.has(key) && <span className="bg-primary size-1.5 shrink-0 rounded-full" title="Written" />}
-            </Link>
-          );
-        })}
-      </section>
-      <section className="grid gap-1">
-        <h2 className="text-muted-foreground text-xs font-medium tracking-wide uppercase">On this day</h2>
-        {earlier.length === 0 ? (
-          fresh && <p className="text-muted-foreground text-xs">Nothing from earlier years yet.</p>
-        ) : (
-          earlier.map((h) => (
-            <Link key={h.date} to={journalHref(h.date)} className="hover:bg-accent grid min-w-0 gap-1 rounded px-1.5 py-1">
-              <span className="text-xs font-medium">{formatHuman(h.date)}</span>
-              <span className="text-muted-foreground line-clamp-2 text-xs">{excerpt(byDate.get(h.date)?.body ?? "", 160)}</span>
-            </Link>
-          ))
-        )}
-      </section>
+      <MarginCalendar date={date} open={open} />
+      <MarginReviews date={date} />
+      <MarginOnThisDay date={date} />
+    </>
+  );
+}
+
+/** The Days written, by date, from the store. */
+function useDailies() {
+  const notes = useNotes();
+  const dailies = useMemo(() => notes.filter((n) => n.type === DAILY), [notes]);
+  const written = useMemo(() => writtenDates(dailies), [dailies]);
+  return { notes, dailies, written };
+}
+
+/** The margin's month, paging by itself; a day picked opens (and `onFollow` closes a Sheet). */
+function MarginCalendar({ date, open, onFollow }: { date: DateStr; open?: DateStr; onFollow?: () => void }) {
+  const navigate = useNavigate();
+  const { written } = useDailies();
+  return (
+    <JournalCalendar
+      date={date}
+      open={open}
+      written={written}
+      onPick={(d) => {
+        onFollow?.();
+        navigate(journalHref(d, todayStr()));
+      }}
+    />
+  );
+}
+
+/** A row of the margin: on a phone's Sheet (`touch`), 44 px to a thumb. */
+const row = (touch?: boolean) => cn("hover:bg-accent min-w-0 rounded px-1.5 py-1", touch && "min-h-11");
+
+/** The stretches the date belongs to, each a review of its own, marked when written. */
+function MarginReviews({ date, touch }: { date: DateStr; touch?: boolean }) {
+  const { notes } = useDailies();
+  const periods = useMemo(() => new Set(notes.filter((n) => (PERIOD_TYPES as readonly string[]).includes(n.type)).map((n) => n.title)), [notes]);
+  return (
+    <section className="grid gap-1">
+      <h2 className="text-muted-foreground text-xs font-medium tracking-wide uppercase">Reviews</h2>
+      {PERIOD_KINDS.map((k) => {
+        const key = periodKey(k, date);
+        return (
+          <Link key={k} to={periodHref(key)} className={cn(row(touch), "flex items-center gap-2 text-sm")}>
+            <span className="text-muted-foreground w-14 shrink-0 text-xs">{PERIOD_LABELS[k].one}</span>
+            <span className="min-w-0 flex-1 truncate">{periodLabel(key)}</span>
+            {periods.has(key) && <span className="bg-primary size-1.5 shrink-0 rounded-full" title="Written" />}
+          </Link>
+        );
+      })}
+    </section>
+  );
+}
+
+/** The same day in earlier years, each with the start of what was written. */
+function MarginOnThisDay({ date, touch }: { date: DateStr; touch?: boolean }) {
+  const fresh = useAllDocumentsFresh();
+  const { dailies, written } = useDailies();
+  const byDate = useMemo(() => new Map(dailies.map((n) => [n.title, n])), [dailies]);
+  const earlier = useMemo(() => onThisDay([...written], date, { years: "all", alsoWeeks: false }), [written, date]);
+  return (
+    <section className="grid gap-1">
+      <h2 className="text-muted-foreground text-xs font-medium tracking-wide uppercase">On this day</h2>
+      {earlier.length === 0 ? (
+        fresh && <p className="text-muted-foreground text-xs">Nothing from earlier years yet.</p>
+      ) : (
+        earlier.map((h) => (
+          <Link key={h.date} to={journalHref(h.date)} className={cn(row(touch), "grid content-center gap-1")}>
+            <span className="text-xs font-medium">{formatHuman(h.date)}</span>
+            <span className="text-muted-foreground line-clamp-2 text-xs">{excerpt(byDate.get(h.date)?.body ?? "", 160)}</span>
+          </Link>
+        ))
+      )}
+    </section>
+  );
+}
+
+const TAB_LABELS: Record<MarginTab, string> = { links: "Links", calendar: "Calendar", reviews: "Reviews", "on-this-day": "On this day" };
+
+/**
+ * Below the desk's width (a phone, a narrow Window), where the margin is no
+ * column: one button (in the Phone dock on a phone) opening it as a bottom
+ * Sheet, a tab for each of its parts — Links (on a Day), Calendar, Reviews and
+ * On this day. Following anything in it (a link, a day, a review) closes it.
+ * Its badge counts the Day's names not linked.
+ */
+export function MarginSheetButton({ date, doc, index }: { date: DateStr; doc?: Document; index: LinkIndex }) {
+  const [open, setOpen] = useState(false);
+  const [picked, setPicked] = useState<MarginTab>("links");
+  const narrow = useNarrow();
+  const unlinked = useUnlinkedIn(index, doc?.id ?? "").length;
+  const count = doc ? unlinked : 0;
+  const tabs = marginTabs(!!doc);
+  const tab = tabs.includes(picked) ? picked : tabs[0];
+  const close = () => setOpen(false);
+  return (
+    <>
+      {/* A thumb's 44 px when narrow: a width, as the Phone dock's line zeroes its items' min-width. */}
+      <Button size="icon" variant="ghost" className={cn("relative shrink-0 cq-lg:hidden", narrow && "min-h-11 w-11")} onClick={() => setOpen(true)} aria-label={marginButtonName(count)}>
+        <PanelBottomOpen />
+        {count > 0 && <span className="bg-primary text-primary-foreground text-2xs absolute -top-1 -right-1 min-w-4 rounded-full px-1 leading-4 tabular-nums">{count}</span>}
+      </Button>
+      <Sheet open={open} onOpenChange={setOpen}>
+        <SheetContent side="bottom" aria-describedby={undefined} className="max-h-[80vh]">
+          <SheetTitle>Margin</SheetTitle>
+          <Tabs value={tab} onValueChange={(v) => setPicked(v as MarginTab)} className="min-h-0 flex-1">
+            <div className="px-4">
+              <TabsList aria-label="Part of the margin" className={cn("w-full", narrow && "min-h-11")}>
+                {tabs.map((t) => (
+                  <TabsTrigger key={t} value={t}>
+                    {TAB_LABELS[t]}
+                  </TabsTrigger>
+                ))}
+              </TabsList>
+            </div>
+            {/* A link followed (a Memory, a review, a day in an earlier year) closes the Sheet; the calendar's days and the links' graph say so themselves. */}
+            <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-4" onClickCapture={(e) => (e.target as HTMLElement).closest("a[href]") && close()}>
+              {doc && (
+                <TabsContent value="links">
+                  <JournalLinks docId={doc.id} doc={doc} index={index} onFollow={close} />
+                </TabsContent>
+              )}
+              <TabsContent value="calendar">
+                <MarginCalendar date={date} open={doc ? date : undefined} onFollow={close} />
+              </TabsContent>
+              <TabsContent value="reviews">
+                <MarginReviews date={date} touch={narrow} />
+              </TabsContent>
+              <TabsContent value="on-this-day">
+                <MarginOnThisDay date={date} touch={narrow} />
+              </TabsContent>
+            </div>
+          </Tabs>
+        </SheetContent>
+      </Sheet>
     </>
   );
 }
