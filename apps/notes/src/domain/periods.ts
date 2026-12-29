@@ -171,13 +171,13 @@ function isCalendarPeriod(kind: PeriodKind, key: string): boolean {
   return true;
 }
 
-/** "Tuesday 14 March 2023": the weekday, then the date in the locale's order. */
-function dayLabel(date: DateStr, locale?: string): string {
+/** "Tuesday 14 March 2023": the weekday, then the date in the locale's order; without the year when `withYear` is false. */
+function dayLabel(date: DateStr, locale?: string, withYear = true): string {
   const { y, m, d } = parts(date);
   const at = new Date(Date.UTC(y, m - 1, d));
   // Weekday and date apart: joined, en-GB puts a comma after the weekday.
   const weekday = at.toLocaleDateString(locale, { weekday: "long", timeZone: "UTC" });
-  return `${weekday} ${at.toLocaleDateString(locale, { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" })}`;
+  return `${weekday} ${at.toLocaleDateString(locale, { day: "numeric", month: "long", year: withYear ? "numeric" : undefined, timeZone: "UTC" })}`;
 }
 
 /**
@@ -186,13 +186,9 @@ function dayLabel(date: DateStr, locale?: string): string {
  * is not today's.
  */
 export function dayLine(date: DateStr, today: DateStr, locale?: string): { date: string; note: string } {
-  const { y, m, d } = parts(date);
-  const at = new Date(Date.UTC(y, m - 1, d));
-  const weekday = at.toLocaleDateString(locale, { weekday: "long", timeZone: "UTC" });
-  const year = y === parts(today).y ? undefined : "numeric";
   const when = date === today ? " · today" : date > today ? " · ahead" : "";
   return {
-    date: `${weekday} ${at.toLocaleDateString(locale, { day: "numeric", month: "long", year, timeZone: "UTC" })}`,
+    date: dayLabel(date, locale, parts(date).y !== parts(today).y),
     note: `W${pad(isoWeek(date).week)}${when}`,
   };
 }
