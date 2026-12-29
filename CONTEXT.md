@@ -545,7 +545,7 @@ How far out the Journal is read, one of four, moved between with one row of tabs
 _Avoid_: zoom level, view, mode, scale
 
 ### Margin
-What lies beside a Day, or a review, in the Journal, in this order: its **Links** (the Day's Memories with Remember, its unlinked names, its Backlinks and its Local graph), its **month** as a small calendar (not the Calendar App), the **Reviews** it belongs to, and **On this day**. At the desk it is a column beside the page that one button, or `Ctrl+\` (`⌘\` on a Mac), shows and hides; the choice is kept on the device, never synced, and the page keeps a readable width while it is hidden, the button counting the Day's unlinked names. Below the desk's width (a phone, a narrow Window) one button opens it instead, as a Sheet with a tab for each part, all in view on a phone too; following anything in it closes it. A review (a Week, Month, Quarter or Year) has one too, shown and hidden alike: its Links (no Memories, no Local graph), the calendar at its first day, the Reviews, On this day, then its **Reports**, with mentioned, seen and visited counted apart (ADR 0148). Today's parts, gathered under one name: nothing in it is stored.
+What lies beside a Day, or a review, in the Journal, in this order: its **Links** (the Day's Memories with Remember, its unlinked names, its Backlinks and its Local graph), its **month** as a small calendar (not the Calendar App), the **Reviews** it belongs to, and **On this day**. At the desk it is a column beside the page that one button, or `Ctrl+\` (`⌘\` on a Mac), shows and hides; the choice is kept on the device, never synced, and the page keeps a readable width while it is hidden, the button counting the Day's unlinked names. Below the desk's width (a phone, a narrow Window) one button opens it instead, as a Sheet with a tab for each part, all in view on a phone too; following anything in it closes it. A review (a Week, Month, Quarter or Year) has one too, shown and hidden alike: its Links (no Memories, no Local graph), the calendar at its first day, the Reviews, On this day, then its **Reports**, with mentioned, seen and visited counted apart (ADR 0148). A Memory's page has one too: its Links (its unlinked names, its Backlinks and its unlinked mentions), then its **Day**, the same shown or hidden choice at the desk and the same one Sheet below it. Today's parts, gathered under one name: nothing in it is stored.
 _Avoid_: sidebar, side column, aside, panel (the editor's links panel)
 
 ### Journal
@@ -561,7 +561,7 @@ One particular spot I can go to — a restaurant, café, museum, mall, a branch 
 _Avoid_: location (the coordinates), venue, spot, address (a Person's), Pin (its dot on the map)
 
 ### Remember
-What today's Day offers from the past: one Memory from a past day — from this date in an earlier year when there is one, else any — the same one all day on every device, until the user asks for **Another**. Never a Memory dated today or later.
+What today's Day offers from the past: one Memory from a past day — from this date in an earlier year when there is one, else any — the same one all day on every device, until the user asks for **Another**. Never a Memory dated today or later. The Memories place offers the same pick as today's Day.
 _Avoid_: on this day (the Journal's own list of past Days), throwback, flashback, random memory
 
 ### Document panel

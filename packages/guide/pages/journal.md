@@ -263,17 +263,28 @@ of its own (the day it happened, today unless you say otherwise), its words and 
 **About**: links to what it remembers — an Event, People, a Place, a Work, any page — or nothing.
 
 - **The Memories place** — a grid of tiles, the newest date first (two columns on a phone). Each
-  tile shows the Memory's first photo, or its title alone when it has none, with its title and
-  its date; tap one to open the Memory. With no Memories yet it says so and offers **New
+  tile shows the Memory's first photo, or its title alone when it has none, with its title (a long one ends
+  with …) and its date, so Memories with the same title are told apart by their dates; tap one to open the Memory. With no Memories yet it says so and offers **New
   memory**.
+  When there is a Memory from a past day, **Remember** sits at the top (on a phone, in the Phone
+  dock): it brings back the same Memory as today's Day, in a dialog, with **Another** (below).
 - **New memory** — pick or take a photo (or skip it), then give it a title and its day; the
   Memory is kept with the photo in its text and opens on its own page for the words. A photo is
   shrunk like any attachment; one over 20 MB, or a file that is not an image, is refused and
   keeps nothing. Where: the palette (Ctrl+K), the **+** capture sheet on the phone, and the
   Memories place.
-- **The Memory page** — its title, date, About and words, all editable, and under them its
-  **Backlinks** (and unlinked mentions): what links to it. **Delete** in its bar removes it at once;
-  **Undo** in the toast brings it back. Photos go in its text as any image does, pasted or dropped in.
+- **The Memory page** — its title, date, About and words, all editable. Beside them, as on a Day,
+  its **margin**: its **Links** (the names in its words not linked yet, its **Backlinks**: what
+  links to it, and unlinked mentions), then its **Day**, a link to the Day of its date. At the desk
+  the margin's button in the page's bar, or `Ctrl+\` (`⌘\` on a Mac), shows and hides it, the same
+  choice as a Day's margin; on a phone or in a narrow Window the **Margin** button opens it as a
+  Sheet, a tab each for Links and Day. Its **foot** leads to the Memory before it by date, its Day,
+  and the Memory after it (on one date, the one kept on an earlier day comes first); the oldest has none before
+  it, the newest none after. **Delete** in its bar removes it at once; **Undo** in the toast brings
+  it back. On a phone the way back to Memories and Delete stay at the top of the page, and Margin
+  sits in the Phone dock. Photos go in its text as any image does, pasted or dropped in. When other
+  Memories have the same title (case and spaces at the ends aside), its page says which one it is,
+  such as "1 of 2 with this title", counted oldest first. A Memory that has been deleted says so, with **Back to Memories**.
 - A Memory about an Event, a Person or a Place shows in that page's **Backlinks**, as "via
   About".
 - **On an Event's Peek** — a **Memories** panel below the Event's form lists the Memories about it

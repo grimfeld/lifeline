@@ -1562,6 +1562,60 @@ async function seedDayMemory(page: Page) {
   await expect(page.getByRole("region", { name: "Memories" })).toBeVisible();
 }
 
+/** Remember in the Memories place, bringing back a long-titled Memory from the past. */
+async function openRemember(page: Page) {
+  await workLocally(page);
+  await page.evaluate(
+    async ({ coreUrl, long }: { coreUrl: string; long: string }) => {
+      const core = await import(/* @vite-ignore */ coreUrl);
+      // Two, so Another shows.
+      for (const date of ["2001-01-15", "2000-01-15"]) await core.createDocument({ type: "memories_memory", title: `${long} ${date}`, folder: "Memories", fields: { date, about: [] } });
+    },
+    { coreUrl: CORE_URL, long: longText("memory") },
+  );
+  await page.getByRole("button", { name: "Remember" }).click();
+  await expect(page.getByRole("dialog", { name: "Remember" }).getByRole("link", { name: new RegExp(longText("memory").slice(0, 20)) })).toBeVisible();
+}
+
+/** A Memory with no photo whose title is one unbroken word: its tile shows the title as its picture (#884). */
+async function seedPhotolessMemory(page: Page) {
+  await workLocally(page);
+  await page.evaluate(
+    async ({ coreUrl, word }: { coreUrl: string; word: string }) => {
+      const core = await import(/* @vite-ignore */ coreUrl);
+      await core.createDocument({ type: "memories_memory", title: `${word}${word}`, folder: "Memories", fields: { date: core.todayStr(), about: [] } });
+    },
+    { coreUrl: CORE_URL, word: LONG_WORD },
+  );
+  await expect(page.getByRole("link", { name: new RegExp(LONG_WORD.slice(0, 20)) }).first()).toBeVisible();
+}
+
+/** Three Memories sharing the longest title, in three folders, a day apart; the middle one's page opens, saying "2 of 3 with this title", with a long-titled Memory before and after it in its foot (#884). */
+async function openSharedTitleMemory(page: Page) {
+  await workLocally(page);
+  const id = await page.evaluate(
+    async ({ coreUrl, long }: { coreUrl: string; long: string }) => {
+      const core = await import(/* @vite-ignore */ coreUrl);
+      await core.createDocument({ type: "memories_memory", title: long, folder: "Memories", fields: { date: "2001-01-14", about: [] } });
+      await core.createDocument({ type: "memories_memory", title: long, folder: "Memories/Later", fields: { date: "2001-01-16", about: [] } });
+      return (await core.createDocument({ type: "memories_memory", title: long, folder: "Memories/Elsewhere", fields: { date: "2001-01-15", about: [] } })).id as string;
+    },
+    { coreUrl: CORE_URL, long: longText("memory") },
+  );
+  await page.goto(`/app/journal/memories/${id}`);
+  // The page loads again, so the signed-out dialog comes back over it.
+  await workLocally(page);
+  await expect(page.getByText("2 of 3 with this title")).toBeVisible();
+  // A clipping box upstream hides what spills off the foot, so its links are measured against it.
+  const foot = page.getByRole("navigation", { name: "Day and Memories before and after" });
+  const edge = (await foot.boundingBox())!;
+  for (const link of await foot.getByRole("link").all()) {
+    const box = (await link.boundingBox())!;
+    expect(box.x + box.width, "each link of the foot ends inside it").toBeLessThanOrEqual(edge.x + edge.width + 1);
+  }
+  expect(edge.x + edge.width, "the foot ends inside the screen").toBeLessThanOrEqual(page.viewportSize()!.width + 1);
+}
+
 /** The Day with its margin hidden (#892): at the desk, the page at its reading width; on a phone the margin is never a column, so nothing to hide. */
 async function hideMargin(page: Page) {
   await workLocally(page);
@@ -2107,8 +2161,14 @@ const SCREENS: ScreenCase[] = [
   // The Memories grid (ADR 0136): a tile with the longest title, and the empty state.
   { name: "Journal · Memories", path: "/app/journal/memories", type: "memories_memory" },
   { name: "Journal · Memories (none)", path: "/app/journal/memories" },
+  // Remember from the Memories place (#933): its dialog over a long-titled Memory from the past.
+  { name: "Journal · Memories, Remember", path: "/app/journal/memories", afterOpen: openRemember },
   // A Memory's page (ADR 0136): the longest title, and an About of three long-titled Documents.
   { name: "Journal · Memory", path: "/app/journal/memories/:id", type: "memories_memory" },
+  // A Memory with no photo, its title one unbroken word, shown as its tile's picture (#884).
+  { name: "Journal · Memories, no photo", path: "/app/journal/memories", afterOpen: seedPhotolessMemory },
+  // The longest title shared by three Memories: the middle one's page says which it is, beside its margin and a foot with a Memory either side (#884).
+  { name: "Journal · Memory, longest title shared", path: "/app/journal/memories", afterOpen: openSharedTitleMemory },
   {
     // The Type editor over the seeded type with long Field, option and type labels, every fold-out open.
     name: "Journal · Types · Type editor",

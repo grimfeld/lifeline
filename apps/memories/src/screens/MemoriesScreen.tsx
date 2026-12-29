@@ -1,10 +1,11 @@
 import { useMemo, useState } from "react";
 import { Link } from "react-router";
 import { formatHuman, useDocuments } from "@lifeline/core";
-import { Button, EmptyState, Page, PageHeader, PhoneDock } from "@lifeline/ui";
-import { Images, Plus } from "lucide-react";
+import { Button, Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, EmptyState, Page, PageHeader, PhoneDock, useNarrow } from "@lifeline/ui";
+import { History, Images, Plus } from "lucide-react";
 import { MemoryPhoto } from "../components/MemoryPhoto";
 import { NewMemoryDialog } from "../components/NewMemoryDialog";
+import { Remembered, useRemember } from "../components/Remembered";
 import { newestFirst } from "../domain/order";
 import { MEMORY, memoryHref, type Memory } from "../domain/types";
 
@@ -34,22 +35,40 @@ function MemoryTile({ memory }: { memory: Memory }) {
 
 /**
  * The Memories place of the Journal (ADR 0136): every Memory as a tile, the
- * newest date first — two columns on a phone.
+ * newest date first — two columns on a phone. Remember brings back today's
+ * Memory in a dialog, when there is an earlier one.
  */
 export function MemoriesScreen() {
   const memories = useDocuments<Memory>(MEMORY);
   const [adding, setAdding] = useState(false);
+  const [remembering, setRemembering] = useState(false);
   const shown = useMemo(() => newestFirst(memories), [memories]);
-  // On a phone the add sits in the dock above the Phone bar, not in the title row.
-  const add = (className?: string) => (
-    <Button className={className} onClick={() => setAdding(true)}>
+  const { today, recalled, next } = useRemember(memories);
+  const narrow = useNarrow();
+  // On a phone these sit in the dock above the Phone bar, not in the title row.
+  const add = (className?: string, size?: "touch") => (
+    <Button size={size} className={className} onClick={() => setAdding(true)}>
       <Plus /> New memory
     </Button>
   );
+  const recall = (className: string, size?: "touch") =>
+    recalled && (
+      <Button variant="outline" size={size} className={className} onClick={() => setRemembering(true)}>
+        <History /> Remember
+      </Button>
+    );
   return (
     <Page width="wide">
-      {/* ui-allow: viewport-breakpoint — New memory moves to the PhoneDock on a phone; which copy shows follows the device, as the dock does. */}
-      <PageHeader title="Memories">{shown.length > 0 ? add("max-md:hidden") : null}</PageHeader>
+      <PageHeader title="Memories">
+        {shown.length > 0 ? (
+          <>
+            {/* ui-allow: viewport-breakpoint — both move to the PhoneDock on a phone; which copy shows follows the device, as the dock does. */}
+            {recall("max-md:hidden")}
+            {/* ui-allow: viewport-breakpoint — as above. */}
+            {add("max-md:hidden")}
+          </>
+        ) : null}
+      </PageHeader>
       {shown.length === 0 ? (
         <EmptyState action={add()}>
           <Images className="mx-auto mb-2 size-5" /> The moments worth keeping: a photo, a few words, what it was about. Keep the first one.
@@ -63,8 +82,23 @@ export function MemoriesScreen() {
           ))}
         </ul>
       )}
-      {/* ui-allow: viewport-breakpoint — New memory moves to the PhoneDock on a phone; which copy shows follows the device, as the dock does. */}
-      {shown.length > 0 && <PhoneDock>{add("md:hidden")}</PhoneDock>}
+      {shown.length > 0 && (
+        <PhoneDock>
+          {/* ui-allow: viewport-breakpoint — the dock's copies, hidden at the desk where the title row has them. */}
+          {recall("md:hidden", "touch")}
+          {/* ui-allow: viewport-breakpoint — as above. */}
+          {add("md:hidden", "touch")}
+        </PhoneDock>
+      )}
+      <Dialog open={remembering && !!recalled} onOpenChange={setRemembering}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Remember</DialogTitle>
+            <DialogDescription className="sr-only">A Memory from a past day.</DialogDescription>
+          </DialogHeader>
+          {recalled && <Remembered recalled={recalled} today={today} onAnother={next} touch={narrow} />}
+        </DialogContent>
+      </Dialog>
       <NewMemoryDialog open={adding} onOpenChange={setAdding} />
     </Page>
   );
