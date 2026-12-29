@@ -1,7 +1,7 @@
 import { expect, type Page } from "@playwright/test";
 import { test } from "./support/test";
 import { openPalette } from "./support/palette";
-import { TEMPLATE, calendar, calendarTile, expectCalendarAt, linkHeadings, openDay, openPeriod, seedJournal, sidebar, titlesOf, workLocally } from "./support/journal";
+import { TEMPLATE, calendar, calendarTile, dayStrip, expectCalendarAt, linkHeadings, openDay, openPeriod, seedJournal, sidebar, titlesOf, workLocally } from "./support/journal";
 import { CORE_URL } from "./support/seed";
 
 /**
@@ -341,5 +341,36 @@ test.describe("Journal navigation · keyboard paging (#213)", () => {
     await expect(page).toHaveURL(dayUrl("1997-05-21"));
     await page.keyboard.press("Alt+ArrowLeft"); // one day back: the keys in the picker did nothing
     await expect(page).toHaveURL(dayUrl("1997-05-20"));
+  });
+});
+
+/** A Day opens on its words (#889, ADR 0144): What happened sits folded under the date, and the Day's own block is left out of its text. */
+test.describe("Journal navigation · What happened under the date (#889)", () => {
+  test("folded on each open with its count, it unfolds to the Daylog's lines, and a line leads to its source", { tag: "@also-phone" }, async ({ page }) => {
+    const ids = await seedJournal(page, {
+      days: { "2001-03-10": `${TEMPLATE}A picnic.`, "2001-03-11": "Rain all day." },
+      memories: { "2001-03-10": "Picnic by the river" },
+    });
+    await openDay(page, "2001-03-10");
+    const fold = dayStrip(page).getByRole("button", { name: "What happened · 1", exact: true });
+    await expect(fold).toHaveAttribute("aria-expanded", "false");
+    // The Template's plain block is not drawn a second time in the text.
+    await expect(page.locator(".cm-daylog")).toHaveCount(0);
+    const line = dayStrip(page).getByRole("link", { name: /Picnic by the river/ });
+    await expect(line).toBeHidden();
+
+    await fold.click();
+    await expect(fold).toHaveAttribute("aria-expanded", "true");
+    await expect(line).toBeVisible();
+
+    // Another Day opens folded too, and one with nothing recorded says so.
+    await page.getByRole("button", { name: "Next day" }).click();
+    await expect(dayStrip(page).getByText("Nothing recorded this day")).toBeVisible();
+    await page.getByRole("button", { name: "Previous day" }).click();
+    await expect(fold).toHaveAttribute("aria-expanded", "false");
+
+    await fold.click();
+    await line.click();
+    await expect(page).toHaveURL((u) => u.pathname === `/app/journal/memories/${ids["Picnic by the river"]}`);
   });
 });

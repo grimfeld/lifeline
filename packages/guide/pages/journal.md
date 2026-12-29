@@ -16,6 +16,10 @@ and the Templates every kind of page starts from.
 
 - One page per day, titled by its date. Today's Day is made for you the first time you open it,
   from the Day's Template, so you can start typing at once.
+- It opens on your words. Under the date sits **What happened · 6**, folded: tap it to unfold
+  the Day's Daylog (below), and tap a line to go to where it came from. It is folded again each
+  time you open a Day. With nothing recorded it says **Nothing recorded this day**; on a day still
+  ahead it is named **Planned**.
 - Page through days with **‹ ›**, jump back with **Today**, or pick any date from the calendar
   button. On a phone these sit in the Phone dock.
 - Going back years: type a date or a period alone in the palette (Ctrl+K) — `2023-03-14`,
@@ -34,8 +38,11 @@ and the Templates every kind of page starts from.
 - **What happened on a day, across Lifeline**: tasks completed, chores done, Events, entries
   logged, films and books started or finished, workouts, spends, fines, notes and quotes taken,
   practice in Knowledge…
-- It sits at the top of every Day (the Day's Template starts with it) and is always live:
-  it is read fresh each time, never written into your text.
+- On a Day's page it sits folded under the date, as **What happened**, and is always live: it
+  is read fresh each time, never written into your text.
+- The Day's Template still starts with a `daylog` block, but the Day's page leaves that plain
+  block out, so the Daylog is not shown twice; raw text still shows it, and the Day's Peek and
+  the Vault still draw it there. A block naming another date or some Apps draws where it stands.
 - Each line links to the thing it came from.
 - Place it on a Screen too, as the **Daylog** Card below.
 
