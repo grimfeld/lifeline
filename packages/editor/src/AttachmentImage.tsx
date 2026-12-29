@@ -57,8 +57,8 @@ export function AttachmentImage({ name }: { name: string }) {
     <>
       <ContextMenu>
         <ContextMenuTrigger asChild>
-          {src ? (
-            <img src={src} alt={att.name} title={att.name} className="attachment-image" draggable={false} />
+          {src && !error ? (
+            <img src={src} alt={att.name} title={att.name} className="attachment-image" draggable={false} onError={() => setError("This image can't be shown")} />
           ) : (
             <span className="attachment-loading">{error ? `${error} — ${att.name}` : `Loading ${att.name}…`}</span>
           )}

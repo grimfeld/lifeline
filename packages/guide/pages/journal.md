@@ -4,15 +4,16 @@ Living day to day in writing: one page per Day, a review for each week, month, q
 year, the moments you keep as Memories, and the people, places and other kinds of page you write
 about.
 
-Its sidebar (on a phone, the tabs in the Phone dock): **Today**, **This week**, **This month**,
-**This quarter**, **This year**, **Memories**, **Types** and **Templates**.
+Its places, in the sidebar (on a phone, the tabs in the Phone dock): **Write**, **Reviews**,
+**Memories**, **Types**, with Templates as a tab of Types, **Overview** and **Settings**. Below them on the desk sit
+the links to its raw data. Opening the Journal from the Hub shows today's Day, unless its **Settings** say otherwise.
 
 ## Journal
 
 What you keep here: Days, Weeks, Months, Quarters and Years, your own Types (Recipes, Essays…)
 and the Templates every kind of page starts from.
 
-### Today — the Day page
+### Write — the Day page
 
 - One page per day, titled by its date. Today's Day is made for you the first time you open it,
   from the Day's Template, so you can start typing at once.
@@ -29,7 +30,8 @@ and the Templates every kind of page starts from.
   type, and leaves out headings, the Template's empty lines and the daylog block.
 - While you write, the editor's row of buttons (bold, heading, a link, a task…) sits at the foot
   of the page, and **Done** at its end stops writing; on a phone it sits above the keyboard. If a
-  Day can't be saved, **Not saved yet** shows above that row, with **Try now**. See
+  Day can't be saved, **Not saved yet** shows above that row, with **Try now**, and Lifeline keeps
+  trying by itself. See
   [Documents](documents.md).
 - Page through days with **‹ ›**, jump back with **Today**, or pick any date from the calendar
   button. On a phone these sit in the Phone dock.
@@ -62,8 +64,9 @@ and the Templates every kind of page starts from.
   does nothing.
 - On a phone, or in a narrow window, the **Margin** button in the date bar (in the Phone dock on a
   phone) opens the whole margin as a sheet from the bottom, its badge counting names still to
-  link. Pick its part at the top: **Links**, **Calendar**, **Reviews** or **On this day** (a day
-  with no page has no Links). Following anything in it — a link, a day, a review — closes it.
+  link. Its parts are tabs, along the bottom of the sheet on a phone or in a very narrow window:
+  **Links**, **Calendar**, **Reviews** and **On this day** (a day with no page has no Links); it
+  reopens on the one you used last. Following anything in it — a link, a day, a review — closes it.
 
 ### Page, Days, Month and Year
 
@@ -124,11 +127,20 @@ switch.
 
 ### Reviews — week, month, quarter, year
 
-- **Open this week's review** — opens the current Week. Where: the sidebar, or the palette
-  (Ctrl+K).
+- **The Reviews place** opens on this week, month, quarter and year, each with the days left in
+  it ("4 days left", "last day") and its opening words, or **Not written yet**. Tap one to open it.
+- Below them, **Past reviews**: the stretches gone by, newest first, written or not. Choose
+  **Weeks**, **Months**, **Quarters** or **Years** beside the heading (on a phone, in the Phone
+  dock). A written one shows its opening words; one not written says how many written Days it
+  can draw on. The shelf reaches back to your earliest written Day, or your earliest review of
+  that kind if it is older; **Show older** lists more. With nothing written yet it says so.
+- Opening a past review that is not written offers **Start the review**; nothing is made until
+  you press it.
+- **Open this week's review** — opens the current Week. Where: the palette (Ctrl+K), or the
+  Reviews place.
 - **Open this month's review** — opens the current Month.
 - **Open this quarter's review** and **Open this year's review** — the current Quarter and Year.
-  Where: the sidebar, or the palette.
+  Where: the palette, or the Reviews place.
 - A review is a page of its own, started from its Template ("How the week went", "What
   mattered", "What I learned", "Next week").
 - The current period's page is made when you open it; an older one shows **Start the review**.
@@ -136,13 +148,22 @@ switch.
   happened on it ("not written" when there is no page); a Quarter's Months; a Year's Quarters.
 - **‹ ›** pages through periods, **This week** (or month…) jumps back, and **↑** climbs to the
   longer stretch around it.
-- The side column (or the Links sheet) adds who you mentioned most over the period, for each
-  type that tracks it, with **More →** to that type's own page; then who you saw most
-  (**People · Top seen**) and where you went most (**Places · Top visited**), counted from the
-  period's Events and never added to the mentions.
+- A review has a **margin** as a Day does: its links, the calendar at its first day, Reviews, On
+  this day, then its **Reports**: who you mentioned most over the period, for each type that
+  tracks it, with **More →** to that type's own page; then who you saw most (**People · Top
+  seen**) and where you went most (**Places · Top visited**), counted from the period's Events and
+  never added to the mentions. A review not started yet has all but its links.
+- **Hide margin** (or `Ctrl+\`) folds it away on a wide screen, as on a Day. On a phone, or in a
+  narrow window, the **Margin** button in the Phone dock opens it as one sheet; pick **Links**,
+  **Calendar**, **Reviews**, **On this day** or **Reports** at the top.
+- An address for a review that can't exist (a week 60, a month 13) says **No such review**, with
+  **Go to Reviews** to carry on from.
 
 ### Types
 
+- **Types** opens on its **Types** tab; **Templates** is its second tab (on a phone, a choice in
+  the Phone dock). The tab is part of the address, so a link can open Templates, even on one
+  type's own section.
 - Your own kinds of page — Recipes, Essays, whatever you need — with the fields you give them.
   A type made here lives in the Journal.
 - **New type** — name it, give it fields and an icon.
@@ -151,17 +172,23 @@ switch.
 - Open a type to see all its pages and its Reports — for example who was mentioned most — over
   this month, this year, all time or two dates you choose.
 
-### Templates
+### Templates — a tab of Types
 
 - Every kind of page has its own Templates: the starting text for a new Day, Week, Note,
   Chapter, Person, Place…
 - Type a name and press **Template** to add one. The first one, named after the type, is the
   default; pick another when you make a page.
+- **Make default**, beside any other Template of a kind, makes it the one new pages of that kind
+  start from. It takes the kind's name, and the old default keeps its text under a name of its
+  own, like "Day (previous default)". Both change together: if the save fails, you're told and
+  neither changes.
 - A built-in kind with no Template of yours uses its own default.
+- **Templates** in a type's editor, or a type's templates button in the Bases, opens this tab on
+  that type's Templates. Old links to the Templates page land here too, and so does **Templates** in the palette.
 
 ### Commands
 
-- **Open today** — today's Day. Where: the palette (Ctrl+K), or the sidebar's **Today**.
+- **Open today** — today's Day. Where: the palette (Ctrl+K), or the **Write** place.
 - **Go to date…** — keeps the palette open for a date or a period to type (`2023-03-14`,
   `2023-Q1`…); the row at the top opens it. Future dates open too, and nothing is made.
 - **New note…** — pick a kind of page (Recipe, Essay…), give it a title and, if you like,
@@ -171,13 +198,16 @@ switch.
 - **Quick capture** — one line appended to today's Day with the time. Where: the Capture sheet,
   the palette. Ctrl+Enter (⌘+Enter) saves.
 - **Document types & templates…** — opens the Bases, where every type and its fields live.
-  Where: the palette.
+  Where: the palette, or the Journal's **Settings**.
 - **Clean up unused attachments…** — lists images no page embeds any more and removes them on
-  request. Where: the palette.
+  request. Where: the palette, or the Journal's **Settings**.
 
 ### The Private folder
 
-A folder whose pages are hidden until you unlock it with a password. Where: the palette.
+A folder whose pages are hidden until you unlock it with a password, and kept from Claude. It is
+not encryption: its pages are stored and synced as plain text ([Documents](documents.md)). Where: the palette, or
+**Private folder** in the Journal's **Settings**, which also says whether it is set up, locked
+or unlocked.
 
 - **Set up private notes…** — choose the password; shown until the folder exists.
 - **Unlock private notes…** — shows its pages on this device.
@@ -185,9 +215,37 @@ A folder whose pages are hidden until you unlock it with a password. Where: the 
 - **Change private notes password…**
 - **Turn off private notes…** — offered while it is unlocked.
 
+### Overview
+
+The Journal's Cards on one page, a grid you may rearrange as on any Module's Overview.
+
+- It starts with the ten Cards that need nothing chosen first: **Journal**, **Daylog**, **Quick
+  capture**, **On this day**, **Journal streak**, **Writing stats**, **Recent notes**, **People
+  I've seen**, **Unresolved links** and **Random note**.
+- **Edit** (on a phone, in the Phone dock) to move, resize, configure or remove Cards; **Add card**
+  offers the other five, **Mentions of…**, **Pinned note**, **Folder**, **Tag** and **Saved
+  search**, with the Journal's Cards listed first. Each Card keeps the settings you give it.
+- **Reset to default** (in the **⋯** menu, once you have changed it) brings the ten back. Emptied,
+  the page offers **Add card** and **Reset to default**.
+- Each Workspace keeps its own arrangement.
+
+### Settings
+
+The last of the Journal's places. In order:
+
+- **Open the Journal at** — what opening the Journal from the Hub shows: **Today's Day** (at
+  first), **Where I left off** (the place you last had open in the Journal), or **The month**
+  (this month's review). This device keeps the choice; another device keeps its own. **Open
+  today** and links to a date still go where they say, and a Journal Window already open at the desk
+  comes to the front as it is. A choice that can't be saved says so, and
+  the earlier one stays.
+- **Types and Templates** — **Document types & templates…**, as in the palette: the Bases.
+- **Private folder** — whether it is set up, locked or unlocked, and its Commands (below).
+- **Unused attachments** — **Clean up unused attachments…**, as in the palette.
+
 ### Cards
 
-Place these on a Screen or any Overview.
+Place these on a Screen or any Overview, the Journal's own included.
 
 - **Journal** — a day's page at a glance with its mood; click to write. Setting: day offset
   (0 today, -1 yesterday…).
@@ -216,17 +274,28 @@ of its own (the day it happened, today unless you say otherwise), its words and 
 **About**: links to what it remembers — an Event, People, a Place, a Work, any page — or nothing.
 
 - **The Memories place** — a grid of tiles, the newest date first (two columns on a phone). Each
-  tile shows the Memory's first photo, or its title alone when it has none, with its title and
-  its date; tap one to open the Memory. With no Memories yet it says so and offers **New
+  tile shows the Memory's first photo, or its title alone when it has none, with its title (a long one ends
+  with …) and its date, so Memories with the same title are told apart by their dates; tap one to open the Memory. With no Memories yet it says so and offers **New
   memory**.
+  When there is a Memory from a past day, **Remember** sits at the top (on a phone, in the Phone
+  dock): it brings back the same Memory as today's Day, in a dialog, with **Another** (below).
 - **New memory** — pick or take a photo (or skip it), then give it a title and its day; the
   Memory is kept with the photo in its text and opens on its own page for the words. A photo is
   shrunk like any attachment; one over 20 MB, or a file that is not an image, is refused and
   keeps nothing. Where: the palette (Ctrl+K), the **+** capture sheet on the phone, and the
   Memories place.
-- **The Memory page** — its title, date, About and words, all editable, and under them its
-  **Backlinks** (and unlinked mentions): what links to it. **Delete** in its bar removes it at once;
-  **Undo** in the toast brings it back. Photos go in its text as any image does, pasted or dropped in.
+- **The Memory page** — its title, date, About and words, all editable. Beside them, as on a Day,
+  its **margin**: its **Links** (the names in its words not linked yet, its **Backlinks**: what
+  links to it, and unlinked mentions), then its **Day**, a link to the Day of its date. At the desk
+  the margin's button in the page's bar, or `Ctrl+\` (`⌘\` on a Mac), shows and hides it, the same
+  choice as a Day's margin; on a phone or in a narrow Window the **Margin** button opens it as a
+  Sheet, a tab each for Links and Day. Its **foot** leads to the Memory before it by date, its Day,
+  and the Memory after it (on one date, the one kept on an earlier day comes first); the oldest has none before
+  it, the newest none after. **Delete** in its bar removes it at once; **Undo** in the toast brings
+  it back. On a phone the way back to Memories and Delete stay at the top of the page, and Margin
+  sits in the Phone dock. Photos go in its text as any image does, pasted or dropped in. When other
+  Memories have the same title (case and spaces at the ends aside), its page says which one it is,
+  such as "1 of 2 with this title", counted oldest first. A Memory that has been deleted says so, with **Back to Memories**.
 - A Memory about an Event, a Person or a Place shows in that page's **Backlinks**, as "via
   About".
 - **On an Event's Peek** — a **Memories** panel below the Event's form lists the Memories about it
@@ -270,8 +339,8 @@ for today's Day, stamped with the time.
 
 - Select words in a Day to link them, or to make a [Person](people.md) (or a page of your own type) from them in one go.
 - A quote can go straight into today's Day: **Insert into today's note** on any quote in Notes.
-- The Day page stays light on a phone: its links, calendar, Reviews and On this day are a tap
-  away in the **Margin** sheet rather than on screen.
+- The Day and review pages stay light on a phone: their links, calendar, Reviews, On this day (and
+  a review's Reports) are a tap away in the **Margin** sheet rather than on screen.
 
 ## Related
 

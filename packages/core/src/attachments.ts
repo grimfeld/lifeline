@@ -262,7 +262,13 @@ export function attachmentUrl(att: Attachment): Promise<string> {
       // The Demo has no server to hold the bytes (ADR 0077): only local blobs exist.
       if (isDemo()) throw new Error("Not on this device");
       const base = pb.baseURL.replace(/\/$/, "");
-      const res = await fetch(`${base}/api/files/${ATTACHMENTS}/${att.id}/${encodeURIComponent(att.file)}?token=${encodeURIComponent(await token())}`);
+      let res: Response;
+      try {
+        res = await fetch(`${base}/api/files/${ATTACHMENTS}/${att.id}/${encodeURIComponent(att.file)}?token=${encodeURIComponent(await token())}`);
+      } catch {
+        // Offline, neither the token nor the bytes can be had: say what that means, not the raw error.
+        throw new Error("Not on this device yet");
+      }
       if (!res.ok) throw new Error(`Could not load file (${res.status})`);
       blob = await res.blob();
       await blobs().put({ id: att.id, blob });

@@ -48,3 +48,10 @@ it("a photo kept as an Attachment shows itself, not the title-only tile", async 
 it("a body with no photo shows the title-only tile", async () => {
   expect((await mount("Just words.")).textContent).toBe("title only");
 });
+
+it("a photo this browser can't draw (damaged, or a format it doesn't know) shows the title-only tile", async () => {
+  const kept = await addAttachment(new File(["not an image"], "damaged.gif", { type: "image/gif" }));
+  const host = await mount(`![[${kept.name}]]\n`);
+  await act(async () => void host.querySelector("img")!.dispatchEvent(new Event("error")));
+  expect(host.textContent).toBe("title only");
+});

@@ -1,4 +1,4 @@
-import type { Document } from "@lifeline/core";
+import { dayPath, type Document } from "@lifeline/core";
 
 /** Document types the Notes App owns (ADR 0019). */
 export const DAILY = "daily";
@@ -38,7 +38,7 @@ export const PERIOD_TEMPLATES: Record<(typeof PERIOD_TYPES)[number], string> = {
 
 /** Routes: the Journal is its own Module now (ADR 0068); the Vault is only the raw editor. */
 export const JOURNAL_HREF = "/app/journal";
-export const journalHref = (date: string, today?: string) => (today && date === today ? JOURNAL_HREF : `${JOURNAL_HREF}?d=${date}`);
+export const journalHref = (date: string, today?: string) => dayPath(date, today);
 export const periodHref = (key: string) => `${JOURNAL_HREF}/p/${key}`;
 export const noteHref = (n: Pick<Document, "id" | "type" | "title">) =>
   n.type === DAILY ? journalHref(n.title) : (PERIOD_TYPES as readonly string[]).includes(n.type) ? periodHref(n.title) : `/vault/d/${n.id}`;

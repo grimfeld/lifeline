@@ -1,6 +1,6 @@
 ---
 status: accepted
-amended-by: ADR 0133 (in part — the switch inside content follows the Window)
+amended-by: ADR 0133 (in part — the switch inside content follows the Window), ADR 0147 (in part — the Journal margin's parts stay tabs on a phone)
 ---
 
 # Phone controls sit in one line above the Phone bar

@@ -76,16 +76,21 @@ const tabsListVariants = cva(
   }
 )
 
-/** The tab buttons on the desk; in a narrow container (a phone), a select of the same choices. */
+/**
+ * The tab buttons on the desk; in a narrow container (a phone), a select of the same choices.
+ * `keepTabs` keeps them tabs there too, for a thumb: 44 px high, each as wide as its label
+ * needs. An exception to ADR 0064, for a few short labels that fit 360 px (ADR 0147).
+ */
 function TabsList({
   className,
   variant = "default",
+  keepTabs = false,
   ...props
 }: React.ComponentProps<typeof TabsPrimitive.List> &
-  VariantProps<typeof tabsListVariants>) {
+  VariantProps<typeof tabsListVariants> & { keepTabs?: boolean }) {
   const narrow = useNarrow()
   const tabs = React.useContext(TabsValue)
-  if (narrow && tabs) {
+  if (narrow && tabs && !keepTabs) {
     return (
       <Select value={tabs.value} onValueChange={tabs.setValue}>
         <SelectTrigger data-slot="tabs-list" aria-label={props["aria-label"] ?? "View"} className={cn("min-w-0 *:data-[slot=select-value]:gap-1.5", className)}>
@@ -105,7 +110,8 @@ function TabsList({
     <TabsPrimitive.List
       data-slot="tabs-list"
       data-variant={variant}
-      className={cn(tabsListVariants({ variant }), className)}
+      // 52 px: a tab's 44 inside the track's inset.
+      className={cn(tabsListVariants({ variant }), narrow && "min-h-13 *:min-w-11 *:flex-auto *:px-1 *:text-xs", className)}
       {...props}
     />
   )

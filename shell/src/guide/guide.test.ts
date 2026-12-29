@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { JSDOM } from "jsdom";
 import { beforeAll, describe, expect, it, vi } from "vitest";
-import { MODULES, SURFACES, type AppManifest } from "@lifeline/core";
+import { MODULES, SURFACES, initApps, type AppManifest } from "@lifeline/core";
 import { GUIDE_PAGES, guidePageOfModule, guidePageOfSurface } from "@lifeline/guide";
 import { guideBody } from "@lifeline/guide/pages";
 import { CORE_PAGES, guideSlugForPath } from "./guidePlace";
@@ -34,6 +34,8 @@ beforeAll(async () => {
   const { window } = new JSDOM("<!doctype html>", { url: "http://localhost/" });
   for (const name of ["window", "document", "navigator", "HTMLElement", "Element"] as const) vi.stubGlobal(name, name === "window" ? window : window[name]);
   ({ APPS } = await import("../apps"));
+  // Registered as the app does (main.tsx), so an App screen's path finds its Module.
+  initApps(APPS);
 }, 180_000);
 
 /** A title as a page names it: "Add movie…" is named "Add movie". */
@@ -102,5 +104,11 @@ describe("the Guide", () => {
     expect(guideSlugForPath("/settings/macros")).toBe("macros");
     expect(guideSlugForPath("/settings/keys")).toBe("keys");
     expect(guideSlugForPath("/guide/house")).toBe("index");
+    // An App screen's page is its Module's: the Journal's Reviews (ADR 0148) and a review in it.
+    expect(guideSlugForPath("/app/journal/p")).toBe("journal");
+    expect(guideSlugForPath("/app/journal/p/2026-W42")).toBe("journal");
+    // A Module page of the Journal's own: its Overview (spec #903).
+    expect(guideSlugForPath("/module/journal/overview")).toBe("journal");
+    expect(guideSlugForPath("/module/journal/settings")).toBe("journal");
   });
 });

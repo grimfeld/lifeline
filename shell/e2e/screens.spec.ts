@@ -1518,6 +1518,34 @@ async function seedWrittenNeighbours(page: Page) {
   await expect(page.getByRole("link", { name: /^Next written Day/ })).toBeVisible();
 }
 
+/** The ISO week key (`2026-W42`) of a local day `YYYY-MM-DD`: the week belongs to the year of its Thursday. */
+function isoWeekKey(date: string): string {
+  const [y, m, d] = date.split("-").map(Number);
+  const at = new Date(Date.UTC(y!, m! - 1, d!));
+  at.setUTCDate(at.getUTCDate() + 3 - ((at.getUTCDay() + 6) % 7));
+  const week = Math.floor((at.getTime() - Date.UTC(at.getUTCFullYear(), 0, 1)) / 86400000 / 7) + 1;
+  return `${at.getUTCFullYear()}-W${String(week).padStart(2, "0")}`;
+}
+
+/**
+ * Reviews with a shelf (ADR 0148): this week's review and a past one written with the longest
+ * words, and a written Day in the week between, so the shelf holds a written and an unwritten row.
+ */
+async function seedReviews(page: Page) {
+  await workLocally(page);
+  const [now, past, between] = [isoWeekKey(dayFromToday(0)), isoWeekKey(dayFromToday(-14)), dayFromToday(-7)];
+  await page.evaluate(
+    async ({ coreUrl, long, now, past, between }) => {
+      const core = await import(/* @vite-ignore */ coreUrl);
+      await core.createDocument({ type: "week", title: now, body: `## How the week went\n${long}` });
+      await core.createDocument({ type: "week", title: past, body: `## How the week went\n${long}` });
+      await core.createDocument({ type: "daily", title: between, body: long });
+    },
+    { coreUrl: CORE_URL, long: longText("review"), now, past, between },
+  );
+  await expect(page.getByRole("region", { name: "Past reviews" }).getByText("not written").first()).toBeVisible();
+}
+
 /** A Memory dated today with the longest title, so today's Day shows it in the Memories panel. */
 async function seedDayMemory(page: Page) {
   await workLocally(page);
@@ -1532,6 +1560,60 @@ async function seedDayMemory(page: Page) {
   const margin = page.getByRole("button", { name: /^Margin/ });
   if (await margin.isVisible()) await margin.click();
   await expect(page.getByRole("region", { name: "Memories" })).toBeVisible();
+}
+
+/** Remember in the Memories place, bringing back a long-titled Memory from the past. */
+async function openRemember(page: Page) {
+  await workLocally(page);
+  await page.evaluate(
+    async ({ coreUrl, long }: { coreUrl: string; long: string }) => {
+      const core = await import(/* @vite-ignore */ coreUrl);
+      // Two, so Another shows.
+      for (const date of ["2001-01-15", "2000-01-15"]) await core.createDocument({ type: "memories_memory", title: `${long} ${date}`, folder: "Memories", fields: { date, about: [] } });
+    },
+    { coreUrl: CORE_URL, long: longText("memory") },
+  );
+  await page.getByRole("button", { name: "Remember" }).click();
+  await expect(page.getByRole("dialog", { name: "Remember" }).getByRole("link", { name: new RegExp(longText("memory").slice(0, 20)) })).toBeVisible();
+}
+
+/** A Memory with no photo whose title is one unbroken word: its tile shows the title as its picture (#884). */
+async function seedPhotolessMemory(page: Page) {
+  await workLocally(page);
+  await page.evaluate(
+    async ({ coreUrl, word }: { coreUrl: string; word: string }) => {
+      const core = await import(/* @vite-ignore */ coreUrl);
+      await core.createDocument({ type: "memories_memory", title: `${word}${word}`, folder: "Memories", fields: { date: core.todayStr(), about: [] } });
+    },
+    { coreUrl: CORE_URL, word: LONG_WORD },
+  );
+  await expect(page.getByRole("link", { name: new RegExp(LONG_WORD.slice(0, 20)) }).first()).toBeVisible();
+}
+
+/** Three Memories sharing the longest title, in three folders, a day apart; the middle one's page opens, saying "2 of 3 with this title", with a long-titled Memory before and after it in its foot (#884). */
+async function openSharedTitleMemory(page: Page) {
+  await workLocally(page);
+  const id = await page.evaluate(
+    async ({ coreUrl, long }: { coreUrl: string; long: string }) => {
+      const core = await import(/* @vite-ignore */ coreUrl);
+      await core.createDocument({ type: "memories_memory", title: long, folder: "Memories", fields: { date: "2001-01-14", about: [] } });
+      await core.createDocument({ type: "memories_memory", title: long, folder: "Memories/Later", fields: { date: "2001-01-16", about: [] } });
+      return (await core.createDocument({ type: "memories_memory", title: long, folder: "Memories/Elsewhere", fields: { date: "2001-01-15", about: [] } })).id as string;
+    },
+    { coreUrl: CORE_URL, long: longText("memory") },
+  );
+  await page.goto(`/app/journal/memories/${id}`);
+  // The page loads again, so the signed-out dialog comes back over it.
+  await workLocally(page);
+  await expect(page.getByText("2 of 3 with this title")).toBeVisible();
+  // A clipping box upstream hides what spills off the foot, so its links are measured against it.
+  const foot = page.getByRole("navigation", { name: "Day and Memories before and after" });
+  const edge = (await foot.boundingBox())!;
+  for (const link of await foot.getByRole("link").all()) {
+    const box = (await link.boundingBox())!;
+    expect(box.x + box.width, "each link of the foot ends inside it").toBeLessThanOrEqual(edge.x + edge.width + 1);
+  }
+  expect(edge.x + edge.width, "the foot ends inside the screen").toBeLessThanOrEqual(page.viewportSize()!.width + 1);
 }
 
 /** The Day with its margin hidden (#892): at the desk, the page at its reading width; on a phone the margin is never a column, so nothing to hide. */
@@ -1573,7 +1655,7 @@ async function writeTodayNotSaved(page: Page) {
 
 /**
  * The margin's Sheet on a phone (#893), at its On this day: today a year ago
- * written at the longest, under its tabs. At the desk the margin is a column
+ * written at the longest, over its tabs. At the desk the margin is a column
  * (its own rows), so nothing to open.
  */
 async function openMarginSheet(page: Page) {
@@ -1592,9 +1674,24 @@ async function openMarginSheet(page: Page) {
   if (!(await button.isVisible())) return;
   await button.click();
   const sheet = page.getByRole("dialog", { name: "Margin" });
-  await sheet.getByRole("combobox", { name: "Part of the margin" }).click();
-  await page.getByRole("option", { name: "On this day", exact: true }).click();
+  await sheet.getByRole("tab", { name: "On this day", exact: true }).click();
   await expect(sheet.getByRole("link", { name: new RegExp(longText("a year ago").slice(0, 20)) })).toBeVisible();
+}
+
+/**
+ * A review's margin as a Sheet on a phone (ADR 0148), at its Reports: the
+ * seed's long-titled Documents ranked. At the desk the margin is a column (the
+ * Week row's), so nothing to open.
+ */
+async function openReviewMarginSheet(page: Page) {
+  await workLocally(page);
+  await expect(page.getByRole("button", { name: "Previous week" })).toBeVisible();
+  const button = page.getByRole("button", { name: /^Margin/ });
+  if (!(await button.isVisible())) return;
+  await button.click();
+  const sheet = page.getByRole("dialog", { name: "Margin" });
+  await sheet.getByRole("tab", { name: "Reports", exact: true }).click();
+  await expect(sheet.getByRole("tabpanel", { name: "Reports" })).toBeVisible();
 }
 
 /** Today's What happened under the date, unfolded (ADR 0144), with a long-titled Memory among the seed's lines. */
@@ -1968,6 +2065,8 @@ const SCREENS: ScreenCase[] = [
   { name: "Knowledge · Practice in focus mode", path: "/module/languages", afterOpen: practiceInFocus },
   { name: "Knowledge · Practice end summary", path: "/module/languages", afterOpen: practiceEnded },
   { name: "Journal module", path: "/module/journal" },
+  { name: "Journal · Overview", path: "/module/journal/overview", afterOpen: workLocally },
+  { name: "Journal · Settings", path: "/module/journal/settings", afterOpen: workLocally },
   // World has no map (ADR 0135): its home lands on the People screen.
   { name: "World module", path: "/module/people" },
   { name: "Notes module", path: "/module/notes" },
@@ -2056,8 +2155,13 @@ const SCREENS: ScreenCase[] = [
   { name: "Journal · Today, writing with the row of buttons", path: "/app/journal", afterOpen: writeToday },
   { name: "Journal · Today, a page not saved", path: "/app/journal", afterOpen: writeTodayNotSaved },
   { name: "Journal · Day, the margin's Sheet", path: "/app/journal", afterOpen: openMarginSheet },
+  // Reviews (ADR 0148): the current four and the shelf, with long reviews, and with none (the seed's Days are today's).
+  { name: "Journal · Reviews", path: "/app/journal/p", afterOpen: seedReviews },
+  { name: "Journal · Reviews (none)", path: "/app/journal/p" },
   { name: "Journal · Week", path: "/app/journal/p/:key", params: { key: "2026-W42" } },
   { name: "Journal · Year", path: "/app/journal/p/2026" },
+  { name: "Journal · Week, the margin's Sheet", path: "/app/journal/p/:key", params: { key: "2026-W42" }, afterOpen: openReviewMarginSheet },
+  { name: "Journal · Review that can't exist", path: "/app/journal/p/:key", params: { key: "2026-W60" } },
   // A date with no Day and a period with no review keep the sidebar (#206).
   { name: "Journal · Day not written", path: "/app/journal?d=2001-02-14" },
   { name: "Journal · Day not written, between written Days", path: "/app/journal?d=2001-02-14", afterOpen: seedWrittenNeighbours },
@@ -2076,8 +2180,14 @@ const SCREENS: ScreenCase[] = [
   // The Memories grid (ADR 0136): a tile with the longest title, and the empty state.
   { name: "Journal · Memories", path: "/app/journal/memories", type: "memories_memory" },
   { name: "Journal · Memories (none)", path: "/app/journal/memories" },
+  // Remember from the Memories place (#933): its dialog over a long-titled Memory from the past.
+  { name: "Journal · Memories, Remember", path: "/app/journal/memories", afterOpen: openRemember },
   // A Memory's page (ADR 0136): the longest title, and an About of three long-titled Documents.
   { name: "Journal · Memory", path: "/app/journal/memories/:id", type: "memories_memory" },
+  // A Memory with no photo, its title one unbroken word, shown as its tile's picture (#884).
+  { name: "Journal · Memories, no photo", path: "/app/journal/memories", afterOpen: seedPhotolessMemory },
+  // The longest title shared by three Memories: the middle one's page says which it is, beside its margin and a foot with a Memory either side (#884).
+  { name: "Journal · Memory, longest title shared", path: "/app/journal/memories", afterOpen: openSharedTitleMemory },
   {
     // The Type editor over the seeded type with long Field, option and type labels, every fold-out open.
     name: "Journal · Types · Type editor",
@@ -2115,7 +2225,8 @@ const SCREENS: ScreenCase[] = [
   { name: "Journal · One type", path: "/app/journal/t/:type", params: { type: "e2eperson" } },
   { name: "Journal · One type · two dates, To open", path: `/app/journal/t/:type?w=custom&from=${dayFromToday(-10)}`, params: { type: "e2eperson" }, afterOpen: reportToOpen },
   { name: "Journal · One type (old link)", path: "/app/journal/c/:type", params: { type: "e2eperson" } },
-  { name: "Journal · Templates", path: "/app/journal/templates" },
+  { name: "Journal · Types · Templates", path: "/app/journal/t?tab=templates" },
+  { name: "Journal · Templates (old link)", path: "/app/journal/templates" },
   { name: "Journal · Page", path: "/app/journal/d/:id", type: "template" },
   {
     // The palette's Pages (#899): the longest titles and unbroken words, found by their words, wrap or end with an ellipsis.

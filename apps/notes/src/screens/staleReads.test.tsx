@@ -10,7 +10,7 @@ import { RandomNoteCard } from "../cards/RandomNoteCard";
 import { RecentNotesCard } from "../cards/RecentNotesCard";
 import { notesApp } from "../index";
 import { PeriodScreen } from "./PeriodScreen";
-import { TemplatesScreen } from "./TemplatesScreen";
+import { TemplatesTab } from "./TemplatesScreen";
 
 /** The Journal's screens over a store that changed while none of them was open. */
 
@@ -83,7 +83,7 @@ it("a reopened week, edited as soon as it shows, keeps a line written while it w
 
 it("adding a Template with no name, before the Templates are read, never makes a second default", async () => {
   await putDocument({ type: "template", title: "My week", forType: "week", body: "" });
-  open(<TemplatesScreen />);
+  open(<TemplatesTab />);
   const add = (await shown<HTMLInputElement>("[aria-label='New template for Weeks']")).nextElementSibling as HTMLElement;
   act(() => add.click());
   await wait(100);
