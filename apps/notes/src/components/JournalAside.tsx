@@ -4,7 +4,7 @@ import { chordLabel, excerpt, formatHuman, todayStr, useAllDocumentsFresh, useLi
 import { Button, Sheet, SheetContent, SheetTitle, Tabs, TabsContent, TabsList, TabsTrigger, Tooltip, TooltipContent, TooltipTrigger, cn, useNarrow } from "@lifeline/ui";
 import { PanelBottomOpen, PanelRightClose, PanelRightOpen } from "lucide-react";
 import { useNotes } from "../data/repo";
-import { isMarginKey, marginButtonName, marginShown, marginTabs, storeMargin, type MarginTab } from "../domain/margin";
+import { isMarginKey, marginButtonName, marginShown, marginTabs, marginToggleName, storeMargin, type MarginTab } from "../domain/margin";
 import { onThisDay } from "../domain/journalStats";
 import { writtenDates } from "../domain/written";
 import { PERIOD_KINDS, PERIOD_LABELS, periodKey, periodLabel, periodRange } from "../domain/periods";
@@ -12,6 +12,7 @@ import { DAILY, PERIOD_TYPES, journalHref, periodHref } from "../domain/types";
 import { JournalCalendar } from "./JournalCalendar";
 import { JournalLinks } from "./JournalLinks";
 import { PeriodReports } from "./TypeReports";
+import { UnlinkedBadge } from "./UnlinkedBadge";
 
 const ASIDE = "flex w-64 shrink-0 flex-col gap-5 overflow-y-auto border-l p-3 cq-max-lg:hidden";
 
@@ -90,13 +91,13 @@ export function useMargin(): Margin {
 export function MarginButton({ margin, docId, index }: { margin: Margin; docId?: string; index: LinkIndex }) {
   const unlinked = useUnlinkedIn(index, docId ?? "").length;
   const count = docId && !margin.shown ? unlinked : 0;
-  const name = margin.shown ? "Hide margin" : count ? `Show margin, ${count} unlinked` : "Show margin";
+  const name = marginToggleName(margin.shown, count);
   return (
     <Tooltip>
       <TooltipTrigger asChild>
         <Button ref={margin.button} size="icon-sm" variant="ghost" className="relative shrink-0 cq-max-lg:hidden" onClick={margin.toggle} aria-label={name}>
           {margin.shown ? <PanelRightClose /> : <PanelRightOpen />}
-          {count > 0 && <span className="bg-primary text-primary-foreground text-2xs absolute -top-1 -right-1 min-w-4 rounded-full px-1 leading-4 tabular-nums">{count}</span>}
+          <UnlinkedBadge count={count} />
         </Button>
       </TooltipTrigger>
       <TooltipContent>
@@ -237,7 +238,7 @@ export function MarginSheetButton({ date, doc, index }: { date: DateStr; doc?: D
       {/* A thumb's 44 px when narrow: a width, as the Phone dock's line zeroes its items' min-width. */}
       <Button size="icon" variant="ghost" className={cn("relative shrink-0 cq-lg:hidden", narrow && "min-h-11 w-11")} onClick={() => setOpen(true)} aria-label={marginButtonName(count)}>
         <PanelBottomOpen />
-        {count > 0 && <span className="bg-primary text-primary-foreground text-2xs absolute -top-1 -right-1 min-w-4 rounded-full px-1 leading-4 tabular-nums">{count}</span>}
+        <UnlinkedBadge count={count} />
       </Button>
       <Sheet open={open} onOpenChange={setOpen}>
         <SheetContent side="bottom" aria-describedby={undefined} className="max-h-[80vh]">

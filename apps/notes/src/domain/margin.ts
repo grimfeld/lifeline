@@ -40,3 +40,9 @@ export function marginTabs(hasDay: boolean): MarginTab[] {
 export function marginButtonName(unlinked: number): string {
   return unlinked ? `Margin, ${unlinked} unlinked` : "Margin";
 }
+
+/** The name of the button showing and hiding the margin at the desk; hidden, it counts the Day's names not linked. */
+export function marginToggleName(shown: boolean, unlinked: number): string {
+  if (shown) return "Hide margin";
+  return unlinked ? `Show margin, ${unlinked} unlinked` : "Show margin";
+}
