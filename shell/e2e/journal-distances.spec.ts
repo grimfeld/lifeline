@@ -280,7 +280,7 @@ test.describe("Journal distances · Year (#924)", () => {
 });
 
 test.describe("Journal distances · swiping between days (#925)", () => {
-  test("on a phone a swipe on Page goes to the day before, and one in the text does not", { tag: "@phone" }, async ({ page }) => {
+  test("on a phone a swipe on Page goes to the day before, one in the text does not, and one at Month does nothing", { tag: "@phone" }, async ({ page }) => {
     await seedJournal(page, { days: { "2001-02-14": "Valentine's, read through." } });
     await page.goto("/app/journal?d=2001-02-14");
     await workLocally(page);
@@ -299,5 +299,13 @@ test.describe("Journal distances · swiping between days (#925)", () => {
     await at(page, "/app/journal?d=2001-02-14");
     await swipeRight(page.getByRole("group", { name: "The day", exact: true }));
     await at(page, "/app/journal?d=2001-02-13");
+
+    // Only Page is swiped through: at Month the same flick leaves the address as it is.
+    await page.goto("/app/journal?d=2001-02-14&z=month");
+    await workLocally(page);
+    const month = page.getByRole("region", { name: /February 2001/ });
+    await expect(month).toBeVisible();
+    await swipeRight(month);
+    await at(page, "/app/journal?d=2001-02-14&z=month");
   });
 });

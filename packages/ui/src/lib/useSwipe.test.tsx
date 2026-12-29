@@ -48,7 +48,7 @@ const el = (id: string) => document.getElementById(id)!;
 
 function touch(target: Element, type: "touchstart" | "touchend", x: number, y: number) {
   const e = new Event(type, { bubbles: true });
-  const touches = [{ clientX: x, clientY: y }];
+  const touches = [{ identifier: 0, clientX: x, clientY: y }];
   Object.defineProperties(e, { touches: { value: type === "touchend" ? [] : touches }, changedTouches: { value: touches } });
   act(() => void target.dispatchEvent(e));
 }
@@ -87,6 +87,27 @@ describe("useSwipe", () => {
   it("is not taken from selecting text", () => {
     show();
     drag("plain", -100, { during: () => window.getSelection()!.selectAllChildren(el("plain")) });
+    expect(swiped).not.toHaveBeenCalled();
+  });
+
+  it("is not taken from a two-finger pinch, nor from a second finger lifted", () => {
+    show();
+    const fingers = (target: Element, type: "touchstart" | "touchend", touches: { identifier: number; clientX: number }[], changed: { identifier: number; clientX: number }[]) => {
+      const e = new Event(type, { bubbles: true });
+      const at = (ts: { identifier: number; clientX: number }[]) => ts.map((t) => ({ ...t, clientY: 200 }));
+      Object.defineProperties(e, { touches: { value: at(touches) }, changedTouches: { value: at(changed) } });
+      act(() => void target.dispatchEvent(e));
+    };
+    // A pinch: one finger down, a second joins, both spread and lift.
+    fingers(el("plain"), "touchstart", [{ identifier: 1, clientX: 200 }], [{ identifier: 1, clientX: 200 }]);
+    fingers(el("plain"), "touchstart", [{ identifier: 1, clientX: 200 }, { identifier: 2, clientX: 220 }], [{ identifier: 2, clientX: 220 }]);
+    vi.advanceTimersByTime(100);
+    fingers(el("plain"), "touchend", [{ identifier: 1, clientX: 120 }], [{ identifier: 2, clientX: 320 }]);
+    fingers(el("plain"), "touchend", [], [{ identifier: 1, clientX: 120 }]);
+    // Another finger than the one put down, lifted far away.
+    fingers(el("plain"), "touchstart", [{ identifier: 3, clientX: 200 }], [{ identifier: 3, clientX: 200 }]);
+    vi.advanceTimersByTime(100);
+    fingers(el("plain"), "touchend", [{ identifier: 3, clientX: 200 }], [{ identifier: 4, clientX: 320 }]);
     expect(swiped).not.toHaveBeenCalled();
   });
 

@@ -31,7 +31,7 @@ and the Templates every kind of page starts from.
   button. On a phone these sit in the Phone dock.
 - On a phone, **swipe sideways** on the page: left for the day after, right for the day before.
   A swipe does nothing where it starts in the text you write, in the tabs or in anything that
-  scrolls sideways, and selecting text is never one.
+  scrolls sideways, and selecting text or pinching with two fingers is never one.
 - Going back years: type a date or a period alone in the palette (Ctrl+K) — `2023-03-14`,
   `2023-W11`, `2023-03`, `2023-Q1`, `2023` — and pick the row at the top to open it.
 - A date with no page, past or ahead, still shows its date, **What happened** (or **Planned**) and,
