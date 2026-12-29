@@ -108,9 +108,14 @@ whatever draws with a token inside follows it.
   `text-*` tokens, the Marks' colours (`love*`, `star*`), the shading of drawn objects (`paper*`, `deck-*`,
   `book-*`, `plank*`, `poster-*`, `case*`, `record-*`, `handheld*`…), a read Part
   and a plank's button (`part-read*`, `plank-button*`), the stage's (`stage-layer-strength`,
-  `stage-pale-dim`, `stage-control`), the strength of a shelf tab's count (`count-opacity`)
+  `stage-pale-dim`, `stage-control`), a written page's (`page`, `page-surround`,
+  `page-foreground`, `page-muted-foreground`, `page-shadow`; links in text and their tint,
+  `link`; its body's `font-reading`, `reading-size`, `reading-size-phone`, `reading-size-read`,
+  `reading-leading`; a Day's date, `day-title-size`, `day-title-style`), the strength of a shelf tab's count (`count-opacity`)
   and the least opacity of what is faded (`fade-floor`). It never sets layout:
   spacing, widths, breakpoints, positions or which component is used.
+- A page written on is `page-sheet` inside `bg-page-surround`, and a link in text is drawn
+  with `link` (`text-link`, `var(--link)`), so a theme can make the page paper.
 - A theme with no light version yet leaves out `light`: it is worn dark whatever the
   Workspace's light or dark, its `dark:` variants and overlays included (`ThemeScope`).
   Never copy the dark set into `light` to get there: the class would still say light.

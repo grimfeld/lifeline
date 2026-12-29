@@ -69,7 +69,7 @@ export function JournalScreen() {
   const line = dayLine(date, today);
   const heading = (
     <>
-      {line.date} <span className="text-muted-foreground text-sm font-normal whitespace-nowrap">· {line.note}</span>
+      <span className="title-day">{line.date}</span> <span className="text-muted-foreground text-sm font-normal whitespace-nowrap">· {line.note}</span>
     </>
   );
   const written = useMemo(() => writtenDates(dailies), [dailies]);
@@ -132,9 +132,10 @@ export function JournalScreen() {
           <div className="text-muted-foreground ml-auto truncate text-xs max-md:hidden">{note?.folder ? `/ ${note.folder.split("/").join(" / ")} /` : ""}</div>
         </div>
       </PhoneDock>
-      <div className="flex min-h-0 flex-1">
+      {/* Where a Day is read down the page, its column is a sheet with a surround (#885). */}
+      <div className={cn("flex min-h-0 flex-1", (distance === "page" || distance === "days") && "bg-page-surround")}>
         {/* With the margin hidden at the desk, the Day keeps a readable width rather than the whole desk; below it (a Sheet there) it keeps the narrow layout's full width. Month takes the width, for the month and the picked Day beside it, and Year for its months. */}
-        <div className={cn("group/day flex min-w-0 flex-1 flex-col", !margin.shown && margin.desk && distance !== "month" && distance !== "year" && "mx-auto max-w-3xl")} {...swipe}>
+        <div className={cn("group/day flex min-w-0 flex-1 flex-col", distance === "page" && "page-sheet", !margin.shown && margin.desk && distance !== "month" && distance !== "year" && "mx-auto max-w-3xl")} {...swipe}>
           {distance === "days" ? (
             <DaysScreen dailies={dailies} weeks={weeks ?? NO_DAYS} written={written} date={date} today={today} loaded={read !== undefined && weeks !== undefined} index={index} go={goTo} />
           ) : distance === "month" ? (

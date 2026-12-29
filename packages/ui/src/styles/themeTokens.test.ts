@@ -33,6 +33,33 @@ describe("the kit's token sets", () => {
   });
 });
 
+// The tokens the Journal's theme sets (#885): in Lifeline's they are the page's own, so nothing looks different.
+const PAGE_TOKENS = {
+  page: "var(--background)",
+  "page-surround": "var(--background)",
+  "page-foreground": "var(--foreground)",
+  "page-muted-foreground": "var(--muted-foreground)",
+  "page-shadow": "none",
+  link: "var(--primary)",
+  "font-reading": "var(--font-sans)",
+  "day-title-size": "var(--page-title-size)",
+  "day-title-style": "normal",
+  "reading-size": "0.95rem",
+  "reading-size-phone": "1rem",
+  "reading-size-read": "0.9rem",
+  "reading-leading": "1.6",
+};
+
+describe("the reading page's tokens (#885)", () => {
+  it.each(["light", "dark"] as const)("have Lifeline's values in %s", (scheme) => {
+    expect(wornTokens(css, scheme)).toMatchObject(PAGE_TOKENS);
+  });
+
+  it.each(["page", "page-surround", "page-foreground", "page-muted-foreground", "link"])("registers %s as a Tailwind colour", (name) => {
+    expect(css).toContain(`--color-${name}: var(--${name});`);
+  });
+});
+
 // Lifeline in light (#850) reads as well as in dark: text at 4.5:1 or more (WCAG
 // 1.4.3), control edges and focus rings at 3:1 or more as drawn (WCAG 1.4.11).
 describe("the light set's contrast", () => {

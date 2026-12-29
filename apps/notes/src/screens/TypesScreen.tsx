@@ -222,7 +222,9 @@ export function JournalDocScreen() {
           </Link>
         </Button>
       </div>
-      <DocumentEditor key={doc.id} doc={doc} def={def} index={index} onDeleted={() => navigate(back)} />
+      <div className="page-sheet flex min-h-0 flex-1 flex-col">
+        <DocumentEditor key={doc.id} doc={doc} def={def} index={index} onDeleted={() => navigate(back)} />
+      </div>
     </div>
   );
 }

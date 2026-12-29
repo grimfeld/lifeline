@@ -318,6 +318,19 @@ describe("a ThemeScope's tokens reach what draws with them", () => {
       "tick-edge": "red",
       "tinted-muted-foreground": "red",
       "faded-muted-foreground": "red",
+      page: "red",
+      "page-surround": "red",
+      "page-foreground": "red",
+      "page-muted-foreground": "red",
+      "page-shadow": "none",
+      link: "red",
+      "font-reading": "Paper Reading",
+      "day-title-size": "5rem",
+      "day-title-style": "italic",
+      "reading-size": "5rem",
+      "reading-size-phone": "5rem",
+      "reading-size-read": "5rem",
+      "reading-leading": "3",
     };
     const nest = () => {
       document.documentElement.className = scheme;
@@ -345,6 +358,57 @@ describe("a ThemeScope's tokens reach what draws with them", () => {
       const outer = nest().parentElement!;
       const own = computedVars(outer, sheet);
       for (const [name, value] of Object.entries(themed)) expect(own.get(`--${name}`), name).toBe(value);
+    });
+  });
+
+  // The reading page's tokens (#885): the sheet, its surround and a Day's date.
+  describe("the sheet a page is written on", () => {
+    let css: Rule[];
+    beforeAll(async () => {
+      css = rules(await build(["page-sheet", "bg-page-surround", "text-link", "title-day", "text-muted-foreground"]));
+    });
+    const theme = {
+      page: "ivory",
+      "page-surround": "tan",
+      "page-foreground": "navy",
+      "page-muted-foreground": "olive",
+      "page-shadow": "0 1px 3px teal",
+      link: "plum",
+      "day-title-size": "38px",
+      "day-title-style": "italic",
+    };
+
+    it("takes the scope's colours and shadow, its second lines too", () => {
+      const { inside } = area(theme, `<div class="page-sheet"><i class="text-muted-foreground"></i></div>`);
+      expect(resolved(inside, "background-color", css)).toBe("ivory");
+      expect(resolved(inside, "color", css)).toBe("navy");
+      expect(resolved(inside, "box-shadow", css)).toBe("0 1px 3px teal");
+      expect(resolved(inside.firstElementChild!, "color", css)).toBe("olive");
+    });
+
+    it("is Lifeline's page outside a theme: its background, text and second lines, with no shadow", () => {
+      const { outside } = area(theme, `<div class="page-sheet"><i class="text-muted-foreground"></i></div>`);
+      const page = computedVars(document.documentElement, css);
+      expect(resolved(outside, "background-color", css)).toBe(page.get("--background"));
+      expect(resolved(outside, "color", css)).toBe(page.get("--foreground"));
+      expect(resolved(outside, "box-shadow", css)).toBe("none");
+      expect(resolved(outside.firstElementChild!, "color", css)).toBe(page.get("--muted-foreground"));
+    });
+
+    it.each([
+      ["bg-page-surround", "background-color", "tan"],
+      ["text-link", "color", "plum"],
+      ["title-day", "font-size", "38px"],
+      ["title-day", "font-style", "italic"],
+    ])("draws %s's %s as the scope says", (utility, property, value) => {
+      const { inside } = area(theme, `<span class="${utility}"></span>`);
+      expect(resolved(inside, property, css)).toBe(value);
+    });
+
+    it("draws a Day's date at the page title's size, upright, on Lifeline's theme", () => {
+      const { outside } = area({}, `<span class="title-day"></span>`);
+      expect(resolved(outside, "font-size", css)).toBe("1.25rem");
+      expect(resolved(outside, "font-style", css)).toBe("normal");
     });
   });
 

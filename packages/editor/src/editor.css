@@ -1,22 +1,22 @@
 /* CodeMirror theming for the Notes editor: inherits the UI kit's tokens. */
 .ll-editor .cm-editor {
   height: 100%;
-  font-size: 0.95rem;
+  font-size: var(--reading-size);
   background: transparent;
 }
 /* A phone must not zoom the page when the editor takes focus: iOS zooms any
    field under 16px, and the zoom never comes back on its own. */
 @media (max-width: 767px) {
   .ll-editor .cm-editor {
-    font-size: 1rem;
+    font-size: var(--reading-size-phone);
   }
 }
 .ll-editor .cm-editor.cm-focused {
   outline: none;
 }
 .ll-editor .cm-scroller {
-  font-family: inherit;
-  line-height: 1.6;
+  font-family: var(--font-reading);
+  line-height: var(--reading-leading);
   overflow: auto;
 }
 .ll-editor .cm-content {
@@ -41,10 +41,10 @@
   background: color-mix(in oklab, var(--muted) 40%, transparent);
 }
 .ll-editor .cm-wikilink {
-  color: var(--primary);
+  color: var(--link);
   border-radius: 0.25rem;
   padding: 0 0.1rem;
-  background: color-mix(in oklab, var(--primary) 10%, transparent);
+  background: color-mix(in oklab, var(--link) 10%, transparent);
   cursor: pointer;
 }
 .ll-editor .cm-wikilink-unresolved {
@@ -107,7 +107,7 @@
 }
 
 /* Reading mode (MarkdownView) */
-.prose-note { font-size: 0.9rem; line-height: 1.6; }
+.prose-note { font-family: var(--font-reading); font-size: var(--reading-size-read); line-height: var(--reading-leading); }
 .prose-note-compact { font-size: 0.8rem; line-height: 1.5; }
 .prose-note h1, .prose-note h2, .prose-note h3, .prose-note h4 { font-weight: 600; margin: 0.8em 0 0.3em; line-height: 1.25; }
 .prose-note h1 { font-size: 1.4em; } .prose-note h2 { font-size: 1.25em; } .prose-note h3 { font-size: 1.1em; }
@@ -128,8 +128,8 @@
 .prose-note blockquote { border-left: 2px solid var(--border); padding-left: 0.75em; color: var(--muted-foreground); margin: 0.5em 0; }
 .prose-note hr { border-color: var(--border); margin: 0.75em 0; }
 .prose-note code { font-family: ui-monospace, monospace; background: color-mix(in oklab, var(--muted) 60%, transparent); border-radius: 0.25rem; padding: 0 0.25em; font-size: 0.9em; }
-.prose-note a { color: var(--primary); text-decoration: underline; }
-.prose-note a.wikilink { text-decoration: none; border-radius: 0.25rem; padding: 0 0.15rem; background: color-mix(in oklab, var(--primary) 10%, transparent); }
+.prose-note a { color: var(--link); text-decoration: underline; }
+.prose-note a.wikilink { text-decoration: none; border-radius: 0.25rem; padding: 0 0.15rem; background: color-mix(in oklab, var(--link) 10%, transparent); }
 .prose-note a.wikilink-unresolved { color: var(--muted-foreground); background: color-mix(in oklab, var(--muted-foreground) 6%, transparent); text-decoration: underline dotted; }
 /* A locked link's tint is as faint as a dotted one's: at 12% the muted text fell under 4.5:1 on it in light. */
 .prose-note a.wikilink-locked, .ll-editor .cm-wikilink-locked { color: var(--muted-foreground); background: color-mix(in oklab, var(--muted-foreground) 6%, transparent); text-decoration: none; }
