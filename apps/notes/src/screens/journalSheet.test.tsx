@@ -56,6 +56,7 @@ it("writes a Day on the sheet, inside its surround, its date in the Day's own ty
   const editor = await shown("[data-testid=editor]");
   expect(editor.closest(".page-sheet")?.closest(".bg-page-surround")).toBeTruthy();
   expect(editor.querySelector(".title-day")?.textContent).toContain("2025");
+  expect(editor.querySelector(".title-day")?.hasAttribute("data-long")).toBe(false);
 });
 
 it("keeps an unwritten date on the same sheet, in the same type", async () => {

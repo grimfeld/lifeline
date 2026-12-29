@@ -4,7 +4,7 @@ import { Button, DatePickerButton, PageHeader, PhoneDock, ToggleGroup, ToggleGro
 import { addDays, documentType, documentsOf, formatHuman, todayStr, useCurrentWorkspaceId, useLinkIndex, useLiveQuery, type DateStr } from "@lifeline/core";
 import { DocumentEditor, MarginButton, useMargin } from "@lifeline/editor";
 import { ArrowLeft, ArrowRight, ChevronLeft, ChevronRight, PenLine } from "lucide-react";
-import { dayLine, periodKey, periodLabel } from "../domain/periods";
+import { dayLine, isLongDayLine, periodKey, periodLabel } from "../domain/periods";
 import { distanceHref, readAddress, type Distance } from "../domain/distance";
 import { DAILY, JOURNAL_HREF, MONTH, QUARTER, WEEK, YEAR, journalHref, type Note } from "../domain/types";
 import { nearestWrittenDay, type Nearest } from "../domain/nearest";
@@ -69,7 +69,7 @@ export function JournalScreen() {
   const line = dayLine(date, today);
   const heading = (
     <>
-      <span className="title-day" data-long={line.date.length > 60 || undefined}>{line.date}</span> <span className="text-muted-foreground text-sm font-normal whitespace-nowrap">· {line.note}</span>
+      <span className="title-day" data-long={isLongDayLine(line.date) || undefined}>{line.date}</span> <span className="text-muted-foreground text-sm font-normal whitespace-nowrap">· {line.note}</span>
     </>
   );
   const written = useMemo(() => writtenDates(dailies), [dailies]);

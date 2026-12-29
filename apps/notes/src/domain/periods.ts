@@ -195,6 +195,11 @@ export function dayLine(date: DateStr, today: DateStr, locale?: string): { date:
   };
 }
 
+/** Whether a Day's date line is so long that its heading takes the smaller size. */
+export function isLongDayLine(date: string): boolean {
+  return date.length > 60;
+}
+
 /** One end of a Day page's foot: the neighbouring date, its date line, a short form with no year ("Thu 12 Nov", for a phone) and whether it is written. */
 export type FootDay = { date: DateStr; label: string; short: string; written: boolean };
 
