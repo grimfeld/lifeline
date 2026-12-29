@@ -534,6 +534,8 @@ test.describe("Journal navigation · the margin's Sheet on a phone (#893)", { ta
     await openDay(page, "1998-03-03");
     await openMargin(page);
     await showTab(page, "Calendar");
+    // The tabs being a select, the panel names itself.
+    await expect(sheet(page).getByRole("tabpanel", { name: "Calendar" })).toBeVisible();
     const cal = sheet(page).getByRole("group", { name: "Calendar" });
     // A thumb's 44 px each way: the arrows, the title and the days.
     for (const target of [cal.getByRole("button", { name: "Next month" }), cal.getByRole("button", { name: "March 1998" }), calendarTile(cal, "1998-03-10")]) {

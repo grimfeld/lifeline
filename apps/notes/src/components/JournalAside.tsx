@@ -241,6 +241,8 @@ export function MarginSheetButton({ date, doc, index }: { date: DateStr; doc?: D
   const tabs = marginTabs(!!doc);
   const tab = tabs.includes(picked) ? picked : tabs[0];
   const close = () => setOpen(false);
+  // Narrow, the tabs are a select: no trigger is left for a panel to be labelled by, so each names itself.
+  const panel = (t: MarginTab) => (narrow ? { "aria-label": TAB_LABELS[t], "aria-labelledby": undefined } : {});
   return (
     <>
       {/* ui-allow: control-size — a thumb's 44 px when narrow; the kit's touch size isn't an icon size, so the Phone dock's line would stretch it full width, and the line zeroes its items' min-width, hence a width. */}
@@ -264,17 +266,17 @@ export function MarginSheetButton({ date, doc, index }: { date: DateStr; doc?: D
             {/* A link followed (a Memory, a review, a day in an earlier year) closes the Sheet; the calendar's days and the links' graph say so themselves. */}
             <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-4" onClickCapture={(e) => (e.target as HTMLElement).closest("a[href]") && close()}>
               {doc && (
-                <TabsContent value="links">
+                <TabsContent value="links" {...panel("links")}>
                   <JournalLinks docId={doc.id} doc={doc} index={index} graph onFollow={close} />
                 </TabsContent>
               )}
-              <TabsContent value="calendar">
+              <TabsContent value="calendar" {...panel("calendar")}>
                 <MarginCalendar date={date} open={doc ? date : undefined} touch={narrow} onFollow={close} />
               </TabsContent>
-              <TabsContent value="reviews">
+              <TabsContent value="reviews" {...panel("reviews")}>
                 <MarginReviews date={date} touch={narrow} sheet />
               </TabsContent>
-              <TabsContent value="on-this-day">
+              <TabsContent value="on-this-day" {...panel("on-this-day")}>
                 <MarginOnThisDay date={date} touch={narrow} sheet />
               </TabsContent>
             </div>
