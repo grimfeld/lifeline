@@ -1576,6 +1576,34 @@ async function openRemember(page: Page) {
   await expect(page.getByRole("dialog", { name: "Remember" }).getByRole("link", { name: new RegExp(longText("memory").slice(0, 20)) })).toBeVisible();
 }
 
+/** A Memory with no photo whose title is one unbroken word: its tile shows the title as its picture (#884). */
+async function seedPhotolessMemory(page: Page) {
+  await workLocally(page);
+  await page.evaluate(
+    async ({ coreUrl, word }: { coreUrl: string; word: string }) => {
+      const core = await import(/* @vite-ignore */ coreUrl);
+      await core.createDocument({ type: "memories_memory", title: `${word}${word}`, folder: "Memories", fields: { date: core.todayStr(), about: [] } });
+    },
+    { coreUrl: CORE_URL, word: LONG_WORD },
+  );
+  await expect(page.getByRole("link", { name: new RegExp(LONG_WORD.slice(0, 20)) }).first()).toBeVisible();
+}
+
+/** Two Memories sharing the longest title, in two folders, one day apart; the newer one's page opens, saying "2 of 2 with this title", with a Memory before it in its foot (#884). */
+async function openSharedTitleMemory(page: Page) {
+  await workLocally(page);
+  const id = await page.evaluate(
+    async ({ coreUrl, long }: { coreUrl: string; long: string }) => {
+      const core = await import(/* @vite-ignore */ coreUrl);
+      await core.createDocument({ type: "memories_memory", title: long, folder: "Memories", fields: { date: "2001-01-14", about: [] } });
+      return (await core.createDocument({ type: "memories_memory", title: long, folder: "Memories/Elsewhere", fields: { date: "2001-01-15", about: [] } })).id as string;
+    },
+    { coreUrl: CORE_URL, long: longText("memory") },
+  );
+  await page.goto(`/app/journal/memories/${id}`);
+  await expect(page.getByText("2 of 2 with this title")).toBeVisible();
+}
+
 /** The Day with its margin hidden (#892): at the desk, the page at its reading width; on a phone the margin is never a column, so nothing to hide. */
 async function hideMargin(page: Page) {
   await workLocally(page);
@@ -2043,6 +2071,10 @@ const SCREENS: ScreenCase[] = [
   { name: "Journal · Memories, Remember", path: "/app/journal/memories", afterOpen: openRemember },
   // A Memory's page (ADR 0136): the longest title, and an About of three long-titled Documents.
   { name: "Journal · Memory", path: "/app/journal/memories/:id", type: "memories_memory" },
+  // A Memory with no photo, its title one unbroken word, shown as its tile's picture (#884).
+  { name: "Journal · Memories, no photo", path: "/app/journal/memories", afterOpen: seedPhotolessMemory },
+  // The longest title shared by two Memories: the page says which it is, beside its margin and foot (#884).
+  { name: "Journal · Memory, longest title shared", path: "/app/journal/memories", afterOpen: openSharedTitleMemory },
   {
     // The Type editor over the seeded type with long Field, option and type labels, every fold-out open.
     name: "Journal · Types · Type editor",

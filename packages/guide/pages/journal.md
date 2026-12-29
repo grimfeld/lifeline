@@ -184,8 +184,8 @@ of its own (the day it happened, today unless you say otherwise), its words and 
 **About**: links to what it remembers — an Event, People, a Place, a Work, any page — or nothing.
 
 - **The Memories place** — a grid of tiles, the newest date first (two columns on a phone). Each
-  tile shows the Memory's first photo, or its title alone when it has none, with its title and
-  its date; tap one to open the Memory. With no Memories yet it says so and offers **New
+  tile shows the Memory's first photo, or its title alone when it has none, with its title (a long one ends
+  with …) and its date, so Memories with the same title are told apart by their dates; tap one to open the Memory. With no Memories yet it says so and offers **New
   memory**.
   When there is a Memory from a past day, **Remember** sits at the top (on a phone, in the Phone
   dock): it brings back the same Memory as today's Day, in a dialog, with **Another** (below).
