@@ -1,4 +1,4 @@
-import { excerpt, splitFrontmatter } from "../markdown";
+import { clip, excerpt, splitFrontmatter } from "../markdown";
 import { visibleUnder, type PrivateGate } from "../private";
 import { aliasesOf, type Document, type DocumentTypeDef } from "./types";
 import { isVaultDoc } from "./registry";
@@ -64,9 +64,7 @@ function wordsOf(doc: Document): Words {
 }
 
 /** The start of a body's words, as `excerpt` gives it. */
-function opening(plain: string, n = 120): string {
-  return plain.length > n ? plain.slice(0, n - 1) + "…" : plain;
-}
+const opening = (plain: string, n = 120) => clip(plain, n);
 
 /**
  * Case-insensitive full-text over title, aliases (frontmatter) and body.
