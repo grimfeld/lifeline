@@ -664,7 +664,10 @@ One Locatable entity drawn on a map: name, optional subtitle, coordinates, and a
 _Avoid_: marker (a rendering detail), place (a Place is a Document of Atlas's, not a Pin), location (that's the coordinates, not the entity)
 
 ### Daylog
-Core Contract (behaviour — code only): an App reports what *happened* on a day — completed tasks, chore completions, logged entries, media started/finished, events. Rendered live wherever a Daylog block appears (a Day's fenced `daylog` block, or a Card); never written as text.
+Core Contract (behaviour — code only): an App reports what *happened* on a day — completed tasks, chore completions, logged entries, media started/finished, events. Rendered live wherever a Daylog block appears (a fenced `daylog` block, or a Card); never written as text. A Day's own page draws its Daylog as **What happened**, folded under the date with its count (**Planned** on a day still ahead), and leaves out the plain block of its own date there, so it is never drawn twice; the text keeps the block, and the Day's Peek, its Base and the Vault still draw it (ADR 0144).
+
+### Day mark
+What the Daylog Contract optionally offers for a stretch of dates: for each date, a label, a colour and what opens it. Read for many dates at once, as a page under a Day's date or a year of days needs. Only Mood provides one: the Day's Mood, with its name and colour, opening Mood's own dialog on that date (ADR 0144).
 _Avoid_: timeline, activity feed, summary
 
 ### Tag
