@@ -1,0 +1,122 @@
+// @vitest-environment jsdom
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { act } from "react";
+import { createRoot, type Root } from "react-dom/client";
+import { formatHuman, type LinkIndex } from "@lifeline/core";
+
+// The open Day is read through the editor's reading mode; what it draws is the editor's own business.
+vi.mock("@lifeline/editor", () => ({
+  MarkdownView: ({ body }: { body: string }) => <div data-testid="reading">{body}</div>,
+}));
+
+import { DaysScreen } from "./DaysScreen";
+import { DAILY_TEMPLATE, type Note } from "../domain/types";
+import { writtenDates } from "../domain/written";
+
+(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+
+/** The sentinels being watched; `scrollToEnd` tells each it came into view. */
+let watched: { cb: IntersectionObserverCallback; el: Element }[] = [];
+beforeEach(() => {
+  watched = [];
+  globalThis.IntersectionObserver = class {
+    constructor(private cb: IntersectionObserverCallback) {}
+    observe(el: Element) {
+      watched.push({ cb: this.cb, el });
+    }
+    disconnect() {
+      watched = watched.filter((w) => w.cb !== this.cb);
+    }
+    unobserve() {}
+    takeRecords() {
+      return [];
+    }
+  } as unknown as typeof IntersectionObserver;
+});
+const scrollToEnd = () =>
+  act(() => {
+    for (const { cb, el } of [...watched]) cb([{ isIntersecting: true, target: el } as IntersectionObserverEntry], {} as IntersectionObserver);
+  });
+
+let root: Root | null = null;
+afterEach(() => {
+  act(() => root?.unmount());
+  root = null;
+  document.body.innerHTML = "";
+});
+
+const TODAY = "2026-12-29";
+const index = { byId: new Map() } as unknown as LinkIndex;
+const note = (title: string, body: string) => ({ id: title, type: "daily", title, body }) as Note;
+
+function render(dailies: Note[], date: string, opts: { loaded?: boolean } = {}) {
+  const go = vi.fn();
+  const host = document.createElement("div");
+  document.body.append(host);
+  root = createRoot(host);
+  act(() => root!.render(<DaysScreen dailies={dailies} written={writtenDates(dailies)} date={date} today={TODAY} loaded={opts.loaded ?? true} index={index} go={go} />));
+  return { host, go };
+}
+
+const rows = (host: HTMLElement) => [...host.querySelectorAll("ol[aria-label='Days'] > li[data-date]")].map((li) => li.getAttribute("data-date"));
+const button = (host: HTMLElement, name: RegExp) => [...host.querySelectorAll("button")].find((b) => name.test(b.textContent ?? ""))!;
+
+describe("Days", () => {
+  it("lists the written Days newest first, each with its date and opening words, never a Day holding only its Template", () => {
+    const { host } = render([note("2025-04-02", "Rain all day."), note("2025-04-03", DAILY_TEMPLATE), note("2025-04-05", "Sun, at last.")], "2025-04-05");
+    expect(rows(host)).toEqual(["2025-04-05", "2025-04-02"]);
+    const other = host.querySelector("li[data-date='2025-04-02']")!;
+    expect(other.textContent).toContain(formatHuman("2025-04-02"));
+    expect(other.textContent).toContain("Rain all day.");
+  });
+
+  it("shows the open Day in full, to read, not to edit", () => {
+    const { host } = render([note("2025-04-02", "Rain.\n\nThen more rain.")], "2025-04-02");
+    const open = host.querySelector("li[data-date='2025-04-02']")!;
+    expect(open.getAttribute("aria-current")).toBe("date");
+    expect(open.querySelector("[data-testid='reading']")?.textContent).toBe("Rain.\n\nThen more rain.");
+    expect(host.querySelector("textarea, [contenteditable='true']")).toBeNull();
+  });
+
+  it("opens another Day in place, and goes to Page from the open Day or Open page", () => {
+    const { host, go } = render([note("2025-04-02", "Rain."), note("2025-04-05", "Sun.")], "2025-04-05");
+    act(() => button(host, /Rain\./).click());
+    expect(go).toHaveBeenLastCalledWith("days", "2025-04-02");
+    act(() => button(host, new RegExp(formatHuman("2025-04-05"))).click());
+    expect(go).toHaveBeenLastCalledWith("page", "2025-04-05");
+    go.mockClear();
+    act(() => button(host, /Open page$/).click());
+    expect(go).toHaveBeenLastCalledWith("page", "2025-04-05");
+  });
+
+  it("shows the open Day even when it is not written", () => {
+    const { host } = render([note("2025-04-01", "Rain."), note("2025-04-05", "Sun.")], "2025-04-03");
+    expect(rows(host)).toEqual(["2025-04-05", "2025-04-03", "2025-04-01"]);
+  });
+
+  it("says so when no Day is written yet, and offers to write today", () => {
+    const { host, go } = render([note(TODAY, DAILY_TEMPLATE)], TODAY);
+    expect(host.textContent).toContain("No Day written yet");
+    act(() => button(host, /Write today/).click());
+    expect(go).toHaveBeenLastCalledWith("page", TODAY);
+  });
+
+  it("shows nothing but waits while the store is read", () => {
+    const { host } = render([], TODAY, { loaded: false });
+    expect(host.textContent).not.toContain("No Day written yet");
+    expect(rows(host)).toEqual([]);
+  });
+
+  it("draws 14 Days from the open one, then 14 more as the end comes into view, and newer ones on asking", () => {
+    // 60 written Days, one a day from 2000-01-01: the open one is the 30th newest.
+    const days = Array.from({ length: 60 }, (_, i) => note(new Date(Date.UTC(2000, 0, 1 + i)).toISOString().slice(0, 10), "Words."));
+    const { host } = render(days, "2000-01-31");
+    expect(rows(host)).toHaveLength(14);
+    expect(rows(host)[0]).toBe("2000-01-31");
+    scrollToEnd();
+    expect(rows(host)).toHaveLength(28);
+    act(() => button(host, /Newer Days/).click());
+    expect(rows(host)[0]).toBe("2000-02-14");
+    expect(rows(host)).toHaveLength(42);
+  });
+});
