@@ -62,12 +62,19 @@ export interface UnresolvedEntry {
 /** By mentions, by name, or by the latest page linking the name. */
 export type UnresolvedSort = "count" | "name" | "newest";
 
+/** How each order ranks two names before falling back on the name itself. */
+const BY: Record<UnresolvedSort, (a: UnresolvedEntry & { newest: string }, b: UnresolvedEntry & { newest: string }) => number> = {
+  count: (a, b) => b.noteIds.length - a.noteIds.length,
+  name: () => 0,
+  newest: (a, b) => b.newest.localeCompare(a.newest),
+};
+
 /**
  * Unresolved link names with the notes mentioning them. The index keys are
  * normalized; the display name is recovered from the first mention's link text.
  */
 export function unresolvedEntries(index: LinkIndex, sort: UnresolvedSort = "count"): UnresolvedEntry[] {
-  const out: UnresolvedEntry[] = [];
+  const out: (UnresolvedEntry & { newest: string })[] = [];
   for (const [key, noteIds] of index.unresolved) {
     let name = key;
     const first = noteIds[0];
@@ -75,13 +82,11 @@ export function unresolvedEntries(index: LinkIndex, sort: UnresolvedSort = "coun
       const hit = index.linksFrom(first).find((l) => l.ref.kind === "unresolved" && normalizeName(l.ref.name) === key);
       if (hit && hit.ref.kind === "unresolved") name = hit.ref.name;
     }
-    out.push({ name, noteIds });
+    // The latest page linking it, worked out once rather than at every comparison.
+    out.push({ name, noteIds, newest: noteIds.map((id) => whenOf(index.byId.get(id))).sort().at(-1) ?? "" });
   }
-  const newest = (e: UnresolvedEntry) => e.noteIds.map((id) => whenOf(index.byId.get(id))).sort().at(-1) ?? "";
-  return out.sort((a, b) => {
-    const first = sort === "count" ? b.noteIds.length - a.noteIds.length : sort === "newest" ? newest(b).localeCompare(newest(a)) : 0;
-    return first || a.name.localeCompare(b.name);
-  });
+  const rank = BY[sort];
+  return out.sort((a, b) => rank(a, b) || a.name.localeCompare(b.name)).map(({ name, noteIds }) => ({ name, noteIds }));
 }
 
 /** Append a plain bullet line to a note body (Quick capture "bullet" prefix). */
