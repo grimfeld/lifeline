@@ -88,10 +88,16 @@ and the Templates every kind of page starts from.
   happened on it ("not written" when there is no page); a Quarter's Months; a Year's Quarters.
 - **‹ ›** pages through periods, **This week** (or month…) jumps back, and **↑** climbs to the
   longer stretch around it.
-- The side column (or the Links sheet) adds who you mentioned most over the period, for each
-  type that tracks it, with **More →** to that type's own page; then who you saw most
-  (**People · Top seen**) and where you went most (**Places · Top visited**), counted from the
-  period's Events and never added to the mentions.
+- A review has a **margin** as a Day does: its links, the calendar at its first day, Reviews, On
+  this day, then its **Reports**: who you mentioned most over the period, for each type that
+  tracks it, with **More →** to that type's own page; then who you saw most (**People · Top
+  seen**) and where you went most (**Places · Top visited**), counted from the period's Events and
+  never added to the mentions. A review not started yet has all but its links.
+- **Hide margin** (or `Ctrl+\`) folds it away on a wide screen, as on a Day. On a phone, or in a
+  narrow window, the **Margin** button in the Phone dock opens it as one sheet; pick **Links**,
+  **Calendar**, **Reviews**, **On this day** or **Reports** at the top.
+- An address for a review that can't exist (a week 60, a month 13) says **No such review**, with
+  **Go to Reviews** to carry on from.
 
 ### Types
 
@@ -227,8 +233,8 @@ for today's Day, stamped with the time.
 
 - Select words in a Day to link them, or to make a [Person](people.md) (or a page of your own type) from them in one go.
 - A quote can go straight into today's Day: **Insert into today's note** on any quote in Notes.
-- The Day page stays light on a phone: its links, calendar, Reviews and On this day are a tap
-  away in the **Margin** sheet rather than on screen.
+- The Day and review pages stay light on a phone: their links, calendar, Reviews, On this day (and
+  a review's Reports) are a tap away in the **Margin** sheet rather than on screen.
 
 ## Related
 

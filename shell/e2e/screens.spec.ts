@@ -1597,6 +1597,23 @@ async function openMarginSheet(page: Page) {
   await expect(sheet.getByRole("link", { name: new RegExp(longText("a year ago").slice(0, 20)) })).toBeVisible();
 }
 
+/**
+ * A review's margin as a Sheet on a phone (ADR 0146), at its Reports: the
+ * seed's long-titled Documents ranked. At the desk the margin is a column (the
+ * Week row's), so nothing to open.
+ */
+async function openReviewMarginSheet(page: Page) {
+  await workLocally(page);
+  await expect(page.getByRole("button", { name: "Previous week" })).toBeVisible();
+  const button = page.getByRole("button", { name: /^Margin/ });
+  if (!(await button.isVisible())) return;
+  await button.click();
+  const sheet = page.getByRole("dialog", { name: "Margin" });
+  await sheet.getByRole("combobox", { name: "Part of the margin" }).click();
+  await page.getByRole("option", { name: "Reports", exact: true }).click();
+  await expect(sheet.getByRole("tabpanel", { name: "Reports" })).toBeVisible();
+}
+
 /** Today's What happened under the date, unfolded (ADR 0144), with a long-titled Memory among the seed's lines. */
 async function unfoldWhatHappened(page: Page) {
   await workLocally(page);
@@ -1994,6 +2011,8 @@ const SCREENS: ScreenCase[] = [
   { name: "Journal · Reviews (none)", path: "/app/journal/p" },
   { name: "Journal · Week", path: "/app/journal/p/:key", params: { key: "2026-W42" } },
   { name: "Journal · Year", path: "/app/journal/p/2026" },
+  { name: "Journal · Week, the margin's Sheet", path: "/app/journal/p/:key", params: { key: "2026-W42" }, afterOpen: openReviewMarginSheet },
+  { name: "Journal · Review that can't exist", path: "/app/journal/p/:key", params: { key: "2026-W60" } },
   // A date with no Day and a period with no review keep the sidebar (#206).
   { name: "Journal · Day not written", path: "/app/journal?d=2001-02-14" },
   { name: "Journal · Day not written, between written Days", path: "/app/journal?d=2001-02-14", afterOpen: seedWrittenNeighbours },
