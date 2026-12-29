@@ -84,6 +84,7 @@ switch.
   your **Words, last 12 months**. On a wide screen they have a column of their own; on a phone
   or in a narrow window they are in the **Margin** sheet's **Calendar** tab, under the calendar.
 - With no Day written yet, Days and Month say so and offer **Write today**.
+  Looking at them makes no Day, not even today's: today's is made when you open its Page.
 - **Keys**: **Alt+←** and **Alt+→** move to the day before or after at Page and Days, written
   or not, and by a month at Month; **Alt+Shift+←** and **Alt+Shift+→** go to the nearest written Day. They do nothing while
   you are typing or in a dialog (**Esc** leaves the text).

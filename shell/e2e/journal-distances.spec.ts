@@ -1,6 +1,6 @@
 import { expect, type Page } from "@playwright/test";
 import { test } from "./support/test";
-import { openDay, seedJournal, workLocally } from "./support/journal";
+import { openDay, seedJournal, titlesOf, workLocally } from "./support/journal";
 
 /**
  * The Journal's distances (spec #904, ADR 0146): Page and Days keep the open
@@ -173,6 +173,20 @@ test.describe("Journal distances · Month (#922)", () => {
     await expect(page.getByRole("textbox").filter({ hasText: "Lunch by the river." })).toBeVisible();
   });
 
+  test("picking today at Month makes no Day; opening its page does", async ({ page }) => {
+    await seedJournal(page, { days });
+    await page.clock.setFixedTime(new Date("2001-02-20T12:00:00"));
+    await page.goto("/app/journal?z=month");
+    await workLocally(page);
+    const today = page.getByRole("region", { name: /February 2001/ }).getByRole("button", { name: /20 Feb/ });
+    await expect(today).toHaveAttribute("aria-pressed", "true");
+    await page.getByRole("radiogroup", { name: "Distance" }).getByRole("radio", { name: "Days" }).click();
+    await expect(page.getByRole("list", { name: "Days" }).locator("[aria-current='date']")).toContainText("Nothing written.");
+    expect(await titlesOf(page, "daily")).not.toContain("2001-02-20");
+    await page.getByRole("button", { name: "Open page" }).click();
+    await expect.poll(() => titlesOf(page, "daily")).toContain("2001-02-20");
+  });
+
   test("on a phone each day and Open page are 44 px to touch, and the month stays inside the screen", { tag: "@phone" }, async ({ page }) => {
     await seedJournal(page, { days });
     await page.goto("/app/journal?d=2001-02-14&z=month");
@@ -183,6 +197,8 @@ test.describe("Journal distances · Month (#922)", () => {
     const box = (await day.boundingBox())!;
     expect(box.height).toBeGreaterThanOrEqual(44);
     expect(box.width).toBeGreaterThanOrEqual(44);
+    // The days touch here: the picked one is drawn over the next, which would hide the right of its ring.
+    await expect(day).toHaveCSS("z-index", "1");
     expect((await page.getByRole("button", { name: "Open page" }).boundingBox())!.height).toBeGreaterThanOrEqual(44);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
     await page.getByRole("button", { name: "Open page" }).click();
@@ -220,8 +236,12 @@ test.describe("Journal distances · Month's reviews and writing (#923)", () => {
     await expect(page.getByText("Words, last 12 months")).toBeHidden();
     await page.getByRole("button", { name: /^Margin/ }).click();
     const sheet = page.getByRole("dialog", { name: "Margin" });
-    await sheet.getByRole("combobox", { name: "Part of the margin" }).click();
-    await page.getByRole("option", { name: "Calendar" }).click();
+    // The margin's parts are a select or tabs in view (#938): this case holds with either.
+    const select = sheet.getByRole("combobox", { name: "Part of the margin" });
+    const tab = sheet.getByRole("tab", { name: "Calendar" });
+    await expect(select.or(tab)).toBeVisible();
+    if (await select.isVisible()) await select.click();
+    await tab.or(page.getByRole("option", { name: "Calendar" })).click();
     await expect(sheet.getByText("Words, last 12 months")).toBeVisible();
   });
 });

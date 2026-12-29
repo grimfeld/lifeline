@@ -34,7 +34,7 @@ import { MonthScreen } from "./MonthScreen";
  * to it, its local graph), then the month, the reviews the day belongs to and
  * the same day in earlier years, shown or hidden there with its button or
  * `Ctrl+\`; below the desk's width one button opens it as a Sheet.
- * Today's Day is created on first visit so writing can start immediately.
+ * Today's Day is created on first visit to its Page so writing can start immediately; Days and Month only read.
  * Under the body, its foot leads to the day before and the day after.
  */
 export function JournalScreen() {
@@ -71,11 +71,12 @@ export function JournalScreen() {
 
   const [creating, setCreating] = useState(false);
   useEffect(() => {
-    if (date !== today || note || creating) return;
+    // At Page only, where it is written: reading at Days or Month makes no Day.
+    if (distance !== "page" || date !== today || note || creating) return;
     setCreating(true);
     void ensureDailyNote(today).finally(() => setCreating(false));
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- keyed on the Day and its note's id; `creating` only guards a second create and must not re-run it
-  }, [date, today, note?.id]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- keyed on the distance, the Day and its note's id; `creating` only guards a second create and must not re-run it
+  }, [distance, date, today, note?.id]);
 
   return (
     <div className="flex h-full min-h-0 flex-col">
