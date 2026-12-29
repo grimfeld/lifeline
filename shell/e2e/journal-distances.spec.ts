@@ -43,3 +43,47 @@ test.describe("Journal distances · Page and Days (#918)", () => {
     await expect(days.locator("[aria-current='date']")).toContainText("Valentine's, read through.");
   });
 });
+
+test.describe("Journal distances · beside Days and its keys (#920)", () => {
+  const days = { "2001-02-13": "Lunch by the river.", "2001-02-14": "Valentine's, read through.", "2001-02-20": "Rain on the roof." };
+
+  test("Days has the streak and a year's words beside it, and Alt+arrows move the open Day", async ({ page }) => {
+    await seedJournal(page, { days });
+    await openDay(page, "2001-02-14");
+    const writing = page.getByRole("complementary", { name: "Writing" });
+    await expect(writing).toBeHidden();
+    await page.getByRole("radiogroup", { name: "Distance" }).getByRole("radio", { name: "Days" }).click();
+    await expect(writing).toContainText("Streak");
+    await expect(writing).toContainText("Words, last 12 months");
+
+    // A day at a time, written or not; with Shift, the nearest written Day. Each
+    // key waits for the Day to be on screen, which draws after the address moves.
+    const open = page.getByRole("list", { name: "Days" }).locator("[aria-current='date']");
+    const press = async (keys: string, date: string) => {
+      await page.keyboard.press(keys);
+      await expect(open).toHaveAttribute("data-date", date);
+      await at(page, `/app/journal?d=${date}&z=days`);
+    };
+    await press("Alt+ArrowRight", "2001-02-15");
+    await press("Alt+Shift+ArrowRight", "2001-02-20");
+    await press("Alt+Shift+ArrowLeft", "2001-02-14");
+    await press("Alt+ArrowLeft", "2001-02-13");
+  });
+
+  test("on a phone the streak and a year's words are in the margin's Calendar tab, not beside Days", { tag: "@phone" }, async ({ page }) => {
+    await seedJournal(page, { days });
+    await openDay(page, "2001-02-14");
+    await page.getByRole("combobox", { name: "Distance" }).click();
+    await page.getByRole("option", { name: "Days" }).click();
+    await at(page, "/app/journal?d=2001-02-14&z=days");
+    await expect(page.getByRole("list", { name: "Days" })).toBeVisible();
+    await expect(page.getByText("Words, last 12 months")).toBeHidden();
+
+    await page.getByRole("button", { name: /^Margin/ }).click();
+    const sheet = page.getByRole("dialog", { name: "Margin" });
+    await sheet.getByRole("combobox", { name: "Part of the margin" }).click();
+    await page.getByRole("option", { name: "Calendar" }).click();
+    await expect(sheet.getByText("Streak")).toBeVisible();
+    await expect(sheet.getByText("Words, last 12 months")).toBeVisible();
+  });
+});
