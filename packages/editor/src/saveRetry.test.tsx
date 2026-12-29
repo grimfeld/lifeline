@@ -26,6 +26,8 @@ window.matchMedia = ((q: string) => ({ matches: false, media: q, addEventListene
 
 const def: DocumentTypeDef = { id: "thing", label: "Thing", titleRule: "name", body: "required", fields: [], builtIn: true };
 initApps([{ id: "a", title: "A", types: [def], screens: [], cards: [], commands: [] }]);
+/** One with a Field: only then is there a raw text to open. */
+const withField: DocumentTypeDef = { ...def, fields: [{ key: "where", label: "Where", kind: "text" }] };
 const index = { byId: new Map() } as unknown as LinkIndex;
 const stored = { id: "d1", type: "thing", title: "Moor", body: "one", tags: [], folder: "" } as unknown as Document;
 
@@ -38,16 +40,17 @@ const save = (next: Document) => {
   writes.push(next);
   return answer();
 };
+const taken = () => new TitleTaken("Fen", { ...stored, id: "d2" });
 /** An answer given by hand. */
 function held() {
-  const settle = { land: () => {}, refuse: () => {} };
-  answer = () => new Promise<void>((yes, no) => Object.assign(settle, { land: yes, refuse: () => no(new Error("The disk is full")) }));
+  const settle = { land: () => {}, refuse: (_err?: Error) => {} };
+  answer = () => new Promise<void>((yes, no) => Object.assign(settle, { land: yes, refuse: (err = new Error("The disk is full")) => no(err) }));
   return settle;
 }
 
 let root: Root | null = null;
-const draw = (doc: Document = stored, remove?: () => Promise<unknown>) =>
-  act(async () => root!.render(<MemoryRouter><DocumentEditor bodyOnly={!remove} doc={doc} def={def} index={index} save={save} remove={remove} onDeleted={() => {}} linksPanel={false} /></MemoryRouter>));
+const draw = (doc: Document = stored, remove?: () => Promise<unknown>, type = def) =>
+  act(async () => root!.render(<MemoryRouter><DocumentEditor bodyOnly={!remove} doc={doc} def={type} index={index} save={save} remove={remove} onDeleted={() => {}} linksPanel={false} /></MemoryRouter>));
 const wait = (ms: number) => act(async () => void (await vi.advanceTimersByTimeAsync(ms)));
 const type = (text: string) => act(async () => body.onChange(text));
 async function rename(to: string) {
@@ -57,6 +60,11 @@ async function rename(to: string) {
     title.dispatchEvent(new Event("input", { bubbles: true }));
   });
   await act(async () => void title.dispatchEvent(new FocusEvent("focusout", { bubbles: true })));
+}
+async function remove() {
+  await act(async () => void document.querySelector("[aria-label=More]")!.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true })));
+  const del = [...document.querySelectorAll<HTMLElement>("[role=menuitem]")].find((el) => el.textContent!.includes("Delete"))!;
+  await act(async () => del.click());
 }
 const leave = () => act(async () => root!.unmount());
 const failing = () => !!body.notSaved;
@@ -180,18 +188,104 @@ describe("what a retry writes", () => {
     await type("one two");
     await wait(500);
     await rename("Fen");
+    // Another live query can render the Document afresh, still as it was before the save.
+    await draw({ ...stored }, land);
     answer = land;
     await act(async () => first.land());
     expect(writes.at(-1), "the title's save doesn't put the old body back").toMatchObject({ title: "Fen", body: "one two" });
   });
 
+  it("never writes over a change made elsewhere since the last save", async () => {
+    answer = land;
+    await type("one two");
+    await wait(500);
+    await draw({ ...stored, body: "one two", mood: "calm" } as Document);
+    await draw({ ...stored, mood: "calm" } as Document);
+    await draw(stored, land);
+    await rename("Fen");
+    expect(writes.at(-1), "put back elsewhere: that is what the Document holds").toMatchObject({ title: "Fen", body: "one" });
+  });
+
+  it("never writes over a change made elsewhere while a save was on its way", async () => {
+    const first = held();
+    await draw(stored, land);
+    await type("one two");
+    await wait(500);
+    await draw({ ...stored, body: "from the phone" } as Document, land);
+    await rename("Fen");
+    answer = land;
+    await act(async () => first.land());
+    expect(writes.at(-1)).toMatchObject({ title: "Fen", body: "from the phone" });
+  });
+
+  it("never applies a rename typed back meanwhile", async () => {
+    await draw(stored, land);
+    await rename("Fen");
+    expect(failing()).toBe(true);
+    await rename("Moor");
+    answer = land;
+    await wait(60_000);
+    expect(writes.at(-1)!.title).toBe("Moor");
+  });
+
+  it("is what raw text mode opens on, and keeps", async () => {
+    await draw(stored, land, withField);
+    await type("one two");
+    await wait(500);
+    await act(async () => document.querySelector<HTMLElement>("[aria-label='Raw text']")!.click());
+    expect(document.querySelector<HTMLTextAreaElement>("[aria-label='Document text']")!.value).toContain("one two");
+    answer = land;
+    await act(async () => [...document.querySelectorAll("button")].find((b) => b.textContent === "Apply")!.click());
+    expect(writes.at(-1)!.body).toBe("one two");
+  });
+
   it("leaves a title another Document has alone: never tried again", async () => {
     await draw(stored, land);
-    answer = () => Promise.reject(new TitleTaken("Fen", { ...stored, id: "d2" }));
+    answer = () => Promise.reject(taken());
     await rename("Fen");
     expect(writes).toHaveLength(1);
     await wait(300_000);
     expect(writes).toHaveLength(1);
+  });
+});
+
+describe("a title clash that carried words too", () => {
+  /** Words typed and a rename in one save, refused for its title. */
+  async function clash() {
+    const first = held();
+    await draw(stored, land);
+    await type("one two");
+    await rename("Fen");
+    return first;
+  }
+
+  it("shows the line, then saves the words without the title", async () => {
+    const first = await clash();
+    await act(async () => first.refuse(taken()));
+    expect(failing()).toBe(true);
+    answer = land;
+    await wait(500);
+    expect(writes.at(-1)).toMatchObject({ title: "Moor", body: "one two" });
+    expect(failing()).toBe(false);
+  });
+
+  it("saves them after leaving as well, and leaves no timer behind", async () => {
+    const first = await clash();
+    await leave();
+    answer = land;
+    await act(async () => first.refuse(taken()));
+    expect(writes.at(-1)).toMatchObject({ title: "Moor", body: "one two" });
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it("leaves no timer behind when more was typed meanwhile", async () => {
+    const first = await clash();
+    await type("one two three");
+    await act(async () => first.refuse(taken()));
+    answer = land;
+    await leave();
+    expect(bodies().at(-1)).toBe("one two three");
+    expect(vi.getTimerCount()).toBe(0);
   });
 });
 
@@ -221,24 +315,55 @@ describe("leaving while a save fails", () => {
   });
 
   it("writes what is waiting as the page is hidden, and asks before it is closed on unsaved words", async () => {
-    const close = () => !window.dispatchEvent(new Event("beforeunload", { cancelable: true }));
-    expect(close()).toBe(false);
+    const asksToStay = () => !window.dispatchEvent(new Event("beforeunload", { cancelable: true }));
+    expect(asksToStay()).toBe(false);
     await type("one two");
     await show("hidden");
     expect(writes).toHaveLength(1);
-    expect(close()).toBe(true);
+    expect(asksToStay()).toBe(true);
     answer = land;
     await show("visible");
-    expect(close()).toBe(false);
+    expect(asksToStay()).toBe(false);
+  });
+
+  it("waits for the save on its way, then writes what was typed since", async () => {
+    const first = held();
+    await type("one two");
+    await wait(500);
+    await type("one two three");
+    await leave();
+    expect(bodies(), "one at a time").toEqual(["one two"]);
+    answer = land;
+    await act(async () => first.land());
+    expect(bodies()).toEqual(["one two", "one two three"]);
+  });
+
+  it("keeps saving when deleting it fails", async () => {
+    await draw(stored, refuse);
+    await remove();
+    answer = land;
+    await type("one two");
+    await wait(500);
+    expect(bodies()).toEqual(["one two"]);
+  });
+
+  it("deletes only once the save on its way is done", async () => {
+    const first = held();
+    const deleted = vi.fn(land);
+    await draw(stored, deleted);
+    await type("one two");
+    await wait(500);
+    await remove();
+    expect(deleted).not.toHaveBeenCalled();
+    await act(async () => first.land());
+    expect(deleted).toHaveBeenCalledOnce();
   });
 
   it("never brings back a Document deleted meanwhile", async () => {
     await draw(stored, land);
     await type("one two");
     await wait(500);
-    await act(async () => void document.querySelector("[aria-label=More]")!.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true })));
-    const del = [...document.querySelectorAll<HTMLElement>("[role=menuitem]")].find((el) => el.textContent!.includes("Delete"))!;
-    await act(async () => del.click());
+    await remove();
     const before = writes.length;
     answer = land;
     await wait(300_000);

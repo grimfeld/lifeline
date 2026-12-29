@@ -104,7 +104,7 @@ book. This page covers what every Document has, whatever its type.
   Document is saved.
 - **Try now**, your next change and leaving the Document each try straight away. If the try made on
   leaving fails as well, a message says **Couldn’t save**, with why. Closing or reloading the tab
-  while the line shows, the browser asks first: the words are not stored yet.
+  while the line shows, the browser asks first (not on an iPhone or iPad): the words are not stored yet.
 - Without a connection the Document is still saved, on this device, and syncs when you are back
   online: no line shows.
 

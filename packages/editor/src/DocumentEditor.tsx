@@ -42,7 +42,7 @@ import { FieldsForm } from "./FieldsForm";
 import { LinksPanel } from "./LinksPanel";
 import { DocumentReports } from "./Reports";
 import { LocalGraphPanel } from "./LocalGraphPanel";
-import { draftedValues, settleDraft, type FieldDraft } from "./fieldDraft";
+import { draftedValues, sameValue, settleDraft, type FieldDraft } from "./fieldDraft";
 import { initialSaveQueue, notSaved, retryDelay, saveQueue, toRetry } from "./saveQueue";
 import { KEEPS_TRYING, NotSavedLine } from "./NotSavedLine";
 
@@ -156,13 +156,24 @@ export function DocumentEditor({ doc, def, index, autoFocus, showPanel = true, l
   const writeSeq = useRef(0);
   /** The newest write that carried each field: one that failed never puts back what a later one wrote. */
   const carried = useRef<Record<string, number>>({});
-  /** Writes on their way, and whether an edit waits for them: never two at once, but as the editor goes. */
-  const writing = useRef(0);
+  /** The write on its way, until it has settled, and whether an edit waits for it: never two at once. */
+  const writing = useRef<Promise<void> | null>(null);
   const waiting = useRef(false);
   /** Failures since a write last landed: each makes the next try by itself wait longer (`retryDelay`). */
   const failures = useRef(0);
-  /** The last write sent, and the Document it was built on: the next builds on it until the store shows something else. */
-  const sent = useRef<{ id: number; over: Document; next: Document } | null>(null);
+  /** What was written and the store hasn't shown yet, and the Document it was written over (`bodyEcho` has the why). */
+  const sent = useRef<{ patch: Partial<Document>; over: Document } | null>(null);
+  useEffect(() => {
+    if (sent.current) sent.current = { ...sent.current, patch: settleDraft(sent.current.patch, doc) };
+  }, [doc]);
+  /** Those of `sent` the store still shows as they were before: one it shows changed to anything else is news, and wins. */
+  const unseen = useCallback((): Partial<Document> => {
+    if (!sent.current) return {};
+    const { patch, over } = sent.current;
+    return Object.fromEntries(Object.entries(patch).filter(([key]) => sameValue(docRef.current[key], over[key])));
+  }, []);
+  /** The Document as the editor holds it: the stored one, with what the store hasn't shown yet and what isn't saved. */
+  const held = () => ({ ...docRef.current, ...unseen(), ...pending.current }) as Document;
   /** Whether the Document is being deleted, or was: a try after that would bring it back. */
   const removed = useRef(false);
   /** Whether the editor has gone (unmounted): a write failing after that has no line to show it. */
@@ -173,33 +184,35 @@ export function DocumentEditor({ doc, def, index, autoFocus, showPanel = true, l
     if (saveRef.current) await saveRef.current(next);
     else await putDocument(next as Document & { type: string });
   }, []);
-  const flush = useCallback((atOnce = gone.current) => {
+  const flush = useCallback(() => {
     if (timer.current) {
       window.clearTimeout(timer.current);
       timer.current = null;
     }
     if (removed.current || Object.keys(pending.current).length === 0) return;
-    if (writing.current && !atOnce) {
+    if (writing.current) {
       waiting.current = true;
       return;
     }
     const patch = pending.current;
     const over = docRef.current;
-    const next = { ...(sent.current?.over === over ? sent.current.next : over), ...patch } as Document;
+    const before = sent.current;
+    const written = { ...unseen(), ...patch };
+    const next = { ...over, ...written } as Document;
     pending.current = {};
     if (typeof next.body === "string") noteWritten(echoes.current, typeof docRef.current.body === "string" ? docRef.current.body : "", next.body);
     const id = ++writeSeq.current;
     for (const key of Object.keys(patch)) carried.current[key] = id;
-    sent.current = { id, over, next };
-    const leaving = gone.current;
-    writing.current++;
+    sent.current = { patch: written, over };
+    /** Sent once the editor had gone: nothing is left to try it again. */
+    const lastTry = gone.current;
     report({ type: "start", id });
     const landed = () => {
       failures.current = 0;
       report({ type: "done", id });
     };
     const failed = (err: unknown) => {
-      if (sent.current?.id === id) sent.current = null;
+      sent.current = before;
       const back = toRetry(patch, id, carried.current);
       if (err instanceof TitleTaken) {
         // A title another Document has (a Place's, unique in every folder): never retried. The rest
@@ -211,7 +224,7 @@ export function DocumentEditor({ doc, def, index, autoFocus, showPanel = true, l
         // What else it carried is unsaved until the retry below lands; the title alone left nothing behind.
         report({ type: Object.keys(rest).length ? "fail" : "done", id });
         if (gone.current) flush();
-        else if (Object.keys(pending.current).length) timer.current = window.setTimeout(flush, 500);
+        else if (Object.keys(pending.current).length) timer.current ??= window.setTimeout(flush, 500);
         return;
       }
       // A later write carried all of it: that one speaks for the Document now.
@@ -222,20 +235,20 @@ export function DocumentEditor({ doc, def, index, autoFocus, showPanel = true, l
       // until a save lands. Once it is gone (the write leaving the Document made), no
       // line is left to say it, so the toast does.
       pending.current = { ...back, ...pending.current };
-      if (leaving) return void toast.error(`Couldn’t save — ${err instanceof Error ? err.message : String(err)}`);
+      if (lastTry) return void toast.error(`Couldn’t save — ${err instanceof Error ? err.message : String(err)}`);
       // On its way when the editor went: leaving still owes these words a last try.
       if (gone.current) return flush();
       report({ type: "fail", id });
       // A change typed meanwhile has its own save coming, sooner than this one.
       timer.current ??= window.setTimeout(flush, retryDelay(++failures.current));
     };
-    void write(next).then(landed, failed).then(() => {
-      writing.current--;
+    writing.current = write(next).then(landed, failed).then(() => {
+      writing.current = null;
       if (!waiting.current) return;
       waiting.current = false;
       flush();
     });
-  }, [write]);
+  }, [write, unseen]);
   const stage = useCallback(
     (patch: Partial<Document>, immediate = false) => {
       if (typeof patch.body === "string") noteStaged(echoes.current, patch.body);
@@ -250,12 +263,11 @@ export function DocumentEditor({ doc, def, index, autoFocus, showPanel = true, l
     gone.current = false;
     // Whatever waits is written as the page is hidden (it may be closed next), and tried
     // again at once when it is back in sight or the connection is.
-    const now = () => flush();
-    window.addEventListener("online", now);
-    document.addEventListener("visibilitychange", now);
+    window.addEventListener("online", flush);
+    document.addEventListener("visibilitychange", flush);
     return () => {
-      window.removeEventListener("online", now);
-      document.removeEventListener("visibilitychange", now);
+      window.removeEventListener("online", flush);
+      document.removeEventListener("visibilitychange", flush);
       gone.current = true;
       flush();
     };
@@ -346,12 +358,15 @@ export function DocumentEditor({ doc, def, index, autoFocus, showPanel = true, l
 
   async function commitTitle() {
     if (def?.titleRule === "date" || def?.titleRule === "derived") return;
-    if (title.trim() && title.trim() !== doc.title) stage({ title: title.trim() }, true);
-    else setTitle(doc.title);
+    // Against the title as it will be saved: one typed back while its rename waits must replace that.
+    const now = held().title;
+    if (title.trim() && title.trim() !== now) stage({ title: title.trim() }, true);
+    else setTitle(now);
   }
 
   async function remove() {
-    flush(true);
+    flush();
+    while (writing.current) await writing.current;
     removed.current = true;
     try {
       if (removeFn) await removeFn();
@@ -391,18 +406,18 @@ export function DocumentEditor({ doc, def, index, autoFocus, showPanel = true, l
     [index],
   );
   useEffect(() => {
-    if (mode === "text") setText(documentToText(doc, textDef, codec));
+    if (mode === "text") setText(documentToText(held(), textDef, codec));
     // eslint-disable-next-line react-hooks/exhaustive-deps -- re-serialise only on switching into text mode; while in it, the text is the person's
   }, [mode]);
   function commitText() {
-    const { patch, rejected } = textToDocument(text, doc, textDef, codec);
+    const { patch, rejected } = textToDocument(text, held(), textDef, codec);
     if (rejected.length > 0) toast.message(`Guarded fields kept as they were: ${rejected.join(", ")}`);
     // Raw text speaks for every Field; a draft left over from the form would hide what it wrote.
     setFieldDraft({});
     stage(patch as Partial<Document>, true);
   }
 
-  const unsaved = failing ? { onTryNow: () => flush() } : null;
+  const unsaved = failing ? { onTryNow: flush } : null;
   /**
    * Says Not saved yet to a screen reader: mounted from the start and filled while a save fails,
    * since a live region that mounts already filled may never be announced. The words stay the same

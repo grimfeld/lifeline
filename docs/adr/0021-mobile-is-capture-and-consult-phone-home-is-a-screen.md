@@ -593,7 +593,7 @@ unsaved, and when the editor goes; leaving still tries one last time.
 **A retry is an ordinary save.** It writes the newest text over the Document as it
 stands then, exactly as Try now does, and leaves the text, caret, undo and scroll
 alone. Saves go one at a time: one asked for while another is on its way waits for
-it. Only leaving, or deleting, doesn't wait. The line and what a screen reader is
+it, and so do leaving and deleting. The line and what a screen reader is
 told stay the same between tries.
 
 **A save that can never land isn't singled out.** The store refusing it is the
@@ -604,4 +604,4 @@ put back and never tried again.
 
 **The words are in the page alone until a save lands**, so what waits is written
 as the page is hidden, and the browser asks before closing or reloading it while
-the line shows.
+the line shows. An iPhone or iPad has no such question to ask.
