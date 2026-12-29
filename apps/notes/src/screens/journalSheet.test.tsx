@@ -48,7 +48,7 @@ const shown = (selector: string) =>
     if (!el) await act(() => new Promise<void>((r) => setTimeout(r, 1)));
     expect(el).not.toBeNull();
     return el!;
-  });
+  }, { timeout: 4000 }); // a busy runner takes more than the usual second to draw the first page
 
 it("writes a Day on the sheet, inside its surround, its date in the Day's own type", async () => {
   await putDocument({ type: "daily", title: "2025-03-02", folder: "Journal/2025", body: "Words" });

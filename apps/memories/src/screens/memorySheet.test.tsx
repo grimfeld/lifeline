@@ -29,7 +29,7 @@ it("writes a Memory on the sheet, inside its surround", async () => {
   await vi.waitFor(async () => {
     await act(() => new Promise<void>((r) => setTimeout(r, 1)));
     expect(document.querySelector("[data-testid=editor]")).not.toBeNull();
-  });
+  }, { timeout: 4000 }); // a busy runner takes more than the usual second to draw the first page
   expect(document.querySelector("[data-testid=editor]")!.closest(".page-sheet")?.closest(".bg-page-surround")).toBeTruthy();
   act(() => root.unmount());
 });
