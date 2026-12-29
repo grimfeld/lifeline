@@ -1527,10 +1527,46 @@ async function seedDayMemory(page: Page) {
     },
     { coreUrl: CORE_URL, long: longText("memory") },
   );
-  // Below `lg` the Day's side column is the Links sheet.
-  const links = page.getByRole("button", { name: /^Links/ });
-  if (await links.isVisible()) await links.click();
+  // Below `lg` the Day's margin is a Sheet, opening on its Links.
+  const margin = page.getByRole("button", { name: /^Margin/ });
+  if (await margin.isVisible()) await margin.click();
   await expect(page.getByRole("region", { name: "Memories" })).toBeVisible();
+}
+
+/** The Day with its margin hidden (#892): at the desk, the page at its reading width; on a phone the margin is never a column, so nothing to hide. */
+async function hideMargin(page: Page) {
+  await workLocally(page);
+  await expect(page.getByRole("button", { name: "Previous day" })).toBeVisible();
+  const hide = page.getByRole("button", { name: "Hide margin" });
+  if (!(await hide.isVisible())) return;
+  await hide.click();
+  await expect(page.getByRole("button", { name: /^Show margin/ })).toBeVisible();
+}
+
+/**
+ * The margin's Sheet on a phone (#893), at its On this day: today a year ago
+ * written at the longest, under its tabs. At the desk the margin is a column
+ * (its own rows), so nothing to open.
+ */
+async function openMarginSheet(page: Page) {
+  await workLocally(page);
+  await page.evaluate(
+    async ({ coreUrl, long }: { coreUrl: string; long: string }) => {
+      const core = await import(/* @vite-ignore */ coreUrl);
+      const today: string = core.todayStr();
+      const back = today.endsWith("-02-29") ? 4 : 1;
+      await core.createDocument({ type: "daily", title: `${Number(today.slice(0, 4)) - back}${today.slice(4)}`, body: long });
+    },
+    { coreUrl: CORE_URL, long: longText("a year ago") },
+  );
+  const button = page.getByRole("button", { name: /^Margin/ });
+  await expect(page.getByRole("button", { name: "Previous day" })).toBeVisible();
+  if (!(await button.isVisible())) return;
+  await button.click();
+  const sheet = page.getByRole("dialog", { name: "Margin" });
+  await sheet.getByRole("combobox", { name: "Part of the margin" }).click();
+  await page.getByRole("option", { name: "On this day", exact: true }).click();
+  await expect(sheet.getByRole("link", { name: new RegExp(longText("a year ago").slice(0, 20)) })).toBeVisible();
 }
 
 /** Today's What happened under the date, unfolded (ADR 0144), with a long-titled Memory among the seed's lines. */
@@ -1923,6 +1959,8 @@ const SCREENS: ScreenCase[] = [
   // A Day whose Memories panel holds a long-titled Memory dated that day (ADR 0137).
   { name: "Journal · Day with a Memory", path: "/app/journal", afterOpen: seedDayMemory },
   { name: "Journal · Day, What happened unfolded", path: "/app/journal", afterOpen: unfoldWhatHappened },
+  { name: "Journal · Day, margin hidden", path: "/app/journal", afterOpen: hideMargin },
+  { name: "Journal · Day, the margin's Sheet", path: "/app/journal", afterOpen: openMarginSheet },
   { name: "Journal · Week", path: "/app/journal/p/:key", params: { key: "2026-W42" } },
   { name: "Journal · Year", path: "/app/journal/p/2026" },
   // A date with no Day and a period with no review keep the sidebar (#206).

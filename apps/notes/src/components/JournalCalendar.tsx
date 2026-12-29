@@ -52,14 +52,15 @@ const ARROWS: Record<CalendarLevel, { before: Arrow[]; after: Arrow[] }> = {
 };
 
 /**
- * The Journal sidebar's calendar. It pages by itself: its arrows change only
+ * The calendar in the margin beside a Day (and in a period's column). It pages by itself: its arrows change only
  * what it shows, never the open Day or the URL, and it comes back to the open
  * Day's month whenever that Day changes. Its title zooms out — a month's to
  * its year's months, a year's to the list of years — and picking a month or a
  * year zooms back in; picking a day opens it. It shows `date`'s month; `open`
- * is the Day open beside it, marked — none on a period's page.
+ * is the Day open beside it, marked — none on a period's page. `touch` (the
+ * margin's Sheet on a phone) makes its arrows, title and tiles 44 px to a thumb.
  */
-export function JournalCalendar({ date, open, written, onPick }: { date: DateStr; open?: DateStr; written: Set<string>; onPick: (d: DateStr) => void }) {
+export function JournalCalendar({ date, open, written, touch, onPick }: { date: DateStr; open?: DateStr; written: Set<string>; touch?: boolean; onPick: (d: DateStr) => void }) {
   const [view, setView] = useState(() => viewAt(date));
   // Snap back to the open Day whenever it changes, by whatever means.
   const [shownFor, setShownFor] = useState(date);
@@ -73,9 +74,10 @@ export function JournalCalendar({ date, open, written, onPick }: { date: DateStr
   const arrow = (a: Arrow) => (
     <Tip key={a.label} label={a.label}>
       <Button
-        size="icon-xs"
+        size={touch ? "touch" : "icon-xs"}
         variant="ghost"
-        className="shrink-0"
+        // Under a thumb exactly 44 px square, not the touch size's padded width: four of them leave the title room for its year in a 360 px Sheet.
+        className={cn("shrink-0", touch && "w-11 px-0")}
         // The years list ends at the earliest written year and at this year.
         disabled={page && (a.by < 0 ? !page.earlier : !page.later)}
         onClick={() => setView((v) => ({ ...v, key: shiftPeriod(v.key, a.by) }))}
@@ -99,7 +101,7 @@ export function JournalCalendar({ date, open, written, onPick }: { date: DateStr
       <div className="flex min-w-0 items-center gap-1">
         {ARROWS[view.level].before.map(arrow)}
         {zoomOut ? (
-          <Button size="xs" variant="ghost" className="min-w-0 flex-1" onClick={() => setView(zoomOut)}>
+          <Button size={touch ? "touch" : "xs"} variant="ghost" className={cn("min-w-0 flex-1", touch && "px-1")} onClick={() => setView(zoomOut)}>
             <span className="truncate">{title}</span>
           </Button>
         ) : (
@@ -107,15 +109,15 @@ export function JournalCalendar({ date, open, written, onPick }: { date: DateStr
         )}
         {ARROWS[view.level].after.map(arrow)}
       </div>
-      {view.level === "days" && <MonthDays month={view.key} open={open} written={written} onPick={onPick} />}
-      {view.level === "months" && <YearMonths year={view.key} open={open} written={written} onPick={(key) => setView({ level: "days", key })} />}
-      {page && <YearsList years={page.years} open={open} written={written} onPick={(key) => setView({ level: "months", key })} />}
+      {view.level === "days" && <MonthDays month={view.key} open={open} written={written} touch={touch} onPick={onPick} />}
+      {view.level === "months" && <YearMonths year={view.key} open={open} written={written} touch={touch} onPick={(key) => setView({ level: "days", key })} />}
+      {page && <YearsList years={page.years} open={open} written={written} touch={touch} onPick={(key) => setView({ level: "months", key })} />}
     </div>
   );
 }
 
 /** A month's days as a grid: written days dotted, today ringed, the open Day filled. */
-function MonthDays({ month, open, written, onPick }: { month: string; open?: DateStr; written: Set<string>; onPick: (d: DateStr) => void }) {
+function MonthDays({ month, open, written, touch, onPick }: { month: string; open?: DateStr; written: Set<string>; touch?: boolean; onPick: (d: DateStr) => void }) {
   const first = `${month}-01`;
   const lead = (new Date(`${first}T00:00:00`).getDay() + 6) % 7;
   const cells: (DateStr | null)[] = Array.from({ length: lead }, () => null);
@@ -135,7 +137,7 @@ function MonthDays({ month, open, written, onPick }: { month: string; open?: Dat
               key={d}
               name={d}
               label={String(Number(d.slice(-2)))}
-              className="aspect-square"
+              className={tile("aspect-square", touch)}
               open={d === open}
               now={d === today}
               later={d > today}
@@ -181,8 +183,11 @@ function Tile(props: { name: string; label: string; className: string; open: boo
 /** A month's or a year's tile: wider than a day, so its label may need cutting short. */
 const TILE = "truncate px-1 py-2";
 
+/** A tile's own classes, at least 44 px high under a thumb (`touch`). */
+const tile = (own: string, touch?: boolean) => cn(own, touch && "min-h-11");
+
 /** A year's twelve months; picking one shows its days. */
-function YearMonths({ year, open, written, onPick }: { year: string; open?: DateStr; written: Set<string>; onPick: (month: string) => void }) {
+function YearMonths({ year, open, written, touch, onPick }: { year: string; open?: DateStr; written: Set<string>; touch?: boolean; onPick: (month: string) => void }) {
   const marked = writtenMonths(written);
   const now = todayStr().slice(0, 7);
   return (
@@ -195,7 +200,7 @@ function YearMonths({ year, open, written, onPick }: { year: string; open?: Date
             key={key}
             name={key}
             label={short}
-            className={TILE}
+            className={tile(TILE, touch)}
             open={open?.slice(0, 7) === key}
             now={key === now}
             later={key > now}
@@ -209,14 +214,14 @@ function YearMonths({ year, open, written, onPick }: { year: string; open?: Date
 }
 
 /** A page of the years list; picking a year shows its months. */
-function YearsList({ years, open, written, onPick }: { years: number[]; open?: DateStr; written: Set<string>; onPick: (year: string) => void }) {
+function YearsList({ years, open, written, touch, onPick }: { years: number[]; open?: DateStr; written: Set<string>; touch?: boolean; onPick: (year: string) => void }) {
   const marked = writtenYears(written);
   const now = todayStr().slice(0, 4);
   return (
     <div className="grid grid-cols-3 gap-1">
       {years.map((n) => {
         const y = String(n);
-        return <Tile key={y} name={y} label={y} className={TILE} open={open?.slice(0, 4) === y} now={y === now} later={false} written={marked.has(y)} onClick={() => onPick(y)} />;
+        return <Tile key={y} name={y} label={y} className={tile(TILE, touch)} open={open?.slice(0, 4) === y} now={y === now} later={false} written={marked.has(y)} onClick={() => onPick(y)} />;
       })}
     </div>
   );

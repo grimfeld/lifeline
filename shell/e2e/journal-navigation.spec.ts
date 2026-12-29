@@ -1,4 +1,4 @@
-import { expect, type Page } from "@playwright/test";
+import { expect, type Locator, type Page } from "@playwright/test";
 import { test } from "./support/test";
 import { openPalette } from "./support/palette";
 import { TEMPLATE, calendar, calendarTile, dayStrip, expectCalendarAt, linkHeadings, openDay, openPeriod, seedJournal, sidebar, titlesOf, workLocally } from "./support/journal";
@@ -11,7 +11,7 @@ import { CORE_URL } from "./support/seed";
  */
 
 test.describe("Journal navigation · the sidebar stays (#206)", () => {
-  // Desktop only (no phone tag): the side column is hidden below `lg`.
+  // Desktop only (no phone tag): the margin, and a period's column, are columns from `lg` only.
   test("a date with no Day, and a period with no review, keep the calendar, Reviews and On this day, without Links or Backlinks", async ({ page }) => {
     await seedJournal(page, {
       persons: ["Ada Lovelace"],
@@ -410,6 +410,19 @@ test.describe("Journal navigation · the strip on a date with no Day (#887)", ()
   });
 });
 
+/**
+ * A thumb's 44 px, measured once the Sheet has settled: polled, as it slides in, and
+ * rounded to the pixel, as a scaled layout can land a hair under it (43.99997).
+ */
+async function expectThumb(target: Locator, side: "height" | "both", message: string) {
+  await expect
+    .poll(async () => {
+      const box = await target.boundingBox();
+      return box ? Math.round(side === "height" ? box.height : Math.min(box.width, box.height)) : 0;
+    }, { message })
+    .toBeGreaterThanOrEqual(44);
+}
+
 /** On a phone the strip's controls take a thumb, and an unfolded What happened gives way to the writing (ADR 0064, 0144). */
 test.describe("Journal navigation · the strip on a phone (#887)", () => {
   test("What happened and Mood take a tap over 44px, and a long list leaves the text room and folds for it", { tag: "@phone" }, async ({ page }) => {
@@ -444,10 +457,14 @@ test.describe("Journal navigation · the strip on a phone (#887)", () => {
     await last.scrollIntoViewIfNeeded();
     await expect(last).toBeInViewport();
     expect(await page.locator(".cm-scroller").evaluate((el) => el.clientHeight)).toBeGreaterThan(150);
+    // The foot (#888) steps aside while the list is unfolded, and while you write.
+    const foot = page.getByRole("navigation", { name: "Day before and after" });
+    await expect(foot).toBeHidden();
 
     await text.getByText("A picnic.").tap();
     await expect(text).toBeFocused();
     await expect(fold).toHaveAttribute("aria-expanded", "false");
+    await expect(foot).toBeHidden();
     await fold.tap();
     await expect(fold).toHaveAttribute("aria-expanded", "true");
   });
@@ -496,5 +513,233 @@ test.describe("Journal navigation · the Mood under the date (#890)", () => {
     await mood("Mood: 😄 Great").click();
     await dialog.getByRole("button", { name: "Clear this day" }).click();
     await expect(mood("Mood")).toBeVisible();
+  });
+});
+
+/** The margin beside a Day (#892): at the desk one button, or Ctrl+\, shows and hides it, and this device keeps the choice. */
+test.describe("Journal navigation · the margin at the desk (#892)", () => {
+  // Desktop only (no phone tag): the margin is a column at the desk; a phone opens it as a Sheet.
+  test("the button and Ctrl+\\ show and hide the margin, its graph among the links; hidden, the button counts the unlinked names and a reload keeps it hidden", async ({ page }) => {
+    await seedJournal(page, {
+      persons: ["Ada Lovelace", "Charles Babbage"],
+      days: { "1998-03-03": "Tea with [[Ada Lovelace]]; Charles Babbage came too." },
+    });
+    await openDay(page, "1998-03-03");
+    const margin = sidebar(page);
+    await expect(margin).toBeVisible();
+    // The local graph sits in the margin's links: the Day and Ada.
+    await expect(margin.getByRole("heading", { name: "Graph" })).toBeVisible();
+
+    // The Day's column, and the row it sits in beside the margin.
+    const day = page.getByRole("navigation", { name: "Day before and after" }).locator("..");
+
+    await page.getByRole("button", { name: "Hide margin (Ctrl+\\)" }).click();
+    await expect(margin).toBeHidden();
+    await expect(page.getByRole("button", { name: "Show margin, 1 unlinked (Ctrl+\\)" })).toBeVisible();
+    // Hidden, the Day keeps a readable width (max-w-3xl), centred in the room the margin left.
+    const hidden = (await day.boundingBox())!;
+    const row = (await day.locator("..").boundingBox())!;
+    expect(hidden.width, "the hidden margin leaves the Day at most 768 px wide").toBeLessThanOrEqual(768);
+    expect(row.width, "the room is wider than the Day: the readable width holds it, not the window").toBeGreaterThan(hidden.width);
+    expect(Math.abs(hidden.x - row.x - (row.x + row.width - hidden.x - hidden.width)), "the Day is centred").toBeLessThanOrEqual(1);
+    // In a narrower Window, where the margin is a Sheet, the Day keeps the narrow layout's full width, hidden or not.
+    await page.setViewportSize({ width: 1220, height: 800 });
+    await expect(page.getByRole("button", { name: "Margin, 1 unlinked", exact: true })).toBeVisible();
+    const narrowRow = (await day.locator("..").boundingBox())!;
+    expect(narrowRow.width, "the narrow Window's room is wider than the readable width").toBeGreaterThan(768);
+    expect((await day.boundingBox())!.width, "the Day fills the narrow Window's room").toBeGreaterThanOrEqual(narrowRow.width - 1);
+    await page.setViewportSize({ width: 1280, height: 800 });
+
+    await openDay(page, "1998-03-03"); // a fresh load, through the sign-in screen
+    await expect(page.getByRole("button", { name: "Show margin, 1 unlinked (Ctrl+\\)" })).toBeVisible();
+    await expect(margin).toBeHidden();
+
+    await page.keyboard.press("Control+Backslash");
+    await expect(margin).toBeVisible();
+    await expect(page.getByRole("button", { name: "Hide margin (Ctrl+\\)" })).toBeVisible();
+
+    // In a dialog (the palette) the key is the dialog's: the margin stays.
+    await openPalette(page);
+    await page.keyboard.press("Control+Backslash");
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("dialog")).toBeHidden();
+    await expect(margin).toBeVisible();
+    await expect(page.getByRole("button", { name: "Hide margin (Ctrl+\\)" })).toBeVisible();
+
+    // The key works while writing too, and leaves the caret where it was.
+    await page.locator(".cm-content").click();
+    await page.keyboard.press("Control+Backslash");
+    await expect(margin).toBeHidden();
+    await expect(page.locator(".cm-content")).toBeFocused();
+    await page.getByRole("button", { name: /^Show margin/ }).click();
+    await expect(margin).toBeVisible();
+
+    // Hidden with the focus in it, the margin leaves the focus on its button, not at the page's top.
+    await margin.getByRole("button", { name: "Link", exact: true }).focus();
+    await page.keyboard.press("Control+Backslash");
+    await expect(margin).toBeHidden();
+    await expect(page.getByRole("button", { name: /^Show margin/ })).toBeFocused();
+  });
+
+  test("a written review is marked in the margin's Reviews, and a period's column keeps its links without the Day's graph", async ({ page }) => {
+    await seedJournal(page, {
+      persons: ["Ada Lovelace"],
+      reviews: { "1998-Q2": "A quarter with [[Ada Lovelace]] in it." },
+      days: { "1998-05-05": "Tea with [[Ada Lovelace]]." },
+    });
+    await openDay(page, "1998-05-05");
+    const margin = sidebar(page);
+    await expect(margin.getByRole("heading", { name: "Graph" })).toBeVisible();
+    // The written review says so to a screen reader too; the month, unwritten, doesn't.
+    await expect(margin.getByRole("link", { name: /^Quarter / })).toHaveAccessibleName(/, written$/);
+    await expect(margin.getByRole("link", { name: /^Month / })).not.toHaveAccessibleName(/, written$/);
+
+    await openPeriod(page, "1998-Q2");
+    await expect(margin.getByRole("heading", { name: /^Backlinks/ })).toBeVisible();
+    await expect(margin.getByRole("heading", { name: "Graph" })).toHaveCount(0);
+  });
+});
+
+/**
+ * The foot of a Day's page (#894): the day before and the day after, written
+ * or not. A date with no Day still offers Start writing and its nearest written
+ * Days, and opening it from the foot makes nothing.
+ */
+test.describe("Journal navigation · the foot of the page (#894)", () => {
+  test.use({ locale: "en-GB" });
+  const foot = (page: Page) => page.getByRole("navigation", { name: "Day before and after" });
+
+  test("the foot leads to the day before and the day after, and an unwritten one makes nothing", { tag: "@also-phone" }, async ({ page }) => {
+    await seedJournal(page, { days: { "1997-05-10": "Sea fog.", "1997-05-20": "Sun at last." } });
+    await openDay(page, "1997-05-10");
+
+    await foot(page).getByRole("link", { name: "Next Day, Sunday 11 May 1997" }).click();
+    await expect(page).toHaveURL(/\?d=1997-05-11$/);
+    await expect(page.getByRole("button", { name: "Start writing" })).toBeVisible();
+    await expect(page.getByRole("link", { name: /^Next written Day/ })).toBeVisible();
+
+    await foot(page).getByRole("link", { name: "Previous Day, Saturday 10 May 1997, written" }).click();
+    await expect(page).toHaveURL(/\?d=1997-05-10$/);
+    await expect(page.locator(".cm-content")).toContainText("Sea fog.");
+    expect(await titlesOf(page, "daily")).not.toContain("1997-05-11");
+  });
+
+  test("on a phone the foot reads short dates in full, and steps aside while you write so the caret stays in sight over the keyboard", { tag: "@phone" }, async ({ page }) => {
+    const lines = Array.from({ length: 40 }, (_, i) => `Line ${i + 1} of a long day.`);
+    await seedJournal(page, { days: { "1997-09-16": lines.join("\n\n"), "1997-09-17": "Rain." } });
+    await openDay(page, "1997-09-16");
+    const next = foot(page).getByRole("link", { name: "Next Day, Wednesday 17 September 1997, written" });
+    await expect(next).toHaveText(/^Wed 17 Sept?$/);
+    for (const label of await foot(page).locator(".truncate").all()) {
+      expect(await label.evaluate((el) => el.scrollWidth - el.clientWidth), "the foot's date is not cut").toBeLessThanOrEqual(0);
+    }
+
+    const text = page.locator(".cm-content");
+    await page.locator(".cm-line", { hasText: "Line 6 of" }).tap();
+    await expect(text).toBeFocused();
+    await expect(foot(page)).toBeHidden();
+    const bar = page.getByRole("toolbar", { name: "Markdown actions" });
+    const caretInSight = async () => {
+      const [caret, scroller, keys] = await Promise.all([page.locator(".cm-cursor-primary"), page.locator(".cm-scroller"), bar].map((l) => l.boundingBox()));
+      return caret!.y >= scroller!.y && caret!.y + caret!.height <= keys!.y;
+    };
+    // The heights an open keyboard leaves a small phone.
+    for (const height of [290, 310, 330, 345]) {
+      await page.setViewportSize({ width: 390, height });
+      // At a person's pace: the first key folds the page's header (200ms), and a burst inside that isn't scrolled to until the next key.
+      await page.keyboard.type(" more words", { delay: 100 });
+      await expect.poll(caretInSight, `the caret stays in sight while typing at ${height}px`).toBe(true);
+    }
+
+    // Out of the text it is back, and a tap on it follows it.
+    await page.setViewportSize({ width: 390, height: 664 });
+    await page.keyboard.press("Escape");
+    await expect(text).not.toBeFocused();
+    await next.tap();
+    await expect(page).toHaveURL(/\?d=1997-09-17$/);
+  });
+});
+
+/**
+ * The margin on a phone (#893): one button in the Phone dock opens it as a
+ * bottom Sheet whose tabs (a select under a thumb) are Links, Calendar, Reviews
+ * and On this day. Following anything in it closes it.
+ */
+test.describe("Journal navigation · the margin's Sheet on a phone (#893)", { tag: "@phone" }, () => {
+  const sheet = (page: Page) => page.getByRole("dialog", { name: "Margin" });
+  const openMargin = async (page: Page, name: string | RegExp = /^Margin/) => {
+    await page.getByRole("button", { name }).click();
+    await expect(sheet(page)).toBeVisible();
+  };
+  const showTab = async (page: Page, tab: string) => {
+    await sheet(page).getByRole("combobox", { name: "Part of the margin" }).click();
+    await page.getByRole("option", { name: tab, exact: true }).click();
+  };
+
+  test("the dock's Margin button opens Links, Calendar, Reviews and On this day, and following a date, a review or a day closes it", async ({ page }) => {
+    await seedJournal(page, {
+      persons: ["Ada Lovelace", "Charles Babbage"],
+      days: { "1998-03-03": "Tea with [[Ada Lovelace]]; Charles Babbage came too.", "1997-03-03": "A year before, by the sea." },
+    });
+    await openDay(page, "1998-03-03");
+    // No column on a phone, not even hidden: its graph would run unseen.
+    await expect(page.locator("aside[aria-label='Journal']")).toHaveCount(0);
+
+    // The button counts the names not linked, and is a thumb's size.
+    const button = page.getByRole("button", { name: "Margin, 1 unlinked" });
+    const box = await button.boundingBox();
+    expect(Math.min(box!.width, box!.height), "the Margin button is at least 44 px each way").toBeGreaterThanOrEqual(44);
+    await openMargin(page, "Margin, 1 unlinked");
+
+    // Links first: the unlinked names, the backlinks and the local graph.
+    const tabs = sheet(page).getByRole("combobox", { name: "Part of the margin" });
+    await expectThumb(tabs, "height", "the tabs are at least 44 px high");
+    await expect(tabs).toHaveText("Links");
+    await expect(sheet(page).getByRole("heading", { name: "Graph" })).toBeVisible();
+    await expectThumb(sheet(page).getByRole("button", { name: "2 steps" }), "both", "the graph's steps are at least 44 px each way");
+    await tabs.click();
+    await expect(page.getByRole("option")).toHaveText(["Links", "Calendar", "Reviews", "On this day"]);
+    await page.keyboard.press("Escape");
+
+    // On this day: following the year before opens it and closes the Sheet.
+    await showTab(page, "On this day");
+    await sheet(page).getByRole("link", { name: /A year before, by the sea\./ }).click();
+    await expect(page).toHaveURL(/\?d=1997-03-03$/);
+    await expect(sheet(page)).toBeHidden();
+
+    // Calendar: its arrows page it and keep the Sheet; a picked day opens and closes it.
+    await openDay(page, "1998-03-03");
+    await openMargin(page);
+    await showTab(page, "Calendar");
+    // The tabs being a select, the panel names itself.
+    await expect(sheet(page).getByRole("tabpanel", { name: "Calendar" })).toBeVisible();
+    const cal = sheet(page).getByRole("group", { name: "Calendar" });
+    // A thumb's 44 px each way: the arrows, the title and the days.
+    for (const target of [cal.getByRole("button", { name: "Next month" }), cal.getByRole("button", { name: "March 1998" }), calendarTile(cal, "1998-03-10")]) {
+      await expectThumb(target, "both", "the calendar's arrows, title and days are at least 44 px each way");
+    }
+    await cal.getByRole("button", { name: "Next month" }).click();
+    await expect(cal.getByRole("button", { name: "April 1998" })).toBeVisible();
+    await cal.getByRole("button", { name: "Previous month" }).click();
+    await calendarTile(cal, "1998-03-10").click();
+    await expect(page).toHaveURL(/\?d=1998-03-10$/);
+    await expect(sheet(page)).toBeHidden();
+
+    // A date with no Day: no Links, the Sheet opens on the calendar; a review opens and closes it.
+    await openMargin(page, "Margin");
+    await expect(sheet(page).getByRole("combobox", { name: "Part of the margin" })).toHaveText("Calendar");
+    await showTab(page, "Reviews");
+    await sheet(page).getByRole("link", { name: /^Month March 1998/ }).click();
+    await expect(page).toHaveURL(/\/p\/1998-03$/);
+    await expect(sheet(page)).toBeHidden();
+    expect(await titlesOf(page, "daily")).not.toContain("1998-03-10");
+
+    // The longest month keeps its year in the title, between the four arrows, in a 360 px Sheet.
+    await openDay(page, "1998-09-23");
+    await openMargin(page, "Margin");
+    const title = sheet(page).getByRole("group", { name: "Calendar" }).getByRole("button", { name: "September 1998" });
+    await expectThumb(title, "both", "the title is at least 44 px each way");
+    const cut = await title.locator("span").evaluate((el) => el.scrollWidth > el.clientWidth);
+    expect(cut, "the month's title isn't cut").toBe(false);
   });
 });

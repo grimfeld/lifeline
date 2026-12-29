@@ -98,7 +98,7 @@ const WhatHappened = memo(function WhatHappened({ date, ahead }: { date: DateStr
         </span>
       </Button>
       {/* At most 16rem, less on a short screen (one line at 390px), so the text under it keeps room; the rest scrolls. */}
-      <div ref={list} id={listId} hidden={!open} className="order-last max-h-[clamp(2.75rem,50dvh-10rem,16rem)] min-w-0 basis-full overflow-y-auto pb-2 cq-max-md:[&_a]:min-h-11">
+      <div ref={list} id={listId} data-day-list hidden={!open} className="order-last max-h-[clamp(2.75rem,50dvh-10rem,16rem)] min-w-0 basis-full overflow-y-auto pb-2 cq-max-md:[&_a]:min-h-11">
         {open && <DaylogList items={items} compact />}
       </div>
     </>

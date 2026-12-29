@@ -33,13 +33,25 @@ and the Templates every kind of page starts from.
   `2023-W11`, `2023-03`, `2023-Q1`, `2023` — and pick the row at the top to open it.
 - A date with no page, past or ahead, still shows its date, **What happened** (or **Planned**) and,
   up to today, its Mood; **Start writing** makes the page. Looking makes nothing.
-- On a wide screen a column sits beside the page:
-  - the page's **links** — names in your text you could link, and what links to this Day;
+- At the foot of the page are the day before and the day after, written or not (a written one
+  dotted, as in the calendar): tap one to open it. Opening a day with no page from there makes nothing; it shows **Start writing**.
+  On a phone they step aside while you write.
+- On a wide screen the **margin** sits beside the page:
+  - the page's **links** — the Memories dated this day (and **Remember** on today's), names in
+    your text you could link, what links to this Day, and its **Graph**: the pages around it,
+    one or two steps out, with the pages you linked that don't exist yet;
   - the **month** as a small calendar, days you wrote dotted — tap one to open it;
   - **Reviews** — the week, month, quarter and year this day belongs to;
   - **On this day** — the same date in earlier years, with their opening words.
-- On a narrower screen the links open from the **Links** button, its badge counting names
-  still to link.
+- **Hide margin** in the date bar (or `Ctrl+\`, `⌘\` on a Mac) folds the margin away and leaves the
+  Day at a comfortable reading width; **Show margin**, or the same key, brings it back. This
+  device remembers which you chose. While it is hidden, the button's badge counts the names
+  still to link. The key works only where the margin sits beside the page; in a narrow window it
+  does nothing.
+- On a phone, or in a narrow window, the **Margin** button in the date bar (in the Phone dock on a
+  phone) opens the whole margin as a sheet from the bottom, its badge counting names still to
+  link. Pick its part at the top: **Links**, **Calendar**, **Reviews** or **On this day** (a day
+  with no page has no Links). Following anything in it — a link, a day, a review — closes it.
 
 ### The Daylog
 
@@ -202,8 +214,8 @@ for today's Day, stamped with the time.
 
 - Select words in a Day to link them, or to make a [Person](people.md) (or a page of your own type) from them in one go.
 - A quote can go straight into today's Day: **Insert into today's note** on any quote in Notes.
-- The Day page stays light on a phone: links, Reviews and On this day are a tap away rather
-  than on screen.
+- The Day page stays light on a phone: its links, calendar, Reviews and On this day are a tap
+  away in the **Margin** sheet rather than on screen.
 
 ## Related
 

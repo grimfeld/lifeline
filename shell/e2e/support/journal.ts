@@ -75,7 +75,7 @@ export async function openPeriod(page: Page, key: string): Promise<void> {
   await expect(page.getByRole("button", { name: /^Previous (week|month|quarter|year)$/ }).first()).toBeVisible();
 }
 
-/** The Journal's side column, on a Day or a period page (desk only: hidden below `lg`). */
+/** The margin beside a Day, or the column beside a period (desk only: none below `lg`). */
 export const sidebar = (page: Page): Locator => page.getByRole("complementary", { name: "Journal" });
 
 /** The Day / period page's Links and Backlinks, as the sidebar shows them on a Document. */

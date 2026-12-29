@@ -7,9 +7,9 @@ in **Settings → Keys**.
 
 - **Bind a key** — pick a Command, then press the key that runs it. A key needs ⌘ (Ctrl off a
   Mac), with ⌥/Alt or ⇧/Shift if you like.
-- Keys Lifeline already uses (⌘K, ⌘E, ⌘., ⌘1–9, ⌘↵) and the browser's own (copy, paste, new
-  tab…) are refused. A key you already gave another Command shows as taken, with the Command
-  it runs.
+- Keys Lifeline already uses (⌘K, ⌘E, ⌘., ⌘1–9, ⌘↵, and `⌘\`, which shows and hides the
+  [Journal](journal.md)'s margin) and the browser's own (copy, paste, new tab…) are refused.
+  A key you already gave another Command shows as taken, with the Command it runs.
 - A Command that needs details and has no dialog to ask for them (**Add event from a template**)
   cannot have a key: it says so when you pick it. Type it in the palette with `!` instead; see
   [Capture](capture.md).

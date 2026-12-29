@@ -56,6 +56,7 @@ describe("keyRefusal", () => {
     expect(keyRefusal("Mod+E", [])).toMatch(/edit/i);
     expect(keyRefusal("Mod+.", [])).toMatch(/selection/i);
     expect(keyRefusal("Mod+3", [])).toMatch(/Module/);
+    expect(keyRefusal("Mod+\\", [])).toMatch(/margin/);
   });
 
   it("refuses the browser's essentials", () => {
