@@ -12,14 +12,16 @@ import { isWrittenDay, writtenDates } from "../domain/written";
 import { JournalAside, MarginButton, MarginSheetButton, useMargin } from "../components/JournalAside";
 import { JournalFoot } from "../components/JournalFoot";
 import { DayStrip } from "../components/DayStrip";
+import { DaysStats } from "../components/DaysStats";
 import { useJournalPaging } from "../components/useJournalPaging";
 import { ensureDailyNote } from "../data/repo";
 import { DaysScreen } from "./DaysScreen";
 
 /**
  * /app/journal?d=YYYY-MM-DD&z=days — the Journal, at a distance (ADR 0146):
- * Page (no `z`) or Days (`DaysScreen`), chosen by tabs with the date controls;
- * both keep the open Day, and every date control keeps the distance.
+ * Page (no `z`) or Days (`DaysScreen`, with `DaysStats` beside it), chosen by
+ * tabs with the date controls; both keep the open Day, and every date control
+ * keeps the distance.
  *
  * At Page, the Journal's Day page (ADR 0068): the Day
  * written in the Journal's own interface, opening on its words with What
@@ -49,7 +51,7 @@ export function JournalScreen() {
   const goTo = (z: Distance, d: DateStr) => navigate(distanceHref(z, d, today));
   // Every date control keeps the distance: Today returns to today where you are.
   const go = (d: DateStr) => goTo(distance, d);
-  useJournalPaging(dailies, date, go);
+  useJournalPaging(dailies, date, go, distance);
   const line = dayLine(date, today);
   const heading = (
     <>
@@ -91,7 +93,7 @@ export function JournalScreen() {
             Today
           </Button>
           <DatePickerButton aria-label="Jump to date" variant="ghost" size="icon-sm" value={date} onPick={go} />
-          <MarginSheetButton date={date} doc={note} index={index} />
+          <MarginSheetButton date={date} doc={note} index={index} stats={distance === "days"} />
           <MarginButton margin={margin} docId={note?.id} index={index} />
           <div role="group" aria-label="Days around" className="hidden items-center gap-1 cq-xl:flex">
             {strip.map((d) => (
@@ -157,6 +159,12 @@ export function JournalScreen() {
           )}
           {distance === "page" && <JournalFoot date={date} today={today} written={written} />}
         </div>
+        {/* Beside Days at the desk, the margin shown or not; below it, in the margin's Calendar tab. */}
+        {distance === "days" && margin.desk && written.size > 0 && (
+          <aside className="w-48 shrink-0 overflow-y-auto border-l p-3" aria-label="Writing">
+            <DaysStats dailies={dailies} written={written} today={today} />
+          </aside>
+        )}
         {/* Kept on a date with no Day, so the calendar stays to carry on from (#206). Drawn at the desk only: below it the margin is a Sheet, and an unseen column would still run its graph. */}
         {margin.shown && margin.desk && <JournalAside date={date} doc={note} columnRef={margin.columnRef} />}
       </div>

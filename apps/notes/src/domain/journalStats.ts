@@ -110,7 +110,7 @@ export function wordCount(body: string): number {
 }
 
 /** Sum of words in daily notes dated within [from, to]. */
-export function wordsBetween(notes: DayLike[], from: DateStr, to: DateStr): number {
+export function wordsBetween(notes: readonly DayLike[], from: DateStr, to: DateStr): number {
   let total = 0;
   for (const n of notes) if (isDaily(n) && n.title >= from && n.title <= to) total += wordCount(bodyOf(n));
   return total;

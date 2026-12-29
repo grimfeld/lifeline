@@ -9,6 +9,7 @@ import { onThisDay } from "../domain/journalStats";
 import { writtenDates } from "../domain/written";
 import { PERIOD_KINDS, PERIOD_LABELS, periodKey, periodLabel, periodRange } from "../domain/periods";
 import { DAILY, PERIOD_TYPES, journalHref, periodHref, type Note } from "../domain/types";
+import { DaysStats } from "./DaysStats";
 import { JournalCalendar } from "./JournalCalendar";
 import { JournalLinks } from "./JournalLinks";
 import { PeriodReports } from "./TypeReports";
@@ -234,9 +235,10 @@ const TAB_LABELS: Record<MarginTab, string> = { links: "Links", calendar: "Calen
  * column: one button (in the Phone dock on a phone) opening it as a bottom
  * Sheet, a tab for each of its parts — Links (on a Day), Calendar, Reviews and
  * On this day. Following anything in it (a link, a day, a review) closes it.
- * Its badge counts the Day's names not linked.
+ * Its badge counts the Day's names not linked. With `stats` (at Days), the
+ * Calendar tab also shows the writing streak and words (`DaysStats`).
  */
-export function MarginSheetButton({ date, doc, index }: { date: DateStr; doc?: Document; index: LinkIndex }) {
+export function MarginSheetButton({ date, doc, index, stats }: { date: DateStr; doc?: Document; index: LinkIndex; stats?: boolean }) {
   const [open, setOpen] = useState(false);
   const [picked, setPicked] = useState<MarginTab>("links");
   const narrow = useNarrow();
@@ -274,7 +276,7 @@ export function MarginSheetButton({ date, doc, index }: { date: DateStr; doc?: D
                   <JournalLinks docId={doc.id} doc={doc} index={index} graph onFollow={close} />
                 </TabsContent>
               )}
-              <SheetSections date={date} open={doc ? date : undefined} touch={narrow} panel={panel} onFollow={close} />
+              <SheetSections date={date} open={doc ? date : undefined} touch={narrow} panel={panel} onFollow={close} stats={stats} />
             </div>
           </Tabs>
         </SheetContent>
@@ -284,12 +286,17 @@ export function MarginSheetButton({ date, doc, index }: { date: DateStr; doc?: D
 }
 
 /** The Sheet's Calendar, Reviews and On this day panels, reading the store once for the three. */
-function SheetSections({ date, open, touch, panel, onFollow }: { date: DateStr; open?: DateStr; touch: boolean; panel: (t: MarginTab) => object; onFollow: () => void }) {
+function SheetSections({ date, open, touch, panel, onFollow, stats }: { date: DateStr; open?: DateStr; touch: boolean; panel: (t: MarginTab) => object; onFollow: () => void; stats?: boolean }) {
   const journal = useJournalNotes();
   return (
     <>
       <TabsContent value="calendar" {...panel("calendar")}>
         <MarginCalendar date={date} open={open} written={journal.written} touch={touch} onFollow={onFollow} />
+        {stats && (
+          <div className="mt-4">
+            <DaysStats dailies={journal.dailies} written={journal.written} today={todayStr()} sheet />
+          </div>
+        )}
       </TabsContent>
       <TabsContent value="reviews" {...panel("reviews")}>
         <MarginReviews date={date} notes={journal.notes} touch={touch} sheet />
