@@ -14,6 +14,7 @@ import {
   fieldsOfDocument,
   formatHuman,
   geoOf,
+  inPrivateFolder,
   normalizeTag,
   openPeek,
   putDocument,
@@ -45,6 +46,7 @@ import { LocalGraphPanel } from "./LocalGraphPanel";
 import { draftedValues, settleDraft, type FieldDraft } from "./fieldDraft";
 import { initialSaveQueue, notSaved, saveQueue, toRetry } from "./saveQueue";
 import { NotSavedLine } from "./NotSavedLine";
+import { tickTask } from "./taskTick";
 
 /** Whether the device has a connection, kept current. */
 function useOnline(): boolean {
@@ -377,6 +379,16 @@ export function DocumentEditor({ doc, def, index, autoFocus, showPanel = true, l
       placeholder="Write… [[ links any Document, #tags, ```daylog for the day's facts"
     />
   );
+  // A task ticked while reading changes that line alone, as a keystroke would; a page in Private is left as it is.
+  // Its Undo reads the text as it is by then, typing since included (the editor stages each keystroke).
+  const latestBody = () => (typeof pending.current.body === "string" ? pending.current.body : (echoes.current.editor ?? (typeof docRef.current.body === "string" ? docRef.current.body : "")));
+  const onToggleTask = inPrivateFolder(doc.folder)
+    ? undefined
+    : (n: number) =>
+        tickTask(n, latestBody, (next) => {
+          stage({ body: next, tags: effectiveTags(explicitTags, next) }, true);
+          setKeystrokes((k) => k + 1);
+        });
   if (bodyOnly) {
     return (
       // Names the Document, so selecting in its body can open the Selection menu (ADR 0086).
@@ -572,7 +584,7 @@ export function DocumentEditor({ doc, def, index, autoFocus, showPanel = true, l
                 {mode === "read" ? (
                   <>
                     <div className="min-h-0 flex-1 overflow-y-auto py-3" onDoubleClick={() => setMode("edit")}>
-                      <MarkdownView body={body} index={index} docDate={docDate} hideOwnDaylog={hideOwnDaylog} />
+                      <MarkdownView body={body} index={index} docDate={docDate} hideOwnDaylog={hideOwnDaylog} onToggleTask={onToggleTask} />
                     </div>
                     {/* Reading a Writing aloud is a Talk (CONTEXT.md), and the clock
                         is what you want while giving one. Declared by the type, so

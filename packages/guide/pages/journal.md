@@ -31,6 +31,8 @@ and the Templates every kind of page starts from.
   of the page, and **Done** at its end stops writing; on a phone it sits above the keyboard. If a
   Day can't be saved, **Not saved yet** shows above that row, with **Try now**. See
   [Documents](documents.md).
+- Reading a Day (**Reading mode**, ⌘E), tap a task's box to tick or untick it without writing:
+  only that line changes, and **Undo** puts it back. A Day in Private doesn't offer it.
 - Page through days with **‹ ›**, jump back with **Today**, or pick any date from the calendar
   button. On a phone these sit in the Phone dock.
 - Going back years: type a date or a period alone in the palette (Ctrl+K) — `2023-03-14`,
