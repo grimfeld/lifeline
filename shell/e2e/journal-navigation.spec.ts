@@ -395,3 +395,28 @@ test.describe("Journal navigation · the date line and the word count (#891)", (
     await expect(page.getByRole("heading", { level: 1, name: / · W\d{2} · today$/ })).toBeVisible();
   });
 });
+
+/** The Day's Mood under its date (#890, ADR 0144): read through the day mark, set in Mood's own dialog. */
+test.describe("Journal navigation · the Mood under the date (#890)", () => {
+  test("a Day's Mood is set, changed and cleared from its page, through Mood's dialog on that date", { tag: "@also-phone" }, async ({ page }) => {
+    await seedJournal(page, { days: { "2001-03-12": "A quiet day." } });
+    await openDay(page, "2001-03-12");
+    const mood = (name: string) => dayStrip(page).getByRole("button", { name, exact: true });
+
+    await mood("Mood").click();
+    const dialog = page.getByRole("dialog", { name: "How was it?" });
+    // Mood's own dialog, opened on the Day's date, not today.
+    await expect(dialog.getByText(/12 Mar 2001/)).toBeVisible();
+    await dialog.getByRole("button", { name: "Good", exact: true }).click();
+    await expect(dialog).toBeHidden();
+    await expect(mood("🙂 Good")).toBeVisible();
+
+    await mood("🙂 Good").click();
+    await dialog.getByRole("button", { name: "Great", exact: true }).click();
+    await expect(mood("😄 Great")).toBeVisible();
+
+    await mood("😄 Great").click();
+    await dialog.getByRole("button", { name: "Clear this day" }).click();
+    await expect(mood("Mood")).toBeVisible();
+  });
+});

@@ -2,11 +2,16 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
-import type { SurfaceDaylogItem } from "@lifeline/core";
+import type { CommandDialogProps, SurfaceDayMark, SurfaceDaylogItem } from "@lifeline/core";
 
-// The Daylog as the Apps would report it: the providers are the other Modules, not under test here.
+// The Daylog and the day marks as the Apps would report them: the providers are the other Modules, not under test here.
 let items: SurfaceDaylogItem[] = [];
-vi.mock("@lifeline/core", async (actual) => ({ ...(await actual<typeof import("@lifeline/core")>()), useDaylog: () => items }));
+let marks: Record<string, SurfaceDayMark> = {};
+vi.mock("@lifeline/core", async (actual) => ({
+  ...(await actual<typeof import("@lifeline/core")>()),
+  useDaylog: () => items,
+  useDayMark: (date: string) => marks[date] ?? null,
+}));
 
 import { DayStrip } from "./DayStrip";
 
@@ -14,6 +19,8 @@ import { DayStrip } from "./DayStrip";
 
 let root: Root | null = null;
 afterEach(() => {
+  items = [];
+  marks = {};
   act(() => root?.unmount());
   root = null;
   document.body.innerHTML = "";
@@ -57,6 +64,57 @@ describe("DayStrip · What happened", () => {
     items = [line(1)];
     const host = render("2026-10-04", "2026-10-03");
     expect(toggle(host)!.textContent).toBe("Planned · 1");
+  });
+});
+
+/** Stands in for the App's own dialog: says which date it was opened on, and closes. */
+function MarkDialog({ open, onOpenChange, initial }: CommandDialogProps) {
+  return open ? (
+    <div role="dialog">
+      opened on {String(initial?.date)}
+      <button type="button" onClick={() => onOpenChange(false)}>
+        Close
+      </button>
+    </div>
+  ) : null;
+}
+const moodMark = (label: string, color?: string): SurfaceDayMark => ({ appId: "mood", label, color, open: { dialog: MarkDialog, initial: { date: "2026-10-03" } } });
+const markButton = (host: HTMLElement) => [...host.querySelectorAll<HTMLButtonElement>("button")].find((b) => !b.hasAttribute("aria-expanded")) ?? null;
+
+/** The Day's Mood under its date, through the day mark (ADR 0144). */
+describe("DayStrip · the day mark", () => {
+  it("shows the Day's Mood with its name and colour", () => {
+    marks = { "2026-10-03": moodMark("😄 Great", "var(--chart-green)") };
+    const button = markButton(render("2026-10-03", "2026-10-03"))!;
+    expect(button.textContent).toBe("😄 Great");
+    expect(button.querySelector<HTMLElement>("[data-mark-colour]")!.style.background).toBe("var(--chart-green)");
+  });
+
+  it("reads as the App's word, with no colour, when the Day has none", () => {
+    marks = { "2026-10-03": moodMark("Mood") };
+    const button = markButton(render("2026-10-03", "2026-10-03"))!;
+    expect(button.textContent).toBe("Mood");
+    expect(button.querySelector("[data-mark-colour]")).toBeNull();
+  });
+
+  it("opens the App's own dialog on that date when tapped, and closes it again", () => {
+    marks = { "2026-10-03": moodMark("Mood") };
+    const host = render("2026-10-03", "2026-10-03");
+    expect(document.querySelector("[role=dialog]")).toBeNull();
+    act(() => markButton(host)!.click());
+    expect(document.querySelector("[role=dialog]")!.textContent).toContain("opened on 2026-10-03");
+    act(() => document.querySelector<HTMLButtonElement>("[role=dialog] button")!.click());
+    expect(document.querySelector("[role=dialog]")).toBeNull();
+  });
+
+  it("is not offered when no App marks the date", () => {
+    items = [];
+    expect(markButton(render("2026-10-03", "2026-10-03"))).toBeNull();
+  });
+
+  it("is not offered on a day still ahead, whatever an App says", () => {
+    marks = { "2026-10-04": moodMark("Mood") };
+    expect(markButton(render("2026-10-04", "2026-10-03"))).toBeNull();
   });
 });
 
