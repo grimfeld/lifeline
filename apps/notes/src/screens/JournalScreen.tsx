@@ -6,7 +6,7 @@ import { DocumentEditor } from "@lifeline/editor";
 import { ArrowLeft, ArrowRight, ChevronLeft, ChevronRight, PenLine } from "lucide-react";
 import { dayLine } from "../domain/periods";
 import { distanceHref, readAddress, type Distance } from "../domain/distance";
-import { DAILY, JOURNAL_HREF, journalHref, type Note } from "../domain/types";
+import { DAILY, JOURNAL_HREF, WEEK, journalHref, type Note } from "../domain/types";
 import { nearestWrittenDay, type Nearest } from "../domain/nearest";
 import { isWrittenDay, writtenDates } from "../domain/written";
 import { JournalAside, MarginButton, MarginSheetButton, useMargin } from "../components/JournalAside";
@@ -41,6 +41,7 @@ export function JournalScreen() {
   const wsId = useCurrentWorkspaceId();
   const read = useLiveQuery(() => documentsOf<Note>(DAILY), [wsId]);
   const dailies = read ?? NO_DAYS;
+  const weeks = useLiveQuery(() => documentsOf<Note>(WEEK), [wsId]);
   const index = useLinkIndex();
   const note = dailies.find((n) => n.title === date);
   const def = documentType(DAILY);
@@ -116,7 +117,7 @@ export function JournalScreen() {
         {/* With the margin hidden at the desk, the Day keeps a readable width rather than the whole desk; below it (a Sheet there) it keeps the narrow layout's full width. */}
         <div className={cn("group/day flex min-w-0 flex-1 flex-col", !margin.shown && margin.desk && "mx-auto max-w-3xl")}>
           {distance === "days" ? (
-            <DaysScreen dailies={dailies} written={written} date={date} today={today} loaded={read !== undefined} index={index} go={goTo} />
+            <DaysScreen dailies={dailies} weeks={weeks ?? NO_DAYS} written={written} date={date} today={today} loaded={read !== undefined && weeks !== undefined} index={index} go={goTo} />
           ) : note ? (
             <>
               {near && <NearestDays near={near} today={today} className="border-b px-4 py-1" />}
