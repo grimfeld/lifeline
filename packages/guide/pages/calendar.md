@@ -18,8 +18,10 @@ Switch views in place: tabs at the top on the desk, a menu under the title on a 
   it a day and **↑** / **↓** a week.
 
 All views share one **day in view**: switching keeps it. Page with **‹** / **›**, jump back with
-**Today**, or pick a date (desk). On a phone, swipe sideways to page. The Calendar remembers the
-view you last used on each device; on first open a phone shows Upcoming and the desk Week.
+**Today**, or pick a date (desk). On a phone, swipe sideways to page; a swipe that starts on
+the controls in the dock, in a field or in a row that scrolls sideways, or with two fingers,
+doesn't page. The Calendar remembers the view you last used on each device; on first open a
+phone shows Upcoming and the desk Week.
 
 **Tag filter** — narrows every view to things with the Tags you pick. It never hides Time
 blocker bands.
