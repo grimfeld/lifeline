@@ -79,11 +79,24 @@ describe("daylogField on a Day's page that leaves out its own Daylog (ADR 0144)"
     });
     return widgets.length;
   };
+  /** The text each replace decoration with no widget covers: what is left out altogether. */
+  const hidden = (doc: string, hideOwnDaylog: boolean) => {
+    const ctx = { docDate: DAY, hideOwnDaylog, openRef: () => {}, peekRef: () => {} };
+    const state = EditorState.create({ doc, extensions: [markdown({ base: markdownLanguage }), contextField.init(() => ctx), focusedField, daylogField] });
+    const covered: string[] = [];
+    state.field(daylogField).deco.between(0, doc.length, (from, to, d) => {
+      if (!d.spec.widget) covered.push(doc.slice(from, to));
+    });
+    return covered;
+  };
   const plain = "```daylog\n```";
   const other = "```daylog\ndate: 2026-10-02\n```";
   const apps = "```daylog\napps: tasks\n```";
 
-  it("leaves out a plain block", () => expect(drawn(`${plain}\n\nwords`, true)).toBe(0));
+  it("leaves out a plain block", () => {
+    expect(drawn(`${plain}\n\nwords`, true)).toBe(0);
+    expect(hidden(`${plain}\n\nwords`, true)).toEqual([plain]);
+  });
   it("still draws a plain block where the option is off", () => expect(drawn(`${plain}\n\nwords`, false)).toBe(1));
   it("draws a block with another date", () => expect(drawn(`${other}\n\nwords`, true)).toBe(1));
   it("draws a block with Apps", () => expect(drawn(`${apps}\n\nwords`, true)).toBe(1));

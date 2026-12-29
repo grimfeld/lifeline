@@ -8,7 +8,7 @@ import { useOpenDocument } from "./openDocument";
 import { AttachmentImage } from "./AttachmentImage";
 import { RemoteImage } from "./RemoteImage";
 import { wikify } from "./wikify";
-import { isOwnDaylog } from "./ownDaylog";
+import { daylogApps, isOwnDaylog } from "./ownDaylog";
 import "./editor.css";
 
 /**
@@ -85,7 +85,7 @@ export function MarkdownView({ body, index, docDate, hideOwnDaylog, className, c
           const text = String(children);
           if (live.current.hideOwnDaylog && isOwnDaylog(text, live.current.docDate)) return null;
           const opts = parseBlockOptions(text);
-          return <DaylogBlock date={opts.date || live.current.docDate || todayStr()} apps={opts.apps ? opts.apps.split(/[\s,]+/).filter(Boolean) : undefined} compact />;
+          return <DaylogBlock date={opts.date || live.current.docDate || todayStr()} apps={daylogApps(opts)} compact />;
         }
         return (
           <code className={cls} {...rest}>

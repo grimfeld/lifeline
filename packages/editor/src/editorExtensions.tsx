@@ -6,7 +6,7 @@ import { autocompletion, type CompletionContext, type CompletionResult } from "@
 import { extractBlocks, extractLinks, isImageEmbed, parseBlockOptions, normalizeTag, resolveAttachment, todayStr, type Attachment, type LinkIndex, type LinkRef } from "@lifeline/core";
 import { DaylogBlock } from "./DaylogBlock";
 import { AttachmentImage } from "./AttachmentImage";
-import { isOwnDaylog } from "./ownDaylog";
+import { daylogApps, isOwnDaylog } from "./ownDaylog";
 
 /** The current index is pushed into the editor state so decorations can resolve links. */
 export const setIndex = StateEffect.define<LinkIndex>();
@@ -297,7 +297,7 @@ function buildBlocks(state: EditorState): DaylogBlocks {
     }
     const opts = parseBlockOptions(blk.body);
     const date = opts.date || ctx?.docDate || todayStr(); // the local day, not UTC's
-    const apps = opts.apps ? opts.apps.split(/[\s,]+/).filter(Boolean) : undefined;
+    const apps = daylogApps(opts);
     b.add(blk.from, blk.to, Decoration.replace({ widget: new DaylogWidget(date, apps), block: true }));
   }
   return { deco: b.finish(), blocks, open };
