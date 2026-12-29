@@ -1,4 +1,4 @@
-import { patchDocument } from "@lifeline/core";
+import { getDocument, patchDocument } from "@lifeline/core";
 import { toast } from "@lifeline/ui";
 
 /**
@@ -86,29 +86,46 @@ export function untickTask(body: string, box: TickedBox): string | null {
 /** A change to a body worked out from the body as it is when written: null writes nothing. */
 export type BodyUpdate = (body: string) => string | null;
 
-/** Writes `update` to a stored Document's body, worked out from the body stored at the time of writing. */
-export function patchBody(id: string, update: BodyUpdate): Promise<void> {
-  return patchDocument(id, (current) => {
+/**
+ * Writes `update` to a stored Document's body, worked out from the body stored at the time of writing.
+ * A Document it cannot read (locked in Private since, or gone) is left as it is, and it rejects to say so (ADR 0038).
+ */
+export async function patchBody(id: string, update: BodyUpdate): Promise<void> {
+  if (!(await getDocument(id))) throw new Error("that page can’t be read here now");
+  await patchDocument(id, (current) => {
     const next = update(typeof current.body === "string" ? current.body : "");
     return next === null ? null : { body: next };
   });
 }
 
+const reason = (err: unknown) => (err instanceof Error ? err.message : String(err));
+
 /**
  * Ticks the task at `place`, worked out from the body as `write` holds it
  * when it writes, and offers Undo, which flips back the line it wrote, if it
  * is still there (`untickTask`): only that line changes, whatever was written meanwhile.
+ * A write that fails (it rejects) says so here, once, and a failed tick offers no Undo.
  */
 export async function tickTask(place: TaskPlace, write: (update: BodyUpdate) => void | Promise<void>): Promise<void> {
   let box: TickedBox | null = null;
-  await write((body) => {
-    const toggled = toggleTaskAt(body, place);
-    box = toggled?.box ?? null;
-    return toggled?.body ?? null;
-  });
+  try {
+    await write((body) => {
+      const toggled = toggleTaskAt(body, place);
+      box = toggled?.box ?? null;
+      return toggled?.body ?? null;
+    });
+  } catch (err) {
+    toast.error("Couldn’t tick that task", { description: reason(err) });
+    return;
+  }
   const ticked = box as TickedBox | null;
   if (!ticked) return;
-  toast.success(ticked.checked ? "Task ticked" : "Task unticked", {
-    action: { label: "Undo", onClick: () => void write((body) => untickTask(body, ticked)) },
-  });
+  const undo = async () => {
+    try {
+      await write((body) => untickTask(body, ticked));
+    } catch (err) {
+      toast.error("Couldn’t undo that tick", { description: reason(err) });
+    }
+  };
+  toast.success(ticked.checked ? "Task ticked" : "Task unticked", { action: { label: "Undo", onClick: () => void undo() } });
 }

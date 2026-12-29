@@ -261,8 +261,7 @@ function Body({ doc, tickable }: { doc: Document; tickable: boolean }) {
   const id = doc.id;
   // The tick and its Undo are worked out from the body stored when each is written, not the one drawn:
   // two quick ticks keep both, and an Undo after the Peek has moved on changes that line alone.
-  const write = (update: BodyUpdate) => patchBody(id, update).catch((err: unknown) => void toast.error("Couldn’t tick that task", { description: err instanceof Error ? err.message : String(err) }));
-  const onToggleTask = tickable && !inPrivateFolder(doc.folder) ? (at: TaskPlace) => void tickTask(at, write) : undefined;
+  const onToggleTask = tickable && !inPrivateFolder(doc.folder) ? (at: TaskPlace) => void tickTask(at, (update: BodyUpdate) => patchBody(id, update)) : undefined;
   return <MarkdownView body={body} index={index} compact docDate={dayOf(doc)} origin={doc.id} onToggleTask={onToggleTask} />;
 }
 

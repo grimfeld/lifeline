@@ -390,7 +390,7 @@ export function DocumentEditor({ doc, def, index, autoFocus, showPanel = true, l
   // Document), its Undo patches the stored body instead, and nothing else of the Document.
   const id = doc.id;
   const writeBody = async (update: BodyUpdate): Promise<void> => {
-    if (gone.current || docRef.current.id !== id) return patchBody(id, update).catch((err: unknown) => void toast.error(`Couldn’t change that task — ${err instanceof Error ? err.message : String(err)}`));
+    if (gone.current || docRef.current.id !== id) return patchBody(id, update);
     const next = update(latestBody());
     if (next === null) return;
     stage({ body: next, tags: effectiveTags(explicitTags, next) }, true);

@@ -7,9 +7,13 @@ vi.mock("./DaylogBlock", () => ({ DaylogBlock: () => null }));
 vi.mock("./AttachmentImage", () => ({ AttachmentImage: () => null }));
 vi.mock("./openDocument", () => ({ useOpenDocument: () => () => {}, useOpenLinkRef: () => () => {} }));
 const toasts = vi.hoisted(() => [] as { message: string; undo: () => void }[]);
+const errors = vi.hoisted(() => [] as string[]);
 vi.mock("@lifeline/ui", async (actual) => ({
   ...(await actual<typeof import("@lifeline/ui")>()),
-  toast: { success: (message: string, o: { action: { onClick: () => void } }) => toasts.push({ message, undo: o.action.onClick }) },
+  toast: {
+    success: (message: string, o: { action: { onClick: () => void } }) => toasts.push({ message, undo: o.action.onClick }),
+    error: (message: string, o?: { description?: string }) => errors.push(`${message} — ${o?.description ?? ""}`),
+  },
 }));
 
 import { MarkdownView } from "./MarkdownViewImpl";
@@ -161,6 +165,25 @@ describe("tickTask", () => {
     toasts.at(-1)!.undo();
     expect(state.body).toBe("- [x] a, said otherwise\n- [ ] b");
     expect(state.writes).toBe(1);
+  });
+});
+
+describe("tickTask, when the write fails", () => {
+  it("says the tick failed, once, and offers no Undo", async () => {
+    const offered = toasts.length;
+    errors.length = 0;
+    await tickTask({ line: 0, column: 0 }, () => Promise.reject(new Error("offline")));
+    expect(toasts.length).toBe(offered);
+    expect(errors).toEqual(["Couldn’t tick that task — offline"]);
+  });
+  it("says the Undo failed when its write does", async () => {
+    const { write } = held("- [ ] a");
+    let failing = false;
+    await tickTask({ line: 0, column: 0 }, (update) => (failing ? Promise.reject(new Error("offline")) : write(update)));
+    errors.length = 0;
+    failing = true;
+    toasts.at(-1)!.undo();
+    await vi.waitFor(() => expect(errors).toEqual(["Couldn’t undo that tick — offline"]));
   });
 });
 
