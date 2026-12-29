@@ -220,6 +220,7 @@ for today's Day, stamped with the time.
 ## Tips
 
 - Select words in a Day to link them, or to make a [Person](people.md) (or a page of your own type) from them in one go.
+- Write `[[a name]]` that has no page yet and open it to make it a Thought, a Person, a Place or a page of your own type, titled by the name ([Links](links.md)).
 - A quote can go straight into today's Day: **Insert into today's note** on any quote in Notes.
 - The Day page stays light on a phone: its links, calendar, Reviews and On this day are a tap
   away in the **Margin** sheet rather than on screen.

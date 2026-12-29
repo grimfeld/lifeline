@@ -5,6 +5,7 @@ import { Checkbox, cn } from "@lifeline/ui";
 import { extractBlocks, openPrivateDialog, parseBlockOptions, splitFrontmatter, todayStr, type LinkIndex } from "@lifeline/core";
 import { DaylogBlock } from "./DaylogBlock";
 import { useOpenDocument } from "./openDocument";
+import { offerLink } from "./linkOffer";
 import { AttachmentImage } from "./AttachmentImage";
 import { RemoteImage } from "./RemoteImage";
 import { wikify } from "./wikify";
@@ -13,7 +14,8 @@ import "./editor.css";
 
 /**
  * Reading mode: renders a Document's markdown with wikilinks resolved through
- * the link index (Document → its route, unresolved → dimmed) and `daylog`
+ * the link index (Document → its route, unresolved → dimmed, and clicked it
+ * offers what to make of it, #907) and `daylog`
  * fences rendered live. A leading frontmatter block is not shown.
  */
 /**
@@ -68,6 +70,7 @@ export function MarkdownView({ body, index, docDate, hideOwnDaylog, className, c
                   const d = index.byId.get(ref.id);
                   if (d) openDoc(d);
                 } else if (ref.kind === "locked") openPrivateDialog("unlock");
+                else offerLink(name);
               }}
             >
               {children}

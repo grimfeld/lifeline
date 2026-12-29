@@ -14,6 +14,7 @@ import { useResume } from "./nav/resume";
 import { placeTitle } from "./nav/placeTitle";
 import { PeekHost } from "./peek/PeekHost";
 import { SelectionMenu } from "./intake/SelectionMenu";
+import { LinkOfferHost } from "@lifeline/editor";
 import { DemoBanner, DemoFilling } from "./demo/DemoBanner";
 import { RouteBoundary } from "./components/ErrorBoundary";
 import { Places } from "./Places";
@@ -97,6 +98,7 @@ export default function App() {
           <PeekHost />
           <MacroHost />
           <SelectionMenu />
+          <LinkOfferHost />
           <PrivateDialogs />
           {/* The Demo never signs in (ADR 0077): no sign-in, no signed-out notice, no account switch. */}
           {!isDemo() && <AccountDialogs />}

@@ -119,6 +119,29 @@ test("[[Mum]] and [[Anne Dupont]] land on one Person, whose page lists the Day's
   await expect.poll(async () => (await personNamed(page, "Anne Dupont")) as { body?: string } | undefined).toMatchObject({ body: "Grows tomatoes." });
 });
 
+test("a link with no page becomes a Person, and then leads to them", { tag: "@also-phone" }, async ({ page }) => {
+  const dayId = await openDay(page, "2001-02-05", "Coffee with [[Léa Martin]].");
+  await expect(page.locator(".cm-wikilink-unresolved")).toHaveCount(1);
+  await page.getByRole("button", { name: /Reading mode/ }).click();
+  await page.locator("a.wikilink-unresolved", { hasText: "Léa Martin" }).click();
+
+  // Thought first, chosen by Enter; nothing is made until one is picked.
+  const offer = page.getByRole("dialog", { name: "Make “Léa Martin”" });
+  await expect(offer.getByRole("option").first()).toHaveText(/^Thought/);
+  await offer.getByRole("option", { name: "Person", exact: true }).click();
+  expect(await personNamed(page, "Léa Martin")).toBeUndefined();
+
+  // Through Contacts' own Intake, as the Selection menu does.
+  const dialog = page.getByRole("dialog", { name: "Add a person" });
+  await expect(dialog.getByLabel("Name", { exact: true })).toHaveValue("Léa Martin");
+  await dialog.getByRole("button", { name: "Add" }).click();
+
+  await expect.poll(() => personNamed(page, "Léa Martin")).toBeDefined();
+  await expect(page.getByRole("dialog", { name: "Léa Martin" })).toBeVisible();
+  await expect(page.locator("a.wikilink-unresolved")).toHaveCount(0);
+  expect(await inCore(page, async (core, id: string) => (await core.getDocument(id))?.body, dayId)).toBe("Coffee with [[Léa Martin]].");
+});
+
 test("a name selected in a Day becomes a Person under World, and a link to them", async ({ page }) => {
   const dayId = await openDay(page, "2001-02-04", "Met Léa Martin at the market.");
   await selectText(page.locator(".cm-content"), "Léa Martin");

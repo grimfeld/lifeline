@@ -1,7 +1,8 @@
 import { useCallback, type ReactNode } from "react";
 import { Link, useLocation, useNavigate } from "react-router";
-import { allDocuments, allDocumentTypes, buildLinkIndex, docHref, openDocument, openPrivateDialog, privateLockedRefs, putDocument, useInPeek, useOpenPeek, type Document, type LinkIndex, type LinkRef } from "@lifeline/core";
+import { allDocuments, allDocumentTypes, buildLinkIndex, docHref, openDocument, openPrivateDialog, privateLockedRefs, useInPeek, useOpenPeek, type Document, type LinkIndex, type LinkRef } from "@lifeline/core";
 import { toast } from "@lifeline/ui";
+import { offerLink } from "./linkOffer";
 
 /**
  * Opens a Document the way a link should (ADR 0057): inside its Home Module
@@ -34,13 +35,12 @@ export function usePeekLinkRef(index: LinkIndex): (ref: LinkRef, name: string) =
 
 /**
  * Follows a link the way the editor does: a Document opens (or peeks), a link
- * behind the Private lock asks to unlock, and an unresolved name is created —
- * as a Thought unless the caller says otherwise — and opened. The index may not
+ * behind the Private lock asks to unlock, and an unresolved name offers what to
+ * make of it (`LinkOfferHost`, #907) unless the caller says otherwise. The index may not
  * have heard of a name yet, or of its lock, so an unresolved one is looked up
  * in the store before anything is made.
  */
 export function useOpenLinkRef(index: LinkIndex, onCreateUnresolved?: (name: string) => void): (ref: LinkRef, name: string) => void {
-  const navigate = useNavigate();
   const openDoc = useOpenDocument();
   return useCallback(
     (ref: LinkRef, name: string) => {
@@ -53,10 +53,7 @@ export function useOpenLinkRef(index: LinkIndex, onCreateUnresolved?: (name: str
         }
         if (ref.kind === "locked") return openPrivateDialog("unlock");
         if (onCreateUnresolved) return onCreateUnresolved(name);
-        putDocument({ type: "thought", title: name, body: "" }).then((n) => {
-          toast.success(`Created “${name}”`);
-          navigate(docHref(n));
-        }, failed("create"));
+        offerLink(name);
       };
       if (ref.kind !== "unresolved") return follow(index, ref);
       Promise.all([allDocuments(), privateLockedRefs()]).then(([docs, locked]) => {
@@ -64,7 +61,7 @@ export function useOpenLinkRef(index: LinkIndex, onCreateUnresolved?: (name: str
         follow(read, read.resolve(name));
       }, failed("open"));
     },
-    [index, navigate, openDoc, onCreateUnresolved],
+    [index, openDoc, onCreateUnresolved],
   );
 }
 

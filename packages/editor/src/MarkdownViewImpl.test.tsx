@@ -38,6 +38,21 @@ describe("MarkdownView with hideOwnDaylog", () => {
     expect(drawn(`${plain}\n\n\`\`\`daylog\ndate: 2026-10-02\n\`\`\`\n\n${plain}\n\n\`\`\`daylog\napps: tasks\n\`\`\``, true)).toEqual(["2026-10-02", `${DAY} tasks`]));
 });
 
+/** A link with no page offers what to make of it (#907), in reading mode as in writing. */
+describe("MarkdownView on a link with no page", () => {
+  it("offers what to make of it when clicked", async () => {
+    const { askedLink, offerLink } = await import("./linkOffer");
+    const host = document.createElement("div");
+    document.body.append(host);
+    root = createRoot(host);
+    const index = { resolve: (name: string) => ({ kind: "unresolved", name }) } as unknown as LinkIndex;
+    act(() => root!.render(<MarkdownView body="Lunch with [[Léa Martin]]" index={index} />));
+    act(() => host.querySelector<HTMLElement>("a.wikilink-unresolved")!.click());
+    expect(askedLink()).toBe("Léa Martin");
+    offerLink(null);
+  });
+});
+
 const boxes = (body: string, onToggleTask?: (n: number) => void) => {
   const host = document.createElement("div");
   document.body.append(host);

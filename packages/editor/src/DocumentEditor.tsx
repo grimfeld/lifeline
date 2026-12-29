@@ -76,7 +76,7 @@ export interface DocumentEditorProps {
   docDate?: string | null;
   /** Leave out the body's plain daylog block of `docDate`, in writing and reading mode: a Day's page draws that Daylog in its `banner` (ADR 0144). The text keeps it. */
   hideOwnDaylog?: boolean;
-  /** What to do with an unresolved link the user opens. Default: create a `note` and open it. */
+  /** What to do with an unresolved link the user opens. Default: offer what to make of it (`LinkOfferHost`). */
   onCreateUnresolved?: (name: string) => void;
   /** Called after delete (default: navigate to the type's Base). */
   onDeleted?: () => void;

@@ -1483,6 +1483,41 @@ async function openSelectionMenu(page: Page) {
   await expect(page.getByRole("dialog", { name: "Selection menu" }).getByRole("option").first()).toContainText("Link to Selected person");
 }
 
+/**
+ * Today's Day with a link to a very long name that has no page, opened from
+ * reading mode: the offer of what to make of it (#907), its title wrapping and
+ * the seeded types' very long labels ending with an ellipsis. On a phone each
+ * choice is at least 44px to touch.
+ */
+async function openLinkOffer(page: Page) {
+  await workLocally(page);
+  const name = longText("Unmade link");
+  await page.evaluate(
+    async ({ coreUrl, name }) => {
+      const core = await import(/* @vite-ignore */ coreUrl);
+      const pad = (n: number) => String(n).padStart(2, "0");
+      const now = new Date();
+      const today = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+      let day: { id: string } | undefined;
+      for (let i = 0; i < 40 && !day; i++) {
+        day = ((await core.documentsOf("daily")) as { id: string; title: string }[]).find((d) => d.title === today);
+        if (!day) await new Promise((r) => setTimeout(r, 100));
+      }
+      await core.patchDocument(day!.id, { body: `Met [[${name}]] today.` });
+    },
+    { coreUrl: CORE_URL, name },
+  );
+  await expect(page.locator(".cm-wikilink-unresolved")).toBeVisible();
+  await page.getByRole("button", { name: /Reading mode/ }).click();
+  await page.locator("a.wikilink-unresolved").click();
+  const options = page.getByRole("dialog", { name: `Make “${name}”` }).getByRole("option");
+  await expect(options.first()).toContainText("Thought");
+  if ((page.viewportSize()?.width ?? 0) < 768) {
+    // Polled: the dialog zooms in as it opens, so its rows are a little short for a moment.
+    for (const o of await options.all()) await expect.poll(async () => (await o.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  }
+}
+
 /** Settings → Keys with a live binding on the longest chord and a dead one whose Command id is one unbroken word. */
 async function seedKeyBindings(page: Page) {
   await workLocally(page);
@@ -1877,6 +1912,8 @@ const SCREENS: ScreenCase[] = [
   { name: "Selection menu", path: "/app/journal", afterOpen: openSelectionMenu },
   { name: "Selection menu · Link to…", path: "/app/journal", afterOpen: openLinkSearch },
   { name: "Selection menu · add as alias", path: "/app/journal", afterOpen: openLinkAlias },
+  { name: "Link offer", path: "/app/journal", afterOpen: openLinkOffer },
+  { name: "Link offer, in light", path: "/app/journal", afterOpen: openLinkOffer, light: true },
   { name: "Handoff · shared", path: LONG_SHARE, afterOpen: workLocally },
   { name: "Handoff · shared, Saved", path: LONG_SHARE, afterOpen: sharedAndSaved },
 
