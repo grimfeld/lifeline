@@ -33,11 +33,17 @@ and the Templates every kind of page starts from.
 - An older day with no page shows **Start writing**.
 - At the foot of the page are the day before and the day after, written or not: tap one to open
   it. Opening a day with no page from there makes nothing; it shows **Start writing**.
-- On a wide screen a column sits beside the page:
-  - the page's **links** — names in your text you could link, and what links to this Day;
+- On a wide screen the **margin** sits beside the page:
+  - the page's **links** — the Memories dated this day (and **Remember** on today's), names in
+    your text you could link, what links to this Day, and its **Graph**: the pages around it,
+    one or two steps out, with the pages you linked that don't exist yet;
   - the **month** as a small calendar, days you wrote dotted — tap one to open it;
   - **Reviews** — the week, month, quarter and year this day belongs to;
   - **On this day** — the same date in earlier years, with their opening words.
+- **Hide margin** in the date bar (or `Ctrl+\`, `⌘\` on a Mac) folds the margin away and leaves the
+  Day at a comfortable reading width; **Show margin**, or the same key, brings it back. This
+  device remembers which you chose. While it is hidden, the button's badge counts the names
+  still to link.
 - On a narrower screen the links open from the **Links** button, its badge counting names
   still to link.
 

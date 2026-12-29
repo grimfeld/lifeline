@@ -1,7 +1,10 @@
-import { useMemo } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router";
-import { excerpt, formatHuman, todayStr, useAllDocumentsFresh, useLinkIndex, type DateStr, type Document } from "@lifeline/core";
+import { chordLabel, excerpt, formatHuman, todayStr, useAllDocumentsFresh, useLinkIndex, useUnlinkedIn, type DateStr, type Document, type LinkIndex } from "@lifeline/core";
+import { Button, Tooltip, TooltipContent, TooltipTrigger } from "@lifeline/ui";
+import { PanelRightClose, PanelRightOpen } from "lucide-react";
 import { useNotes } from "../data/repo";
+import { isMarginKey, marginShown, storeMargin } from "../domain/margin";
 import { onThisDay } from "../domain/journalStats";
 import { writtenDates } from "../domain/written";
 import { PERIOD_KINDS, PERIOD_LABELS, periodKey, periodLabel, periodRange } from "../domain/periods";
@@ -13,10 +16,12 @@ import { PeriodReports } from "./TypeReports";
 const ASIDE = "flex w-64 shrink-0 flex-col gap-5 overflow-y-auto border-l p-3 cq-max-lg:hidden";
 
 /**
- * The Journal's side column beside a Day (ADR 0068): the Day's links first —
- * the names it could link and what links to it — then the Journal's own
- * sections (`JournalSections`). On a date with no Day it stays, less the
- * links: there is no Document to link from.
+ * The margin beside a Day (CONTEXT.md "Margin", ADR 0068): the Day's links
+ * first — its Memories, the names it could link, what links to it and its
+ * local graph — then the Journal's own sections (`JournalSections`): the
+ * calendar, Reviews and On this day. On a date with no Day it stays, less the
+ * links: there is no Document to link from. Shown or hidden at the desk with
+ * `MarginButton` or `Ctrl+\` (`useMargin`).
  */
 export function JournalAside({ date, doc }: { date: DateStr; doc?: Document }) {
   const index = useLinkIndex();
@@ -25,6 +30,60 @@ export function JournalAside({ date, doc }: { date: DateStr; doc?: Document }) {
       {doc && <JournalLinks docId={doc.id} doc={doc} index={index} />}
       <JournalSections date={date} open={date} />
     </aside>
+  );
+}
+
+/** Whether the margin is shown, and the toggle its button and `Ctrl+\` share. */
+export interface Margin {
+  shown: boolean;
+  toggle: () => void;
+}
+
+/**
+ * The margin's choice, kept on this device (shown until hidden), and `Ctrl+\`
+ * (`⌘\` on a Mac) to show or hide it, wherever the focus is but a dialog.
+ */
+export function useMargin(): Margin {
+  const [shown, setShown] = useState(() => marginShown(localStorage));
+  const toggle = useCallback(() => {
+    setShown((was) => {
+      storeMargin(localStorage, !was);
+      return !was;
+    });
+  }, []);
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (!isMarginKey(e) || (e.target instanceof HTMLElement && e.target.closest("[role='dialog']"))) return;
+      e.preventDefault();
+      toggle();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [toggle]);
+  return { shown, toggle };
+}
+
+/**
+ * At the desk (from `lg`, where the margin is a column), the button that
+ * shows and hides it. Hidden, its badge counts the Day's names not linked.
+ * Below `lg` the Links button opens the margin instead.
+ */
+export function MarginButton({ margin, docId, index }: { margin: Margin; docId?: string; index: LinkIndex }) {
+  const unlinked = useUnlinkedIn(index, docId ?? "").length;
+  const count = docId && !margin.shown ? unlinked : 0;
+  const name = margin.shown ? "Hide margin" : count ? `Show margin, ${count} unlinked` : "Show margin";
+  return (
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <Button size="icon-sm" variant="ghost" className="relative shrink-0 cq-max-lg:hidden" onClick={margin.toggle} aria-label={name}>
+          {margin.shown ? <PanelRightClose /> : <PanelRightOpen />}
+          {count > 0 && <span className="bg-primary text-primary-foreground text-2xs absolute -top-1 -right-1 min-w-4 rounded-full px-1 leading-4 tabular-nums">{count}</span>}
+        </Button>
+      </TooltipTrigger>
+      <TooltipContent>
+        {name} · {chordLabel("Mod+\\")}
+      </TooltipContent>
+    </Tooltip>
   );
 }
 

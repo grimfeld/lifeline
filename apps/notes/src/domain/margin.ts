@@ -1,0 +1,29 @@
+import { isModShortcut } from "@lifeline/core";
+
+/** Where this device keeps whether the Journal's margin is shown (CONTEXT.md "Margin"). */
+const KEY = "lifeline.journal.margin";
+
+type Kept = Pick<Storage, "getItem" | "setItem">;
+
+/** Whether the margin beside a Day is shown on this device: it is until hidden, and when the device keeps nothing. */
+export function marginShown(storage: Kept): boolean {
+  try {
+    return storage.getItem(KEY) !== "hidden";
+  } catch {
+    return true;
+  }
+}
+
+/** Keeps the margin's choice on this device; a device that refuses keeps nothing, and the margin shows next time. */
+export function storeMargin(storage: Kept, shown: boolean): void {
+  try {
+    storage.setItem(KEY, shown ? "shown" : "hidden");
+  } catch {
+    // Storage refused (private mode, quota): the choice lasts this visit only.
+  }
+}
+
+/** `Ctrl+\` (`⌘\` on a Mac), which shows and hides the margin, as its button does. */
+export function isMarginKey(e: Pick<KeyboardEvent, "key" | "metaKey" | "ctrlKey" | "altKey" | "shiftKey" | "defaultPrevented">, apple?: boolean): boolean {
+  return isModShortcut(e, "\\", apple);
+}

@@ -79,6 +79,7 @@ const LIFELINE_KEYS: Record<string, string> = {
   "Mod+E": "switches the editor between reading and editing",
   "Mod+.": "opens the selection menu",
   "Mod+Enter": "saves a form",
+  "Mod+\\": "shows and hides the Journal's margin",
   ...Object.fromEntries(["1", "2", "3", "4", "5", "6", "7", "8", "9"].map((n) => [`Mod+${n}`, `opens Module ${n} of the Workspace`])),
 };
 

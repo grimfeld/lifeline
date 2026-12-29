@@ -421,6 +421,42 @@ test.describe("Journal navigation · the Mood under the date (#890)", () => {
   });
 });
 
+/** The margin beside a Day (#892): at the desk one button, or Ctrl+\, shows and hides it, and this device keeps the choice. */
+test.describe("Journal navigation · the margin at the desk (#892)", () => {
+  // Desktop only (no phone tag): the margin is a column at the desk; a phone opens it as a Sheet.
+  test("the button and Ctrl+\\ show and hide the margin, its graph among the links; hidden, the button counts the unlinked names and a reload keeps it hidden", async ({ page }) => {
+    await seedJournal(page, {
+      persons: ["Ada Lovelace", "Charles Babbage"],
+      days: { "1998-03-03": "Tea with [[Ada Lovelace]]; Charles Babbage came too." },
+    });
+    await openDay(page, "1998-03-03");
+    const margin = sidebar(page);
+    await expect(margin).toBeVisible();
+    // The local graph sits in the margin's links: the Day and Ada.
+    await expect(margin.getByRole("heading", { name: "Graph" })).toBeVisible();
+
+    await page.getByRole("button", { name: "Hide margin" }).click();
+    await expect(margin).toBeHidden();
+    await expect(page.getByRole("button", { name: "Show margin, 1 unlinked" })).toBeVisible();
+
+    await openDay(page, "1998-03-03"); // a fresh load, through the sign-in screen
+    await expect(page.getByRole("button", { name: "Show margin, 1 unlinked" })).toBeVisible();
+    await expect(margin).toBeHidden();
+
+    await page.keyboard.press("Control+Backslash");
+    await expect(margin).toBeVisible();
+    await expect(page.getByRole("button", { name: "Hide margin" })).toBeVisible();
+
+    // The key works while writing too, and leaves the caret where it was.
+    await page.locator(".cm-content").click();
+    await page.keyboard.press("Control+Backslash");
+    await expect(margin).toBeHidden();
+    await expect(page.locator(".cm-content")).toBeFocused();
+    await page.getByRole("button", { name: /^Show margin/ }).click();
+    await expect(margin).toBeVisible();
+  });
+});
+
 /**
  * The foot of a Day's page (#894): the day before and the day after, written
  * or not. A date with no Day still offers Start writing and its nearest written

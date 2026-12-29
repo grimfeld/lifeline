@@ -540,6 +540,10 @@ _Avoid_: daily note (old name), journal entry, log, diary page, entry (a Stat's)
 The Journal's review Documents for a longer stretch, one each per ISO week (`2026-W42`), month, quarter and year, titled by that stretch: each with its own Template, the Daylog rolled up over its days, and a way through to the Days and shorter stretches inside it.
 _Avoid_: weekly note, review (a Review is my words on a work), period summary
 
+### Margin
+What lies beside a Day in the Journal, in this order: its **Links** (the Day's Memories with Remember, its unlinked names, its Backlinks and its Local graph), its **month** as a small calendar (not the Calendar App), the **Reviews** it belongs to, and **On this day**. At the desk it is a column beside the page that one button, or `Ctrl+\` (`⌘\` on a Mac), shows and hides; the choice is kept on the device, never synced, and the page keeps a readable width while it is hidden, the button counting the Day's unlinked names. Below the desk's width it opens from a button instead. Today's parts, gathered under one name: nothing in it is stored.
+_Avoid_: sidebar, side column, aside, panel (the editor's links panel)
+
 ### Journal
 The Module for living day to day in writing: Days and their Weeks, Months, Quarters and Years, the user-defined types they talk about (things, kinds of notes…), and a writing interface of its own built for heavy markdown pages. Agnostic about what those other types are — the user defines them and homes them here. The Journal lists them as its **Types** and is where the user creates, edits and deletes them: a type made here is homed here, and one re-homed elsewhere leaves. It manages only the user-defined types homed in it — built-in types and types homed elsewhere are managed from Bases.
 _Avoid_: diary, vault (the raw editor), collections (for its Types — a Collection is a Stat kind)

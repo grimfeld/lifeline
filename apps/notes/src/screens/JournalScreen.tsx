@@ -8,7 +8,7 @@ import { dayLine, isCalendarDay } from "../domain/periods";
 import { DAILY, JOURNAL_HREF, journalHref, type Note } from "../domain/types";
 import { nearestWrittenDay, type Nearest } from "../domain/nearest";
 import { isWrittenDay, writtenDates } from "../domain/written";
-import { JournalAside } from "../components/JournalAside";
+import { JournalAside, MarginButton, useMargin } from "../components/JournalAside";
 import { JournalLinksButton } from "../components/JournalLinks";
 import { JournalFoot } from "../components/JournalFoot";
 import { DayStrip } from "../components/DayStrip";
@@ -20,7 +20,8 @@ import { ensureDailyNote } from "../data/repo";
  * written in the Journal's own interface, opening on its words with What
  * happened folded under the date (ADR 0144), with a date toolbar (in the phone
  * dock above the Phone bar on a phone) and, on a wide desk, the month, the
- * reviews the day belongs to and the same day in earlier years beside it.
+ * reviews the day belongs to and the same day in earlier years beside it: the
+ * margin, shown or hidden there with its button or `Ctrl+\`.
  * Today's Day is created on first visit so writing can start immediately.
  * Under the body, its foot leads to the day before and the day after.
  */
@@ -39,6 +40,7 @@ export function JournalScreen() {
   const written = writtenDates(dailies);
   // A Day holding only its Template is not written either: both offer the nearest written Days.
   const near = isWrittenDay(note) ? undefined : nearestWrittenDay(dailies, date);
+  const margin = useMargin();
   const foot = <JournalFoot date={date} today={today} written={written} />;
   const strip = Array.from({ length: 14 }, (_, i) => addDays(date, i - 10));
 
@@ -65,6 +67,7 @@ export function JournalScreen() {
           </Button>
           <DatePickerButton aria-label="Jump to date" variant="ghost" size="icon-sm" value={date} onPick={go} />
           {note && <JournalLinksButton docId={note.id} doc={note} index={index} />}
+          <MarginButton margin={margin} docId={note?.id} index={index} />
           <div role="group" aria-label="Days around" className="hidden items-center gap-1 cq-xl:flex">
             {strip.map((d) => (
               <button
@@ -87,7 +90,8 @@ export function JournalScreen() {
       </PhoneDock>
       <div className="flex min-h-0 flex-1">
         {note ? (
-          <div className="flex min-w-0 flex-1 flex-col">
+          // With the margin hidden, the Day keeps a readable width rather than the whole desk.
+          <div className={cn("flex min-w-0 flex-1 flex-col", !margin.shown && "mx-auto max-w-3xl")}>
             {near && <NearestDays near={near} today={today} className="border-b px-4 py-1" />}
             {/* What happened sits under the date, so the Day's own block in the text is left out here (ADR 0144). */}
             <DocumentEditor
@@ -110,7 +114,7 @@ export function JournalScreen() {
             {foot}
           </div>
         ) : (
-          <div className="flex min-w-0 flex-1 flex-col">
+          <div className={cn("flex min-w-0 flex-1 flex-col", !margin.shown && "mx-auto max-w-3xl")}>
             <div className="text-muted-foreground flex min-h-0 flex-1 flex-col items-center justify-center gap-3 p-4 text-center text-sm">
               <div>
                 Nothing written on <span className="text-foreground font-medium">{formatHuman(date)}</span>.
@@ -124,7 +128,7 @@ export function JournalScreen() {
           </div>
         )}
         {/* Kept on a date with no Day, so the calendar stays to carry on from (#206). */}
-        <JournalAside date={date} doc={note} />
+        {margin.shown && <JournalAside date={date} doc={note} />}
       </div>
     </div>
   );

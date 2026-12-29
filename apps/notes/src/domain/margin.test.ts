@@ -1,0 +1,45 @@
+import { describe, expect, it } from "vitest";
+import { isMarginKey, marginShown, storeMargin } from "./margin";
+
+/** A Storage stand-in: the two calls the margin makes. */
+function memory(): Pick<Storage, "getItem" | "setItem"> {
+  const m = new Map<string, string>();
+  return { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => void m.set(k, v) };
+}
+
+const key = (over: Partial<KeyboardEvent>) => ({ key: "\\", metaKey: false, ctrlKey: false, altKey: false, shiftKey: false, defaultPrevented: false, ...over });
+
+describe("the margin's choice, kept on this device", () => {
+  it("is shown until hidden", () => {
+    expect(marginShown(memory())).toBe(true);
+  });
+
+  it("stays hidden once hidden, and shown again once shown", () => {
+    const s = memory();
+    storeMargin(s, false);
+    expect(marginShown(s)).toBe(false);
+    storeMargin(s, true);
+    expect(marginShown(s)).toBe(true);
+  });
+
+  it("is shown when the device keeps nothing (storage refused)", () => {
+    const refused = { getItem: () => { throw new Error("denied"); }, setItem: () => { throw new Error("denied"); } };
+    expect(marginShown(refused)).toBe(true);
+    expect(() => storeMargin(refused, false)).not.toThrow();
+  });
+});
+
+describe("Ctrl+\\ (⌘\\ on a Mac)", () => {
+  it("is Ctrl+\\ off a Mac and ⌘\\ on one", () => {
+    expect(isMarginKey(key({ ctrlKey: true }), false)).toBe(true);
+    expect(isMarginKey(key({ metaKey: true }), true)).toBe(true);
+  });
+
+  it("is not the bare key, another modifier, nor a key something nearer took", () => {
+    expect(isMarginKey(key({}), false)).toBe(false);
+    expect(isMarginKey(key({ ctrlKey: true, shiftKey: true }), false)).toBe(false);
+    expect(isMarginKey(key({ ctrlKey: true }), true)).toBe(false);
+    expect(isMarginKey(key({ ctrlKey: true, defaultPrevented: true }), false)).toBe(false);
+    expect(isMarginKey(key({ ctrlKey: true, key: "|" }), false)).toBe(false);
+  });
+});
