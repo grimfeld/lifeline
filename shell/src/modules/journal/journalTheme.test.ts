@@ -177,10 +177,8 @@ describe.each(schemes)("the Journal's contrast in %s", (scheme) => {
       // The kit's ring: its edge whole.
       expect(at("ring", ground), ground).toBeGreaterThanOrEqual(3);
     }
-    for (const ground of ["sidebar"]) {
-      expect(at("sidebar-ring", ground)).toBeGreaterThanOrEqual(3);
-      expect(contrast(over(t["places-focus"]!, parseFloat(t["places-focus-share"]!) / 100, parse(t[ground]!)), t[ground]!)).toBeGreaterThanOrEqual(3);
-    }
+    expect(at("sidebar-ring", "sidebar")).toBeGreaterThanOrEqual(3);
+    expect(contrast(over(t["places-focus"]!, parseFloat(t["places-focus-share"]!) / 100, parse(t.sidebar!)), t.sidebar!)).toBeGreaterThanOrEqual(3);
   });
 
   it("keeps faded text, a day ahead's too, at 4.5:1 or more", () => {
