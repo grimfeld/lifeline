@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeAll, expect, it } from "vitest";
-import { act } from "react";
+import { act, useDeferredValue, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { CommandDialog, CommandGroup, CommandInput, CommandItem, CommandList } from "./command";
 
@@ -20,8 +20,11 @@ afterEach(() => {
   document.body.innerHTML = "";
 });
 
-/** Two Commands, and a "nothing found" row that every search keeps (disabled, like the palette's Pages one). */
-async function draw(search: string) {
+/**
+ * Two Commands, and a Pages group: by default a "nothing found" row that every search keeps
+ * (disabled, like the palette's Pages one), or the `pages` given instead.
+ */
+async function draw(search: string, pages?: ReactNode) {
   root ??= createRoot(document.body.appendChild(document.createElement("div")));
   await act(async () =>
     root!.render(
@@ -33,9 +36,11 @@ async function draw(search: string) {
             <CommandItem value="new task">New task</CommandItem>
           </CommandGroup>
           <CommandGroup heading="Pages">
-            <CommandItem value="none" disabled>
-              Nothing found in your pages.
-            </CommandItem>
+            {pages ?? (
+              <CommandItem value="none" disabled>
+                Nothing found in your pages.
+              </CommandItem>
+            )}
           </CommandGroup>
         </CommandList>
       </CommandDialog>,
@@ -60,4 +65,34 @@ it("leaves the 'nothing found' row in the listbox, where a screen reader reaches
   const row = Array.from(document.querySelectorAll('[role="listbox"] [role="option"]')).find((o) => o.textContent === "Nothing found in your pages.");
   expect(row).toBeTruthy();
   expect(row!.closest('[aria-hidden="true"]')).toBeNull();
+});
+
+it("recounts when the rows swap under the same search, a disabled row for a pickable one", async () => {
+  await draw("zebra");
+  expect(status()).toBe("0 results");
+  await draw("zebra", <CommandItem value="zebra page">Zebra page</CommandItem>);
+  expect(status()).toBe("1 result");
+  await draw("zebra");
+  expect(status()).toBe("0 results");
+});
+
+/** Renders its rows from a deferred copy of the search, a commit after the input, as PalettePages does. */
+function DeferredPages({ search }: { search: string }) {
+  const deferred = useDeferredValue(search);
+  return deferred === "zebra" ? (
+    <CommandItem value="zebra page">Zebra page</CommandItem>
+  ) : (
+    <CommandItem value="none" disabled>
+      Nothing found in your pages.
+    </CommandItem>
+  );
+}
+
+it("recounts when a deferred group swaps its rows a commit after the search", async () => {
+  await draw("zeb", <DeferredPages search="zeb" />);
+  expect(status()).toBe("0 results");
+  await draw("zebra", <DeferredPages search="zebra" />);
+  expect(status()).toBe("1 result");
+  await draw("zebr", <DeferredPages search="zebr" />);
+  expect(status()).toBe("0 results");
 });
