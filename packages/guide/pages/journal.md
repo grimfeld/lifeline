@@ -118,6 +118,10 @@ and the Templates every kind of page starts from.
   Chapter, Person, Place…
 - Type a name and press **Template** to add one. The first one, named after the type, is the
   default; pick another when you make a page.
+- **Make default**, beside any other Template of a kind, makes it the one new pages of that kind
+  start from. It takes the kind's name, and the old default keeps its text under a name of its
+  own, like "Day (previous default)". Both change together: if the save fails, you're told and
+  neither changes.
 - A built-in kind with no Template of yours uses its own default.
 - **Templates** in a type's editor, or a type's templates button in the Bases, opens this tab on
   that type's Templates. Old links to the Templates page land here too.
