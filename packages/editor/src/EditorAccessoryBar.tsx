@@ -26,6 +26,7 @@ import {
 } from "lucide-react";
 import { cycleHeading, insertText, insertWikilink, toggleBullet, toggleQuote, toggleTask, wrapWith } from "./mdCommands";
 import { pickImage } from "./attachmentCommands";
+import { keepFocus } from "./keepFocus";
 
 type Key = { label: string; icon: LucideIcon; run: Command; phoneOnly?: boolean };
 
@@ -74,7 +75,10 @@ export const endWriting: Command = (view) => {
 export const endWritingKeymap = keymap.of([{ key: "Escape", run: endWriting }]);
 
 /** Where the row sits: above a phone's keyboard, or at the foot of the page at the desk. */
-type Place = { place?: "dock"; inset: number } | { place: "page"; inset?: never };
+type Place =
+  /** `above` (the Not saved yet line) rides on the row in the dock; at the desk the editor draws it in the page. */
+  | { place?: "dock"; inset: number; above?: ReactNode }
+  | { place: "page"; inset?: never; above?: never };
 
 /**
  * The strip of markdown actions shown while the editor's text has the caret
@@ -95,9 +99,9 @@ type Place = { place?: "dock"; inset: number } | { place: "page"; inset?: never 
  * It wears its editor's theme (ADR 0143): the area's `ThemeScope` rides along
  * to the body through context, as the kit's overlays do.
  */
-export function EditorAccessoryBar({ view, above, ...where }: { view: EditorView; above?: ReactNode } & Place) {
+export function EditorAccessoryBar({ view, ...where }: { view: EditorView } & Place) {
   if (where.place === "page") return <Row view={view} keys={KEYS.filter((k) => !k.phoneOnly)} className="border-t" />;
-  return <DockBar view={view} inset={where.inset} above={above} />;
+  return <DockBar view={view} inset={where.inset} above={where.above} />;
 }
 
 /**
@@ -139,21 +143,12 @@ function DockBar({ view, inset, above }: { view: EditorView; inset: number; abov
   );
 }
 
-/**
- * A tap anywhere on the row must not take focus: a blur closes the keyboard and drops
- * the selection the keys act on (and would end writing, taking the row with it).
- */
-const keepFocus = {
-  // Both events — Safari still synthesises the mouse one from the touch.
-  onPointerDown: (e: React.PointerEvent) => e.preventDefault(),
-  onMouseDown: (e: React.MouseEvent) => e.preventDefault(),
-};
-
 /** Props beyond `view` and `keys` land on the toolbar: `ThemeScopeSlot` puts the theme there. */
 function Row({ view, keys, className, ...rest }: { view: EditorView; keys: Key[] } & React.ComponentProps<"div">) {
   // Thumb-sized in a narrow container (a phone, or a narrow Window at the desk).
   const narrow = useNarrow();
   return (
+    // A tap anywhere on the row leaves the caret in the text (`keepFocus`).
     <div {...rest} {...keepFocus} className={cn("flex min-h-12 min-w-0 shrink-0 items-center gap-1", className)} role="toolbar" aria-label="Markdown actions">
       <div className="flex min-w-0 flex-1 gap-0.5 overflow-x-auto px-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         {keys.map(({ label, icon: Icon, run }) => (
@@ -174,8 +169,8 @@ function Row({ view, keys, className, ...rest }: { view: EditorView; keys: Key[]
           </Tip>
         ))}
       </div>
-      {/* At least 44px to touch where it is narrow; ends writing, so the caret goes with it. */}
-      <Button type="button" variant="ghost" size={narrow ? "touch" : "sm"} className="mr-1 shrink-0" onClick={() => endWriting(view)}>
+      {/* At least 44px to touch where it is narrow, and the keys' 32 px at the desk; ends writing, so the caret goes with it. */}
+      <Button type="button" variant="ghost" size={narrow ? "touch" : "default"} className="mr-1 shrink-0" onClick={() => endWriting(view)}>
         Done
       </Button>
     </div>
