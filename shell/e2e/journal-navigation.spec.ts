@@ -456,3 +456,28 @@ test.describe("Journal navigation · the margin at the desk (#892)", () => {
     await expect(margin).toBeVisible();
   });
 });
+
+/**
+ * The foot of a Day's page (#894): the day before and the day after, written
+ * or not. A date with no Day still offers Start writing and its nearest written
+ * Days, and opening it from the foot makes nothing.
+ */
+test.describe("Journal navigation · the foot of the page (#894)", () => {
+  test.use({ locale: "en-GB" });
+  const foot = (page: Page) => page.getByRole("navigation", { name: "Day before and after" });
+
+  test("the foot leads to the day before and the day after, and an unwritten one makes nothing", { tag: "@also-phone" }, async ({ page }) => {
+    await seedJournal(page, { days: { "1997-05-10": "Sea fog.", "1997-05-20": "Sun at last." } });
+    await openDay(page, "1997-05-10");
+
+    await foot(page).getByRole("link", { name: "Next Day, Sunday 11 May 1997" }).click();
+    await expect(page).toHaveURL(/\?d=1997-05-11$/);
+    await expect(page.getByRole("button", { name: "Start writing" })).toBeVisible();
+    await expect(page.getByRole("link", { name: /^Next written Day/ })).toBeVisible();
+
+    await foot(page).getByRole("link", { name: "Previous Day, Saturday 10 May 1997, written" }).click();
+    await expect(page).toHaveURL(/\?d=1997-05-10$/);
+    await expect(page.locator(".cm-content")).toContainText("Sea fog.");
+    expect(await titlesOf(page, "daily")).not.toContain("1997-05-11");
+  });
+});
