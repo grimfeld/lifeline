@@ -49,7 +49,8 @@
 }
 .ll-editor .cm-wikilink-unresolved {
   color: var(--muted-foreground);
-  background: color-mix(in oklab, var(--muted-foreground) 12%, transparent);
+  /* A fainter tint than a link's: at 12% the muted text fell under 4.5:1 on it in light. */
+  background: color-mix(in oklab, var(--muted-foreground) 6%, transparent);
   text-decoration: underline dotted;
 }
 .ll-editor .cm-wikilink-app {
@@ -119,7 +120,7 @@
 .prose-note code { font-family: ui-monospace, monospace; background: color-mix(in oklab, var(--muted) 60%, transparent); border-radius: 0.25rem; padding: 0 0.25em; font-size: 0.9em; }
 .prose-note a { color: var(--primary); text-decoration: underline; }
 .prose-note a.wikilink { text-decoration: none; border-radius: 0.25rem; padding: 0 0.15rem; background: color-mix(in oklab, var(--primary) 10%, transparent); }
-.prose-note a.wikilink-unresolved { color: var(--muted-foreground); background: color-mix(in oklab, var(--muted-foreground) 12%, transparent); text-decoration: underline dotted; }
+.prose-note a.wikilink-unresolved { color: var(--muted-foreground); background: color-mix(in oklab, var(--muted-foreground) 6%, transparent); text-decoration: underline dotted; }
 .prose-note a.wikilink-locked, .ll-editor .cm-wikilink-locked { color: var(--muted-foreground); background: color-mix(in oklab, var(--muted-foreground) 12%, transparent); text-decoration: none; }
 .prose-note a.wikilink-locked::before, .ll-editor .cm-wikilink-locked::before { content: "🔒 "; font-size: 0.8em; }
 .prose-note a.wikilink-app { color: var(--chart-magenta); background: color-mix(in oklab, var(--chart-magenta) 12%, transparent); }

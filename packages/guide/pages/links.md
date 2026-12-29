@@ -12,8 +12,14 @@ links, and the page linked to, which lists it as a **backlink**.
 - `[[Marie Curie|Curie]]` — the link shows "Curie" but points at Marie Curie.
 - Once a link has found its Document it stays on it, even if another one later takes the same name.
 - Renaming a Document rewrites the links to it.
-- A link to a name nothing has yet stays unresolved; click it to create that Document (a Thought,
-  unless the page you are on makes something else).
+- A link to a name nothing has yet is dotted. Open it (Ctrl+click while writing, a click while
+  reading) and pick what to make of it: **Thought** first, made by **Enter**, then **Person**,
+  **Place** and each Linkable type of your own. Nothing is made until you pick. The new page takes
+  the link's words as its title, the link now leads to it, and it opens as a followed link does. A Person opens
+  [People](people.md)' own **Add a person** form on the name, and is added when you save it; given
+  another name there, it keeps the link's words as an alias. A Place is added by
+  [Places](places.md)' own rules, so a name another Place has opens that one. Ctrl+Enter on a dotted
+  link still makes nothing.
 - A **Link** field on a Document (an employer, a Source) counts as a link too.
 - Only **Linkable** types can be linked to. A type of your own is Linkable when you tick it.
 

@@ -13,6 +13,7 @@ export * from "./DaylogBlock";
 export * from "./DocumentEditor";
 export * from "./AttachmentImage";
 export * from "./openDocument";
+export { LinkOfferHost } from "./LinkOffer";
 // The CodeMirror commands (mdCommands, attachmentCommands) are not re-exported:
 // they would pull CodeMirror into every importer's chunk, and only the
 // lazily loaded editor (MarkdownEditorImpl) uses them.
