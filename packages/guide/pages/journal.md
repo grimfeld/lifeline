@@ -31,11 +31,17 @@ and the Templates every kind of page starts from.
 - Going back years: type a date or a period alone in the palette (Ctrl+K) — `2023-03-14`,
   `2023-W11`, `2023-03`, `2023-Q1`, `2023` — and pick the row at the top to open it.
 - An older day with no page shows **Start writing**.
-- On a wide screen a column sits beside the page:
-  - the page's **links** — names in your text you could link, and what links to this Day;
+- On a wide screen the **margin** sits beside the page:
+  - the page's **links** — the Memories dated this day (and **Remember** on today's), names in
+    your text you could link, what links to this Day, and its **Graph**: the pages around it,
+    one or two steps out, with the pages you linked that don't exist yet;
   - the **month** as a small calendar, days you wrote dotted — tap one to open it;
   - **Reviews** — the week, month, quarter and year this day belongs to;
   - **On this day** — the same date in earlier years, with their opening words.
+- **Hide margin** in the date bar (or `Ctrl+\`, `⌘\` on a Mac) folds the margin away and leaves the
+  Day at a comfortable reading width; **Show margin**, or the same key, brings it back. This
+  device remembers which you chose. While it is hidden, the button's badge counts the names
+  still to link.
 - On a narrower screen the links open from the **Links** button, its badge counting names
   still to link.
 

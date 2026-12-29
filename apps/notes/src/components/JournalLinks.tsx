@@ -1,12 +1,13 @@
 import { useState, type ReactNode } from "react";
 import { documentPanels, useUnlinkedIn, type Document, type LinkIndex } from "@lifeline/core";
-import { BacklinksSection, UnlinkedNamesSection, useOpenLinkRef } from "@lifeline/editor";
+import { BacklinksSection, LocalGraphPanel, UnlinkedNamesSection, useOpenLinkRef } from "@lifeline/editor";
 import { Button, Sheet, SheetContent, SheetTitle } from "@lifeline/ui";
 import { Link2 } from "lucide-react";
 
 /**
  * A Journal page's links (ADR 0068, amended): the unlinked names in its own
- * words, ready to link, then what links to it. Days are never mention targets,
+ * words, ready to link, then what links to it, then its local graph (one or
+ * two steps, missing pages as Ghost nodes). Days are never mention targets,
  * so their unlinked mentions are always empty and not shown. Given the Day
  * itself (`doc`), the other Apps' document panels come first, as in the editor's
  * side column (the Memories panel lists the Memories dated that day).
@@ -30,6 +31,7 @@ export function JournalLinks({ docId, doc, index, onFollow }: { docId: string; d
         })}
       <UnlinkedNamesSection docId={docId} index={index} />
       <BacklinksSection docId={docId} index={index} onOpen={onOpen} />
+      <LocalGraphPanel docId={docId} index={index} onOpen={onOpen} />
     </div>
   );
 }
