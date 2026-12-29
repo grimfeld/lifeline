@@ -1,0 +1,83 @@
+import { describe, expect, it } from "vitest";
+import { searchDocuments, searchPages, tagSnippet } from "./search";
+import type { Document, DocumentTypeDef } from "./types";
+
+const note = (id: string, title: string, body: string, updatedAt = "2026-01-01"): Document => ({ id, title, body, type: "note", folder: "", tags: [], createdAt: "2026-01-01", updatedAt, deleted: 0 });
+
+describe("tagSnippet", () => {
+  it("centers on the first #tag occurrence", () => {
+    const body = "x".repeat(200) + " here is #idea worth keeping " + "y".repeat(200);
+    const s = tagSnippet(body, "idea", 20);
+    expect(s).toContain("#idea");
+    expect(s.startsWith("…")).toBe(true);
+    expect(s.endsWith("…")).toBe(true);
+    expect(s.length).toBeLessThan(60);
+  });
+  it("does not match a longer tag or a heading", () => {
+    expect(tagSnippet("# idea\nsome #ideas text", "idea")).not.toContain("#ideas…");
+    expect(tagSnippet("just prose", "idea")).toBe("just prose");
+  });
+});
+
+describe("searchDocuments", () => {
+  const notes = [note("a", "Alpha", "nothing here", "2026-01-02"), note("b", "Beta", "the alpha particle", "2026-01-03"), note("c", "Gamma", "zzz")];
+  it("ranks title, then alias, then body", () => {
+    expect(searchDocuments(notes, "ALPHA", (n) => (n.id === "c" ? ["alphabet"] : [])).map((h) => h.doc.id)).toEqual(["a", "c", "b"]);
+  });
+  it("snippets around a body match and returns nothing for an empty query", () => {
+    expect(searchDocuments(notes, "particle")[0]?.snippet).toContain("alpha particle");
+    expect(searchDocuments(notes, "  ")).toEqual([]);
+  });
+});
+
+describe("searchPages (the palette's search)", () => {
+  const types: Record<string, Partial<DocumentTypeDef>> = {
+    daily: { body: "required" },
+    note: { body: "required" },
+    template: { body: "required" },
+    version: { body: "required", internal: true },
+    task: { body: "optional" },
+  };
+  const typeOf = (id: string) => (types[id] ? ({ id, label: id, titleRule: "name", fields: [], builtIn: true, body: "optional", ...types[id] } as DocumentTypeDef) : undefined);
+  const page = (id: string, type: string, folder: string, title: string, body: string): Document => ({ id, title, body, type, folder, tags: [], createdAt: "2026-01-01", updatedAt: "2026-01-01", deleted: 0 });
+  const pages = [
+    page("day", "daily", "Journal/2026/03", "2026-03-14", "Walked to the lighthouse at dawn."),
+    page("secret", "note", "Private", "Diary", "The lighthouse keeper's letter."),
+    page("deep", "note", "Private/Old", "Older", "Another lighthouse."),
+    page("tpl", "template", "Templates", "Day", "lighthouse prompt"),
+    page("ver", "version", "", "Essay v1", "lighthouse draft"),
+    page("task", "task", "", "Paint the lighthouse", ""),
+    page("taskbody", "task", "", "Call", "about the lighthouse"),
+  ];
+  const locked = { configured: true, locked: true };
+  const open = { configured: true, locked: false };
+
+  it("never lists a page behind the Private lock while it is locked", () => {
+    const ids = searchPages(pages, "lighthouse", { gate: locked, typeOf }).map((h) => h.doc.id);
+    expect(ids).toContain("day");
+    expect(ids).not.toContain("secret");
+    expect(ids).not.toContain("deep");
+  });
+
+  it("lists Private pages once the lock is open", () => {
+    expect(searchPages(pages, "lighthouse", { gate: open, typeOf }).map((h) => h.doc.id)).toEqual(expect.arrayContaining(["secret", "deep"]));
+  });
+
+  it("starts at three letters", () => {
+    expect(searchPages(pages, "li", { gate: open, typeOf })).toEqual([]);
+    expect(searchPages(pages, " li ", { gate: open, typeOf })).toEqual([]);
+    expect(searchPages(pages, "lig", { gate: open, typeOf }).length).toBeGreaterThan(0);
+  });
+
+  it("lists pages, not templates, internal Documents or a field-only record without words", () => {
+    const ids = searchPages(pages, "lighthouse", { gate: open, typeOf }).map((h) => h.doc.id);
+    expect(ids).not.toContain("tpl");
+    expect(ids).not.toContain("ver");
+    expect(ids).not.toContain("task");
+    expect(ids).toContain("taskbody");
+  });
+
+  it("gives the words around the match", () => {
+    expect(searchPages(pages, "dawn", { gate: locked, typeOf })[0]?.snippet).toContain("lighthouse at dawn");
+  });
+});
