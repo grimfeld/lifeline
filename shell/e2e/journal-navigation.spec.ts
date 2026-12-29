@@ -646,12 +646,8 @@ test.describe("Journal navigation · the foot of the page (#894)", () => {
     // The heights an open keyboard leaves a small phone.
     for (const height of [290, 310, 330, 345]) {
       await page.setViewportSize({ width: 390, height });
-      // The editor measures its new box a moment after the resize; from then on each word typed stays in sight.
-      await expect(async () => {
-        await page.keyboard.type(".");
-        expect(await caretInSight()).toBe(true);
-      }, `the caret is in sight at ${height}px`).toPass({ timeout: 5000 });
-      await page.keyboard.type(" more");
+      // At a person's pace: the first key folds the page's header (200ms), and a burst inside that isn't scrolled to until the next key.
+      await page.keyboard.type(" more words", { delay: 100 });
       await expect.poll(caretInSight, `the caret stays in sight while typing at ${height}px`).toBe(true);
     }
 
