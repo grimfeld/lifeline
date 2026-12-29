@@ -1,0 +1,32 @@
+[
+  {
+    "url": "https://github.com/grimfeld/lifeline/raw/ship-media/pr-936/01.png",
+    "caption": "The grid: date and title on every tile; a Memory with no photo shows its title as its picture"
+  },
+  {
+    "url": "https://github.com/grimfeld/lifeline/raw/ship-media/pr-936/02.png",
+    "caption": "A Memory's page: 1 of 2 with this title, its margin (Backlinks, its Day) and its foot (before, its Day, after)"
+  },
+  {
+    "url": "https://github.com/grimfeld/lifeline/raw/ship-media/pr-936/03.png",
+    "caption": "Remember in the Memories place, with Another"
+  },
+  {
+    "url": "https://github.com/grimfeld/lifeline/raw/ship-media/pr-936/04.png",
+    "caption": "On a phone: the foot, and back, Delete and Margin in the Phone dock"
+  },
+  {
+    "url": "https://github.com/grimfeld/lifeline/raw/ship-media/pr-936/05.png",
+    "caption": "A Memory that is gone says so and leads back to Memories"
+  },
+  {
+    "url": "https://github.com/grimfeld/lifeline/raw/ship-media/pr-936/demo.gif",
+    "caption": "Try it steps 1–7 in one run",
+    "kind": "gif"
+  },
+  {
+    "url": "https://github.com/grimfeld/lifeline/raw/ship-media/pr-936/demo.mp4",
+    "caption": "Try it steps 1–7 in one run",
+    "kind": "video"
+  }
+]
