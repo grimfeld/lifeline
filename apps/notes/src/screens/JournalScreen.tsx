@@ -83,8 +83,8 @@ export function JournalScreen() {
       <PhoneDock>
         <div className="flex items-center gap-2 border-b px-4 py-1.5 max-md:contents">
           <PhoneDock order={1}>
-            {/* A select under a thumb on a phone, 44 px high there. */}
-            <ToggleGroup aria-label="Distance" size="touch" value={distance} onValueChange={(z) => goTo(z as Distance, date)}>
+            {/* A select under a thumb on a phone, 44 px high there. Like the Margin button it grows into the line's padding, so the line stays low and a short screen keeps the caret in sight; it draws no box, which the line would cut. */}
+            <ToggleGroup aria-label="Distance" size="touch" className="cq-max-md:-my-2 cq-max-md:border-transparent cq-max-md:bg-transparent dark:cq-max-md:bg-transparent" value={distance} onValueChange={(z) => goTo(z as Distance, date)}>
               <ToggleGroupItem value="page">Page</ToggleGroupItem>
               <ToggleGroupItem value="days">Days</ToggleGroupItem>
               <ToggleGroupItem value="month">Month</ToggleGroupItem>

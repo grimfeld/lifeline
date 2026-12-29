@@ -136,7 +136,9 @@ export function ManuscriptScreen() {
   };
   useEffect(() => {
     if (!focus) return;
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setFocus(false);
+    // An Esc something already answered is not for Focus: the first one, in the text, ends
+    // writing (the editor prevents its default); the next leaves Focus.
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && !e.defaultPrevented && setFocus(false);
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [focus]);

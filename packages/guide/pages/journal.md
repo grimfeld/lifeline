@@ -27,14 +27,23 @@ and the Templates every kind of page starts from.
   to set, change or clear that day's Mood in Mood's own dialog. A day still ahead offers none.
 - Last in that row is how many **words** the Day holds. It follows what you
   type, and leaves out headings, the Template's empty lines and the daylog block.
+- While you write, the editor's row of buttons (bold, heading, a link, a task…) sits at the foot
+  of the page, and **Done** at its end stops writing; on a phone it sits above the keyboard. If a
+  Day can't be saved, **Not saved yet** shows above that row, with **Try now**. See
+  [Documents](documents.md).
 - Page through days with **‹ ›**, jump back with **Today**, or pick any date from the calendar
   button. On a phone these sit in the Phone dock.
 - Going back years: type a date or a period alone in the palette (Ctrl+K) — `2023-03-14`,
   `2023-W11`, `2023-03`, `2023-Q1`, `2023` — and pick the row at the top to open it.
+- Finding a Day by its words: type three letters or more in the palette (Ctrl+K). Under
+  **Pages**, below the Commands, are the Days (and other pages) holding those words, each with
+  the words around them; pick one to open it. A locked Private folder's pages are never listed.
+  See [Capture](capture.md).
 - A date with no page, past or ahead, still shows its date, **What happened** (or **Planned**) and,
   up to today, its Mood; **Start writing** makes the page. Looking makes nothing.
 - At the foot of the page are the day before and the day after, written or not (a written one
   dotted, as in the calendar): tap one to open it. Opening a day with no page from there makes nothing; it shows **Start writing**.
+  On a phone they step aside while you write.
 - On a wide screen the **margin** sits beside the page:
   - the page's **links** — the Memories dated this day (and **Remember** on today's), names in
     your text you could link, what links to this Day, and its **Graph**: the pages around it,
@@ -59,8 +68,8 @@ in the Phone dock): **Page**, one Day as above, **Days**, your written Days one 
 other, and **Month**, a calendar of the open Day's month. The Day you have open stays open as you
 switch.
 
-- **The date controls keep the distance**: **‹ ›**, the date picker and **Today** move the open Day,
-  so **Today** at Days brings you to today in the list.
+- **The date controls keep the distance**: **‹ ›**, the date picker, **Today** and the margin's
+  calendar move the open Day, so **Today** at Days brings you to today in the list.
 - **Linking and going back** — the Day and the distance are in the page's address, so a link or a
   reload opens the same thing, and your browser's **Back** returns to what you read before. The palette's **Open today** and **Go to date…** open at Page.
 - **Days** lists what you wrote, newest first, 14 Days at a time and more as you scroll; when it
