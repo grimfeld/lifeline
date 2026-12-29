@@ -1,12 +1,12 @@
 /**
  * Keyboard paging through the Journal (#213, spec #204): Alt+←/→ steps the
  * open Day by one step of the Journal's distance (ADR 0146: a calendar day at
- * Page and Days) and a period by one of its kind; Alt+Shift+←/→ skips to the
+ * Page and Days, a month at Month) and a period by one of its kind; Alt+Shift+←/→ skips to the
  * nearest written Day, or the nearest period of the kind whose review exists
  * (`nearest.ts`).
  */
 
-import { addDays, type DateStr } from "@lifeline/core";
+import { addDays, stepView, type DateStr } from "@lifeline/core";
 import { isCalendarDay, kindOfKey, shiftPeriod } from "./periods";
 import { nearestReview, nearestWrittenDay } from "./nearest";
 import type { Distance } from "./distance";
@@ -25,7 +25,10 @@ export function pagingStep(e: KeyLike): PagingStep | undefined {
 }
 
 /** How far Alt+←/→ moves the open Day at each distance. A distance that joins says its step here. */
-const DAY_STEP: Record<Distance, (date: DateStr, by: -1 | 1) => DateStr> = { page: addDays, days: addDays };
+export const DAY_STEP: Record<Distance, (date: DateStr, by: -1 | 1) => DateStr> = { page: addDays, days: addDays, month: (date, by) => stepView("month", date, by) };
+
+/** What one step is called at each distance, on Previous and Next. */
+export const STEP_NAME: Record<Distance, string> = { page: "day", days: "day", month: "month" };
 
 /** The Day a step leads to from `date` at `distance`, or undefined when a skip finds no written Day that way. */
 export function dayTo(notes: readonly DayLike[], distance: Distance, date: DateStr, step: PagingStep): DateStr | undefined {

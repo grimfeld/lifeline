@@ -4,9 +4,9 @@ import { Button, DatePickerButton, PageHeader, PhoneDock, ToggleGroup, ToggleGro
 import { addDays, documentType, documentsOf, formatHuman, todayStr, useCurrentWorkspaceId, useLinkIndex, useLiveQuery, type DateStr } from "@lifeline/core";
 import { DocumentEditor } from "@lifeline/editor";
 import { ArrowLeft, ArrowRight, ChevronLeft, ChevronRight, PenLine } from "lucide-react";
-import { dayLine } from "../domain/periods";
+import { dayLine, periodKey, periodLabel } from "../domain/periods";
 import { distanceHref, readAddress, type Distance } from "../domain/distance";
-import { DAILY, JOURNAL_HREF, WEEK, journalHref, type Note } from "../domain/types";
+import { DAILY, JOURNAL_HREF, MONTH, QUARTER, WEEK, YEAR, journalHref, type Note } from "../domain/types";
 import { nearestWrittenDay, type Nearest } from "../domain/nearest";
 import { isWrittenDay, writtenDates } from "../domain/written";
 import { JournalAside, MarginButton, MarginSheetButton, useMargin } from "../components/JournalAside";
@@ -14,14 +14,17 @@ import { JournalFoot } from "../components/JournalFoot";
 import { DayStrip } from "../components/DayStrip";
 import { DaysStats } from "../components/DaysStats";
 import { useJournalPaging } from "../components/useJournalPaging";
+import { DAY_STEP, STEP_NAME } from "../domain/paging";
 import { ensureDailyNote } from "../data/repo";
 import { DaysScreen } from "./DaysScreen";
+import { MonthScreen } from "./MonthScreen";
 
 /**
  * /app/journal?d=YYYY-MM-DD&z=days — the Journal, at a distance (ADR 0146):
- * Page (no `z`) or Days (`DaysScreen`, with `DaysStats` beside it), chosen by
- * tabs with the date controls; both keep the open Day, and every date control
- * keeps the distance.
+ * Page (no `z`), Days (`DaysScreen`) or Month
+ * (`MonthScreen`), Days and Month with `DaysStats` beside them, chosen by tabs with the date controls; each keeps the open
+ * Day, every date control keeps the distance, and previous and next step by
+ * the distance's step (a month at Month).
  *
  * At Page, the Journal's Day page (ADR 0068): the Day
  * written in the Journal's own interface, opening on its words with What
@@ -31,7 +34,7 @@ import { DaysScreen } from "./DaysScreen";
  * to it, its local graph), then the month, the reviews the day belongs to and
  * the same day in earlier years, shown or hidden there with its button or
  * `Ctrl+\`; below the desk's width one button opens it as a Sheet.
- * Today's Day is created on first visit so writing can start immediately.
+ * Today's Day is created on first visit to its Page so writing can start immediately; Days and Month only read.
  * Under the body, its foot leads to the day before and the day after.
  */
 export function JournalScreen() {
@@ -44,6 +47,8 @@ export function JournalScreen() {
   const read = useLiveQuery(() => documentsOf<Note>(DAILY), [wsId]);
   const dailies = read ?? NO_DAYS;
   const weeks = useLiveQuery(() => documentsOf<Note>(WEEK), [wsId]);
+  const longer = useLiveQuery(async () => (await Promise.all([MONTH, QUARTER, YEAR].map((type) => documentsOf<Note>(type)))).flat(), [wsId]);
+  const reviews = useMemo(() => [...(weeks ?? NO_DAYS), ...(longer ?? NO_DAYS)], [weeks, longer]);
   const index = useLinkIndex();
   const note = dailies.find((n) => n.title === date);
   const def = documentType(DAILY);
@@ -66,11 +71,12 @@ export function JournalScreen() {
 
   const [creating, setCreating] = useState(false);
   useEffect(() => {
-    if (date !== today || note || creating) return;
+    // At Page only, where it is written: reading at Days or Month makes no Day.
+    if (distance !== "page" || date !== today || note || creating) return;
     setCreating(true);
     void ensureDailyNote(today).finally(() => setCreating(false));
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- keyed on the Day and its note's id; `creating` only guards a second create and must not re-run it
-  }, [date, today, note?.id]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- keyed on the distance, the Day and its note's id; `creating` only guards a second create and must not re-run it
+  }, [distance, date, today, note?.id]);
 
   return (
     <div className="flex h-full min-h-0 flex-col">
@@ -81,19 +87,20 @@ export function JournalScreen() {
             <ToggleGroup aria-label="Distance" size="touch" className="cq-max-md:-my-2 cq-max-md:border-transparent cq-max-md:bg-transparent dark:cq-max-md:bg-transparent" value={distance} onValueChange={(z) => goTo(z as Distance, date)}>
               <ToggleGroupItem value="page">Page</ToggleGroupItem>
               <ToggleGroupItem value="days">Days</ToggleGroupItem>
+              <ToggleGroupItem value="month">Month</ToggleGroupItem>
             </ToggleGroup>
           </PhoneDock>
-          <Button size="icon" variant="ghost" className="size-7" onClick={() => go(addDays(date, -1))} aria-label="Previous day">
+          <Button size="icon-sm" variant="ghost" onClick={() => go(DAY_STEP[distance](date, -1))} aria-label={stepName(distance, date, -1)}>
             <ChevronLeft />
           </Button>
-          <Button size="icon" variant="ghost" className="size-7" onClick={() => go(addDays(date, 1))} aria-label="Next day">
+          <Button size="icon-sm" variant="ghost" onClick={() => go(DAY_STEP[distance](date, 1))} aria-label={stepName(distance, date, 1)}>
             <ChevronRight />
           </Button>
           <Button variant={date === today ? "secondary" : "outline"} className="h-7" onClick={() => go(today)}>
             Today
           </Button>
           <DatePickerButton aria-label="Jump to date" variant="ghost" size="icon-sm" value={date} onPick={go} />
-          <MarginSheetButton date={date} doc={note} index={index} stats={distance === "days"} />
+          <MarginSheetButton date={date} doc={note} index={index} stats={distance !== "page"} />
           <MarginButton margin={margin} docId={note?.id} index={index} />
           <div role="group" aria-label="Days around" className="hidden items-center gap-1 cq-xl:flex">
             {strip.map((d) => (
@@ -116,10 +123,12 @@ export function JournalScreen() {
         </div>
       </PhoneDock>
       <div className="flex min-h-0 flex-1">
-        {/* With the margin hidden at the desk, the Day keeps a readable width rather than the whole desk; below it (a Sheet there) it keeps the narrow layout's full width. */}
-        <div className={cn("group/day flex min-w-0 flex-1 flex-col", !margin.shown && margin.desk && "mx-auto max-w-3xl")}>
+        {/* With the margin hidden at the desk, the Day keeps a readable width rather than the whole desk; below it (a Sheet there) it keeps the narrow layout's full width. Month takes the width, for the month and the picked Day beside it. */}
+        <div className={cn("group/day flex min-w-0 flex-1 flex-col", !margin.shown && margin.desk && distance !== "month" && "mx-auto max-w-3xl")}>
           {distance === "days" ? (
             <DaysScreen dailies={dailies} weeks={weeks ?? NO_DAYS} written={written} date={date} today={today} loaded={read !== undefined && weeks !== undefined} index={index} go={goTo} />
+          ) : distance === "month" ? (
+            <MonthScreen dailies={dailies} reviews={reviews} written={written} date={date} today={today} loaded={read !== undefined && weeks !== undefined && longer !== undefined} index={index} go={goTo} />
           ) : note ? (
             <>
               {near && <NearestDays near={near} today={today} className="border-b px-4 py-1" />}
@@ -159,8 +168,8 @@ export function JournalScreen() {
           )}
           {distance === "page" && <JournalFoot date={date} today={today} written={written} />}
         </div>
-        {/* Beside Days at the desk, the margin shown or not; below it, in the margin's Calendar tab. */}
-        {distance === "days" && margin.desk && written.size > 0 && (
+        {/* Beside Days and Month at the desk, the margin shown or not; below it, in the margin's Calendar tab. */}
+        {distance !== "page" && margin.desk && written.size > 0 && (
           <aside className="w-48 shrink-0 overflow-y-auto border-l p-3" aria-label="Writing">
             <DaysStats dailies={dailies} written={written} today={today} />
           </aside>
@@ -173,6 +182,12 @@ export function JournalScreen() {
 }
 
 const NO_DAYS: Note[] = [];
+
+/** Previous and next's names: what they move by; at Month also the month they go to, apart from the margin calendar's own "Next month". */
+function stepName(distance: Distance, date: DateStr, by: -1 | 1): string {
+  const name = `${by < 0 ? "Previous" : "Next"} ${STEP_NAME[distance]}`;
+  return distance === "month" ? `${name}, ${periodLabel(periodKey("month", DAY_STEP.month(date, by)))}` : name;
+}
 
 /** Links to the nearest written Day before and after an unwritten date, each with its date; nothing when there is none either way. */
 function NearestDays({ near, today, className }: { near: Nearest<DateStr>; today: DateStr; className?: string }) {
