@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
-import { Button, DatePickerButton, PhoneDock, cn } from "@lifeline/ui";
+import { Button, DatePickerButton, PageHeader, PhoneDock, cn } from "@lifeline/ui";
 import { addDays, documentType, formatHuman, todayStr, useDocuments, useLinkIndex, type DateStr } from "@lifeline/core";
 import { DocumentEditor } from "@lifeline/editor";
 import { ArrowLeft, ArrowRight, ChevronLeft, ChevronRight, PenLine } from "lucide-react";
@@ -34,9 +34,15 @@ export function JournalScreen() {
   const index = useLinkIndex();
   const note = dailies.find((n) => n.title === date);
   const def = documentType(DAILY);
+  const Icon = def?.icon;
   const go = (d: DateStr) => navigate(journalHref(d, today));
   useJournalPaging(dailies, date, go);
   const line = dayLine(date, today);
+  const heading = (
+    <>
+      {line.date} <span className="text-muted-foreground text-sm font-normal whitespace-nowrap">· {line.note}</span>
+    </>
+  );
   const written = writtenDates(dailies);
   // A Day holding only its Template is not written either: both offer the nearest written Days.
   const near = isWrittenDay(note) ? undefined : nearestWrittenDay(dailies, date);
@@ -101,11 +107,7 @@ export function JournalScreen() {
                 index={index}
                 docDate={date}
                 hideOwnDaylog
-                dateHeading={
-                  <>
-                    {line.date} <span className="text-muted-foreground text-sm font-normal whitespace-nowrap">· {line.note}</span>
-                  </>
-                }
+                dateHeading={heading}
                 banner={(body) => <DayStrip key={date} date={date} today={today} body={body} />}
                 autoFocus={date === today}
                 linksPanel={false}
@@ -113,14 +115,22 @@ export function JournalScreen() {
               />
             </>
           ) : (
-            <div className="text-muted-foreground flex min-h-0 flex-1 flex-col items-center justify-center gap-3 p-4 text-center text-sm">
-              <div>
-                Nothing written on <span className="text-foreground font-medium">{formatHuman(date)}</span>.
+            <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+              {/* The date and its strip as on a written Day; showing them makes nothing. */}
+              <div className="flex items-center gap-2 border-b px-3 py-2 cq-md:min-h-12 cq-md:px-4">
+                {Icon && <Icon className="text-muted-foreground size-4 shrink-0" />}
+                <PageHeader className="contents" title={heading} />
               </div>
-              <Button onClick={() => void ensureDailyNote(date)}>
-                <PenLine /> Start writing
-              </Button>
-              {near && <NearestDays near={near} today={today} />}
+              <DayStrip key={date} date={date} today={today} body="" />
+              <div className="text-muted-foreground flex min-h-0 flex-1 flex-col items-center justify-center-safe gap-3 overflow-y-auto p-4 text-center text-sm">
+                <div>
+                  Nothing written on <span className="text-foreground font-medium">{formatHuman(date)}</span>.
+                </div>
+                <Button onClick={() => void ensureDailyNote(date)}>
+                  <PenLine /> Start writing
+                </Button>
+                {near && <NearestDays near={near} today={today} />}
+              </div>
             </div>
           )}
           <JournalFoot date={date} today={today} written={written} />

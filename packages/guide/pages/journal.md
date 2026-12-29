@@ -21,7 +21,8 @@ and the Templates every kind of page starts from.
 - It opens on your words. Under the date sits **What happened · 6**, folded: tap it to unfold
   the Day's Daylog (below), and tap a line to go to where it came from. It is folded again each
   time you open a Day. With nothing recorded it says **Nothing recorded this day**; on a day still
-  ahead it is named **Planned**, or says **Nothing planned this day**.
+  ahead it is named **Planned**, or says **Nothing planned this day**. On a phone it folds by
+  itself when you tap into the text; tap it again to read on, and scroll a long list inside it.
 - Beside it sits the Day's **Mood**, in its name and colour, or **Mood** when it has none: tap it
   to set, change or clear that day's Mood in Mood's own dialog. A day still ahead offers none.
 - Last in that row is how many **words** the Day holds. It follows what you
@@ -30,7 +31,8 @@ and the Templates every kind of page starts from.
   button. On a phone these sit in the Phone dock.
 - Going back years: type a date or a period alone in the palette (Ctrl+K) — `2023-03-14`,
   `2023-W11`, `2023-03`, `2023-Q1`, `2023` — and pick the row at the top to open it.
-- An older day with no page shows **Start writing**.
+- A date with no page, past or ahead, still shows its date, **What happened** (or **Planned**) and,
+  up to today, its Mood; **Start writing** makes the page. Looking makes nothing.
 - At the foot of the page are the day before and the day after, written or not (a written one
   dotted, as in the calendar): tap one to open it. Opening a day with no page from there makes nothing; it shows **Start writing**.
 - On a wide screen the **margin** sits beside the page:

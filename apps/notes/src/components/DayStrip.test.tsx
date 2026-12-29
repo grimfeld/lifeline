@@ -7,9 +7,11 @@ import type { CommandDialogProps, SurfaceDayMark, SurfaceDaylogItem } from "@lif
 // The Daylog and the day marks as the Apps would report them: the providers are the other Modules, not under test here.
 let items: SurfaceDaylogItem[] = [];
 let marks: Record<string, SurfaceDayMark> = {};
+let read = true;
 vi.mock("@lifeline/core", async (actual) => ({
   ...(await actual<typeof import("@lifeline/core")>()),
   useDaylog: () => items,
+  useLiveQuery: () => read,
   useDayMark: (date: string) => marks[date] ?? null,
   appById: () => ({ title: "Mood" }),
 }));
@@ -17,11 +19,13 @@ vi.mock("@lifeline/core", async (actual) => ({
 import { DayStrip } from "./DayStrip";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+window.matchMedia = ((q: string) => ({ matches: false, media: q, addEventListener: () => {}, removeEventListener: () => {} })) as unknown as typeof window.matchMedia;
 
 let root: Root | null = null;
 afterEach(() => {
   items = [];
   marks = {};
+  read = true;
   act(() => root?.unmount());
   root = null;
   document.body.innerHTML = "";
@@ -59,6 +63,12 @@ describe("DayStrip · What happened", () => {
     const host = render("2026-10-03", "2026-10-03");
     expect(toggle(host)).toBeNull();
     expect(host.textContent).toContain("Nothing recorded this day");
+  });
+
+  it("shows no such words until the store has been read, but holds their place", () => {
+    read = false;
+    const words = [...render("2026-10-03", "2026-10-03").querySelectorAll("span")].find((s) => s.textContent === "Nothing recorded this day")!;
+    expect(words.className).toContain("invisible");
   });
 
   it("says nothing is planned on an empty day still ahead", () => {
