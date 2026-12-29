@@ -187,7 +187,12 @@ function MarginReviews({ date, touch, sheet }: { date: DateStr; touch?: boolean;
           <Link key={k} to={periodHref(key)} className={cn(row(touch), "flex items-center gap-2 text-sm")}>
             <span className="text-muted-foreground w-14 shrink-0 text-xs">{PERIOD_LABELS[k].one}</span>
             <span className="min-w-0 flex-1 truncate">{periodLabel(key)}</span>
-            {periods.has(key) && <span className="bg-primary size-1.5 shrink-0 rounded-full" title="Written" />}
+            {periods.has(key) && (
+              <>
+                <span aria-hidden className="bg-primary size-1.5 shrink-0 rounded-full" />
+                <span className="sr-only">, written</span>
+              </>
+            )}
           </Link>
         );
       })}
