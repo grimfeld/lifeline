@@ -130,9 +130,9 @@ export function PeriodScreen() {
         </div>
       </PhoneDock>
       <div className="flex min-h-0 flex-1">
-      <div className="min-h-0 min-w-0 flex-1 overflow-y-auto">
+      <div className="bg-page-surround min-h-0 min-w-0 flex-1 overflow-y-auto">
         {/* With the margin hidden at the desk, the review keeps a readable width, as a Day does; the scrollbar stays at the edge. */}
-        <div className={cn(!margin.shown && margin.desk && "mx-auto max-w-3xl")}>
+        <div className={cn("page-sheet min-h-full", !margin.shown && margin.desk && "mx-auto max-w-3xl")}>
           {doc ? (
             <div className="flex min-h-[50vh] flex-col">
               <DocumentEditor key={doc.id} doc={doc} def={documentType(kind)} index={index} linksPanel={false} onDeleted={() => navigate(periodHref(key))} />
