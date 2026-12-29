@@ -1513,7 +1513,8 @@ async function openLinkOffer(page: Page) {
   const options = page.getByRole("dialog", { name: `Make “${name}”` }).getByRole("option");
   await expect(options.first()).toContainText("Thought");
   if ((page.viewportSize()?.width ?? 0) < 768) {
-    for (const box of await Promise.all((await options.all()).map((o) => o.boundingBox()))) expect(box!.height).toBeGreaterThanOrEqual(44);
+    // Polled: the dialog zooms in as it opens, so its rows are a little short for a moment.
+    for (const o of await options.all()) await expect.poll(async () => (await o.boundingBox())!.height).toBeGreaterThanOrEqual(44);
   }
 }
 
