@@ -13,8 +13,8 @@ async function workLocally(page: Page) {
   await local.waitFor({ timeout: 3000 }).then(() => local.click(), () => {});
 }
 
-async function keep(page: Page, title: string, date: string) {
-  await inCore(page, async (core, a: { title: string; date: string }) => (await core.createDocument({ type: "memories_memory", title: a.title, folder: "Memories", fields: { date: a.date, about: [] } })).id as string, { title, date });
+async function keep(page: Page, title: string, date: string, folder = "Memories") {
+  await inCore(page, async (core, a: { title: string; date: string; folder: string }) => (await core.createDocument({ type: "memories_memory", title: a.title, folder: a.folder, fields: { date: a.date, about: [] } })).id as string, { title, date, folder });
 }
 
 test("the Journal's Memories place shows the Memories newest first, and a tile opens its Memory", async ({ page }) => {
@@ -163,4 +163,27 @@ test("a Memory's page shows what links to it, and its Delete is undone from the 
   await expect(page).toHaveURL(/\/app\/journal\/memories$/);
   await page.getByRole("button", { name: "Undo" }).click();
   await expect(page.locator("main ul > li > a").filter({ hasText: "Old harbour" })).toHaveCount(1);
+});
+
+test("a Memory sharing its title says which it is, oldest first", async ({ page }) => {
+  await page.goto("/app/journal/memories");
+  await workLocally(page);
+  await expect(page.getByRole("heading", { name: "Memories" })).toBeVisible();
+  await keep(page, "Harbour", "2024-06-01");
+  // A title is taken once per folder, so its namesake lives in another one.
+  await keep(page, "harbour", "2020-05-01", "Memories/Trips");
+  await keep(page, "Only once", "2021-05-01");
+  const tiles = page.locator("main ul > li > a");
+
+  await tiles.filter({ hasText: "harbour" }).first().click();
+  await expect(page.getByText("2 of 2 with this title")).toBeVisible();
+
+  await page.locator("main").getByRole("link", { name: "Memories" }).click();
+  await tiles.filter({ hasText: "harbour" }).last().click();
+  await expect(page.getByText("1 of 2 with this title")).toBeVisible();
+
+  await page.locator("main").getByRole("link", { name: "Memories" }).click();
+  await tiles.filter({ hasText: "Only once" }).click();
+  await expect(page.getByRole("textbox", { name: "Title" })).toHaveValue("Only once");
+  await expect(page.getByText(/with this title/)).toHaveCount(0);
 });

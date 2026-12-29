@@ -195,6 +195,8 @@ of its own (the day it happened, today unless you say otherwise), its words and 
 - **The Memory page** — its title, date, About and words, all editable, and under them its
   **Backlinks** (and unlinked mentions): what links to it. **Delete** in its bar removes it at once;
   **Undo** in the toast brings it back. Photos go in its text as any image does, pasted or dropped in.
+  When other Memories have the same title (case and spaces at the ends aside), its page says which
+  one it is, such as "1 of 2 with this title", counted oldest first.
 - A Memory about an Event, a Person or a Place shows in that page's **Backlinks**, as "via
   About".
 - **On an Event's Peek** — a **Memories** panel below the Event's form lists the Memories about it
