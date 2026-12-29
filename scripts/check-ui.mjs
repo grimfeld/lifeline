@@ -72,6 +72,13 @@ const LINE_RULES = [
     message: "viewport breakpoint in content — content follows its container: cq-md:, cq-max-md: (the viewport's md: is for phone navigation and portalled content only)",
   },
   {
+    // ADR 0064, and its one exception (ADR 0147). The prop's own line, so adding it to a list already there shows.
+    id: "keep-tabs",
+    heading: "Layout",
+    test: /\bkeepTabs\b/,
+    message: "tabs kept as tabs on a phone — selectors, not tabs (ADR 0064): drop keepTabs and the list becomes a select by itself",
+  },
+  {
     id: "page-title",
     heading: "Type",
     test: /<h1\b/,
@@ -166,13 +173,6 @@ const ELEMENT_RULES = [
     // Spread props may carry the type.
     test: (tag) => /^<button\b/.test(tag) && !/\btype=/.test(tag) && !/\{\.\.\./.test(tag),
     message: "raw <button> without type — add type=\"button\" (a raw button is for a whole row or tile; otherwise use Button)",
-  },
-  {
-    id: "keep-tabs",
-    heading: "Layout",
-    // ADR 0064, and its one exception (ADR 0147).
-    test: (tag) => /^<TabsList\b/.test(tag) && /\bkeepTabs\b/.test(tag),
-    message: "tabs kept as tabs on a phone — selectors, not tabs (ADR 0064): drop keepTabs and the list becomes a select by itself",
   },
   {
     id: "box-radius",

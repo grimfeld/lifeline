@@ -54,9 +54,9 @@ and the Templates every kind of page starts from.
   does nothing.
 - On a phone, or in a narrow window, the **Margin** button in the date bar (in the Phone dock on a
   phone) opens the whole margin as a sheet from the bottom, its badge counting names still to
-  link. Its parts are tabs, along the bottom of the sheet on a phone: **Links**, **Calendar**,
-  **Reviews** and **On this day** (a day with no page has no Links); it reopens on the one you
-  used last. Following anything in it — a link, a day, a review — closes it.
+  link. Its parts are tabs, along the bottom of the sheet on a phone or in a very narrow window:
+  **Links**, **Calendar**, **Reviews** and **On this day** (a day with no page has no Links); it
+  reopens on the one you used last. Following anything in it — a link, a day, a review — closes it.
 
 ### The Daylog
 

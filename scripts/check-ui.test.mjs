@@ -153,7 +153,9 @@ test("max-sm: counts as a viewport breakpoint; only max-md:contents (the Phone d
 
 test("tabs kept as tabs on a phone are flagged, unless the line says why; plain tabs pass", () => {
   assert.deepEqual(rules(`<TabsList keepTabs aria-label="Part">`), ["1:keep-tabs"]);
-  assert.deepEqual(rules(`<TabsList\n  aria-label="Part"\n  keepTabs={narrow}\n>`), ["1:keep-tabs"]);
+  // On a line of its own, it is the line checked: added later to a list already there, it still shows.
+  const long = `<TabsList\n  aria-label="Part"\n  keepTabs={narrow}\n>`;
+  assert.deepEqual(checkSource(long, (i) => i === 2).map((p) => `${p.line}:${p.r.id}`), ["3:keep-tabs"]);
   assert.deepEqual(rules(`{/* ui-allow: keep-tabs — ADR 0064's exception */}\n<TabsList keepTabs aria-label="Part">`), []);
   assert.deepEqual(rules(`<TabsList aria-label="Part">`), []);
 });
