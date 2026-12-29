@@ -168,16 +168,19 @@ function MarginCalendar({ date, open, touch, onFollow }: { date: DateStr; open?:
   );
 }
 
+/** A section's heading: in the Sheet (`sheet`) for a screen reader alone, the tab's selector naming the part already. */
+const heading = (sheet?: boolean) => (sheet ? "sr-only" : "text-muted-foreground text-sm font-medium");
+
 /** A row of the margin: on a phone's Sheet (`touch`), 44 px to a thumb. */
 const row = (touch?: boolean) => cn("hover:bg-accent min-w-0 rounded px-1.5 py-1", touch && "min-h-11");
 
 /** The stretches the date belongs to, each a review of its own, marked when written. */
-function MarginReviews({ date, touch }: { date: DateStr; touch?: boolean }) {
+function MarginReviews({ date, touch, sheet }: { date: DateStr; touch?: boolean; sheet?: boolean }) {
   const notes = useNotes();
   const periods = useMemo(() => new Set(notes.filter((n) => (PERIOD_TYPES as readonly string[]).includes(n.type)).map((n) => n.title)), [notes]);
   return (
     <section className="grid gap-1">
-      <h2 className="text-muted-foreground text-xs font-medium tracking-wide uppercase">Reviews</h2>
+      <h2 className={heading(sheet)}>Reviews</h2>
       {PERIOD_KINDS.map((k) => {
         const key = periodKey(k, date);
         return (
@@ -193,14 +196,14 @@ function MarginReviews({ date, touch }: { date: DateStr; touch?: boolean }) {
 }
 
 /** The same day in earlier years, each with the start of what was written. */
-function MarginOnThisDay({ date, touch }: { date: DateStr; touch?: boolean }) {
+function MarginOnThisDay({ date, touch, sheet }: { date: DateStr; touch?: boolean; sheet?: boolean }) {
   const fresh = useAllDocumentsFresh();
   const { dailies, written } = useDailies();
   const byDate = useMemo(() => new Map(dailies.map((n) => [n.title, n])), [dailies]);
   const earlier = useMemo(() => onThisDay([...written], date, { years: "all", alsoWeeks: false }), [written, date]);
   return (
     <section className="grid gap-1">
-      <h2 className="text-muted-foreground text-xs font-medium tracking-wide uppercase">On this day</h2>
+      <h2 className={heading(sheet)}>On this day</h2>
       {earlier.length === 0 ? (
         fresh && <p className="text-muted-foreground text-xs">Nothing from earlier years yet.</p>
       ) : (
@@ -264,10 +267,10 @@ export function MarginSheetButton({ date, doc, index }: { date: DateStr; doc?: D
                 <MarginCalendar date={date} open={doc ? date : undefined} touch={narrow} onFollow={close} />
               </TabsContent>
               <TabsContent value="reviews">
-                <MarginReviews date={date} touch={narrow} />
+                <MarginReviews date={date} touch={narrow} sheet />
               </TabsContent>
               <TabsContent value="on-this-day">
-                <MarginOnThisDay date={date} touch={narrow} />
+                <MarginOnThisDay date={date} touch={narrow} sheet />
               </TabsContent>
             </div>
           </Tabs>
