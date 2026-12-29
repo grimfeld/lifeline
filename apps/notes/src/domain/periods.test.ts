@@ -137,17 +137,17 @@ describe("dayLine", () => {
 });
 
 describe("dayFoot", () => {
-  it("leads to the day before and the day after, each with its date line", () => {
+  it("leads to the day before and the day after, each with its date line and its short form", () => {
     expect(dayFoot("2026-12-29", "2026-12-29", new Set(), "en-GB")).toEqual({
-      before: { date: "2026-12-28", label: "Monday 28 December", written: false },
-      after: { date: "2026-12-30", label: "Wednesday 30 December", written: false },
+      before: { date: "2026-12-28", label: "Monday 28 December", short: "Mon 28 Dec", written: false },
+      after: { date: "2026-12-30", label: "Wednesday 30 December", short: "Wed 30 Dec", written: false },
     });
   });
 
   it("crosses month and year edges, naming the year when it is not today's", () => {
     const foot = dayFoot("2027-01-01", "2026-12-29", new Set(), "en-GB");
     expect(foot.before).toMatchObject({ date: "2026-12-31", label: "Thursday 31 December" });
-    expect(foot.after).toMatchObject({ date: "2027-01-02", label: "Saturday 2 January 2027" });
+    expect(foot.after).toMatchObject({ date: "2027-01-02", label: "Saturday 2 January 2027", short: "Sat 2 Jan" });
   });
 
   it("says which of the two is written", () => {
