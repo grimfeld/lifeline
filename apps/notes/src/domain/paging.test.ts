@@ -48,6 +48,28 @@ describe("dayTo", () => {
   });
 });
 
+describe("dayTo at Month", () => {
+  const step = (date: string, k: string, shiftKey = false) => dayTo(notes, "month", date, pagingStep(key(k, { altKey: true, shiftKey }))!);
+
+  it("moves by a month with Alt+arrows, to the same day of the month", () => {
+    expect(step("2023-03-13", "ArrowLeft")).toBe("2023-02-13");
+    expect(step("2023-03-13", "ArrowRight")).toBe("2023-04-13");
+    expect(step("2023-12-05", "ArrowRight")).toBe("2024-01-05");
+    expect(step("2023-01-05", "ArrowLeft")).toBe("2022-12-05");
+  });
+
+  it("keeps to the last day of a shorter month", () => {
+    expect(step("2023-03-31", "ArrowLeft")).toBe("2023-02-28");
+    expect(step("2024-01-31", "ArrowRight")).toBe("2024-02-29");
+    expect(step("2023-05-31", "ArrowRight")).toBe("2023-06-30");
+  });
+
+  it("still goes to the nearest written Day with Alt+Shift+arrows", () => {
+    expect(step("2023-03-01", "ArrowLeft", true)).toBe("2023-02-04");
+    expect(step("2023-03-01", "ArrowRight", true)).toBe("2023-03-13");
+  });
+});
+
 describe("pageTo", () => {
   it("steps a Day by one calendar day, written or not", () => {
     expect(pageTo(notes, "2023-03-01", { by: -1, skip: false })).toBe("2023-02-28");

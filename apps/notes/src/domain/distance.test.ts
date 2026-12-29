@@ -13,9 +13,12 @@ describe("readAddress", () => {
     expect(read("d=2025-04-02&z=days")).toEqual({ distance: "days", date: "2025-04-02" });
   });
 
-  it("opens Page for a distance it does not know, and for Month and Year until their parts land", () => {
+  it("opens Month on the date with z=month", () => {
+    expect(read("d=2025-04-02&z=month")).toEqual({ distance: "month", date: "2025-04-02" });
+  });
+
+  it("opens Page for a distance it does not know, and for Year until its part lands", () => {
     expect(read("d=2025-04-02&z=weeks")).toEqual({ distance: "page", date: "2025-04-02" });
-    expect(read("d=2025-04-02&z=month")).toEqual({ distance: "page", date: "2025-04-02" });
     expect(read("d=2025-04-02&z=year")).toEqual({ distance: "page", date: "2025-04-02" });
     expect(read("d=2025-04-02&z=")).toEqual({ distance: "page", date: "2025-04-02" });
   });
@@ -40,7 +43,7 @@ describe("distanceHref", () => {
   });
 
   it("reads back what it writes", () => {
-    for (const distance of ["page", "days"] as const) {
+    for (const distance of ["page", "days", "month"] as const) {
       for (const date of ["2025-04-02", TODAY]) {
         const href = distanceHref(distance, date, TODAY);
         expect(read(href.split("?")[1] ?? "")).toEqual({ distance, date });

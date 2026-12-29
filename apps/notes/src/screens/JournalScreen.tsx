@@ -14,14 +14,17 @@ import { JournalFoot } from "../components/JournalFoot";
 import { DayStrip } from "../components/DayStrip";
 import { DaysStats } from "../components/DaysStats";
 import { useJournalPaging } from "../components/useJournalPaging";
+import { DAY_STEP } from "../domain/paging";
 import { ensureDailyNote } from "../data/repo";
 import { DaysScreen } from "./DaysScreen";
+import { MonthScreen } from "./MonthScreen";
 
 /**
  * /app/journal?d=YYYY-MM-DD&z=days — the Journal, at a distance (ADR 0146):
- * Page (no `z`) or Days (`DaysScreen`, with `DaysStats` beside it), chosen by
- * tabs with the date controls; both keep the open Day, and every date control
- * keeps the distance.
+ * Page (no `z`), Days (`DaysScreen`, with `DaysStats` beside it) or Month
+ * (`MonthScreen`), chosen by tabs with the date controls; each keeps the open
+ * Day, every date control keeps the distance, and previous and next step by
+ * the distance's step (a month at Month).
  *
  * At Page, the Journal's Day page (ADR 0068): the Day
  * written in the Journal's own interface, opening on its words with What
@@ -81,12 +84,13 @@ export function JournalScreen() {
             <ToggleGroup aria-label="Distance" size="touch" value={distance} onValueChange={(z) => goTo(z as Distance, date)}>
               <ToggleGroupItem value="page">Page</ToggleGroupItem>
               <ToggleGroupItem value="days">Days</ToggleGroupItem>
+              <ToggleGroupItem value="month">Month</ToggleGroupItem>
             </ToggleGroup>
           </PhoneDock>
-          <Button size="icon" variant="ghost" className="size-7" onClick={() => go(addDays(date, -1))} aria-label="Previous day">
+          <Button size="icon-sm" variant="ghost" onClick={() => go(DAY_STEP[distance](date, -1))} aria-label={`Previous ${STEP_NAME[distance]}`}>
             <ChevronLeft />
           </Button>
-          <Button size="icon" variant="ghost" className="size-7" onClick={() => go(addDays(date, 1))} aria-label="Next day">
+          <Button size="icon-sm" variant="ghost" onClick={() => go(DAY_STEP[distance](date, 1))} aria-label={`Next ${STEP_NAME[distance]}`}>
             <ChevronRight />
           </Button>
           <Button variant={date === today ? "secondary" : "outline"} className="h-7" onClick={() => go(today)}>
@@ -120,6 +124,8 @@ export function JournalScreen() {
         <div className={cn("group/day flex min-w-0 flex-1 flex-col", !margin.shown && margin.desk && "mx-auto max-w-3xl")}>
           {distance === "days" ? (
             <DaysScreen dailies={dailies} weeks={weeks ?? NO_DAYS} written={written} date={date} today={today} loaded={read !== undefined && weeks !== undefined} index={index} go={goTo} />
+          ) : distance === "month" ? (
+            <MonthScreen dailies={dailies} written={written} date={date} today={today} loaded={read !== undefined} index={index} go={goTo} />
           ) : note ? (
             <>
               {near && <NearestDays near={near} today={today} className="border-b px-4 py-1" />}
@@ -173,6 +179,9 @@ export function JournalScreen() {
 }
 
 const NO_DAYS: Note[] = [];
+
+/** What previous and next move by at each distance, as their names say it. */
+const STEP_NAME: Record<Distance, string> = { page: "day", days: "day", month: "month" };
 
 /** Links to the nearest written Day before and after an unwritten date, each with its date; nothing when there is none either way. */
 function NearestDays({ near, today, className }: { near: Nearest<DateStr>; today: DateStr; className?: string }) {
