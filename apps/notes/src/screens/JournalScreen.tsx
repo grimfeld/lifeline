@@ -41,7 +41,6 @@ export function JournalScreen() {
   // A Day holding only its Template is not written either: both offer the nearest written Days.
   const near = isWrittenDay(note) ? undefined : nearestWrittenDay(dailies, date);
   const margin = useMargin();
-  const foot = <JournalFoot date={date} today={today} written={written} />;
   const strip = Array.from({ length: 14 }, (_, i) => addDays(date, i - 10));
 
   const [creating, setCreating] = useState(false);
@@ -89,32 +88,31 @@ export function JournalScreen() {
         </div>
       </PhoneDock>
       <div className="flex min-h-0 flex-1">
-        {note ? (
-          // With the margin hidden, the Day keeps a readable width rather than the whole desk.
-          <div className={cn("flex min-w-0 flex-1 flex-col", !margin.shown && "mx-auto max-w-3xl")}>
-            {near && <NearestDays near={near} today={today} className="border-b px-4 py-1" />}
-            {/* What happened sits under the date, so the Day's own block in the text is left out here (ADR 0144). */}
-            <DocumentEditor
-              key={note.id}
-              doc={note}
-              def={def}
-              index={index}
-              docDate={date}
-              hideOwnDaylog
-              dateHeading={
-                <>
-                  {line.date} <span className="text-muted-foreground text-sm font-normal whitespace-nowrap">· {line.note}</span>
-                </>
-              }
-              banner={(body) => <DayStrip key={date} date={date} today={today} body={body} />}
-              autoFocus={date === today}
-              linksPanel={false}
-              onDeleted={() => navigate(JOURNAL_HREF)}
-            />
-            {foot}
-          </div>
-        ) : (
-          <div className={cn("flex min-w-0 flex-1 flex-col", !margin.shown && "mx-auto max-w-3xl")}>
+        {/* With the margin hidden, the Day keeps a readable width rather than the whole desk. */}
+        <div className={cn("flex min-w-0 flex-1 flex-col", !margin.shown && "mx-auto max-w-3xl")}>
+          {note ? (
+            <>
+              {near && <NearestDays near={near} today={today} className="border-b px-4 py-1" />}
+              {/* What happened sits under the date, so the Day's own block in the text is left out here (ADR 0144). */}
+              <DocumentEditor
+                key={note.id}
+                doc={note}
+                def={def}
+                index={index}
+                docDate={date}
+                hideOwnDaylog
+                dateHeading={
+                  <>
+                    {line.date} <span className="text-muted-foreground text-sm font-normal whitespace-nowrap">· {line.note}</span>
+                  </>
+                }
+                banner={(body) => <DayStrip key={date} date={date} today={today} body={body} />}
+                autoFocus={date === today}
+                linksPanel={false}
+                onDeleted={() => navigate(JOURNAL_HREF)}
+              />
+            </>
+          ) : (
             <div className="text-muted-foreground flex min-h-0 flex-1 flex-col items-center justify-center gap-3 p-4 text-center text-sm">
               <div>
                 Nothing written on <span className="text-foreground font-medium">{formatHuman(date)}</span>.
@@ -124,9 +122,9 @@ export function JournalScreen() {
               </Button>
               {near && <NearestDays near={near} today={today} />}
             </div>
-            {foot}
-          </div>
-        )}
+          )}
+          <JournalFoot date={date} today={today} written={written} />
+        </div>
         {/* Kept on a date with no Day, so the calendar stays to carry on from (#206). Drawn at the desk only: below it the margin is a Sheet, and an unseen column would still run its graph. */}
         {margin.shown && margin.desk && <JournalAside date={date} doc={note} />}
       </div>
