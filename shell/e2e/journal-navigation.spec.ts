@@ -504,6 +504,8 @@ test.describe("Journal navigation · the margin's Sheet on a phone (#893)", { ta
       days: { "1998-03-03": "Tea with [[Ada Lovelace]]; Charles Babbage came too.", "1997-03-03": "A year before, by the sea." },
     });
     await openDay(page, "1998-03-03");
+    // No column on a phone, not even hidden: its graph would run unseen.
+    await expect(page.locator("aside[aria-label='Journal']")).toHaveCount(0);
 
     // The button counts the names not linked, and is a thumb's size.
     const button = page.getByRole("button", { name: "Margin, 1 unlinked" });

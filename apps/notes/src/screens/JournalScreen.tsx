@@ -127,8 +127,8 @@ export function JournalScreen() {
             {foot}
           </div>
         )}
-        {/* Kept on a date with no Day, so the calendar stays to carry on from (#206). */}
-        {margin.shown && <JournalAside date={date} doc={note} />}
+        {/* Kept on a date with no Day, so the calendar stays to carry on from (#206). Drawn at the desk only: below it the margin is a Sheet, and an unseen column would still run its graph. */}
+        {margin.shown && margin.desk && <JournalAside date={date} doc={note} />}
       </div>
     </div>
   );
