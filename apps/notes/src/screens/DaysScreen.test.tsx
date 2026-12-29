@@ -2,6 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
+import { MemoryRouter } from "react-router";
 import { formatHuman, type LinkIndex } from "@lifeline/core";
 
 // The open Day is read through the editor's reading mode; what it draws is the editor's own business.
@@ -49,13 +50,23 @@ const TODAY = "2026-12-29";
 const index = { byId: new Map() } as unknown as LinkIndex;
 const note = (title: string, body: string) => ({ id: title, type: "daily", title, body }) as Note;
 
-function render(dailies: Note[], date: string, opts: { loaded?: boolean } = {}) {
+const review = (title: string, body: string) => ({ id: title, type: "week", title, body }) as Note;
+
+function render(dailies: Note[], date: string, opts: { loaded?: boolean; weeks?: Note[] } = {}) {
   const go = vi.fn();
   const host = document.createElement("div");
   document.body.append(host);
   root = createRoot(host);
-  act(() => root!.render(<DaysScreen dailies={dailies} written={writtenDates(dailies)} date={date} today={TODAY} loaded={opts.loaded ?? true} index={index} go={go} />));
-  return { host, go };
+  const show = (day: string) =>
+    act(() =>
+      root!.render(
+        <MemoryRouter>
+          <DaysScreen dailies={dailies} weeks={opts.weeks ?? []} written={writtenDates(dailies)} date={day} today={TODAY} loaded={opts.loaded ?? true} index={index} go={go} />
+        </MemoryRouter>,
+      ),
+    );
+  show(date);
+  return { host, go, show };
 }
 
 const rows = (host: HTMLElement) => [...host.querySelectorAll("ol[aria-label='Days'] > li[data-date]")].map((li) => li.getAttribute("data-date"));
@@ -110,13 +121,48 @@ describe("Days", () => {
   it("draws 14 Days from the open one, then 14 more as the end comes into view, and newer ones on asking", () => {
     // 60 written Days, one a day from 2000-01-01: the open one is the 30th newest.
     const days = Array.from({ length: 60 }, (_, i) => note(new Date(Date.UTC(2000, 0, 1 + i)).toISOString().slice(0, 10), "Words."));
-    const { host } = render(days, "2000-01-31");
+    const { host } = render(days, "2000-01-30");
     expect(rows(host)).toHaveLength(14);
-    expect(rows(host)[0]).toBe("2000-01-31");
+    expect(rows(host)[0]).toBe("2000-01-30");
     scrollToEnd();
     expect(rows(host)).toHaveLength(28);
     act(() => button(host, /Newer Days/).click());
-    expect(rows(host)[0]).toBe("2000-02-14");
+    expect(rows(host)[0]).toBe("2000-02-13");
     expect(rows(host)).toHaveLength(42);
+  });
+
+  it("folds quiet days into one line that opens to them, and closes again", () => {
+    const { host, go } = render([note("2025-04-01", "Rain."), note("2025-04-06", "Sun.")], "2025-04-06");
+    const fold = () => button(host, /4 quiet days/);
+    expect(fold().getAttribute("aria-expanded")).toBe("false");
+    act(() => fold().click());
+    expect(fold().getAttribute("aria-expanded")).toBe("true");
+    expect(rows(host)).toEqual(["2025-04-06", "2025-04-05", "2025-04-04", "2025-04-03", "2025-04-02", "2025-04-01"]);
+    act(() => button(host, new RegExp(formatHuman("2025-04-03"))).click());
+    expect(go).toHaveBeenLastCalledWith("days", "2025-04-03");
+    act(() => fold().click());
+    expect(rows(host)).toEqual(["2025-04-06", "2025-04-01"]);
+  });
+
+  it("says one quiet day in the singular", () => {
+    const { host } = render([note("2025-04-01", "Rain."), note("2025-04-03", "Sun.")], "2025-04-03");
+    expect(button(host, /quiet/).textContent).toBe("1 quiet day");
+  });
+
+  it("keeps the clicked line in view when the days it opens push the open Day past the window", () => {
+    const { host } = render([note("2025-03-01", "Rain."), note("2025-04-30", "Sun.")], "2025-03-01");
+    act(() => button(host, /quiet days/).click());
+    expect(button(host, /quiet days/)).toBeDefined();
+    expect(rows(host)[0]).toBe("2025-04-30");
+  });
+
+  it("gives each week a line with its review's opening words, leading to it, or Write the review", () => {
+    const weeks = [review("2025-W15", "## How the week went\n\nA slow, good week.\n\n## What mattered\n\n"), review("2025-W14", "## How the week went\n\n## What mattered\n\n")];
+    const { host } = render([note("2025-04-01", "Rain."), note("2025-04-08", "Sun.")], "2025-04-08", { weeks });
+    const lines = [...host.querySelectorAll<HTMLAnchorElement>("ol[aria-label='Days'] a")];
+    expect(lines.map((a) => a.getAttribute("href"))).toEqual(["/app/journal/p/2025-W15", "/app/journal/p/2025-W14"]);
+    expect(lines[0]!.textContent).toBe("Week 15, 2025A slow, good week.");
+    // A review holding only its Template is not written.
+    expect(lines[1]!.textContent).toBe("Week 14, 2025Write the review");
   });
 });

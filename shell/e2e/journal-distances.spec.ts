@@ -1,6 +1,6 @@
 import { expect, type Page } from "@playwright/test";
 import { test } from "./support/test";
-import { openDay, seedJournal } from "./support/journal";
+import { openDay, seedJournal, workLocally } from "./support/journal";
 
 /**
  * The Journal's distances (spec #904, ADR 0146): Page and Days keep the open
@@ -85,5 +85,39 @@ test.describe("Journal distances · beside Days and its keys (#920)", () => {
     await page.getByRole("option", { name: "Calendar" }).click();
     await expect(sheet.getByText("Streak")).toBeVisible();
     await expect(sheet.getByText("Words, last 12 months")).toBeVisible();
+  });
+});
+
+test.describe("Journal distances · quiet days and week lines (#919)", () => {
+  test("a folded line opens to its quiet days, and a week's line leads to its review", async ({ page }) => {
+    await seedJournal(page, {
+      days: { "2001-02-13": "Lunch by the river.", "2001-02-18": "Rain on the roof." },
+      reviews: { "2001-W07": "A slow, good week." },
+    });
+    await page.goto("/app/journal?d=2001-02-18&z=days");
+    await workLocally(page);
+    const days = page.getByRole("list", { name: "Days" });
+
+    const quiet = days.getByRole("button", { name: "4 quiet days", exact: true });
+    await quiet.click();
+    await expect(quiet).toHaveAttribute("aria-expanded", "true");
+    await expect(days.getByRole("button", { name: /Nothing written\./ })).toHaveCount(4);
+
+    await days.getByRole("link", { name: /A slow, good week\./ }).click();
+    await at(page, "/app/journal/p/2001-W07");
+  });
+
+  test("the longest opening words stay inside their week's line", { tag: "@phone" }, async ({ page }) => {
+    const long = `${"unbroken".repeat(60)} ${"and many more words ".repeat(60)}`;
+    await seedJournal(page, { days: { "2001-02-13": long, "2001-02-18": long }, reviews: { "2001-W07": long } });
+    await page.goto("/app/journal?d=2001-02-18&z=days");
+    await workLocally(page);
+    const line = page.getByRole("list", { name: "Days" }).getByRole("link", { name: /unbroken/ });
+    await expect(line).toBeVisible();
+    // Neither the line nor anything around it scrolls sideways.
+    await expect.poll(() => line.evaluate((el) => {
+      for (let e: Element | null = el; e; e = e.parentElement) if (e.scrollWidth > e.clientWidth + 1) return e.tagName;
+      return "";
+    })).toBe("");
   });
 });
