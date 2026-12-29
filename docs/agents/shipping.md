@@ -130,7 +130,7 @@ proves each one works. **Image** is a container image Setup pulls; commands that
 `/swe-factory:setup-ship` to change them.
 
 - **Image:** none
-- **Setup:** `corepack enable && pnpm install --frozen-lockfile`, `pnpm --filter @lifeline/shell exec playwright install --with-deps chromium`, `command -v ffmpeg >/dev/null || (apt-get update && apt-get install -y ffmpeg)`
+- **Setup:** `corepack enable && pnpm install --frozen-lockfile`, `test -d /opt/pw-browsers || pnpm --filter @lifeline/shell exec playwright install --with-deps chromium`, `command -v ffmpeg >/dev/null || (apt-get update && apt-get install -y ffmpeg)`
 - **Check:** `pnpm --version`, `pnpm --filter @lifeline/shell exec playwright --version`
 
 ## Shift
