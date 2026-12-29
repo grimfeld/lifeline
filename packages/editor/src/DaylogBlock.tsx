@@ -1,4 +1,4 @@
-import { appById, formatTime, useDaylog, type DateStr } from "@lifeline/core";
+import { appById, formatTime, useDaylog, type DateStr, type SurfaceDaylogItem } from "@lifeline/core";
 
 /**
  * The live rendering of a `daylog` block (ADR 0009): what happened on the
@@ -11,6 +11,11 @@ export function DaylogBlock({ date, apps, compact }: { date: DateStr; apps?: str
   if (items.length === 0) {
     return <div className="text-muted-foreground text-xs italic">Nothing logged on {date}.</div>;
   }
+  return <DaylogList items={items} compact={compact} />;
+}
+
+/** A Daylog's lines, as read by `useDaylog`: each leads to what it came from. For a host that reads the items itself (a Day's What happened, ADR 0144). */
+export function DaylogList({ items, compact }: { items: SurfaceDaylogItem[]; compact?: boolean }) {
   return (
     <ul className={compact ? "grid gap-0.5" : "grid gap-1"}>
       {items.map((it) => {

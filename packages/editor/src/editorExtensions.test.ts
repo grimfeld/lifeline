@@ -67,3 +67,25 @@ describe("affectsEmbeds", () => {
     expect(affectsEmbeds(s.update({ changes: { from: 2, insert: "\n" } }))).toBe(true);
   });
 });
+
+describe("daylogField on a Day's page that leaves out its own Daylog (ADR 0144)", () => {
+  const DAY = "2026-10-03";
+  const drawn = (doc: string, hideOwnDaylog: boolean) => {
+    const ctx = { docDate: DAY, hideOwnDaylog, openRef: () => {}, peekRef: () => {} };
+    const state = EditorState.create({ doc, extensions: [markdown({ base: markdownLanguage }), contextField.init(() => ctx), focusedField, daylogField] });
+    const widgets: string[] = [];
+    state.field(daylogField).deco.between(0, doc.length, (from, _to, d) => {
+      if (d.spec.widget) widgets.push(doc.slice(from, from + 40));
+    });
+    return widgets.length;
+  };
+  const plain = "```daylog\n```";
+  const other = "```daylog\ndate: 2026-10-02\n```";
+  const apps = "```daylog\napps: tasks\n```";
+
+  it("leaves out a plain block", () => expect(drawn(`${plain}\n\nwords`, true)).toBe(0));
+  it("still draws a plain block where the option is off", () => expect(drawn(`${plain}\n\nwords`, false)).toBe(1));
+  it("draws a block with another date", () => expect(drawn(`${other}\n\nwords`, true)).toBe(1));
+  it("draws a block with Apps", () => expect(drawn(`${apps}\n\nwords`, true)).toBe(1));
+  it("leaves out both plain blocks of one Day, and draws the others", () => expect(drawn(`${plain}\n\na\n\n${other}\n\nb\n\n${plain}\n\n${apps}`, true)).toBe(2));
+});

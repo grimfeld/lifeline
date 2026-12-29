@@ -54,6 +54,8 @@ export interface DocumentEditorProps {
   linksPanel?: boolean;
   /** The day a daylog fence defaults to (a daily note's date). */
   docDate?: string | null;
+  /** Leave out the body's plain daylog block of `docDate`, in writing and reading mode: a Day's page draws that Daylog in its `banner` (ADR 0144). The text keeps it. */
+  hideOwnDaylog?: boolean;
   /** What to do with an unresolved link the user opens. Default: create a `note` and open it. */
   onCreateUnresolved?: (name: string) => void;
   /** Called after delete (default: navigate to the type's Base). */
@@ -86,7 +88,7 @@ export interface DocumentEditorProps {
  * the links panel. Saves are debounced. Text mode shows the frontmatter
  * projection; edits to guarded fields there are reverted with a notice.
  */
-export function DocumentEditor({ doc, def, index, autoFocus, showPanel = true, linksPanel = true, docDate = null, onCreateUnresolved, onDeleted, toolbar, banner, allowGuarded, save, remove: removeFn, minimal = false, bodyOnly = false, bodyLabel }: DocumentEditorProps) {
+export function DocumentEditor({ doc, def, index, autoFocus, showPanel = true, linksPanel = true, docDate = null, hideOwnDaylog = false, onCreateUnresolved, onDeleted, toolbar, banner, allowGuarded, save, remove: removeFn, minimal = false, bodyOnly = false, bodyLabel }: DocumentEditorProps) {
   const navigate = useNavigate();
   const narrow = useNarrow();
   const [panelOpen, setPanelOpen] = useState(showPanel);
@@ -185,7 +187,7 @@ export function DocumentEditor({ doc, def, index, autoFocus, showPanel = true, l
 
   const openRef = useOpenLinkRef(index, onCreateUnresolved);
   const peekRef = usePeekLinkRef(index);
-  const context = useMemo(() => ({ docDate, openRef, peekRef }), [docDate, openRef, peekRef]);
+  const context = useMemo(() => ({ docDate, hideOwnDaylog, openRef, peekRef }), [docDate, hideOwnDaylog, openRef, peekRef]);
 
   const stored = typeof doc.body === "string" ? doc.body : "";
   /** The text the editor works on: our own writes coming back are not news (`bodyEcho`). */
@@ -499,7 +501,7 @@ export function DocumentEditor({ doc, def, index, autoFocus, showPanel = true, l
                 {mode === "read" ? (
                   <>
                     <div className="min-h-0 flex-1 overflow-y-auto py-3" onDoubleClick={() => setMode("edit")}>
-                      <MarkdownView body={body} index={index} docDate={docDate} />
+                      <MarkdownView body={body} index={index} docDate={docDate} hideOwnDaylog={hideOwnDaylog} />
                     </div>
                     {/* Reading a Writing aloud is a Talk (CONTEXT.md), and the clock
                         is what you want while giving one. Declared by the type, so

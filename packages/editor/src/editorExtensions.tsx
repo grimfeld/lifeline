@@ -6,6 +6,7 @@ import { autocompletion, type CompletionContext, type CompletionResult } from "@
 import { extractBlocks, extractLinks, isImageEmbed, parseBlockOptions, normalizeTag, resolveAttachment, todayStr, type Attachment, type LinkIndex, type LinkRef } from "@lifeline/core";
 import { DaylogBlock } from "./DaylogBlock";
 import { AttachmentImage } from "./AttachmentImage";
+import { isOwnDaylog } from "./ownDaylog";
 
 /** The current index is pushed into the editor state so decorations can resolve links. */
 export const setIndex = StateEffect.define<LinkIndex>();
@@ -23,6 +24,8 @@ export interface EditorContext {
   openRef: (ref: LinkRef, name: string) => void;
   /** How to peek a link (`Ctrl+Enter`): in the Peek, whatever the link's Home Module (ADR 0085). */
   peekRef: (ref: LinkRef, name: string) => void;
+  /** Leave out the plain daylog block of `docDate` (ADR 0144): the Day's page draws that Daylog itself. */
+  hideOwnDaylog?: boolean;
 }
 export const setContext = StateEffect.define<EditorContext>();
 export const contextField = StateField.define<EditorContext | null>({
@@ -277,6 +280,8 @@ export const daylogField = StateField.define<DaylogBlocks>({
   provide: (f) => EditorView.decorations.from(f, (v) => v.deco),
 });
 
+const ownDaylogHidden = Decoration.replace({ block: true });
+
 function buildBlocks(state: EditorState): DaylogBlocks {
   const ctx = state.field(contextField, false);
   const b = new RangeSetBuilder<Decoration>();
@@ -285,6 +290,11 @@ function buildBlocks(state: EditorState): DaylogBlocks {
   const shown = new Set(open ? open.split(",").map(Number) : []);
   for (const blk of blocks) {
     if (shown.has(blk.from)) continue; // cursor inside while editing: show source
+    if (ctx?.hideOwnDaylog && isOwnDaylog(blk.body, ctx.docDate)) {
+      // Drawn by the Day's page instead: its lines are hidden, the text kept (the caret entering shows it, as above).
+      b.add(blk.from, blk.to, ownDaylogHidden);
+      continue;
+    }
     const opts = parseBlockOptions(blk.body);
     const date = opts.date || ctx?.docDate || todayStr(); // the local day, not UTC's
     const apps = opts.apps ? opts.apps.split(/[\s,]+/).filter(Boolean) : undefined;

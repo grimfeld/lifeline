@@ -10,12 +10,14 @@ import { nearestWrittenDay, type Nearest } from "../domain/nearest";
 import { isWrittenDay, writtenDates } from "../domain/written";
 import { JournalAside } from "../components/JournalAside";
 import { JournalLinksButton } from "../components/JournalLinks";
+import { DayStrip } from "../components/DayStrip";
 import { useJournalPaging } from "../components/useJournalPaging";
 import { ensureDailyNote } from "../data/repo";
 
 /**
  * /app/journal?d=YYYY-MM-DD — the Journal's Day page (ADR 0068): the Day
- * written in the Journal's own interface, with a date toolbar (in the phone
+ * written in the Journal's own interface, opening on its words with What
+ * happened folded under the date (ADR 0144), with a date toolbar (in the phone
  * dock above the Phone bar on a phone) and, on a wide desk, the month, the
  * reviews the day belongs to and the same day in earlier years beside it.
  * Today's Day is created on first visit so writing can start immediately.
@@ -83,7 +85,19 @@ export function JournalScreen() {
         {note ? (
           <div className="flex min-w-0 flex-1 flex-col">
             {near && <NearestDays near={near} today={today} className="border-b px-4 py-1" />}
-            <DocumentEditor key={note.id} doc={note} def={def} index={index} docDate={date} autoFocus={date === today} linksPanel={false} onDeleted={() => navigate(JOURNAL_HREF)} />
+            {/* What happened sits under the date, so the Day's own block in the text is left out here (ADR 0144). */}
+            <DocumentEditor
+              key={note.id}
+              doc={note}
+              def={def}
+              index={index}
+              docDate={date}
+              hideOwnDaylog
+              banner={<DayStrip key={date} date={date} today={today} />}
+              autoFocus={date === today}
+              linksPanel={false}
+              onDeleted={() => navigate(JOURNAL_HREF)}
+            />
           </div>
         ) : (
           <div className="text-muted-foreground flex min-w-0 flex-1 flex-col items-center justify-center gap-3 p-4 text-center text-sm">

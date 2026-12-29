@@ -1,0 +1,38 @@
+// @vitest-environment jsdom
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { act } from "react";
+import { createRoot, type Root } from "react-dom/client";
+import type { LinkIndex } from "@lifeline/core";
+// No link in these bodies, so the index is never read. A drawn block shows its date; the real one reads every App's Daylog.
+vi.mock("./DaylogBlock", () => ({ DaylogBlock: ({ date, apps }: { date: string; apps?: string[] }) => <div data-daylog>{[date, ...(apps ?? [])].join(" ")}</div> }));
+vi.mock("./AttachmentImage", () => ({ AttachmentImage: () => null }));
+vi.mock("./openDocument", () => ({ useOpenDocument: () => () => {} }));
+
+import { MarkdownView } from "./MarkdownViewImpl";
+
+(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+
+let root: Root | null = null;
+afterEach(() => {
+  act(() => root?.unmount());
+  root = null;
+  document.body.innerHTML = "";
+});
+
+const DAY = "2026-10-03";
+const drawn = (body: string, hideOwnDaylog: boolean) => {
+  const host = document.createElement("div");
+  document.body.append(host);
+  root = createRoot(host);
+  act(() => root!.render(<MarkdownView body={body} index={{} as LinkIndex} docDate={DAY} hideOwnDaylog={hideOwnDaylog} />));
+  return [...host.querySelectorAll("[data-daylog]")].map((el) => el.textContent);
+};
+
+/** Reading mode on a Day's page leaves out its own plain daylog block (ADR 0144). */
+describe("MarkdownView with hideOwnDaylog", () => {
+  const plain = "```daylog\n```";
+  it("leaves out a plain block", () => expect(drawn(`${plain}\n\nwords`, true)).toEqual([]));
+  it("draws it without the option", () => expect(drawn(`${plain}\n\nwords`, false)).toEqual([DAY]));
+  it("draws blocks naming another date or some Apps, and leaves out both plain ones", () =>
+    expect(drawn(`${plain}\n\n\`\`\`daylog\ndate: 2026-10-02\n\`\`\`\n\n${plain}\n\n\`\`\`daylog\napps: tasks\n\`\`\``, true)).toEqual(["2026-10-02", `${DAY} tasks`]));
+});
