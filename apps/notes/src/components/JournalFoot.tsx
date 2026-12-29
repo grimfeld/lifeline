@@ -1,5 +1,5 @@
 import { Link } from "react-router";
-import { Button, cn } from "@lifeline/ui";
+import { Button, cn, useNarrow } from "@lifeline/ui";
 import type { DateStr } from "@lifeline/core";
 import { ArrowLeft, ArrowRight } from "lucide-react";
 import { dayFoot, type FootDay } from "../domain/periods";
@@ -22,9 +22,10 @@ export function JournalFoot({ date, today, written }: { date: DateStr; today: Da
 }
 
 function FootLink({ day, today, side }: { day: FootDay; today: DateStr; side: "before" | "after" }) {
+  const narrow = useNarrow();
   const name = `${side === "before" ? "Previous Day" : "Next Day"}, ${day.label}${day.written ? ", written" : ""}`;
   return (
-    <Button asChild size="sm" variant="ghost" className={cn("max-w-[50%] min-w-0 cq-max-md:min-h-11", !day.written && "text-muted-foreground")}>
+    <Button asChild size={narrow ? "touch" : "sm"} variant="ghost" className={cn("max-w-1/2 min-w-0", !day.written && "text-muted-foreground")}>
       <Link to={journalHref(day.date, today)} aria-label={name}>
         {side === "before" && <ArrowLeft />}
         <span className="truncate">{day.label}</span>

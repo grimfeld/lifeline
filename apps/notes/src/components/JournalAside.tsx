@@ -235,7 +235,7 @@ export function MarginSheetButton({ date, doc, index }: { date: DateStr; doc?: D
   const close = () => setOpen(false);
   return (
     <>
-      {/* A thumb's 44 px when narrow: a width, as the Phone dock's line zeroes its items' min-width. */}
+      {/* ui-allow: control-size — a thumb's 44 px when narrow; the kit's touch size isn't an icon size, so the Phone dock's line would stretch it full width, and the line zeroes its items' min-width, hence a width. */}
       <Button size="icon" variant="ghost" className={cn("relative shrink-0 cq-lg:hidden", narrow && "min-h-11 w-11")} onClick={() => setOpen(true)} aria-label={marginButtonName(count)}>
         <PanelBottomOpen />
         <UnlinkedBadge count={count} />
