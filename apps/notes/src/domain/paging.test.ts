@@ -70,6 +70,26 @@ describe("dayTo at Month", () => {
   });
 });
 
+describe("dayTo at Year", () => {
+  const step = (date: string, k: string, shiftKey = false) => dayTo(notes, "year", date, pagingStep(key(k, { altKey: true, shiftKey }))!);
+
+  it("moves by a year with Alt+arrows, to the same day of the year", () => {
+    expect(step("2023-03-13", "ArrowLeft")).toBe("2022-03-13");
+    expect(step("2023-03-13", "ArrowRight")).toBe("2024-03-13");
+    expect(step("2023-12-31", "ArrowRight")).toBe("2024-12-31");
+  });
+
+  it("keeps to 28 February from the 29th of a leap year", () => {
+    expect(step("2024-02-29", "ArrowRight")).toBe("2025-02-28");
+    expect(step("2024-02-29", "ArrowLeft")).toBe("2023-02-28");
+  });
+
+  it("still goes to the nearest written Day with Alt+Shift+arrows", () => {
+    expect(step("2023-03-01", "ArrowLeft", true)).toBe("2023-02-04");
+    expect(step("2023-03-01", "ArrowRight", true)).toBe("2023-03-13");
+  });
+});
+
 describe("pageTo", () => {
   it("steps a Day by one calendar day, written or not", () => {
     expect(pageTo(notes, "2023-03-01", { by: -1, skip: false })).toBe("2023-02-28");

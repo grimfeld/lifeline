@@ -1,17 +1,16 @@
 /**
  * The Journal's distances (ADR 0146, CONTEXT.md "Distance"): how far out the
  * Journal is read, kept in the address as `z=` beside the open Day's `d=` on
- * `/app/journal`. Page has no `z`. Year has no part yet, so its address reads
- * as Page, as does any `z` this does not know: every existing Journal address
- * opens what it did before.
+ * `/app/journal`. Page has no `z`, and any `z` this does not know reads as
+ * Page: every existing Journal address opens what it did before.
  */
 
 import type { DateStr } from "@lifeline/core";
 import { isCalendarDay } from "./periods";
 import { JOURNAL_HREF, journalHref } from "./types";
 
-/** The distances this build reads, in their tabs' order. Year joins with its part of #881. */
-export const DISTANCES = ["page", "days", "month"] as const;
+/** The distances, in their tabs' order. */
+export const DISTANCES = ["page", "days", "month", "year"] as const;
 export type Distance = (typeof DISTANCES)[number];
 
 /** What a Journal address opens: a distance, and the Day open at it. */

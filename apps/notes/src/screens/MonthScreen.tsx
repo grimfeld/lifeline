@@ -166,7 +166,7 @@ function WeekDot({ week, written }: { week: string; written: boolean }) {
 }
 
 /** A month's, quarter's or year's review (`review` its body): its opening words cut to two lines, or Write the review. It leads to the review. */
-function ReviewLink({ period, review }: { period: string; review: string | undefined }) {
+export function ReviewLink({ period, review }: { period: string; review: string | undefined }) {
   const words = ownWords(review ?? "").slice(0, OPENING);
   return (
     <Link to={periodHref(period)} className="hover:bg-accent focus-visible:ring-ring/50 grid min-h-11 min-w-0 content-start gap-1 rounded-lg border p-2 outline-none focus-visible:ring-3">

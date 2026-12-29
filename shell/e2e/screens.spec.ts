@@ -1633,6 +1633,23 @@ async function seedMonth(page: Page) {
   await expect(page.getByRole("link", { name: "Week 7, 2001 review, written" })).toBeVisible();
 }
 
+/**
+ * The Journal at Year (ADR 0146) at its longest: written Days in several years
+ * (so several bars), long ones shaded by words, and the year's review.
+ */
+async function seedYear(page: Page) {
+  await workLocally(page);
+  await page.evaluate(
+    async ({ coreUrl, long }: { coreUrl: string; long: string }) => {
+      const core = await import(/* @vite-ignore */ coreUrl);
+      for (const date of ["1990-06-01", "2001-02-05", "2001-02-13", "2001-07-18", "2001-12-31"]) await core.createDocument({ type: "daily", title: date, body: long });
+      await core.createDocument({ type: "year", title: "2001", body: long });
+    },
+    { coreUrl: CORE_URL, long: `${LONG_WORD}${LONG_WORD} ${longText("opening words")} ${"and many more words ".repeat(60)}` },
+  );
+  await expect(page.getByRole("navigation", { name: "Years" }).getByRole("button", { name: "1990, 1 Day written" })).toBeVisible();
+}
+
 /** The Journal sidebar's calendar zoomed out `levels` times (1: a year's months, 2: the years list) — desk only, the sidebar is hidden below `lg`. */
 const zoomCalendar = (levels: number) => async (page: Page) => {
   await workLocally(page);
@@ -2022,6 +2039,8 @@ const SCREENS: ScreenCase[] = [
   { name: "Journal · Days (none written)", path: "/app/journal?d=2001-02-18&z=days", afterOpen: emptyDays },
   { name: "Journal · Month", path: "/app/journal?d=2001-02-18&z=month", afterOpen: seedMonth },
   { name: "Journal · Month (none written)", path: "/app/journal?d=2001-02-18&z=month", afterOpen: emptyDays },
+  { name: "Journal · at Year", path: "/app/journal?d=2001-02-18&z=year", afterOpen: seedYear },
+  { name: "Journal · at Year (none written)", path: "/app/journal?d=2001-02-18&z=year", afterOpen: emptyDays },
   { name: "Journal · Types", path: "/app/journal/t" },
   { name: "Journal · Types (old link)", path: "/app/journal/c" },
   // The Memories grid (ADR 0136): a tile with the longest title, and the empty state.
