@@ -135,10 +135,10 @@ export function DocumentEditor({ doc, def, index, autoFocus, showPanel = true, l
   const [title, setTitle] = useState(doc.title);
   useEffect(() => setTitle(doc.title), [doc.title]);
 
-  /** What was written and the store hasn't shown yet (`Trails`): only a Document it shows anew says it has. */
+  /** What was written and the store hasn't shown yet (`Trails`): only a new `updatedAt`, which every write stamps, says it has; the same one is a redraw. */
   const trails = useRef<Trails>({});
   const docRef = useRef(doc);
-  if (docRef.current !== doc) trails.current = caughtUp(trails.current, doc);
+  if (docRef.current.updatedAt !== doc.updatedAt) trails.current = caughtUp(trails.current, doc);
   docRef.current = doc;
   // Kept in a ref: an App usually passes a fresh closure every render, and a
   // changing `write` used to re-run the unmount effect below on every render —

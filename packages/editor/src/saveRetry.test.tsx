@@ -29,7 +29,10 @@ initApps([{ id: "a", title: "A", types: [def], screens: [], cards: [], commands:
 /** One with a Field: only then is there a raw text to open. */
 const withField: DocumentTypeDef = { ...def, fields: [{ key: "where", label: "Where", kind: "text" }] };
 const index = { byId: new Map() } as unknown as LinkIndex;
-const stored = { id: "d1", type: "thing", title: "Moor", body: "one", tags: [], folder: "" } as unknown as Document;
+const stored = { id: "d1", type: "thing", title: "Moor", body: "one", tags: [], folder: "", updatedAt: "0" } as unknown as Document;
+/** The Document once a write has landed, here or elsewhere: each one stamps it. `{ ...stored }` is only a redraw. */
+let stamp = 0;
+const written = (change: Record<string, unknown> = {}) => ({ ...stored, ...change, updatedAt: String(++stamp) }) as Document;
 
 /** A store that refuses, lands or keeps each write waiting, and says what it was given. */
 let writes: Document[] = [];
@@ -156,7 +159,7 @@ describe("what a retry writes", () => {
   it("is the newest text, over what the Document holds by then", async () => {
     await type("one two");
     await wait(500);
-    await draw({ ...stored, mood: "calm" } as Document);
+    await draw(written({ mood: "calm" }));
     await type("one two three");
     await wait(500);
     answer = land;
@@ -199,8 +202,8 @@ describe("what a retry writes", () => {
     answer = land;
     await type("one two");
     await wait(500);
-    await draw({ ...stored, body: "one two", mood: "calm" } as Document);
-    await draw({ ...stored, mood: "calm" } as Document);
+    await draw(written({ body: "one two", mood: "calm" }));
+    await draw(written({ mood: "calm" }));
     await draw(stored, land);
     await rename("Fen");
     expect(writes.at(-1), "put back elsewhere: that is what the Document holds").toMatchObject({ title: "Fen", body: "one" });
@@ -211,7 +214,7 @@ describe("what a retry writes", () => {
     await draw(stored, land);
     await type("one two");
     await wait(500);
-    await draw({ ...stored, body: "from the phone" } as Document, land);
+    await draw(written({ body: "from the phone" }), land);
     await rename("Fen");
     answer = land;
     await act(async () => first.land());
@@ -225,9 +228,9 @@ describe("what a retry writes", () => {
     await wait(500);
     const second = held();
     await rename("Fen");
-    await draw({ ...stored, body: "one two" } as Document, land);
+    await draw(written({ body: "one two" }), land);
     await act(async () => second.refuse());
-    await draw({ ...stored }, land);
+    await draw(written(), land);
     answer = land;
     await wait(3000);
     expect(writes.at(-1)).toMatchObject({ title: "Fen", body: "one" });
@@ -243,7 +246,7 @@ describe("what a retry writes", () => {
     const second = held();
     await act(async () => first.land());
     await rename("Fen");
-    await draw({ ...stored, body: "one two" } as Document, land);
+    await draw(written({ body: "one two" }), land);
     answer = land;
     await act(async () => second.land());
     expect(writes.at(-1)).toMatchObject({ title: "Fen", body: "one two three" });
@@ -295,8 +298,8 @@ describe("what a retry writes", () => {
     await draw(stored, land);
     await rename("Fen");
     await rename("Moor");
-    await draw({ ...stored }, land);
-    await draw({ ...stored, title: "Fen" } as Document, land);
+    await draw(written(), land);
+    await draw(written({ title: "Fen" }), land);
     await type("one two");
     await wait(500);
     expect(writes.at(-1)).toMatchObject({ title: "Fen", body: "one two" });
@@ -310,10 +313,38 @@ describe("what a retry writes", () => {
     await rename("Moor");
     await type("one two");
     await wait(500);
-    await draw({ ...stored, title: "Fen" } as Document, land);
+    await draw(written({ title: "Fen" }), land);
     answer = land;
     await act(async () => back.land());
     expect(writes.at(-1)).toMatchObject({ title: "Moor", body: "one two" });
+  });
+
+  it("keeps a value typed back through a redraw from before either write", async () => {
+    answer = land;
+    await draw(stored, land);
+    await rename("Fen");
+    const back = held();
+    await rename("Moor");
+    await draw({ ...stored }, land);
+    await draw(written({ title: "Fen" }), land);
+    await type("one two");
+    await wait(500);
+    answer = land;
+    await act(async () => back.land());
+    expect(writes.at(-1)).toMatchObject({ title: "Moor", body: "one two" });
+  });
+
+  it("keeps words typed back through such a redraw, once both have landed", async () => {
+    answer = land;
+    await draw(stored, land);
+    await type("one two");
+    await wait(500);
+    await type("one");
+    await wait(500);
+    await draw({ ...stored }, land);
+    await draw(written({ body: "one two" }), land);
+    await rename("Fen");
+    expect(writes.at(-1)).toMatchObject({ title: "Fen", body: "one" });
   });
 
   it("lets raw text clear a Field whose save is failing", async () => {
