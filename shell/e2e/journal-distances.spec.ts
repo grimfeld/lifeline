@@ -226,6 +226,52 @@ test.describe("Journal distances · Month's reviews and writing (#923)", () => {
   });
 });
 
+test.describe("Journal distances · Year (#924)", () => {
+  const days = { "2000-05-01": "Long ago.", "2001-02-13": "Lunch by the river.", "2001-03-02": "Rain on the roof." };
+
+  test("zooming out to Year shows its months, a year's bar jumps to it, and a month opens at Month", async ({ page }) => {
+    await seedJournal(page, { days });
+    await openDay(page, "2001-02-14");
+    await page.getByRole("radiogroup", { name: "Distance" }).getByRole("radio", { name: "Year" }).click();
+    await at(page, "/app/journal?d=2001-02-14&z=year");
+    const year = page.getByRole("region", { name: "2001" });
+    await expect(year.getByRole("button", { name: /^February 2001, 1 Day written$/ })).toBeVisible();
+
+    // A year's bar jumps to it; Back returns to the year before. Each waits for its year to be on screen.
+    await page.getByRole("navigation", { name: "Years" }).getByRole("button", { name: "2000, 1 Day written" }).click();
+    await at(page, "/app/journal?d=2000-02-14&z=year");
+    await expect(page.getByRole("region", { name: "2000" })).toBeVisible();
+    await page.keyboard.press("Alt+ArrowRight");
+    await at(page, "/app/journal?d=2001-02-14&z=year");
+    await expect(year).toBeVisible();
+
+    // A month opens at Month, on the open Day's day of it.
+    await year.getByRole("button", { name: /^March 2001, 1 Day written$/ }).click();
+    await at(page, "/app/journal?d=2001-03-14&z=month");
+    await expect(page.getByRole("region", { name: /March 2001/ })).toBeVisible();
+    await page.goBack();
+    await at(page, "/app/journal?d=2001-02-14&z=year");
+  });
+
+  test("on a phone each month, year and the shade switch are 44 px to touch, and Year stays inside the screen", { tag: "@phone" }, async ({ page }) => {
+    await seedJournal(page, { days });
+    await page.goto("/app/journal?d=2001-02-14&z=year");
+    await workLocally(page);
+    const targets = [
+      page.getByRole("region", { name: "2001" }).getByRole("button", { name: /^February 2001/ }),
+      page.getByRole("navigation", { name: "Years" }).getByRole("button", { name: /^2001,/ }),
+      page.getByRole("combobox", { name: "Shade by" }),
+    ];
+    for (const target of targets) {
+      await expect(target).toBeVisible();
+      const box = (await target.boundingBox())!;
+      expect(box.height).toBeGreaterThanOrEqual(44);
+      expect(box.width).toBeGreaterThanOrEqual(44);
+    }
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  });
+});
+
 test.describe("Journal distances · swiping between days (#925)", () => {
   test("on a phone a swipe on Page goes to the day before, and one in the text does not", { tag: "@phone" }, async ({ page }) => {
     await seedJournal(page, { days: { "2001-02-14": "Valentine's, read through." } });
