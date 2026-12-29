@@ -20,6 +20,8 @@ and the Templates every kind of page starts from.
   the Day's Daylog (below), and tap a line to go to where it came from. It is folded again each
   time you open a Day. With nothing recorded it says **Nothing recorded this day**; on a day still
   ahead it is named **Planned**.
+- Beside it sits the Day's **Mood**, in its name and colour, or **Mood** when it has none: tap it
+  to set, change or clear that day's Mood in Mood's own dialog. A day still ahead offers none.
 - Page through days with **‹ ›**, jump back with **Today**, or pick any date from the calendar
   button. On a phone these sit in the Phone dock.
 - Going back years: type a date or a period alone in the palette (Ctrl+K) — `2023-03-14`,
