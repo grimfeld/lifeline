@@ -48,6 +48,17 @@ const PAGE_TOKENS = {
   "reading-size-phone": "1rem",
   "reading-size-read": "0.9rem",
   "reading-leading": "1.6",
+  "day-title-size-narrow": "var(--day-title-size)",
+  // Where a theme's list of places differs from its cards: a Window's bar, the
+  // Phone dock's row of places, a row under the pointer and its focus ring.
+  "window-bar": "var(--sidebar)",
+  "places-row": "transparent",
+  "places-hover": "50%",
+  "places-focus": "var(--ring)",
+  "places-focus-share": "50%",
+  // A Day's Mood colour: its share under the day's number (Month) and alone (Year).
+  "mood-tint": "35%",
+  "mood-shade": "70%",
 };
 
 describe("the reading page's tokens (#885)", () => {
@@ -55,7 +66,7 @@ describe("the reading page's tokens (#885)", () => {
     expect(wornTokens(css, scheme)).toMatchObject(PAGE_TOKENS);
   });
 
-  it.each(["page", "page-surround", "page-foreground", "page-muted-foreground", "link"])("registers %s as a Tailwind colour", (name) => {
+  it.each(["page", "page-surround", "page-foreground", "page-muted-foreground", "link", "window-bar", "places-row"])("registers %s as a Tailwind colour", (name) => {
     expect(css).toContain(`--color-${name}: var(--${name});`);
   });
 });

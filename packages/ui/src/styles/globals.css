@@ -167,6 +167,20 @@
 @utility title-day {
     font-size: var(--day-title-size);
     font-style: var(--day-title-style);
+    @container content (width < 48rem) {
+        font-size: var(--day-title-size-narrow);
+    }
+}
+@layer utilities {
+    .title-day[data-long] {
+        font-size: var(--day-title-size-narrow);
+    }
+}
+/* The focus ring of the rows in a Module's list of places, which may be a colour of its own (#885). */
+@utility places-focus {
+    & :focus-visible {
+        outline-color: color-mix(in oklab, var(--places-focus) var(--places-focus-share), transparent);
+    }
 }
 /*
  * The sheet a page is written on (#885), a theme's paper: its colour, text and
@@ -269,6 +283,8 @@
     --color-page-foreground: var(--page-foreground);
     --color-page-muted-foreground: var(--page-muted-foreground);
     --color-link: var(--link);
+    --color-window-bar: var(--window-bar);
+    --color-places-row: var(--places-row);
     /* Status colours: good and needs-attention (ADR 0079). */
     --color-success: var(--success);
     --color-success-foreground: var(--success-foreground);
@@ -575,6 +591,22 @@
     --reading-leading: 1.6;
     --day-title-size: var(--page-title-size);
     --day-title-style: normal;
+    /* The date in a narrow container, or when very long: in Lifeline's theme the same size. */
+    --day-title-size-narrow: var(--day-title-size);
+    /*
+     * The list of places, for a theme whose list is a colour of its own: a
+     * Window's bar, the Phone dock's row of places, a row under the pointer and
+     * its focus ring. In Lifeline's theme they are the sidebar's and the ring's.
+     * Shares, not `color-mix()` here, which Tailwind would compile into a nested rule.
+     */
+    --window-bar: var(--sidebar);
+    --places-row: transparent;
+    --places-hover: 50%;
+    --places-focus: var(--ring);
+    --places-focus-share: 50%;
+    /* A Day's Mood colour: its share under the day's number (Month) and alone (Year). */
+    --mood-tint: 35%;
+    --mood-shade: 70%;
 }
 
 /* The light set: the page's by default, and any area that wears the `light` class (a ThemeScope, ADR 0143) inside a dark page. */

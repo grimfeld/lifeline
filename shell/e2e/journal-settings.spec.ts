@@ -24,7 +24,7 @@ test("moving to Settings and back: opening the Journal on the month, while Open 
   await expect(place(page, "Settings")).toHaveAttribute("aria-current", "page");
   // Last in a row wider than the phone: the row scrolls to it.
   await expect(place(page, "Settings")).toBeInViewport({ ratio: 1 });
-  await expect(page.getByRole("heading", { level: 2 })).toHaveText(["Open the Journal at", "Types and Templates", "Private folder", "Unused attachments"]);
+  await expect(page.getByRole("heading", { level: 2 })).toHaveText(["Theme", "Open the Journal at", "Types and Templates", "Private folder", "Unused attachments"]);
   // The seed holds a locked Private folder.
   for (const name of ["Document types & templates…", "Unlock private notes…", "Clean up unused attachments…"]) await expect(page.getByRole("button", { name })).toBeVisible();
 

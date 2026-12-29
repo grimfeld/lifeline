@@ -69,7 +69,7 @@ export function JournalScreen() {
   const line = dayLine(date, today);
   const heading = (
     <>
-      <span className="title-day">{line.date}</span> <span className="text-muted-foreground text-sm font-normal whitespace-nowrap">· {line.note}</span>
+      <span className="title-day" data-long={line.date.length > 60 || undefined}>{line.date}</span> <span className="text-muted-foreground text-sm font-normal whitespace-nowrap">· {line.note}</span>
     </>
   );
   const written = useMemo(() => writtenDates(dailies), [dailies]);
@@ -122,7 +122,7 @@ export function JournalScreen() {
                 className={cn(
                   "text-2xs size-6 rounded tabular-nums",
                   d === date ? "bg-primary text-primary-foreground" : written.has(d) ? "bg-muted hover:bg-accent" : cn("hover:bg-accent", d > today ? "text-muted-foreground" : "dark:text-muted-foreground"),
-                  d > today && "dark:opacity-40",
+                  d > today && "dark:faded-40",
                 )}
               >
                 {Number(d.slice(-2))}

@@ -21,7 +21,7 @@ const WORD_LEGEND = WORD_STEPS.map((from, i) => {
 type Mood = { label: string; color: string; order: number };
 
 /** How a Mood's colour shades a square, the same in a day and in the legend. */
-const moodTint = (color: string) => ({ background: `color-mix(in oklab, ${color} 70%, transparent)` });
+const moodTint = (color: string) => ({ background: `color-mix(in oklab, ${color} var(--mood-shade), transparent)` });
 
 /**
  * The Journal at Year (ADR 0146): the open Day's year as twelve small months,
