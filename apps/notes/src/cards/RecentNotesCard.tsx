@@ -29,7 +29,7 @@ export function RecentNotesCard({ settings }: CardProps) {
             <button className="hover:bg-accent flex w-full items-center gap-2 rounded-md px-1 py-0.5 text-left" onClick={() => navigate(docHref(n, def))}>
               {I && <I className="text-muted-foreground size-3.5 shrink-0" />}
               <span className="truncate text-sm">{def?.titleRule === "date" ? formatHuman(n.title) : n.title}</span>
-              <TagChips tags={tags.slice(0, 3)} size="xs" className="shrink-0" />
+              <TagChips tags={tags.slice(0, 3)} size="xs" />
               <span className="text-muted-foreground ml-auto truncate text-xs">{excerpt(n.body, 40)}</span>
             </button>
           </li>

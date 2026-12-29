@@ -1,22 +1,23 @@
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { JSDOM } from "jsdom";
 import { matchPath } from "react-router";
-import { screenRoute, templatesPath, type AppManifest } from "@lifeline/core";
+import { defaultOverview, overviewOf, screenRoute, templatesPath, type AppManifest, type WorkspaceRecord } from "@lifeline/core";
 import { leadsTo, templatesHref } from "@lifeline/app-notes/src/domain/addresses";
 
 /**
  * The Journal's places (ADR 0148): Write, Reviews, Memories, Types (with
- * Templates as its second tab), and every address the Journal ever had still
+ * Templates as its second tab), then its Overview of Cards and its Settings, and every address the Journal ever had still
  * opens one of its screens and leads where it did.
  */
 let JOURNAL_PLACES: typeof import("./JournalModule").JOURNAL_PLACES;
+let JOURNAL_OVERVIEW_CARDS: typeof import("./JournalModule").JOURNAL_OVERVIEW_CARDS;
 let APPS: AppManifest[] = [];
 
 beforeAll(async () => {
   const { window } = new JSDOM("<!doctype html>", { url: "http://localhost/" });
   for (const name of ["window", "document", "navigator", "HTMLElement", "Element"] as const) vi.stubGlobal(name, name === "window" ? window : window[name]);
   ({ APPS } = await import("../../apps"));
-  ({ JOURNAL_PLACES } = await import("./JournalModule"));
+  ({ JOURNAL_PLACES, JOURNAL_OVERVIEW_CARDS } = await import("./JournalModule"));
 }, 180_000);
 
 const screens = () => APPS.filter((a) => a.module === "journal").flatMap((a) => a.screens);
@@ -27,12 +28,12 @@ const screenAt = (address: string) => {
 };
 
 describe("the Journal's places", () => {
-  it("are Write, Reviews, Memories and Types, in that order: Templates is a tab of Types", () => {
-    expect(JOURNAL_PLACES.map((p) => p.title)).toEqual(["Write", "Reviews", "Memories", "Types"]);
+  it("are Write, Reviews, Memories, Types, Overview and Settings, in that order: Templates is a tab of Types", () => {
+    expect(JOURNAL_PLACES.map((p) => p.title)).toEqual(["Write", "Reviews", "Memories", "Types", "Overview", "Settings"]);
   });
 
-  it("open today's Day, Reviews, Memories and Types", () => {
-    expect(JOURNAL_PLACES.map((p) => p.screen)).toEqual(["notes.journal", "notes.reviews", "memories.memories", "notes.types"]);
+  it("open today's Day, Reviews, Memories and Types, then the Module's own Overview and Settings pages", () => {
+    expect(JOURNAL_PLACES.map((p) => p.screen ?? `page:${p.page}`)).toEqual(["notes.journal", "notes.reviews", "memories.memories", "notes.types", "page:overview", "page:settings"]);
     expect(screens().find((s) => s.id === "notes.reviews")?.path).toBe("journal/p");
   });
 
@@ -80,5 +81,29 @@ describe("the Journal's places", () => {
     expect(templatesPath("week")).toBe("/app/journal/t?tab=templates#templates-week");
     expect(templatesPath("week")).toBe(templatesHref("week"));
     expect(screenAt(templatesPath("week"))).toBe("notes.types");
+  });
+});
+
+/** The Journal's Overview (spec #903): its Cards, the ten that need no setting at first; Add a Card offers the rest. */
+describe("the Journal's Overview", () => {
+  const journalCards = () => APPS.filter((a) => a.module === "journal").flatMap((a) => a.cards ?? []);
+  const DEFAULTS = ["notes.today", "notes.daylog", "notes.capture", "notes.on-this-day", "notes.streak", "notes.writing", "notes.recent", "notes.people", "notes.unresolved", "notes.random"];
+
+  it("starts with the ten Cards that need no setting, in order", () => {
+    expect(JOURNAL_OVERVIEW_CARDS.map((s) => s.cardId)).toEqual(DEFAULTS);
+    const { items, customised } = overviewOf({} as WorkspaceRecord, "journal", defaultOverview(JOURNAL_OVERVIEW_CARDS));
+    expect(items.map((i) => i.cardId)).toEqual(DEFAULTS);
+    expect(customised).toBe(false);
+  });
+
+  it("leaves the other five Journal Cards to Add a Card, all of them registered", () => {
+    const ids = journalCards().map((c) => c.id);
+    for (const id of DEFAULTS) expect(ids, id).toContain(id);
+    expect(journalCards().filter((c) => !DEFAULTS.includes(c.id)).map((c) => c.title)).toEqual(["Mentions of…", "Pinned note", "Folder", "Tag", "Saved search"]);
+  });
+
+  it("keeps an arrangement once someone made one, settings and all", () => {
+    const saved = [{ instanceId: "a", cardId: "notes.folder", settings: { folder: "Work" }, x: 0, y: 0, w: 6, h: 6 }];
+    expect(overviewOf({ overviews: { journal: saved } } as unknown as WorkspaceRecord, "journal", defaultOverview(JOURNAL_OVERVIEW_CARDS))).toEqual({ items: saved, customised: true });
   });
 });

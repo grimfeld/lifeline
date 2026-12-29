@@ -27,7 +27,8 @@ remain the main way in; Screens are the side door.
 ## Module Overviews
 
 Money, House, Culture and Progress open on an **Overview**: Cards arranged by the Module, which
-you may rearrange. Culture calls its Overview "Now", Progress "Today". Culture's has a
+you may rearrange. The [Journal](journal.md) has one too, as its **Overview** place, though it
+still opens on today's Day. Culture calls its Overview "Now", Progress "Today". Culture's has a
 [stage](culture.md) above its Cards, showing a work in progress: it can be folded away, but not
 moved or removed.
 
