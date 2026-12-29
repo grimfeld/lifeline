@@ -5,7 +5,8 @@ year, the moments you keep as Memories, and the people, places and other kinds o
 about.
 
 Its places, in the sidebar (on a phone, the tabs in the Phone dock): **Write**, **Reviews**,
-**Memories** and **Types**, with Templates as a tab of Types. Below them on the desk sit the links to its raw data.
+**Memories**, **Types**, with Templates as a tab of Types, **Overview** and **Settings**. Below them on the desk sit
+the links to its raw data. Opening the Journal from the Hub shows today's Day, unless its **Settings** say otherwise.
 
 ## Journal
 
@@ -29,7 +30,8 @@ and the Templates every kind of page starts from.
   type, and leaves out headings, the Template's empty lines and the daylog block.
 - While you write, the editor's row of buttons (bold, heading, a link, a task…) sits at the foot
   of the page, and **Done** at its end stops writing; on a phone it sits above the keyboard. If a
-  Day can't be saved, **Not saved yet** shows above that row, with **Try now**. See
+  Day can't be saved, **Not saved yet** shows above that row, with **Try now**, and Lifeline keeps
+  trying by itself. See
   [Documents](documents.md).
 - Page through days with **‹ ›**, jump back with **Today**, or pick any date from the calendar
   button. On a phone these sit in the Phone dock.
@@ -62,11 +64,12 @@ and the Templates every kind of page starts from.
   **Links**, **Calendar**, **Reviews** and **On this day** (a day with no page has no Links); it
   reopens on the one you used last. Following anything in it — a link, a day, a review — closes it.
 
-### Page and Days
+### Page, Days and Month
 
-The Journal is read at two **distances**, picked in the tabs of the date bar (on a phone, a list
-in the Phone dock): **Page**, one Day as above, and **Days**, your written Days one under the
-other. The Day you have open stays open as you switch.
+The Journal is read at three **distances**, picked in the tabs of the date bar (on a phone, a list
+in the Phone dock): **Page**, one Day as above, **Days**, your written Days one under the
+other, and **Month**, a calendar of the open Day's month. The Day you have open stays open as you
+switch.
 
 - **The date controls keep the distance**: **‹ ›**, the date picker, **Today** and the margin's
   calendar move the open Day, so **Today** at Days brings you to today in the list.
@@ -82,12 +85,20 @@ other. The Day you have open stays open as you switch.
 - **Weeks** — each week has a line with the opening words of its review, or **Write the
   review**; tap it to open the week's page. A week that is quiet throughout shows its line once
   you open its run.
-- **Writing** — at Days, your **Streak** (days written in a row, up to today or yesterday) and
-  your **Words, last 12 months**. On a wide screen they have a column beside the list; on a phone
+- **Month** shows weeks from Monday. Where there is room each day has its opening words; each
+  has marks for its **Mood** (its face on its colour), photos (a camera), today (a filled disc),
+  the day you picked (a ring) and days ahead (dashed). Tap a day to read it beside the month
+  (below it when narrow); tap it again, or **Open page**, to go to Page.
+- **Reviews at Month** — the dot before each week opens its review: filled when written, hollow
+  when not. Under the weeks are the month's, quarter's and year's reviews, each with its opening
+  words or **Write the review**.
+- **Writing** — at Days and Month, your **Streak** (days written in a row, up to today or yesterday) and
+  your **Words, last 12 months**. On a wide screen they have a column of their own; on a phone
   or in a narrow window they are in the **Margin** sheet's **Calendar** tab, under the calendar.
-- With no Day written yet, Days says so and offers **Write today**.
-- **Keys**, at Page and at Days: **Alt+←** and **Alt+→** move to the day before or after, written
-  or not; **Alt+Shift+←** and **Alt+Shift+→** go to the nearest written Day. They do nothing while
+- With no Day written yet, Days and Month say so and offer **Write today**.
+  Looking at them makes no Day, not even today's: today's is made when you open its Page.
+- **Keys**: **Alt+←** and **Alt+→** move to the day before or after at Page and Days, written
+  or not, and by a month at Month; **Alt+Shift+←** and **Alt+Shift+→** go to the nearest written Day. They do nothing while
   you are typing or in a dialog (**Esc** leaves the text).
 
 ### The Daylog
@@ -176,13 +187,16 @@ other. The Day you have open stays open as you switch.
 - **Quick capture** — one line appended to today's Day with the time. Where: the Capture sheet,
   the palette. Ctrl+Enter (⌘+Enter) saves.
 - **Document types & templates…** — opens the Bases, where every type and its fields live.
-  Where: the palette.
+  Where: the palette, or the Journal's **Settings**.
 - **Clean up unused attachments…** — lists images no page embeds any more and removes them on
-  request. Where: the palette.
+  request. Where: the palette, or the Journal's **Settings**.
 
 ### The Private folder
 
-A folder whose pages are hidden until you unlock it with a password. Where: the palette.
+A folder whose pages are hidden until you unlock it with a password, and kept from Claude. It is
+not encryption: its pages are stored and synced as plain text ([Documents](documents.md)). Where: the palette, or
+**Private folder** in the Journal's **Settings**, which also says whether it is set up, locked
+or unlocked.
 
 - **Set up private notes…** — choose the password; shown until the folder exists.
 - **Unlock private notes…** — shows its pages on this device.
@@ -190,9 +204,37 @@ A folder whose pages are hidden until you unlock it with a password. Where: the 
 - **Change private notes password…**
 - **Turn off private notes…** — offered while it is unlocked.
 
+### Overview
+
+The Journal's Cards on one page, a grid you may rearrange as on any Module's Overview.
+
+- It starts with the ten Cards that need nothing chosen first: **Journal**, **Daylog**, **Quick
+  capture**, **On this day**, **Journal streak**, **Writing stats**, **Recent notes**, **People
+  I've seen**, **Unresolved links** and **Random note**.
+- **Edit** (on a phone, in the Phone dock) to move, resize, configure or remove Cards; **Add card**
+  offers the other five, **Mentions of…**, **Pinned note**, **Folder**, **Tag** and **Saved
+  search**, with the Journal's Cards listed first. Each Card keeps the settings you give it.
+- **Reset to default** (in the **⋯** menu, once you have changed it) brings the ten back. Emptied,
+  the page offers **Add card** and **Reset to default**.
+- Each Workspace keeps its own arrangement.
+
+### Settings
+
+The last of the Journal's places. In order:
+
+- **Open the Journal at** — what opening the Journal from the Hub shows: **Today's Day** (at
+  first), **Where I left off** (the place you last had open in the Journal), or **The month**
+  (this month's review). This device keeps the choice; another device keeps its own. **Open
+  today** and links to a date still go where they say, and a Journal Window already open at the desk
+  comes to the front as it is. A choice that can't be saved says so, and
+  the earlier one stays.
+- **Types and Templates** — **Document types & templates…**, as in the palette: the Bases.
+- **Private folder** — whether it is set up, locked or unlocked, and its Commands (below).
+- **Unused attachments** — **Clean up unused attachments…**, as in the palette.
+
 ### Cards
 
-Place these on a Screen or any Overview.
+Place these on a Screen or any Overview, the Journal's own included.
 
 - **Journal** — a day's page at a glance with its mood; click to write. Setting: day offset
   (0 today, -1 yesterday…).

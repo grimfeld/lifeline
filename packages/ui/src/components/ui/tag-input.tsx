@@ -190,7 +190,7 @@ export function TagInput({ id, value, onChange, suggestions = [], placeholder = 
 export function TagChips({ tags, className, onClick, size = "sm" }: { tags?: readonly string[] | null; className?: string; onClick?: (tag: string) => void; size?: "xs" | "sm" }) {
   if (!tags || tags.length === 0) return null;
   return (
-    <span className={cn("inline-flex flex-wrap items-center gap-1", className)}>
+    <span className={cn("inline-flex max-w-full min-w-0 flex-wrap items-center gap-1", className)}>
       {tags.map((t) =>
         onClick ? (
           <button
@@ -200,12 +200,12 @@ export function TagChips({ tags, className, onClick, size = "sm" }: { tags?: rea
               e.stopPropagation();
               onClick(t);
             }}
-            className={cn("rounded-md bg-secondary px-1.5 text-secondary-foreground hover:bg-secondary/70", size === "xs" ? "text-[10px] leading-4" : "text-xs leading-5")}
+            className={cn("max-w-full truncate rounded-md bg-secondary px-1.5 text-secondary-foreground hover:bg-secondary/70", size === "xs" ? "text-[10px] leading-4" : "text-xs leading-5")}
           >
             #{t}
           </button>
         ) : (
-          <span key={t} className={cn("rounded-md bg-secondary px-1.5 text-secondary-foreground", size === "xs" ? "text-[10px] leading-4" : "text-xs leading-5")}>
+          <span key={t} className={cn("max-w-full truncate rounded-md bg-secondary px-1.5 text-secondary-foreground", size === "xs" ? "text-[10px] leading-4" : "text-xs leading-5")}>
             #{t}
           </span>
         ),

@@ -1,4 +1,4 @@
-import { useMemo, useState, type CSSProperties, type ReactNode } from "react";
+import { useMemo, useState, type ComponentProps, type CSSProperties, type ReactNode } from "react";
 import GridLayout, { WidthProvider, type Layout } from "react-grid-layout";
 import {
   Button,
@@ -31,7 +31,7 @@ const GUTTER = 8;
 const MIN_ROWS = 2;
 const MAX_ROWS = 24;
 /** What the phone's editing strip costs a card (its buttons, the Card's gutter), given back to the card so its body keeps the height it was given. */
-const EDIT_STRIP = 48;
+const EDIT_STRIP = 57;
 
 function rowsToPx(h: number): number {
   return h * ROW + (h - 1) * GUTTER;
@@ -113,6 +113,12 @@ function PlacedCard({
   );
 }
 
+/** A button of the phone's editing strip, a thumb's 44 px each way (ADR 0064). */
+function StripButton({ label, ...props }: { label: string } & Pick<ComponentProps<typeof Button>, "disabled" | "onClick" | "children">) {
+  // ui-allow: control-size — the kit's touch size is as wide as its label; six of these share a 360px row, so each is a square
+  return <Button size="icon" variant="ghost" className="size-11" aria-label={label} {...props} />;
+}
+
 /**
  * Phone rendering (ADR 0021): the cards in one column, in the grid's own
  * order. Editing is the same grid edited without a drag — a card moves a place
@@ -149,51 +155,43 @@ function StackedItems({
             onConfigure={() => onConfigure(id)}
             toolbar={
               editing && (
-                <div className="flex items-center gap-1 border-b px-2 pb-2">
-                  <Button
-                    size="icon"
-                    variant="ghost"
-                    aria-label="Move card up"
+                <div className="flex items-center border-b px-1 pb-1">
+                  <StripButton
+                    label="Move card up"
                     disabled={i === 0}
                     onClick={() => onMove(id, -1)}
                   >
                     <ChevronUp />
-                  </Button>
-                  <Button
-                    size="icon"
-                    variant="ghost"
-                    aria-label="Move card down"
+                  </StripButton>
+                  <StripButton
+                    label="Move card down"
                     disabled={i === sorted.length - 1}
                     onClick={() => onMove(id, 1)}
                   >
                     <ChevronDown />
-                  </Button>
-                  <span className="bg-border mx-1 h-4 w-px" />
-                  <Button
-                    size="icon"
-                    variant="ghost"
-                    aria-label="Make card shorter"
+                  </StripButton>
+                  <span className="bg-border h-4 w-px" />
+                  <StripButton
+                    label="Make card shorter"
                     disabled={l.h <= minRows}
                     onClick={() => onResize(id, Math.max(minRows, l.h - 1))}
                   >
                     <Minus />
-                  </Button>
-                  <Button
-                    size="icon"
-                    variant="ghost"
-                    aria-label="Make card taller"
+                  </StripButton>
+                  <StripButton
+                    label="Make card taller"
                     disabled={l.h >= MAX_ROWS}
                     onClick={() => onResize(id, Math.min(MAX_ROWS, l.h + 1))}
                   >
                     <Plus />
-                  </Button>
+                  </StripButton>
                   <span className="ml-auto flex items-center">
-                    <Button size="icon" variant="ghost" aria-label="Configure card" onClick={() => onConfigure(id)}>
+                    <StripButton label="Configure card" onClick={() => onConfigure(id)}>
                       <Settings2 />
-                    </Button>
-                    <Button size="icon" variant="ghost" aria-label="Remove card" onClick={() => onRemove(id)}>
+                    </StripButton>
+                    <StripButton label="Remove card" onClick={() => onRemove(id)}>
                       <Trash2 />
-                    </Button>
+                    </StripButton>
                   </span>
                 </div>
               )

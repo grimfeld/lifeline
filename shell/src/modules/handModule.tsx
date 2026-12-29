@@ -1,5 +1,5 @@
-import type { ComponentType, ReactNode } from "react";
-import { NavLink } from "react-router";
+import { useEffect, useRef, type ComponentType, type ReactNode } from "react";
+import { NavLink, useLocation } from "react-router";
 import { cn, FocusModeHost, PageHeader, PhoneDock, useFocusMode } from "@lifeline/ui";
 import { screenRoute, screensOf } from "@lifeline/core";
 import { navRowClass, RawDataLinks } from "./RawDataLinks";
@@ -60,23 +60,27 @@ export function handModule(opts: {
   function Tabs() {
     return (
       <PhoneDock slot="module">
-        <div className="flex gap-1 overflow-x-auto px-2 py-1.5 cq-md:hidden">
+        <TabRow>
           {resolved().map((p) => (
             <NavLink
               key={p.key}
               to={p.href}
               end={!p.nested}
-              className={({ isActive }) =>
-                cn(
-                  "flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1 text-xs whitespace-nowrap",
-                  isActive ? "bg-sidebar-accent text-sidebar-accent-foreground border-transparent font-medium" : "text-sidebar-muted-foreground",
-                )
-              }
+              className="flex min-h-11 shrink-0 items-center"
             >
-              <p.icon className="size-3.5" /> {p.title}
+              {({ isActive }) => (
+                <span
+                  className={cn(
+                    "flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs whitespace-nowrap",
+                    isActive ? "bg-sidebar-accent text-sidebar-accent-foreground border-transparent font-medium" : "text-sidebar-muted-foreground",
+                  )}
+                >
+                  <p.icon className="size-3.5" /> {p.title}
+                </span>
+              )}
             </NavLink>
           ))}
-        </div>
+        </TabRow>
       </PhoneDock>
     );
   }
@@ -104,6 +108,28 @@ export function handModule(opts: {
   }
 
   return { Layout, pages: opts.pages, placeScreens: opts.places.flatMap((p) => (p.screen ? [p.screen] : [])) };
+}
+
+/**
+ * The places as a row of tabs, each a thumb's 44 px high around its pill. A
+ * row wider than its container scrolls sideways, and to the current place, so
+ * the last ones are never current out of sight.
+ */
+function TabRow({ children }: { children: ReactNode }) {
+  const row = useRef<HTMLDivElement>(null);
+  const { pathname } = useLocation();
+  useEffect(() => {
+    const current = row.current?.querySelector("[aria-current=page]");
+    if (!row.current || !current) return;
+    const [r, c] = [row.current.getBoundingClientRect(), current.getBoundingClientRect()];
+    // The row alone moves (scrollIntoView could move the page with it).
+    row.current.scrollLeft += c.left + c.width / 2 - (r.left + r.width / 2);
+  }, [pathname]);
+  return (
+    <div ref={row} className="flex gap-1 overflow-x-auto px-2 cq-md:hidden">
+      {children}
+    </div>
+  );
 }
 
 /** An App screen's route; undefined when that App is not registered, so its place is skipped. */
