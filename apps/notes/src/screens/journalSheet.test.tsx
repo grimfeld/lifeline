@@ -78,9 +78,9 @@ it("writes a review on the sheet, inside its surround", async () => {
   expect(editor.closest(".page-sheet")?.closest(".bg-page-surround")).toBeTruthy();
 });
 
-it("writes a page of the Journal's own on the sheet", async () => {
+it("writes a page of the Journal's own on the sheet, inside its surround", async () => {
   await putDocument({ id: "d", type: "template", title: "My week", forType: "week", body: "" });
   open(<JournalDocScreen />, "/:id", "/d");
   const editor = await shown("[data-testid=editor]");
-  expect(editor.closest(".page-sheet")).toBeTruthy();
+  expect(editor.closest(".page-sheet")?.closest(".bg-page-surround")).toBeTruthy();
 });
