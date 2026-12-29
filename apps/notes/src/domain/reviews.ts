@@ -1,0 +1,51 @@
+import { type DateStr } from "@lifeline/core";
+import { PERIOD_KINDS, daysOf, kindOfKey, periodKey, periodLabel, periodRange, shiftPeriod, type PeriodKind } from "./periods";
+import { ownWords, writtenDates, type DayLike } from "./written";
+
+/**
+ * The Journal's Reviews place (ADR 0146): this week, month, quarter and year,
+ * then a shelf of the past stretches of one kind, written or not. Pure: it
+ * reads the Journal's Documents as `DayLike`s.
+ */
+
+/** A past review on the shelf: its words when written, else how many written Days it can draw on. */
+export type ShelfReview = { key: string; label: string; written: boolean; words: string; days: number };
+
+/** A current review: its stretch, the days left in it after today, and its words when written. */
+export type CurrentReview = { kind: PeriodKind; key: string; label: string; daysLeft: number; written: boolean; words: string };
+
+const dayNumber = (date: DateStr) => Math.round(Date.parse(`${date}T00:00:00Z`) / 86400000);
+
+/** The reviews of `kind` among `notes`, by title, each read as written (own words beyond its Template's headings) or not. */
+function reviewsOf(notes: readonly DayLike[], kind: PeriodKind): (key: string) => { written: boolean; words: string } {
+  const words = new Map(notes.flatMap((n) => (n.type === kind ? [[n.title, ownWords(n.body ?? "")] as const] : [])));
+  return (key) => ({ written: !!words.get(key), words: words.get(key) ?? "" });
+}
+
+/** This week, month, quarter and year, in that order. */
+export function currentReviews(today: DateStr, notes: readonly DayLike[]): CurrentReview[] {
+  return PERIOD_KINDS.map((kind) => {
+    const key = periodKey(kind, today);
+    return { kind, key, label: periodLabel(key), daysLeft: dayNumber(periodRange(key)!.to) - dayNumber(today), ...reviewsOf(notes, kind)(key) };
+  });
+}
+
+/**
+ * The past stretches of `kind`, newest first: from the one before the current
+ * back to the one holding the earliest written Day or the earliest review of
+ * that kind, whichever is older. Nothing written and no review: none.
+ */
+export function reviewShelf(kind: PeriodKind, today: DateStr, notes: readonly DayLike[]): ShelfReview[] {
+  const written = [...writtenDates(notes)].filter((d) => d <= today);
+  const reviewStarts = notes.flatMap((n) => (n.type === kind && kindOfKey(n.title) === kind ? [periodRange(n.title)?.from].filter((d): d is DateStr => !!d && d <= today) : []));
+  const earliest = [...written, ...reviewStarts].sort()[0];
+  if (!earliest) return [];
+  const writtenSet = new Set(written);
+  const reviewOf = reviewsOf(notes, kind);
+  const oldest = periodKey(kind, earliest);
+  const out: ShelfReview[] = [];
+  for (let key = shiftPeriod(periodKey(kind, today), -1); periodRange(key)!.to >= periodRange(oldest)!.from; key = shiftPeriod(key, -1)) {
+    out.push({ key, label: periodLabel(key), ...reviewOf(key), days: daysOf(key).filter((d) => writtenSet.has(d)).length });
+  }
+  return out;
+}

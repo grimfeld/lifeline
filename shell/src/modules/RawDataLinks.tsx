@@ -16,7 +16,7 @@ export function RawDataLinks({ moduleId }: { moduleId: string }) {
   const label = (t: (typeof types)[number]) => (shared.has(t.label) ? `${t.label} · ${appById(t.appId!)?.title ?? t.appId}` : t.label);
   return (
     <div className="flex flex-col gap-0.5">
-      <div className="text-muted-foreground px-2 py-1 text-xs font-medium">Raw data</div>
+      <div className="text-sidebar-muted-foreground px-2 py-1 text-xs font-medium">Raw data</div>
       {types.map((t) => {
         const Icon = t.icon ?? Table2;
         return (
@@ -29,9 +29,10 @@ export function RawDataLinks({ moduleId }: { moduleId: string }) {
   );
 }
 
+/** A row of a Module's sidebar (its places, its raw data), in the sidebar's own tokens so a theme can restyle the list (ADR 0146). */
 export function navRowClass({ isActive }: { isActive: boolean }) {
   return cn(
     "flex items-center gap-2 rounded-md px-2 py-1.5 text-sm transition-colors",
-    isActive ? "bg-accent text-accent-foreground font-medium" : "hover:bg-accent/50",
+    isActive ? "bg-sidebar-accent text-sidebar-accent-foreground font-medium" : "hover:bg-sidebar-accent/50",
   );
 }
