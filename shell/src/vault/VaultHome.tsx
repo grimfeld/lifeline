@@ -1,6 +1,6 @@
 import { Link } from "react-router";
 import { PageHeader } from "@lifeline/ui";
-import { displayTitle, docHref, isVaultType, useAllDocuments, useDocumentTypes } from "@lifeline/core";
+import { displayTitle, docHref, isVaultDoc, useAllDocuments, useDocumentTypes } from "@lifeline/core";
 import { useMemo } from "react";
 
 /**
@@ -16,7 +16,7 @@ export function VaultHome() {
     return docs
       .filter((d) => {
         const def = defs.get(d.type);
-        return def && (isVaultType(def) || (typeof d.body === "string" && d.body.trim() !== ""));
+        return def !== undefined && isVaultDoc(d, def);
       })
       .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
       .slice(0, 12);
