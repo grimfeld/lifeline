@@ -127,3 +127,18 @@ test("writing in a Peek on a phone: the row's keys and Done answer a tap", { tag
   await expect(row).toHaveCount(0);
   await expect(text).not.toBeFocused();
 });
+
+test("leaving a page whose save still fails says so: there is no line left to show it", async ({ page }) => {
+  await seedJournal(page, { days: { "2003-04-10": "Say hello" } });
+  await openDay(page, "2003-04-10");
+  const text = page.locator(".cm-content");
+  await breakDocumentWrites(page);
+  await text.getByText("Say hello").click();
+  await page.keyboard.press("End");
+  await page.keyboard.type(" lost");
+  await expect(page.locator("[data-not-saved]")).toBeVisible();
+  await expect(page.getByText(/^Couldn’t save/), "the line says it while the page is open").toHaveCount(0);
+
+  await page.getByRole("button", { name: "Previous day" }).click();
+  await expect(page.getByText(/^Couldn’t save — The disk is full/)).toBeVisible();
+});

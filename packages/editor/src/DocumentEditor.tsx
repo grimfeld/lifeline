@@ -187,9 +187,12 @@ export function DocumentEditor({ doc, def, index, autoFocus, showPanel = true, l
       }
       // The edit goes back in the queue (under anything typed since), so Try now,
       // the next change or leaving the Document tries it again instead of dropping it.
-      // No toast: the Not saved yet line says so, and stays until a save lands.
+      // No toast while the editor is open: the Not saved yet line says so, and stays
+      // until a save lands. Once it is gone (the write leaving the Document made), no
+      // line is left to say it, so the toast does.
       pending.current = { ...patch, ...pending.current };
-      report({ type: "fail", id });
+      if (gone.current) toast.error(`Couldn’t save — ${err instanceof Error ? err.message : String(err)}`);
+      else report({ type: "fail", id });
     });
   }, [write]);
   const stage = useCallback(
@@ -202,7 +205,15 @@ export function DocumentEditor({ doc, def, index, autoFocus, showPanel = true, l
     },
     [flush],
   );
-  useEffect(() => () => flush(), [flush]);
+  /** Whether the editor has gone (unmounted): a write failing after that has no line to show it. */
+  const gone = useRef(false);
+  useEffect(() => {
+    gone.current = false;
+    return () => {
+      gone.current = true;
+      flush();
+    };
+  }, [flush]);
   const root = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (bodyOnly) return;
