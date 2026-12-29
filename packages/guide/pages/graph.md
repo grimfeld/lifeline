@@ -17,7 +17,9 @@ line — a picture of how your notes, people, books and places hang together.
 
 - **Find…** — type a name to highlight the matching nodes.
 - **Click a node** to open that Document in a [Peek](peek.md).
-- **Click an unresolved name** (a "ghost") to create it as a Thought and open it.
+- **Click an unresolved name** (a "ghost") to pick what to make of it, as a dotted link offers:
+  **Thought** first, made by **Enter**, then **Person**, **Place** and your own types (see
+  [Links](links.md)). Nothing is made until you pick.
 - **Filters** (beside Find; on a phone, behind the **Filters** button):
   - **Tags** — only Documents carrying any of the chosen tags.
   - **Unresolved** — show names that are linked but don't exist yet (on by default).
