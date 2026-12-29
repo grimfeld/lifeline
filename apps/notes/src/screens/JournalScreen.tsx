@@ -1,10 +1,11 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
-import { Button, DatePickerButton, PageHeader, PhoneDock, cn } from "@lifeline/ui";
-import { addDays, documentType, formatHuman, todayStr, useDocuments, useLinkIndex, type DateStr } from "@lifeline/core";
+import { Button, DatePickerButton, PageHeader, PhoneDock, ToggleGroup, ToggleGroupItem, cn } from "@lifeline/ui";
+import { addDays, documentType, documentsOf, formatHuman, todayStr, useCurrentWorkspaceId, useLinkIndex, useLiveQuery, type DateStr } from "@lifeline/core";
 import { DocumentEditor } from "@lifeline/editor";
 import { ArrowLeft, ArrowRight, ChevronLeft, ChevronRight, PenLine } from "lucide-react";
-import { dayLine, isCalendarDay } from "../domain/periods";
+import { dayLine } from "../domain/periods";
+import { distanceHref, readAddress, type Distance } from "../domain/distance";
 import { DAILY, JOURNAL_HREF, journalHref, type Note } from "../domain/types";
 import { nearestWrittenDay, type Nearest } from "../domain/nearest";
 import { isWrittenDay, writtenDates } from "../domain/written";
@@ -13,9 +14,14 @@ import { JournalFoot } from "../components/JournalFoot";
 import { DayStrip } from "../components/DayStrip";
 import { useJournalPaging } from "../components/useJournalPaging";
 import { ensureDailyNote } from "../data/repo";
+import { DaysScreen } from "./DaysScreen";
 
 /**
- * /app/journal?d=YYYY-MM-DD — the Journal's Day page (ADR 0068): the Day
+ * /app/journal?d=YYYY-MM-DD&z=days — the Journal, at a distance (ADR 0146):
+ * Page (no `z`) or Days (`DaysScreen`), chosen by tabs with the date controls;
+ * both keep the open Day, and every date control keeps the distance.
+ *
+ * At Page, the Journal's Day page (ADR 0068): the Day
  * written in the Journal's own interface, opening on its words with What
  * happened folded under the date (ADR 0144), with a date toolbar (in the phone
  * dock above the Phone bar on a phone) and, on a wide desk, the margin beside
@@ -30,13 +36,18 @@ export function JournalScreen() {
   const [params] = useSearchParams();
   const navigate = useNavigate();
   const today = todayStr();
-  const date: DateStr = isCalendarDay(params.get("d") ?? "") ? params.get("d")! : today;
-  const dailies = useDocuments<Note>(DAILY);
+  const { distance, date } = readAddress(params, today);
+  // Undefined until the store has been read, so Days can wait rather than say nothing is written.
+  const wsId = useCurrentWorkspaceId();
+  const read = useLiveQuery(() => documentsOf<Note>(DAILY), [wsId]);
+  const dailies = read ?? NO_DAYS;
   const index = useLinkIndex();
   const note = dailies.find((n) => n.title === date);
   const def = documentType(DAILY);
   const Icon = def?.icon;
-  const go = (d: DateStr) => navigate(journalHref(d, today));
+  const goTo = (z: Distance, d: DateStr) => navigate(distanceHref(z, d, today));
+  // Every date control keeps the distance: Today returns to today where you are.
+  const go = (d: DateStr) => goTo(distance, d);
   useJournalPaging(dailies, date, go);
   const line = dayLine(date, today);
   const heading = (
@@ -44,7 +55,7 @@ export function JournalScreen() {
       {line.date} <span className="text-muted-foreground text-sm font-normal whitespace-nowrap">· {line.note}</span>
     </>
   );
-  const written = writtenDates(dailies);
+  const written = useMemo(() => writtenDates(dailies), [dailies]);
   // A Day holding only its Template is not written either: both offer the nearest written Days.
   const near = isWrittenDay(note) ? undefined : nearestWrittenDay(dailies, date);
   const margin = useMargin();
@@ -62,6 +73,13 @@ export function JournalScreen() {
     <div className="flex h-full min-h-0 flex-col">
       <PhoneDock>
         <div className="flex items-center gap-2 border-b px-4 py-1.5 max-md:contents">
+          <PhoneDock order={1}>
+            {/* A select under a thumb on a phone, 44 px high there. */}
+            <ToggleGroup aria-label="Distance" size="touch" value={distance} onValueChange={(z) => goTo(z as Distance, date)}>
+              <ToggleGroupItem value="page">Page</ToggleGroupItem>
+              <ToggleGroupItem value="days">Days</ToggleGroupItem>
+            </ToggleGroup>
+          </PhoneDock>
           <Button size="icon" variant="ghost" className="size-7" onClick={() => go(addDays(date, -1))} aria-label="Previous day">
             <ChevronLeft />
           </Button>
@@ -97,7 +115,9 @@ export function JournalScreen() {
       <div className="flex min-h-0 flex-1">
         {/* With the margin hidden at the desk, the Day keeps a readable width rather than the whole desk; below it (a Sheet there) it keeps the narrow layout's full width. */}
         <div className={cn("group/day flex min-w-0 flex-1 flex-col", !margin.shown && margin.desk && "mx-auto max-w-3xl")}>
-          {note ? (
+          {distance === "days" ? (
+            <DaysScreen dailies={dailies} written={written} date={date} today={today} loaded={read !== undefined} index={index} go={goTo} />
+          ) : note ? (
             <>
               {near && <NearestDays near={near} today={today} className="border-b px-4 py-1" />}
               {/* What happened sits under the date, so the Day's own block in the text is left out here (ADR 0144). */}
@@ -134,7 +154,7 @@ export function JournalScreen() {
               </div>
             </div>
           )}
-          <JournalFoot date={date} today={today} written={written} />
+          {distance === "page" && <JournalFoot date={date} today={today} written={written} />}
         </div>
         {/* Kept on a date with no Day, so the calendar stays to carry on from (#206). Drawn at the desk only: below it the margin is a Sheet, and an unseen column would still run its graph. */}
         {margin.shown && margin.desk && <JournalAside date={date} doc={note} columnRef={margin.columnRef} />}
@@ -142,6 +162,8 @@ export function JournalScreen() {
     </div>
   );
 }
+
+const NO_DAYS: Note[] = [];
 
 /** Links to the nearest written Day before and after an unwritten date, each with its date; nothing when there is none either way. */
 function NearestDays({ near, today, className }: { near: Nearest<DateStr>; today: DateStr; className?: string }) {
