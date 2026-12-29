@@ -17,7 +17,7 @@ export function LocalGraphPanel({ docId, index, onOpen }: { docId: string; index
   return (
     <section>
       <div className="mb-1 flex items-center justify-between">
-        <h3 className="text-muted-foreground text-xs font-medium tracking-wide uppercase">Graph</h3>
+        <h3 className="text-muted-foreground text-sm font-medium">Graph</h3>
         <div className="flex gap-1">
           {([1, 2] as const).map((d) => (
             <Button

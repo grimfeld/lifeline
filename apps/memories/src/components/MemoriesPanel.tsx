@@ -33,7 +33,7 @@ export function MemoriesPanel({ doc }: { doc: Document; index: LinkIndex }) {
   if (!mine.length && !begun && !recalled) return null;
   return (
     <section aria-label="Memories" className="grid min-w-0 gap-2 text-sm">
-      <h3 className="text-muted-foreground flex items-center gap-1.5 text-xs font-medium uppercase">
+      <h3 className="text-muted-foreground flex items-center gap-1.5 text-sm font-medium">
         <Images className="size-3.5" style={{ color: "var(--chart-orange)" }} /> Memories
       </h3>
       {recalled && (

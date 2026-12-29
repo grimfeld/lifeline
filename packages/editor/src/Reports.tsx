@@ -35,7 +35,7 @@ import { ArrowDown, ArrowUp } from "lucide-react";
  * chooses its Reports in. Figures come from @lifeline/core; nothing is stored.
  */
 
-const HEADING = "text-muted-foreground mb-1 text-xs font-medium tracking-wide uppercase";
+const HEADING = "text-muted-foreground mb-1 text-sm font-medium";
 
 /** A ranking Report: a type's Documents with the Days that link to them. */
 export function RankingReport({

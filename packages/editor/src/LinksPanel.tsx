@@ -9,7 +9,7 @@ interface SectionProps {
   onOpen: OnOpen;
 }
 
-const HEADING = "text-muted-foreground mb-1 text-xs font-medium tracking-wide uppercase";
+const HEADING = "text-muted-foreground mb-1 text-sm font-medium";
 
 function bodyIn(index: LinkIndex, id: string): string {
   const b = index.byId.get(id)?.body;
