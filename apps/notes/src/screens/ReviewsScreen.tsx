@@ -3,7 +3,7 @@ import { Link, useSearchParams } from "react-router";
 import { Button, EmptyState, Page, PageHeader, PhoneDock, ToggleGroup, ToggleGroupItem, cn, useNarrow } from "@lifeline/ui";
 import { excerpt, todayStr, useAllDocumentsFresh } from "@lifeline/core";
 import { useNotes } from "../data/repo";
-import { PERIOD_KINDS, PERIOD_LABELS, type PeriodKind } from "../domain/periods";
+import { PERIOD_KINDS, PERIOD_LABELS, isPeriodKind, type PeriodKind } from "../domain/periods";
 import { currentReviews, reviewShelf, type CurrentReview, type ShelfReview } from "../domain/reviews";
 import { periodHref } from "../domain/types";
 
@@ -50,7 +50,8 @@ function ShelfRow({ r, touch }: { r: ShelfReview; touch: boolean }) {
  */
 export function ReviewsScreen() {
   const [params, setParams] = useSearchParams();
-  const by: PeriodKind = (PERIOD_KINDS as string[]).includes(params.get("by") ?? "") ? (params.get("by") as PeriodKind) : "week";
+  const asked = params.get("by");
+  const by: PeriodKind = isPeriodKind(asked) ? asked : "week";
   const today = todayStr();
   const notes = useNotes();
   const fresh = useAllDocumentsFresh();

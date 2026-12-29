@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, Navigate, useNavigate, useParams } from "react-router";
-import { Button, EmptyState, Page, PageHeader, PhoneDock, useNarrow } from "@lifeline/ui";
+import { Button, EmptyState, Page, PageHeader, PhoneDock, cn, useNarrow } from "@lifeline/ui";
 import { documentType, excerpt, formatHuman, todayStr, useAllDocumentsFresh, useLinkIndex, useDaylog, type DateStr } from "@lifeline/core";
 import { DocumentEditor } from "@lifeline/editor";
 import { ChevronLeft, ChevronRight, ChevronUp, PenLine } from "lucide-react";
 import { ensurePeriod, useNotes } from "../data/repo";
-import { PERIOD_KINDS, PERIOD_LABELS, daysOf, kindOfKey, partsOf, periodKey, periodLabel, periodRange, shiftPeriod, type PeriodKind } from "../domain/periods";
+import { PERIOD_LABELS, daysOf, isPeriodKind, kindOfKey, partsOf, periodKey, periodLabel, periodRange, shiftPeriod, type PeriodKind } from "../domain/periods";
 import { DAILY, JOURNAL_HREF, journalHref, periodHref, type Note } from "../domain/types";
 import { isWrittenDay, ownWords } from "../domain/written";
 import { MarginButton, MarginSheetButton, PeriodAside, useMargin } from "../components/JournalAside";
@@ -78,7 +78,7 @@ export function PeriodScreen() {
   const notes = useNotes();
   const fresh = useAllDocumentsFresh();
   const index = useLinkIndex();
-  const current = (PERIOD_KINDS as string[]).includes(raw) ? periodKey(raw as PeriodKind, today) : undefined;
+  const current = isPeriodKind(raw) ? periodKey(raw, today) : undefined;
   const key = current ?? raw;
   const kind = kindOfKey(key);
   const doc = notes.find((n) => n.type === kind && n.title === key);
@@ -130,46 +130,49 @@ export function PeriodScreen() {
       </PhoneDock>
       <div className="flex min-h-0 flex-1">
       <div className="min-h-0 min-w-0 flex-1 overflow-y-auto">
-        {doc ? (
-          <div className="flex min-h-[50vh] flex-col">
-            <DocumentEditor key={doc.id} doc={doc} def={documentType(kind)} index={index} linksPanel={false} onDeleted={() => navigate(periodHref(key))} />
-          </div>
-        ) : (
-          fresh && (
-            <div className="text-muted-foreground flex flex-col items-center justify-center gap-3 py-12 text-sm">
-              <div>
-                No review of <span className="text-foreground font-medium">{periodLabel(key)}</span> yet.
-              </div>
-              <Button onClick={() => void ensurePeriod(key)}>
-                <PenLine /> Start the review
-              </Button>
+        {/* With the margin hidden at the desk, the review keeps a readable width, as a Day does; the scrollbar stays at the edge. */}
+        <div className={cn(!margin.shown && margin.desk && "mx-auto max-w-3xl")}>
+          {doc ? (
+            <div className="flex min-h-[50vh] flex-col">
+              <DocumentEditor key={doc.id} doc={doc} def={documentType(kind)} index={index} linksPanel={false} onDeleted={() => navigate(periodHref(key))} />
             </div>
-          )
-        )}
-        <div className="mx-auto grid w-full max-w-3xl gap-3 p-4">
-          {finer.length > 0 && finerKind && (
-            <section className="grid gap-1.5">
-              <h2 className="text-muted-foreground text-xs font-medium tracking-wide uppercase">{PERIOD_LABELS[finerKind].many}</h2>
-              <div className="flex flex-wrap gap-1.5">
-                {finer.map((p) => (
-                  <Link key={p} to={periodHref(p)} className="hover:bg-accent flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs">
-                    {periodLabel(p)}
-                    {writtenParts.has(`${finerKind}|${p}`) && <span className="bg-primary size-1.5 rounded-full" title="Written" />}
-                  </Link>
-                ))}
+          ) : (
+            fresh && (
+              <div className="text-muted-foreground flex flex-col items-center justify-center gap-3 py-12 text-sm">
+                <div>
+                  No review of <span className="text-foreground font-medium">{periodLabel(key)}</span> yet.
+                </div>
+                <Button onClick={() => void ensurePeriod(key)}>
+                  <PenLine /> Start the review
+                </Button>
               </div>
-            </section>
+            )
           )}
-          {showDays && (
-            <section className="grid gap-1.5">
-              <h2 className="text-muted-foreground text-xs font-medium tracking-wide uppercase">Days</h2>
-              {daysOf(key)
-                .filter((d) => d <= today)
-                .map((d) => (
-                  <DayRow key={d} date={d} day={days.get(d)} />
-                ))}
-            </section>
-          )}
+          <div className="mx-auto grid w-full max-w-3xl gap-3 p-4">
+            {finer.length > 0 && finerKind && (
+              <section className="grid gap-1.5">
+                <h2 className="text-muted-foreground text-xs font-medium tracking-wide uppercase">{PERIOD_LABELS[finerKind].many}</h2>
+                <div className="flex flex-wrap gap-1.5">
+                  {finer.map((p) => (
+                    <Link key={p} to={periodHref(p)} className="hover:bg-accent flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs">
+                      {periodLabel(p)}
+                      {writtenParts.has(`${finerKind}|${p}`) && <span className="bg-primary size-1.5 rounded-full" title="Written" />}
+                    </Link>
+                  ))}
+                </div>
+              </section>
+            )}
+            {showDays && (
+              <section className="grid gap-1.5">
+                <h2 className="text-muted-foreground text-xs font-medium tracking-wide uppercase">Days</h2>
+                {daysOf(key)
+                  .filter((d) => d <= today)
+                  .map((d) => (
+                    <DayRow key={d} date={d} day={days.get(d)} />
+                  ))}
+              </section>
+            )}
+          </div>
         </div>
       </div>
       {/* Drawn at the desk only, as a Day's margin: below it the margin is a Sheet. */}

@@ -9,6 +9,10 @@ export type PeriodKind = "week" | "month" | "quarter" | "year";
 
 export const PERIOD_KINDS: PeriodKind[] = ["week", "month", "quarter", "year"];
 
+export function isPeriodKind(s: string | null | undefined): s is PeriodKind {
+  return (PERIOD_KINDS as readonly (string | null | undefined)[]).includes(s);
+}
+
 export const PERIOD_LABELS: Record<PeriodKind, { one: string; many: string; this: string }> = {
   week: { one: "Week", many: "Weeks", this: "This week" },
   month: { one: "Month", many: "Months", this: "This month" },
@@ -169,20 +173,6 @@ export function isCalendarDay(date: string): boolean {
   return at.getUTCFullYear() === y && at.getUTCMonth() === m - 1 && at.getUTCDate() === d;
 }
 
-/** Whether a well-formed key names a stretch the calendar has: no year 0, month 13, week 0 or a 53rd week in a 52-week year. */
-function isCalendarPeriod(kind: PeriodKind, key: string): boolean {
-  const y = Number(key.slice(0, 4));
-  if (y < 1) return false;
-  if (kind === "month") return Number(key.slice(5)) >= 1 && Number(key.slice(5)) <= 12;
-  // Quarters 1–4 are all kindOfKey reads.
-  if (kind === "week") {
-    const w = Number(key.slice(-2));
-    // 28 December is always in its year's last ISO week.
-    return w >= 1 && w <= isoWeek(`${key.slice(0, 4)}-12-28`).week;
-  }
-  return true;
-}
-
 /** "Tuesday 14 March 2023": the weekday, then the date in the locale's order; without the year when `withYear` is false. */
 function dayLabel(date: DateStr, locale?: string, withYear = true): string {
   const { y, m, d } = parts(date);
@@ -227,6 +217,6 @@ export function journalPageOf(text: string, locale?: string): JournalPage | unde
   const t = text.trim().toUpperCase();
   if (isCalendarDay(t)) return { kind: "day", key: t, label: dayLabel(t, locale) };
   const kind = kindOfKey(t);
-  if (!kind || !isCalendarPeriod(kind, t)) return undefined;
+  if (!kind) return undefined;
   return { kind, key: t, label: periodLabel(t, locale) };
 }
