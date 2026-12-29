@@ -11,6 +11,7 @@ vi.mock("@lifeline/core", async (actual) => ({
   ...(await actual<typeof import("@lifeline/core")>()),
   useDaylog: () => items,
   useDayMark: (date: string) => marks[date] ?? null,
+  appById: () => ({ title: "Mood" }),
 }));
 
 import { DayStrip } from "./DayStrip";
@@ -60,6 +61,12 @@ describe("DayStrip · What happened", () => {
     expect(host.textContent).toContain("Nothing recorded this day");
   });
 
+  it("says nothing is planned on an empty day still ahead", () => {
+    const host = render("2026-10-04", "2026-10-03");
+    expect(toggle(host)).toBeNull();
+    expect(host.textContent).toContain("Nothing planned this day");
+  });
+
   it("is named Planned on a day still ahead", () => {
     items = [line(1)];
     const host = render("2026-10-04", "2026-10-03");
@@ -86,7 +93,7 @@ describe("DayStrip · the day mark", () => {
   it("shows the Day's Mood with its name and colour", () => {
     marks = { "2026-10-03": moodMark("😄 Great", "var(--chart-green)") };
     const button = markButton(render("2026-10-03", "2026-10-03"))!;
-    expect(button.textContent).toBe("😄 Great");
+    expect(button.textContent).toBe("Mood: 😄 Great");
     expect(button.querySelector<HTMLElement>("[data-mark-colour]")!.style.background).toBe("var(--chart-green)");
   });
 

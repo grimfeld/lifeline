@@ -21,7 +21,7 @@ and the Templates every kind of page starts from.
 - It opens on your words. Under the date sits **What happened · 6**, folded: tap it to unfold
   the Day's Daylog (below), and tap a line to go to where it came from. It is folded again each
   time you open a Day. With nothing recorded it says **Nothing recorded this day**; on a day still
-  ahead it is named **Planned**.
+  ahead it is named **Planned**, or says **Nothing planned this day**.
 - Beside it sits the Day's **Mood**, in its name and colour, or **Mood** when it has none: tap it
   to set, change or clear that day's Mood in Mood's own dialog. A day still ahead offers none.
 - Last in that row is how many **words** the Day holds. It follows what you

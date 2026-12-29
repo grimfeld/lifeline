@@ -409,13 +409,13 @@ test.describe("Journal navigation · the Mood under the date (#890)", () => {
     await expect(dialog.getByText(/12 Mar 2001/)).toBeVisible();
     await dialog.getByRole("button", { name: "Good", exact: true }).click();
     await expect(dialog).toBeHidden();
-    await expect(mood("🙂 Good")).toBeVisible();
+    await expect(mood("Mood: 🙂 Good")).toBeVisible();
 
-    await mood("🙂 Good").click();
+    await mood("Mood: 🙂 Good").click();
     await dialog.getByRole("button", { name: "Great", exact: true }).click();
-    await expect(mood("😄 Great")).toBeVisible();
+    await expect(mood("Mood: 😄 Great")).toBeVisible();
 
-    await mood("😄 Great").click();
+    await mood("Mood: 😄 Great").click();
     await dialog.getByRole("button", { name: "Clear this day" }).click();
     await expect(mood("Mood")).toBeVisible();
   });

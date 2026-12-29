@@ -1,9 +1,9 @@
-import { useId, useState } from "react";
+import { memo, useId, useState } from "react";
 import { ChevronDown, ChevronRight } from "lucide-react";
 import { Button, cn } from "@lifeline/ui";
-import { useDayMark, useDaylog, type DateStr } from "@lifeline/core";
+import { appById, useDayMark, useDaylog, type DateStr } from "@lifeline/core";
 import { DaylogList } from "@lifeline/editor";
-import { wordCount } from "../domain/written";
+import { dayWordCount } from "../domain/written";
 
 /**
  * The strip under a Day's date (ADR 0144): **What happened**, folded, then
@@ -23,7 +23,7 @@ export function DayStrip({ date, today, body }: { date: DateStr; today: DateStr;
 
 /** How many words the Day holds, following what is typed. */
 function Words({ body }: { body: string }) {
-  const count = wordCount(body);
+  const count = dayWordCount(body);
   return (
     <span className="text-muted-foreground py-1.5 text-xs tabular-nums">
       {count} {count === 1 ? "word" : "words"}
@@ -36,7 +36,7 @@ function Words({ body }: { body: string }) {
  * at the foot of the strip (`order-last basis-full`), so the strip's other
  * items keep their place in the row above it.
  */
-function WhatHappened({ date, ahead }: { date: DateStr; ahead: boolean }) {
+const WhatHappened = memo(function WhatHappened({ date, ahead }: { date: DateStr; ahead: boolean }) {
   const items = useDaylog(date);
   const [open, setOpen] = useState(false);
   const listId = useId();
@@ -45,11 +45,11 @@ function WhatHappened({ date, ahead }: { date: DateStr; ahead: boolean }) {
   }
   return (
     <>
-      {/* 28px on the desk; on a narrow page its hit area grows to the 44px a thumb needs (ADR 0064). */}
+      {/* 28px on the desk; on a narrow page its hit area grows past the 44px a thumb needs, and the unfolded list starts below it (ADR 0064). */}
       <Button
         variant="ghost"
         size="sm"
-        className="text-muted-foreground relative -ml-2 cq-max-md:after:absolute cq-max-md:after:-inset-2"
+        className="text-muted-foreground relative -ml-2 cq-max-md:after:absolute cq-max-md:after:-inset-x-2 cq-max-md:after:-inset-y-2.5"
         aria-expanded={open}
         aria-controls={listId}
         onClick={() => setOpen((o) => !o)}
@@ -59,12 +59,12 @@ function WhatHappened({ date, ahead }: { date: DateStr; ahead: boolean }) {
           {ahead ? "Planned" : "What happened"} · {items.length}
         </span>
       </Button>
-      <div id={listId} hidden={!open} className="order-last max-h-64 min-w-0 basis-full overflow-y-auto pb-2">
+      <div id={listId} hidden={!open} className="order-last max-h-64 min-w-0 basis-full overflow-y-auto pb-2 cq-max-md:mt-1.5 cq-max-md:[&_a]:min-h-11">
         {open && <DaylogList items={items} compact />}
       </div>
     </>
   );
-}
+});
 
 /**
  * The Day's mark (ADR 0144): its Mood, in its name and colour, read through
@@ -72,7 +72,7 @@ function WhatHappened({ date, ahead }: { date: DateStr; ahead: boolean }) {
  * opens that App's own dialog on the date; the Journal never writes a Mood.
  * Not offered on a day still ahead, nor when no App marks the date.
  */
-function DayMarkButton({ date }: { date: DateStr }) {
+const DayMarkButton = memo(function DayMarkButton({ date }: { date: DateStr }) {
   const mark = useDayMark(date);
   const [open, setOpen] = useState(false);
   if (!mark) return null;
@@ -84,13 +84,15 @@ function DayMarkButton({ date }: { date: DateStr }) {
         variant="ghost"
         size="sm"
         aria-haspopup="dialog"
-        className={cn("relative min-w-0 cq-max-md:after:absolute cq-max-md:after:-inset-2", !mark.color && "text-muted-foreground")}
+        className={cn("relative min-w-0 cq-max-md:after:absolute cq-max-md:after:-inset-x-2 cq-max-md:after:-inset-y-2.5", !mark.color && "text-muted-foreground")}
         onClick={() => setOpen(true)}
       >
         {mark.color && <span data-mark-colour aria-hidden className="size-2.5 shrink-0 rounded-full" style={{ background: mark.color }} />}
+        {/* A set mark reads as its value alone ("🙂 Good"): name the App to a screen reader. */}
+        {mark.color && <span className="sr-only">{appById(mark.appId)?.title}: </span>}
         <span className="truncate">{mark.label}</span>
       </Button>
       {open && <Dialog open onOpenChange={setOpen} initial={mark.open.initial} />}
     </>
   );
-}
+});
