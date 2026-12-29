@@ -9,8 +9,6 @@ import { journalDocHref, leadsTo, TEMPLATES_TAB, templatesHref, typeHref, TYPES_
 import { TypeReports } from "../components/TypeReports";
 import { TemplatesTab } from "./TemplatesScreen";
 
-export { journalDocHref, typeHref };
-
 /** The Journal Module's id: what a user-defined type names to be homed here. */
 export const JOURNAL_MODULE = "journal";
 
@@ -65,6 +63,8 @@ export function TypesScreen() {
   const narrow = useNarrow();
   if (only) return <TypesTab only={only} />;
   const tab = params.get("tab") === TEMPLATES_TAB ? TEMPLATES_TAB : "types";
+  // In the Phone dock the tabs are a select, so no tab is left to name its panel.
+  const panel = (label: string) => (narrow ? { "aria-label": label, "aria-labelledby": undefined } : {});
   return (
     <Page>
       <PageHeader title="Types" />
@@ -75,10 +75,10 @@ export function TypesScreen() {
             <TabsTrigger value={TEMPLATES_TAB}>Templates</TabsTrigger>
           </TabsList>
         </PhoneDock>
-        <TabsContent value="types" className="min-w-0">
+        <TabsContent value="types" className="min-w-0" {...panel("Types")}>
           <TypesTab />
         </TabsContent>
-        <TabsContent value={TEMPLATES_TAB} className="min-w-0">
+        <TabsContent value={TEMPLATES_TAB} className="min-w-0" {...panel("Templates")}>
           <TemplatesTab />
         </TabsContent>
       </Tabs>
