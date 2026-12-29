@@ -538,7 +538,7 @@ _Avoid_: daily note (old name), journal entry, log, diary page, entry (a Stat's)
 
 ### Week, Month, Quarter, Year
 The Journal's review Documents for a longer stretch, one each per ISO week (`2026-W42`), month, quarter and year, titled by that stretch: each with its own Template, the Daylog rolled up over its days, and a way through to the Days and shorter stretches inside it.
-_Avoid_: weekly note, review (a Review is my words on a work), period summary
+_Avoid_: weekly note, period summary, review on its own where a work's Review could be meant (a stretch's Document may be called its review, as the Journal's Reviews place does)
 
 ### Margin
 What lies beside a Day, or a review, in the Journal, in this order: its **Links** (the Day's Memories with Remember, its unlinked names, its Backlinks and its Local graph), its **month** as a small calendar (not the Calendar App), the **Reviews** it belongs to, and **On this day**. At the desk it is a column beside the page that one button, or `Ctrl+\` (`⌘\` on a Mac), shows and hides; the choice is kept on the device, never synced, and the page keeps a readable width while it is hidden, the button counting the Day's unlinked names. Below the desk's width (a phone, a narrow Window) one button opens it instead, as a Sheet with a tab for each part; following anything in it closes it. A review (a Week, Month, Quarter or Year) has one too, shown and hidden alike: its Links (no Memories, no Local graph), the calendar at its first day, the Reviews, On this day, then its **Reports**, with mentioned, seen and visited counted apart (ADR 0146). Today's parts, gathered under one name: nothing in it is stored.
