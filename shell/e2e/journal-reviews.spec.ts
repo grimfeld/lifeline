@@ -5,7 +5,8 @@ import { seedJournal, titlesOf, workLocally } from "./support/journal";
 /**
  * The Journal's places and its Reviews place (spec #901, ADR 0146): Write,
  * Reviews, Memories, Types, and a shelf of past reviews to start one from.
- * Which stretches the shelf lists is `reviews.test.ts`'s; the place list is
+ * Templates is Types' second tab. Which stretches the shelf lists is
+ * `reviews.test.ts`'s; the place list and where each old address leads are
  * `JournalModule.test.ts`'s.
  */
 
@@ -20,6 +21,9 @@ test("moving between the places: Write, Reviews, a review in it, Memories, Types
   await page.goto("/app/journal");
   await workLocally(page);
   await expect(place(page, "Write")).toHaveAttribute("aria-current", "page");
+  // Templates is a tab of Types now, not a place.
+  await expect(place(page, "Types")).toBeVisible();
+  await expect(place(page, "Templates")).toHaveCount(0);
 
   await place(page, "Reviews").click();
   await expect(page).toHaveURL(/\/app\/journal\/p$/);
@@ -63,4 +67,25 @@ test("a past review is started from the shelf, and opening it makes nothing unti
   await start.click();
   await expect(start).toBeHidden();
   await expect.poll(() => titlesOf(page, "year")).toContain(lastYear);
+});
+
+test("Templates is Types' second tab, kept in the address, and the old Templates page opens it", async ({ page }) => {
+  await page.goto("/app/journal/t");
+  await workLocally(page);
+  await expect(page.getByRole("tab", { name: "Types" })).toHaveAttribute("aria-selected", "true");
+
+  await page.getByRole("tab", { name: "Templates" }).click();
+  await expect(page).toHaveURL(/\/app\/journal\/t\?tab=templates$/);
+  await expect(page.getByText("Each kind of page has its own.")).toBeVisible();
+  await expect(place(page, "Types")).toHaveAttribute("aria-current", "page");
+
+  await page.reload();
+  await workLocally(page);
+  await expect(page.getByRole("tab", { name: "Templates" })).toHaveAttribute("aria-selected", "true");
+
+  // A link to one type's Templates, as the old Templates page had it, lands on that type's section.
+  await page.goto("/app/journal/templates#templates-week");
+  await workLocally(page);
+  await expect(page).toHaveURL(/\/app\/journal\/t\?tab=templates#templates-week$/);
+  await expect(page.locator("#templates-week")).toBeInViewport();
 });

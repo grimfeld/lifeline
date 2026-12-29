@@ -5,7 +5,7 @@ year, the moments you keep as Memories, and the people, places and other kinds o
 about.
 
 Its places, in the sidebar (on a phone, the tabs in the Phone dock): **Write**, **Reviews**,
-**Memories**, **Types** and **Templates**. Below them on the desk sit the links to its raw data.
+**Memories** and **Types**, with Templates as a tab of Types. Below them on the desk sit the links to its raw data.
 
 ## Journal
 
@@ -95,6 +95,9 @@ and the Templates every kind of page starts from.
 
 ### Types
 
+- **Types** opens on its **Types** tab; **Templates** is its second tab (on a phone, a choice in
+  the Phone dock). The tab is part of the address, so a link can open Templates, even on one
+  type's own section.
 - Your own kinds of page — Recipes, Essays, whatever you need — with the fields you give them.
   A type made here lives in the Journal.
 - **New type** — name it, give it fields and an icon.
@@ -103,13 +106,15 @@ and the Templates every kind of page starts from.
 - Open a type to see all its pages and its Reports — for example who was mentioned most — over
   this month, this year, all time or two dates you choose.
 
-### Templates
+### Templates — a tab of Types
 
 - Every kind of page has its own Templates: the starting text for a new Day, Week, Note,
   Chapter, Person, Place…
 - Type a name and press **Template** to add one. The first one, named after the type, is the
   default; pick another when you make a page.
 - A built-in kind with no Template of yours uses its own default.
+- **Templates** in a type's editor, or a type's templates button in the Bases, opens this tab on
+  that type's Templates. Old links to the Templates page land here too.
 
 ### Commands
 

@@ -16,7 +16,7 @@ export function basePath(type: string): string {
   return `/base/${type}`;
 }
 
-/** Route of a type's Templates: they all live on the Journal's Templates page (ADR 0068), one section per type. */
+/** Route of a type's Templates: they all live on the Journal's Types, its Templates tab (ADR 0146), one section per type. */
 export function templatesPath(type: string): string {
-  return `/app/journal/templates#templates-${type}`;
+  return `/app/journal/t?tab=templates#templates-${type}`;
 }

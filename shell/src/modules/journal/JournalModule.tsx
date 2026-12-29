@@ -1,5 +1,5 @@
 import { Navigate } from "react-router";
-import { CalendarRange, Images, LayoutTemplate, NotebookPen, Shapes } from "lucide-react";
+import { CalendarRange, Images, NotebookPen, Shapes } from "lucide-react";
 import { handModule, type ModulePlace } from "../handModule";
 
 /** Home: the Journal opens on today. */
@@ -9,16 +9,15 @@ function JournalHome() {
 
 /**
  * The Journal's places (ADR 0146): Write (today's Day), Reviews (this week,
- * month, quarter and year, then the past ones), Memories, Types, and
- * Templates until it becomes Types' second tab. A stretch is chosen inside
- * Reviews, never here.
+ * month, quarter and year, then the past ones), Memories, and Types, whose
+ * second tab is Templates (`/app/journal/t?tab=templates`, still the Types
+ * place). A stretch is chosen inside Reviews, never here.
  */
 export const JOURNAL_PLACES: ModulePlace[] = [
   { key: "write", title: "Write", icon: NotebookPen, screen: "notes.journal" },
   { key: "reviews", title: "Reviews", icon: CalendarRange, screen: "notes.reviews", nested: true },
   { key: "memories", title: "Memories", icon: Images, screen: "memories.memories" },
   { key: "types", title: "Types", icon: Shapes, screen: "notes.types" },
-  { key: "templates", title: "Templates", icon: LayoutTemplate, screen: "notes.templates" },
 ];
 
 /**

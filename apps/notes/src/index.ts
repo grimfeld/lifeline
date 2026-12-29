@@ -32,7 +32,7 @@ const PeriodScreen = lazyChunk(() => import("./screens/PeriodScreen").then((m) =
 const JournalDocScreen = lazyChunk(() => import("./screens/TypesScreen").then((m) => ({ default: m.JournalDocScreen })));
 const OldCollectionsRedirect = lazyChunk(() => import("./screens/TypesScreen").then((m) => ({ default: m.OldCollectionsRedirect })));
 const TypesScreen = lazyChunk(() => import("./screens/TypesScreen").then((m) => ({ default: m.TypesScreen })));
-const TemplatesScreen = lazyChunk(() => import("./screens/TemplatesScreen").then((m) => ({ default: m.TemplatesScreen })));
+const OldTemplatesRedirect = lazyChunk(() => import("./screens/TemplatesScreen").then((m) => ({ default: m.OldTemplatesRedirect })));
 const JournalScreen = lazyChunk(() => import("./screens/JournalScreen").then((m) => ({ default: m.JournalScreen })));
 
 const APP_ID = "notes";
@@ -67,10 +67,10 @@ export const notesApp: AppManifest = {
     { id: "notes.period", title: "Review", path: "journal/p/:key", icon: CalendarRange, component: PeriodScreen, hidden: true },
     { id: "notes.types", title: "Types", path: "journal/t", icon: Shapes, component: TypesScreen },
     { id: "notes.type", title: "Type", path: "journal/t/:type", component: TypesScreen, hidden: true },
-    // The old "Collections" links, kept working.
+    // The old "Collections" links, and the old Templates page (now Types' Templates tab, `journal/t?tab=templates`, ADR 0146), kept working.
     { id: "notes.collections", title: "Collections", path: "journal/c", component: OldCollectionsRedirect, hidden: true },
     { id: "notes.collection", title: "Collection", path: "journal/c/:type", component: OldCollectionsRedirect, hidden: true },
-    { id: "notes.templates", title: "Templates", path: "journal/templates", icon: LayoutTemplate, component: TemplatesScreen },
+    { id: "notes.templates", title: "Templates", path: "journal/templates", icon: LayoutTemplate, component: OldTemplatesRedirect, hidden: true },
     { id: "notes.doc", title: "Page", path: "journal/d/:id", component: JournalDocScreen, hidden: true },
   ],
   cards: [
