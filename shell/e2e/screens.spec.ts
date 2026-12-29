@@ -1561,6 +1561,21 @@ async function seedDayMemory(page: Page) {
   await expect(page.getByRole("region", { name: "Memories" })).toBeVisible();
 }
 
+/** Remember in the Memories place, bringing back a long-titled Memory from the past. */
+async function openRemember(page: Page) {
+  await workLocally(page);
+  await page.evaluate(
+    async ({ coreUrl, long }: { coreUrl: string; long: string }) => {
+      const core = await import(/* @vite-ignore */ coreUrl);
+      // Two, so Another shows.
+      for (const date of ["2001-01-15", "2000-01-15"]) await core.createDocument({ type: "memories_memory", title: `${long} ${date}`, folder: "Memories", fields: { date, about: [] } });
+    },
+    { coreUrl: CORE_URL, long: longText("memory") },
+  );
+  await page.getByRole("button", { name: "Remember" }).click();
+  await expect(page.getByRole("dialog", { name: "Remember" }).getByRole("link", { name: new RegExp(longText("memory").slice(0, 20)) })).toBeVisible();
+}
+
 /** The Day with its margin hidden (#892): at the desk, the page at its reading width; on a phone the margin is never a column, so nothing to hide. */
 async function hideMargin(page: Page) {
   await workLocally(page);
@@ -2024,6 +2039,8 @@ const SCREENS: ScreenCase[] = [
   // The Memories grid (ADR 0136): a tile with the longest title, and the empty state.
   { name: "Journal · Memories", path: "/app/journal/memories", type: "memories_memory" },
   { name: "Journal · Memories (none)", path: "/app/journal/memories" },
+  // Remember from the Memories place (#933): its dialog over a long-titled Memory from the past.
+  { name: "Journal · Memories, Remember", path: "/app/journal/memories", afterOpen: openRemember },
   // A Memory's page (ADR 0136): the longest title, and an About of three long-titled Documents.
   { name: "Journal · Memory", path: "/app/journal/memories/:id", type: "memories_memory" },
   {

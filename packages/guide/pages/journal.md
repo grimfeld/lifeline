@@ -187,6 +187,8 @@ of its own (the day it happened, today unless you say otherwise), its words and 
   tile shows the Memory's first photo, or its title alone when it has none, with its title and
   its date; tap one to open the Memory. With no Memories yet it says so and offers **New
   memory**.
+  When there is a Memory from a past day, **Remember** sits at the top (on a phone, in the Phone
+  dock): it brings back the same Memory as today's Day, in a dialog, with **Another** (below).
 - **New memory** — pick or take a photo (or skip it), then give it a title and its day; the
   Memory is kept with the photo in its text and opens on its own page for the words. A photo is
   shrunk like any attachment; one over 20 MB, or a file that is not an image, is refused and
