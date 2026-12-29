@@ -1,4 +1,4 @@
-import { type DateStr } from "@lifeline/core";
+import { diffDays, type DateStr } from "@lifeline/core";
 import { PERIOD_KINDS, daysOf, kindOfKey, periodKey, periodLabel, periodRange, shiftPeriod, type PeriodKind } from "./periods";
 import { ownWords, writtenDates, type DayLike } from "./written";
 
@@ -14,7 +14,8 @@ export type ShelfReview = { key: string; label: string; written: boolean; words:
 /** A current review: its stretch, the days left in it after today, and its words when written. */
 export type CurrentReview = { kind: PeriodKind; key: string; label: string; daysLeft: number; written: boolean; words: string };
 
-const dayNumber = (date: DateStr) => Math.round(Date.parse(`${date}T00:00:00Z`) / 86400000);
+/** The first day a stretch can be titled from (`kindOfKey`): a Day dated earlier reaches the shelf nowhere. */
+const FIRST_DAY: DateStr = "1000-01-01";
 
 /** The reviews of `kind` among `notes`, by title, each read as written (own words beyond its Template's headings) or not. */
 function reviewsOf(notes: readonly DayLike[], kind: PeriodKind): (key: string) => { written: boolean; words: string } {
@@ -26,7 +27,7 @@ function reviewsOf(notes: readonly DayLike[], kind: PeriodKind): (key: string) =
 export function currentReviews(today: DateStr, notes: readonly DayLike[]): CurrentReview[] {
   return PERIOD_KINDS.map((kind) => {
     const key = periodKey(kind, today);
-    return { kind, key, label: periodLabel(key), daysLeft: dayNumber(periodRange(key)!.to) - dayNumber(today), ...reviewsOf(notes, kind)(key) };
+    return { kind, key, label: periodLabel(key), daysLeft: diffDays(today, periodRange(key)!.to), ...reviewsOf(notes, kind)(key) };
   });
 }
 
@@ -36,15 +37,15 @@ export function currentReviews(today: DateStr, notes: readonly DayLike[]): Curre
  * that kind, whichever is older. Nothing written and no review: none.
  */
 export function reviewShelf(kind: PeriodKind, today: DateStr, notes: readonly DayLike[]): ShelfReview[] {
-  const written = [...writtenDates(notes)].filter((d) => d <= today);
+  const written = [...writtenDates(notes)].filter((d) => d >= FIRST_DAY && d <= today);
   const reviewStarts = notes.flatMap((n) => (n.type === kind && kindOfKey(n.title) === kind ? [periodRange(n.title)?.from].filter((d): d is DateStr => !!d && d <= today) : []));
   const earliest = [...written, ...reviewStarts].sort()[0];
   if (!earliest) return [];
   const writtenSet = new Set(written);
   const reviewOf = reviewsOf(notes, kind);
-  const oldest = periodKey(kind, earliest);
   const out: ShelfReview[] = [];
-  for (let key = shiftPeriod(periodKey(kind, today), -1); periodRange(key)!.to >= periodRange(oldest)!.from; key = shiftPeriod(key, -1)) {
+  // Back from the last stretch to the one holding `earliest`, or to the last one that can be titled.
+  for (let key = shiftPeriod(periodKey(kind, today), -1); (periodRange(key)?.to ?? "") >= earliest; key = shiftPeriod(key, -1)) {
     out.push({ key, label: periodLabel(key), ...reviewOf(key), days: daysOf(key).filter((d) => writtenSet.has(d)).length });
   }
   return out;

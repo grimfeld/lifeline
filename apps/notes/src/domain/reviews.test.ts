@@ -52,6 +52,24 @@ describe("reviewShelf", () => {
   });
 });
 
+describe("reviewShelf with a Day dated before the year 1000", () => {
+  // A mistyped year or an import: no stretch is titled that far back.
+  const stray = [day("0999-05-01", "Old."), day("0202-10-14", "Older.")];
+
+  it("skips it when choosing how far back to reach", () => {
+    const notes = [...stray, day("2026-09-30", "Rain.")];
+    expect(reviewShelf("week", TODAY, notes).map((r) => r.key)).toEqual(["2026-W41", "2026-W40"]);
+    expect(reviewShelf("year", TODAY, notes)).toEqual([]);
+    expect(reviewShelf("week", TODAY, stray)).toEqual([]);
+  });
+
+  it("reaches back to a Day in the first year a stretch can be titled", () => {
+    const notes = [...stray, day("1000-01-02", "First.")];
+    expect(reviewShelf("week", TODAY, notes).at(-1)).toMatchObject({ key: "1000-W01" });
+    expect(reviewShelf("year", TODAY, notes).at(-1)).toMatchObject({ key: "1000", days: 1 });
+  });
+});
+
 describe("currentReviews", () => {
   it("gives this week, month, quarter and year with the days left after today and their opening words", () => {
     const notes = [review("week", "2026-W42", "## How the week went\nBusy so far."), review("year", "2026", "## What mattered\n")];
