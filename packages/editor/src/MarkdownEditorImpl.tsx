@@ -98,7 +98,7 @@ export function MarkdownEditor({
   onQuietChange?: (quiet: boolean) => void;
   /** The editor's accessible name: what a screen reader calls the text box. */
   label?: string;
-  /** Set while the page's save is failing: the Not saved yet line shows, above the writing row (spec #897). */
+  /** Set while the Document's save is failing: the Not saved yet line shows, above the writing row (spec #897). */
   notSaved?: NotSaved | null;
 }) {
   const host = useRef<HTMLDivElement>(null);
@@ -304,14 +304,22 @@ export function MarkdownEditor({
     });
   }, [isMobile, focused, boxHeight, hasLine]);
 
-  // The line stays for as long as the page isn't saved, whether or not the text has the caret:
-  // in the page above the row (or at its foot), and on a phone that is writing, on the row in the dock.
-  const docked = isMobile && focused && view;
+  // The line stays for as long as the Document isn't saved, whether or not the text has the caret:
+  // on a phone that is writing, on the row in the dock; at the desk, in the page above the row;
+  // and with nothing being written, at the editor's foot.
+  let foot: React.ReactNode = notSaved && <NotSavedLine onTryNow={notSaved.onTryNow} />;
+  if (focused && view && isMobile) foot = <EditorAccessoryBar view={view} inset={inset} above={notSaved && <NotSavedLine onTryNow={notSaved.onTryNow} className="px-3" />} />;
+  else if (focused && view)
+    foot = (
+      <>
+        {foot}
+        <EditorAccessoryBar view={view} place="page" />
+      </>
+    );
   return (
     <>
       <div ref={host} className={cn("ll-editor min-h-0 flex-1", className)} />
-      {notSaved && !docked && <NotSavedLine onTryNow={notSaved.onTryNow} />}
-      {focused && view && (isMobile ? <EditorAccessoryBar view={view} inset={inset} above={notSaved && <NotSavedLine onTryNow={notSaved.onTryNow} className="px-3" />} /> : <EditorAccessoryBar view={view} place="page" />)}
+      {foot}
     </>
   );
 }
