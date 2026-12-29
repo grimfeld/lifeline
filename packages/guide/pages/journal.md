@@ -5,7 +5,8 @@ year, the moments you keep as Memories, and the people, places and other kinds o
 about.
 
 Its places, in the sidebar (on a phone, the tabs in the Phone dock): **Write**, **Reviews**,
-**Memories** and **Types**, with Templates as a tab of Types. Below them on the desk sit the links to its raw data.
+**Memories**, **Types**, with Templates as a tab of Types, and **Overview**. Below them on the desk sit the links to its raw data.
+The Journal still opens on **Write**.
 
 ## Journal
 
@@ -153,9 +154,23 @@ A folder whose pages are hidden until you unlock it with a password. Where: the 
 - **Change private notes password…**
 - **Turn off private notes…** — offered while it is unlocked.
 
+### Overview
+
+The Journal's Cards on one page, a grid you may rearrange as on any Module's Overview.
+
+- It starts with the ten Cards that need nothing chosen first: **Journal**, **Daylog**, **Quick
+  capture**, **On this day**, **Journal streak**, **Writing stats**, **Recent notes**, **People
+  I've seen**, **Unresolved links** and **Random note**.
+- **Edit** (on a phone, in the Phone dock) to move, resize, configure or remove Cards; **Add card**
+  offers the other five, **Mentions of…**, **Pinned note**, **Folder**, **Tag** and **Saved
+  search**, with the Journal's Cards listed first. Each Card keeps the settings you give it.
+- **Reset to default** (in the **⋯** menu, once you have changed it) brings the ten back. Emptied,
+  the page offers **Add card** and **Reset to default**.
+- Each Workspace keeps its own arrangement.
+
 ### Cards
 
-Place these on a Screen or any Overview.
+Place these on a Screen or any Overview, the Journal's own included.
 
 - **Journal** — a day's page at a glance with its mood; click to write. Setting: day offset
   (0 today, -1 yesterday…).
