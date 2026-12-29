@@ -79,6 +79,17 @@ describe("the row at the desk", () => {
     expect(desk).toEqual(expect.arrayContaining(["Link a note", "Image", "Bold", "Italic", "Undo", "Redo", "Done"]));
   });
 
+  it("draws each key as the kit's Button, named by its Tip and with no title of its own", () => {
+    render(<EditorAccessoryBar view={view} place="page" />);
+    const keys = [...bar().querySelectorAll("button")].filter((b) => b.textContent !== "Done");
+    expect(keys.length).toBeGreaterThan(0);
+    for (const k of keys) {
+      expect(k.getAttribute("data-variant"), "the kit's ghost Button").toBe("ghost");
+      expect(k.hasAttribute("title")).toBe(false);
+      expect(k.getAttribute("aria-label")).toBeTruthy();
+    }
+  });
+
   it("formats the selection and keeps the caret in the text", () => {
     const v = realView("say hello", 4, 9);
     render(<EditorAccessoryBar view={v} place="page" />);

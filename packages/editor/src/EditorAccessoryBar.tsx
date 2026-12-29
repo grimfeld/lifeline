@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { usePhoneNavHeight } from "@lifeline/core";
-import { Button, cn, ThemeScopeSlot, useNarrow } from "@lifeline/ui";
+import { Button, cn, ThemeScopeSlot, Tip, useNarrow } from "@lifeline/ui";
 import { EditorView, keymap, type Command } from "@codemirror/view";
 import { cursorCharLeft, cursorCharRight, indentLess, indentMore, redo, undo } from "@codemirror/commands";
 import {
@@ -155,22 +155,21 @@ function Row({ view, keys, className, ...rest }: { view: EditorView; keys: Key[]
     <div {...rest} {...keepFocus} className={cn("flex min-h-12 min-w-0 shrink-0 items-center gap-1", className)} role="toolbar" aria-label="Markdown actions">
       <div className="flex min-w-0 flex-1 gap-0.5 overflow-x-auto px-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         {keys.map(({ label, icon: Icon, run }) => (
-          <button
-            key={label}
-            type="button"
-            aria-label={label}
-            title={label}
-            className={cn(
-              "text-muted-foreground hover:bg-accent hover:text-accent-foreground active:bg-accent active:text-accent-foreground focus-visible:ring-ring/50 flex shrink-0 items-center justify-center rounded-md focus-visible:ring-[3px] focus-visible:outline-none",
-              narrow ? "size-10" : "size-8",
-            )}
-            onClick={() => {
-              run(view);
-              view.focus();
-            }}
-          >
-            <Icon className={narrow ? "size-5" : "size-4"} />
-          </button>
+          <Tip key={label} label={label}>
+            {/* ui-allow: control-size — 40 px where it is narrow, a thumb's key in a row of seventeen; the kit has no 40 px icon size. */}
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              className={cn("text-muted-foreground active:bg-accent active:text-foreground", narrow && "size-10")}
+              onClick={() => {
+                run(view);
+                view.focus();
+              }}
+            >
+              <Icon className={narrow ? "size-5" : "size-4"} />
+            </Button>
+          </Tip>
         ))}
       </div>
       {/* At least 44px to touch where it is narrow; ends writing, so the caret goes with it. */}
