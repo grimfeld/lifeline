@@ -2063,7 +2063,8 @@ const SCREENS: ScreenCase[] = [
   { name: "Journal · One type", path: "/app/journal/t/:type", params: { type: "e2eperson" } },
   { name: "Journal · One type · two dates, To open", path: `/app/journal/t/:type?w=custom&from=${dayFromToday(-10)}`, params: { type: "e2eperson" }, afterOpen: reportToOpen },
   { name: "Journal · One type (old link)", path: "/app/journal/c/:type", params: { type: "e2eperson" } },
-  { name: "Journal · Templates", path: "/app/journal/templates" },
+  { name: "Journal · Types · Templates", path: "/app/journal/t?tab=templates" },
+  { name: "Journal · Templates (old link)", path: "/app/journal/templates" },
   { name: "Journal · Page", path: "/app/journal/d/:id", type: "template" },
   { name: "Vault · Thought", path: "/vault/d/:id", type: "thought" },
 
