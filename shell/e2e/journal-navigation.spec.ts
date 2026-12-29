@@ -533,6 +533,11 @@ test.describe("Journal navigation · the margin's Sheet on a phone (#893)", { ta
     await openMargin(page);
     await showTab(page, "Calendar");
     const cal = sheet(page).getByRole("group", { name: "Calendar" });
+    // A thumb's 44 px each way: the arrows, the title and the days.
+    for (const target of [cal.getByRole("button", { name: "Next month" }), cal.getByRole("button", { name: "March 1998" }), calendarTile(cal, "1998-03-10")]) {
+      const box = (await target.boundingBox())!;
+      expect(Math.min(box.width, box.height), "the calendar's arrows, title and days are at least 44 px each way").toBeGreaterThanOrEqual(44);
+    }
     await cal.getByRole("button", { name: "Next month" }).click();
     await expect(cal.getByRole("button", { name: "April 1998" })).toBeVisible();
     await cal.getByRole("button", { name: "Previous month" }).click();

@@ -130,8 +130,8 @@ function useDailies() {
   return { notes, dailies, written };
 }
 
-/** The margin's month, paging by itself; a day picked opens (and `onFollow` closes a Sheet). */
-function MarginCalendar({ date, open, onFollow }: { date: DateStr; open?: DateStr; onFollow?: () => void }) {
+/** The margin's month, paging by itself; a day picked opens (and `onFollow` closes a Sheet). On a phone's Sheet (`touch`), 44 px to a thumb. */
+function MarginCalendar({ date, open, touch, onFollow }: { date: DateStr; open?: DateStr; touch?: boolean; onFollow?: () => void }) {
   const navigate = useNavigate();
   const { written } = useDailies();
   return (
@@ -139,6 +139,7 @@ function MarginCalendar({ date, open, onFollow }: { date: DateStr; open?: DateSt
       date={date}
       open={open}
       written={written}
+      touch={touch}
       onPick={(d) => {
         onFollow?.();
         navigate(journalHref(d, todayStr()));
@@ -240,7 +241,7 @@ export function MarginSheetButton({ date, doc, index }: { date: DateStr; doc?: D
                 </TabsContent>
               )}
               <TabsContent value="calendar">
-                <MarginCalendar date={date} open={doc ? date : undefined} onFollow={close} />
+                <MarginCalendar date={date} open={doc ? date : undefined} touch={narrow} onFollow={close} />
               </TabsContent>
               <TabsContent value="reviews">
                 <MarginReviews date={date} touch={narrow} />
