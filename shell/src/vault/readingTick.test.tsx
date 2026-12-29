@@ -63,6 +63,20 @@ it("ticks a task while reading, and its Undo, pressed once the editor is gone, f
   expect((await getDocument(doc.id))?.rating).toBe(3);
 });
 
+it("an Undo pressed while the editor is open keeps the tags the page has by then", async () => {
+  const doc = await putDocument({ type: "page", title: "Errands", body: "- [ ] post #home", tags: ["errand"] });
+  await read(doc);
+  act(() => boxes()[0]!.click());
+  await until(async () => expect(await stored(doc.id)).toBe("- [x] post #home"));
+  // A tag added since, and the page drawn again with it.
+  await patchDocument(doc.id, { tags: [...(await getDocument(doc.id))!.tags, "later"] });
+  const now = (await getDocument(doc.id))!;
+  await act(async () => root!.render(<MemoryRouter><DocumentEditor doc={now} def={def} index={buildLinkIndex([now], [def])} showPanel={false} linksPanel={false} /></MemoryRouter>));
+  act(() => toasts.at(-1)!.undo());
+  await until(async () => expect(await stored(doc.id)).toBe("- [ ] post #home"));
+  expect([...(await getDocument(doc.id))!.tags].sort()).toEqual(["errand", "home", "later"]);
+});
+
 it("draws no box to tick on a page in Private", async () => {
   const doc = await putDocument({ type: "page", title: "Diary", body: "- [ ] secret", folder: "Private" });
   await read(doc);

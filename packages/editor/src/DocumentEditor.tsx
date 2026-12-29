@@ -391,9 +391,13 @@ export function DocumentEditor({ doc, def, index, autoFocus, showPanel = true, l
   const id = doc.id;
   const writeBody = async (update: BodyUpdate): Promise<void> => {
     if (gone.current || docRef.current.id !== id) return patchBody(id, update);
-    const next = update(latestBody());
+    const was = latestBody();
+    const next = update(was);
     if (next === null) return;
-    stage({ body: next, tags: effectiveTags(explicitTags, next) }, true);
+    // The tags the page has now (an Undo comes later than its tick), less those its text gives it.
+    const tags = Array.isArray(pending.current.tags) ? pending.current.tags : docRef.current.tags;
+    const inText = extractProseTags(was);
+    stage({ body: next, tags: effectiveTags(tags.filter((t) => !inText.includes(t)), next) }, true);
     setKeystrokes((k) => k + 1);
   };
   const onToggleTask = inPrivateFolder(doc.folder) ? undefined : (at: TaskPlace) => void tickTask(at, writeBody);
