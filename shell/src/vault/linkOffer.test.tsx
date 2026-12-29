@@ -97,6 +97,7 @@ it("focuses the list of choices, named, its first choice the active one, so a sc
   await until(() => expect(document.activeElement?.getAttribute("role")).toBe("listbox"));
   const list = document.activeElement!;
   expect(list.getAttribute("aria-label")).toBe("What to make");
+  expect((list as HTMLElement).tabIndex, "in the Tab order, so Tab comes back to it").toBe(0);
   await until(() => {
     const active = document.getElementById(list.getAttribute("aria-activedescendant") ?? "");
     expect(active?.getAttribute("role")).toBe("option");

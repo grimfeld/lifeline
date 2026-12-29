@@ -83,9 +83,11 @@ export function LinkOfferHost() {
         <DialogContent
           className="gap-3 p-0 sm:max-w-sm"
           // The named list of choices takes the focus, not its first button: it says which choice is active,
-          // Enter picks it (a Thought, first) and the arrows move between them.
+          // Enter picks it (a Thought, first) and the arrows move between them. cmdk takes the list out of the
+          // Tab order (its tabIndex -1 over ours): put back, Tab and Shift+Tab come round to it from Close.
           onOpenAutoFocus={(e) => {
             e.preventDefault();
+            if (list.current) list.current.tabIndex = 0;
             list.current?.focus();
           }}
         >
@@ -97,7 +99,7 @@ export function LinkOfferHost() {
           {name !== null && (
             <Command className="bg-transparent pb-2">
               <NameActive list={list} />
-              <CommandList ref={list} label="What to make" className="max-h-none outline-none">
+              <CommandList ref={list} label="What to make" className="max-h-none rounded-md outline-none focus-visible:ring-3 focus-visible:ring-ring/50">
                 <CommandGroup>
                   {entries.map((e, i) => (
                     <CommandItem key={e.key} value={e.key} onSelect={() => void choose(name, e)} className={cn("min-w-0", narrow && "min-h-11")}>

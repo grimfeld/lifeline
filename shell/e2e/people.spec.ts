@@ -142,6 +142,28 @@ test("a link with no page becomes a Person, and then leads to them", { tag: "@al
   expect(await inCore(page, async (core, id: string) => (await core.getDocument(id))?.body, dayId)).toBe("Coffee with [[Léa Martin]].");
 });
 
+test("the link offer's choices are reached again by Tab and Shift+Tab, and Enter still makes a Thought", async ({ page }) => {
+  await openDay(page, "2001-02-06", "Tea with [[Paul Leroy]].");
+  await page.getByRole("button", { name: /Reading mode/ }).click();
+  await page.locator("a.wikilink-unresolved", { hasText: "Paul Leroy" }).click();
+
+  const offer = page.getByRole("dialog", { name: "Make “Paul Leroy”" });
+  const list = offer.getByRole("listbox", { name: "What to make" });
+  const close = offer.getByRole("button", { name: "Close" });
+  await expect(list).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(close).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(list, "Tab comes back round to the choices").toBeFocused();
+  await page.keyboard.press("Shift+Tab");
+  await expect(close).toBeFocused();
+  await page.keyboard.press("Shift+Tab");
+  await expect(list, "Shift+Tab comes back to them too").toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(offer).toHaveCount(0);
+  await expect(page.getByRole("dialog", { name: "Paul Leroy" })).toBeVisible();
+});
+
 test("a name selected in a Day becomes a Person under World, and a link to them", async ({ page }) => {
   const dayId = await openDay(page, "2001-02-04", "Met Léa Martin at the market.");
   await selectText(page.locator(".cm-content"), "Léa Martin");
