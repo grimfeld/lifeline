@@ -147,7 +147,8 @@ Place these on a Screen or any Overview.
   many, which type.
 - **Mentions of…** — every page that links to one page you choose, newest first.
 - **Unresolved links** — `[[links]]` that point at nothing yet; create the page in one click.
-  Sort by most mentioned or by name.
+  Sort by most mentioned, by name, or newest first: the link written most recently on top, going
+  by the Day it is on, or another page's last edit.
 - **On this day** — Days from the same date in earlier years; optionally also 1 and 4 weeks ago.
 - **Journal streak** — the days you actually wrote: current and longest run.
 - **Writing stats** — words this week and month, entries per month.

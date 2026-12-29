@@ -39,15 +39,17 @@ export interface Mention {
   when: string;
 }
 
+/** When a Document said what it says: a Day's own date, any other's last edit. */
+function whenOf(src: Document | undefined): string {
+  if (!src) return "";
+  return src.type === DAILY ? src.title : src.updatedAt.slice(0, 10) || src.createdAt;
+}
+
 /** Linked mentions of a note, newest first (daily notes by date, others by last edit). */
 export function mentionsOf(index: LinkIndex, noteId: string): Mention[] {
   return index
     .backlinksTo(noteId)
-    .map((b) => {
-      const src = index.byId.get(b.sourceId);
-      const when = !src ? "" : src.type === DAILY ? src.title : src.updatedAt.slice(0, 10) || src.createdAt;
-      return { noteId: b.sourceId, context: b.context, when };
-    })
+    .map((b) => ({ noteId: b.sourceId, context: b.context, when: whenOf(index.byId.get(b.sourceId)) }))
     .sort((a, b) => b.when.localeCompare(a.when));
 }
 
@@ -57,11 +59,14 @@ export interface UnresolvedEntry {
   noteIds: string[];
 }
 
+/** By mentions, by name, or by the latest page linking the name. */
+export type UnresolvedSort = "count" | "name" | "newest";
+
 /**
  * Unresolved link names with the notes mentioning them. The index keys are
  * normalized; the display name is recovered from the first mention's link text.
  */
-export function unresolvedEntries(index: LinkIndex, sort: "count" | "name" = "count"): UnresolvedEntry[] {
+export function unresolvedEntries(index: LinkIndex, sort: UnresolvedSort = "count"): UnresolvedEntry[] {
   const out: UnresolvedEntry[] = [];
   for (const [key, noteIds] of index.unresolved) {
     let name = key;
@@ -72,7 +77,11 @@ export function unresolvedEntries(index: LinkIndex, sort: "count" | "name" = "co
     }
     out.push({ name, noteIds });
   }
-  return out.sort((a, b) => (sort === "count" ? b.noteIds.length - a.noteIds.length || a.name.localeCompare(b.name) : a.name.localeCompare(b.name)));
+  const newest = (e: UnresolvedEntry) => e.noteIds.map((id) => whenOf(index.byId.get(id))).sort().at(-1) ?? "";
+  return out.sort((a, b) => {
+    const first = sort === "count" ? b.noteIds.length - a.noteIds.length : sort === "newest" ? newest(b).localeCompare(newest(a)) : 0;
+    return first || a.name.localeCompare(b.name);
+  });
 }
 
 /** Append a plain bullet line to a note body (Quick capture "bullet" prefix). */
