@@ -1,0 +1,42 @@
+[
+  {
+    "url": "https://github.com/grimfeld/lifeline/raw/ship-media/pr-895/01.png",
+    "caption": "Open the Journal on today's Day. The page opens on your words; under the date (\"<weekday> <day> <month> · W<nn> · today\") sits a row: **What happened · <count>**, folded, then **Mood** and the word count."
+  },
+  {
+    "url": "https://github.com/grimfeld/lifeline/raw/ship-media/pr-895/02.png",
+    "caption": "Tap **What happened**. It unfolds into the same lines, in the same order, as the Daylog drew before; tap a line and it opens its source."
+  },
+  {
+    "url": "https://github.com/grimfeld/lifeline/raw/ship-media/pr-895/03.png",
+    "caption": "Open the Day again (or another Day and back). What happened is folded again."
+  },
+  {
+    "url": "https://github.com/grimfeld/lifeline/raw/ship-media/pr-895/04.png",
+    "caption": "Open a Day with nothing recorded. It reads \"Nothing recorded this day\" and does not unfold."
+  },
+  {
+    "url": "https://github.com/grimfeld/lifeline/raw/ship-media/pr-895/05.png",
+    "caption": "Open a Day still ahead with something planned. The row is named **Planned**, and no Mood is offered."
+  },
+  {
+    "url": "https://github.com/grimfeld/lifeline/raw/ship-media/pr-895/06.png",
+    "caption": "On a Day whose text has a plain ```daylog block, look at the page: the block isn't drawn a second time. Open the Day's Peek or the Vault: the block still draws there. (Shown: the Day's page, with no block drawn in its text; the Peek and the Vault weren't captured.)"
+  },
+  {
+    "url": "https://github.com/grimfeld/lifeline/raw/ship-media/pr-895/07.png",
+    "caption": "7 (the dialog). Tap **Mood** on today's Day. Mood's own dialog opens on that date; pick a mood and the row shows its name and colour. Open it again to change it, then clear it: the row reads \"Mood\" again."
+  },
+  {
+    "url": "https://github.com/grimfeld/lifeline/raw/ship-media/pr-895/08.png",
+    "caption": "Tap **Mood** on today's Day. Mood's own dialog opens on that date; pick a mood and the row shows its name and colour. Open it again to change it, then clear it: the row reads \"Mood\" again."
+  },
+  {
+    "url": "https://github.com/grimfeld/lifeline/raw/ship-media/pr-895/09.png",
+    "caption": "Type a few words in the Day. The word count follows as you type; headings and the daylog block aren't counted."
+  },
+  {
+    "url": "https://github.com/grimfeld/lifeline/raw/ship-media/pr-895/10.png",
+    "caption": "On a phone (or a narrow Window on the desk), check the row: each control is easy to tap (at least 44 px), and the page takes the narrow layout without scrolling sideways."
+  }
+]
