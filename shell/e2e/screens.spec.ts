@@ -1517,6 +1517,34 @@ async function seedWrittenNeighbours(page: Page) {
   await expect(page.getByRole("link", { name: /^Next written Day/ })).toBeVisible();
 }
 
+/** The ISO week key (`2026-W42`) of a local day `YYYY-MM-DD`: the week belongs to the year of its Thursday. */
+function isoWeekKey(date: string): string {
+  const [y, m, d] = date.split("-").map(Number);
+  const at = new Date(Date.UTC(y!, m! - 1, d!));
+  at.setUTCDate(at.getUTCDate() + 3 - ((at.getUTCDay() + 6) % 7));
+  const week = Math.floor((at.getTime() - Date.UTC(at.getUTCFullYear(), 0, 1)) / 86400000 / 7) + 1;
+  return `${at.getUTCFullYear()}-W${String(week).padStart(2, "0")}`;
+}
+
+/**
+ * Reviews with a shelf (ADR 0146): this week's review and a past one written with the longest
+ * words, and a written Day in the week between, so the shelf holds a written and an unwritten row.
+ */
+async function seedReviews(page: Page) {
+  await workLocally(page);
+  const [now, past, between] = [isoWeekKey(dayFromToday(0)), isoWeekKey(dayFromToday(-14)), dayFromToday(-7)];
+  await page.evaluate(
+    async ({ coreUrl, long, now, past, between }) => {
+      const core = await import(/* @vite-ignore */ coreUrl);
+      await core.createDocument({ type: "week", title: now, body: `## How the week went\n${long}` });
+      await core.createDocument({ type: "week", title: past, body: `## How the week went\n${long}` });
+      await core.createDocument({ type: "daily", title: between, body: long });
+    },
+    { coreUrl: CORE_URL, long: longText("review"), now, past, between },
+  );
+  await expect(page.getByRole("region", { name: "Past reviews" }).getByText("not written").first()).toBeVisible();
+}
+
 /** A Memory dated today with the longest title, so today's Day shows it in the Memories panel. */
 async function seedDayMemory(page: Page) {
   await workLocally(page);
@@ -1961,6 +1989,9 @@ const SCREENS: ScreenCase[] = [
   { name: "Journal · Day, What happened unfolded", path: "/app/journal", afterOpen: unfoldWhatHappened },
   { name: "Journal · Day, margin hidden", path: "/app/journal", afterOpen: hideMargin },
   { name: "Journal · Day, the margin's Sheet", path: "/app/journal", afterOpen: openMarginSheet },
+  // Reviews (ADR 0146): the current four and the shelf, with long reviews, and with none (the seed's Days are today's).
+  { name: "Journal · Reviews", path: "/app/journal/p", afterOpen: seedReviews },
+  { name: "Journal · Reviews (none)", path: "/app/journal/p" },
   { name: "Journal · Week", path: "/app/journal/p/:key", params: { key: "2026-W42" } },
   { name: "Journal · Year", path: "/app/journal/p/2026" },
   // A date with no Day and a period with no review keep the sidebar (#206).

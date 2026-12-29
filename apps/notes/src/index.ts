@@ -27,6 +27,7 @@ import { RandomNoteCard, randomTitle, useRandomTypeOptions } from "./cards/Rando
 import { SavedSearchCard, searchTitle } from "./cards/SavedSearchCard";
 
 // Screens load on first visit (ADR 0099); the rest of the manifest stays eager.
+const ReviewsScreen = lazyChunk(() => import("./screens/ReviewsScreen").then((m) => ({ default: m.ReviewsScreen })));
 const PeriodScreen = lazyChunk(() => import("./screens/PeriodScreen").then((m) => ({ default: m.PeriodScreen })));
 const JournalDocScreen = lazyChunk(() => import("./screens/TypesScreen").then((m) => ({ default: m.JournalDocScreen })));
 const OldCollectionsRedirect = lazyChunk(() => import("./screens/TypesScreen").then((m) => ({ default: m.OldCollectionsRedirect })));
@@ -61,7 +62,8 @@ export const notesApp: AppManifest = {
   color: "var(--chart-green)",
   types: typesWithIcons,
   screens: [
-    { id: "notes.journal", title: "Today", path: "journal", icon: NotebookPen, component: JournalScreen },
+    { id: "notes.journal", title: "Write", path: "journal", icon: NotebookPen, component: JournalScreen },
+    { id: "notes.reviews", title: "Reviews", path: "journal/p", icon: CalendarRange, component: ReviewsScreen },
     { id: "notes.period", title: "Review", path: "journal/p/:key", icon: CalendarRange, component: PeriodScreen, hidden: true },
     { id: "notes.types", title: "Types", path: "journal/t", icon: Shapes, component: TypesScreen },
     { id: "notes.type", title: "Type", path: "journal/t/:type", component: TypesScreen, hidden: true },

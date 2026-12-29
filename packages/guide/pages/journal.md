@@ -4,15 +4,15 @@ Living day to day in writing: one page per Day, a review for each week, month, q
 year, the moments you keep as Memories, and the people, places and other kinds of page you write
 about.
 
-Its sidebar (on a phone, the tabs in the Phone dock): **Today**, **This week**, **This month**,
-**This quarter**, **This year**, **Memories**, **Types** and **Templates**.
+Its places, in the sidebar (on a phone, the tabs in the Phone dock): **Write**, **Reviews**,
+**Memories**, **Types** and **Templates**. Below them on the desk sit the links to its raw data.
 
 ## Journal
 
 What you keep here: Days, Weeks, Months, Quarters and Years, your own Types (Recipes, Essays…)
 and the Templates every kind of page starts from.
 
-### Today — the Day page
+### Write — the Day page
 
 - One page per day, titled by its date. Today's Day is made for you the first time you open it,
   from the Day's Template, so you can start typing at once.
@@ -67,11 +67,20 @@ and the Templates every kind of page starts from.
 
 ### Reviews — week, month, quarter, year
 
-- **Open this week's review** — opens the current Week. Where: the sidebar, or the palette
-  (Ctrl+K).
+- **The Reviews place** opens on this week, month, quarter and year, each with the days left in
+  it ("4 days left", "last day") and its opening words, or **Not written yet**. Tap one to open it.
+- Below them, **Past reviews**: the stretches gone by, newest first, written or not. Choose
+  **Weeks**, **Months**, **Quarters** or **Years** beside the heading (on a phone, in the Phone
+  dock). A written one shows its opening words; one not written says how many written Days it
+  can draw on. The shelf reaches back to your earliest written Day, or your earliest review of
+  that kind if it is older; **Show older** lists more. With nothing written yet it says so.
+- Opening a past review that is not written offers **Start the review**; nothing is made until
+  you press it.
+- **Open this week's review** — opens the current Week. Where: the palette (Ctrl+K), or the
+  Reviews place.
 - **Open this month's review** — opens the current Month.
 - **Open this quarter's review** and **Open this year's review** — the current Quarter and Year.
-  Where: the sidebar, or the palette.
+  Where: the palette, or the Reviews place.
 - A review is a page of its own, started from its Template ("How the week went", "What
   mattered", "What I learned", "Next week").
 - The current period's page is made when you open it; an older one shows **Start the review**.
@@ -104,7 +113,7 @@ and the Templates every kind of page starts from.
 
 ### Commands
 
-- **Open today** — today's Day. Where: the palette (Ctrl+K), or the sidebar's **Today**.
+- **Open today** — today's Day. Where: the palette (Ctrl+K), or the **Write** place.
 - **Go to date…** — keeps the palette open for a date or a period to type (`2023-03-14`,
   `2023-Q1`…); the row at the top opens it. Future dates open too, and nothing is made.
 - **New note…** — pick a kind of page (Recipe, Essay…), give it a title and, if you like,
