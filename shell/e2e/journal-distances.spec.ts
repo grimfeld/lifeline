@@ -124,3 +124,56 @@ test.describe("Journal distances · quiet days and week lines (#919)", () => {
     })).toBe("");
   });
 });
+
+test.describe("Journal distances · Month (#922)", () => {
+  const days = { "2001-02-13": "Lunch by the river.", "2001-02-14": "Valentine's, read through.", "2001-03-02": "Rain on the roof." };
+
+  test("zooming out to Month shows the open Day's month, a day is picked beside it, and picking it again opens its page", async ({ page }) => {
+    await seedJournal(page, { days });
+    await openDay(page, "2001-02-14");
+    await page.getByRole("radiogroup", { name: "Distance" }).getByRole("radio", { name: "Month" }).click();
+    await at(page, "/app/journal?d=2001-02-14&z=month");
+    const picked = page.getByRole("region", { name: "Picked Day" });
+    await expect(picked).toContainText("Valentine's, read through.");
+
+    // Another day is picked in place; Back returns to the one before.
+    const month = page.getByRole("region", { name: /February 2001/ });
+    await month.getByRole("button", { name: /13 Feb 2001, written/ }).click();
+    await at(page, "/app/journal?d=2001-02-13&z=month");
+    await expect(picked).toContainText("Lunch by the river.");
+    await page.goBack();
+    await at(page, "/app/journal?d=2001-02-14&z=month");
+
+    // Next and Alt+← move by a month, keeping the distance. The toolbar's Next month comes before the margin calendar's, which pages only itself.
+    await page.getByRole("button", { name: "Next month" }).first().click();
+    await at(page, "/app/journal?d=2001-03-14&z=month");
+    // The key waits for March to be on screen, which draws after the address moves.
+    await expect(page.getByRole("region", { name: /March 2001/ })).toBeVisible();
+    await page.keyboard.press("Alt+ArrowLeft");
+    await at(page, "/app/journal?d=2001-02-14&z=month");
+
+    // Picking the open day again goes to Page, on it.
+    await month.getByRole("button", { name: /13 Feb 2001, written/ }).click();
+    await at(page, "/app/journal?d=2001-02-13&z=month");
+    await month.getByRole("button", { name: /13 Feb 2001, written/ }).click();
+    await at(page, "/app/journal?d=2001-02-13");
+    await expect(page.getByRole("radiogroup", { name: "Distance" }).getByRole("radio", { name: "Page" })).toHaveAttribute("aria-checked", "true");
+    await expect(page.getByRole("textbox").filter({ hasText: "Lunch by the river." })).toBeVisible();
+  });
+
+  test("on a phone each day and Open page are 44 px to touch, and the month stays inside the screen", { tag: "@phone" }, async ({ page }) => {
+    await seedJournal(page, { days });
+    await page.goto("/app/journal?d=2001-02-14&z=month");
+    await workLocally(page);
+    const month = page.getByRole("region", { name: /February 2001/ });
+    const day = month.getByRole("button", { name: /14 Feb 2001, written/ });
+    await expect(day).toBeVisible();
+    const box = (await day.boundingBox())!;
+    expect(box.height).toBeGreaterThanOrEqual(44);
+    expect(box.width).toBeGreaterThanOrEqual(44);
+    expect((await page.getByRole("button", { name: "Open page" }).boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+    await page.getByRole("button", { name: "Open page" }).click();
+    await at(page, "/app/journal?d=2001-02-14");
+  });
+});
