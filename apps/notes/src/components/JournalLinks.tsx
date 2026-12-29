@@ -58,7 +58,7 @@ export function JournalLinks({
  * in a bottom sheet, its badge counting the names left to link. A Day opens
  * its whole margin instead (`MarginSheetButton`).
  */
-export function JournalLinksButton({ docId, doc, index, children }: { docId: string; doc?: Document; index: LinkIndex; /** More for the sheet, under the links (a period's Reports). */ children?: ReactNode }) {
+export function JournalLinksButton({ docId, index, children }: { docId: string; index: LinkIndex; /** More for the sheet, under the links (a period's Reports). */ children?: ReactNode }) {
   const [open, setOpen] = useState(false);
   const unlinked = useUnlinkedIn(index, docId).length;
   return (
@@ -72,7 +72,7 @@ export function JournalLinksButton({ docId, doc, index, children }: { docId: str
         <SheetContent side="bottom" aria-describedby={undefined} className="max-h-[80vh]">
           <SheetTitle>Links</SheetTitle>
           <div className="min-h-0 flex-1 overflow-y-auto p-4">
-            <JournalLinks docId={docId} doc={doc} index={index} onFollow={() => setOpen(false)} />
+            <JournalLinks docId={docId} index={index} onFollow={() => setOpen(false)} />
             {children && <div className="mt-4 grid min-w-0 gap-4 text-sm" onClickCapture={(e) => (e.target as HTMLElement).closest("a,button") && setOpen(false)}>{children}</div>}
           </div>
         </SheetContent>
