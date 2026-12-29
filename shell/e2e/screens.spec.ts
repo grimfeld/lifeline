@@ -1533,7 +1533,6 @@ async function seedDayMemory(page: Page) {
   await expect(page.getByRole("region", { name: "Memories" })).toBeVisible();
 }
 
-/** Today's What happened under the date, unfolded (ADR 0144), with a long-titled Memory among the seed's lines. */
 /** The Day with its margin hidden (#892): at the desk, the page at its reading width; on a phone the margin is never a column, so nothing to hide. */
 async function hideMargin(page: Page) {
   await workLocally(page);
@@ -1570,6 +1569,7 @@ async function openMarginSheet(page: Page) {
   await expect(sheet.getByRole("link", { name: new RegExp(longText("a year ago").slice(0, 20)) })).toBeVisible();
 }
 
+/** Today's What happened under the date, unfolded (ADR 0144), with a long-titled Memory among the seed's lines. */
 async function unfoldWhatHappened(page: Page) {
   await workLocally(page);
   await page.evaluate(
