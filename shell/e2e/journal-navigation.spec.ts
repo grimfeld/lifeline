@@ -662,7 +662,7 @@ test.describe("Journal navigation · the foot of the page (#894)", () => {
 
 /**
  * The margin on a phone (#893): one button in the Phone dock opens it as a
- * bottom Sheet whose tabs (a select under a thumb) are Links, Calendar, Reviews
+ * bottom Sheet whose tabs, in view along its bottom, are Links, Calendar, Reviews
  * and On this day. Following anything in it closes it.
  */
 test.describe("Journal navigation · the margin's Sheet on a phone (#893)", { tag: "@phone" }, () => {
@@ -672,8 +672,7 @@ test.describe("Journal navigation · the margin's Sheet on a phone (#893)", { ta
     await expect(sheet(page)).toBeVisible();
   };
   const showTab = async (page: Page, tab: string) => {
-    await sheet(page).getByRole("combobox", { name: "Part of the margin" }).click();
-    await page.getByRole("option", { name: tab, exact: true }).click();
+    await sheet(page).getByRole("tab", { name: tab, exact: true }).click();
   };
 
   test("the dock's Margin button opens Links, Calendar, Reviews and On this day, and following a date, a review or a day closes it", async ({ page }) => {
@@ -692,26 +691,31 @@ test.describe("Journal navigation · the margin's Sheet on a phone (#893)", { ta
     await openMargin(page, "Margin, 1 unlinked");
 
     // Links first: the unlinked names, the backlinks and the local graph.
-    const tabs = sheet(page).getByRole("combobox", { name: "Part of the margin" });
-    await expectThumb(tabs, "height", "the tabs are at least 44 px high");
-    await expect(tabs).toHaveText("Links");
+    const tabs = sheet(page).getByRole("tablist", { name: "Part of the margin" }).getByRole("tab");
+    await expect(tabs).toHaveText(["Links", "Calendar", "Reviews", "On this day"]);
+    for (const tab of await tabs.all()) await expectThumb(tab, "both", "the tabs are at least 44 px each way");
+    await expect(sheet(page).getByRole("tab", { name: "Links", selected: true })).toBeFocused();
     await expect(sheet(page).getByRole("heading", { name: "Graph" })).toBeVisible();
     await expectThumb(sheet(page).getByRole("button", { name: "2 steps" }), "both", "the graph's steps are at least 44 px each way");
-    await tabs.click();
-    await expect(page.getByRole("option")).toHaveText(["Links", "Calendar", "Reviews", "On this day"]);
-    await page.keyboard.press("Escape");
+    // The arrow keys move between the tabs, round from the last to the first.
+    await page.keyboard.press("ArrowLeft");
+    await expect(sheet(page).getByRole("tab", { name: "On this day", selected: true })).toBeFocused();
+    await page.keyboard.press("ArrowRight");
+    await expect(sheet(page).getByRole("tab", { name: "Links", selected: true })).toBeFocused();
 
     // On this day: following the year before opens it and closes the Sheet.
     await showTab(page, "On this day");
     await sheet(page).getByRole("link", { name: /A year before, by the sea\./ }).click();
     await expect(page).toHaveURL(/\?d=1997-03-03$/);
     await expect(sheet(page)).toBeHidden();
+    // It reopens on the part last used, on the next Day too.
+    await openMargin(page);
+    await expect(sheet(page).getByRole("tab", { name: "On this day", selected: true })).toBeVisible();
 
     // Calendar: its arrows page it and keep the Sheet; a picked day opens and closes it.
     await openDay(page, "1998-03-03");
     await openMargin(page);
     await showTab(page, "Calendar");
-    // The tabs being a select, the panel names itself.
     await expect(sheet(page).getByRole("tabpanel", { name: "Calendar" })).toBeVisible();
     const cal = sheet(page).getByRole("group", { name: "Calendar" });
     // A thumb's 44 px each way: the arrows, the title and the days.
@@ -727,7 +731,8 @@ test.describe("Journal navigation · the margin's Sheet on a phone (#893)", { ta
 
     // A date with no Day: no Links, the Sheet opens on the calendar; a review opens and closes it.
     await openMargin(page, "Margin");
-    await expect(sheet(page).getByRole("combobox", { name: "Part of the margin" })).toHaveText("Calendar");
+    await expect(sheet(page).getByRole("tab")).toHaveText(["Calendar", "Reviews", "On this day"]);
+    await expect(sheet(page).getByRole("tab", { name: "Calendar" })).toHaveAttribute("aria-selected", "true");
     await showTab(page, "Reviews");
     await sheet(page).getByRole("link", { name: /^Month March 1998/ }).click();
     await expect(page).toHaveURL(/\/p\/1998-03$/);
@@ -741,6 +746,31 @@ test.describe("Journal navigation · the margin's Sheet on a phone (#893)", { ta
     await expectThumb(title, "both", "the title is at least 44 px each way");
     const cut = await title.locator("span").evaluate((el) => el.scrollWidth > el.clientWidth);
     expect(cut, "the month's title isn't cut").toBe(false);
+  });
+
+  test("the tabs stand on one line at the Sheet's bottom, none cut and nothing to scroll, with a review's fifth part too", async ({ page }) => {
+    await seedJournal(page, { days: { "1998-03-03": "A day." }, reviews: { "1998-03": "A month." } });
+    await openDay(page, "1998-03-03");
+    await openMargin(page);
+    const list = sheet(page).getByRole("tablist", { name: "Part of the margin" });
+    await expect(list.getByRole("tab")).toHaveCount(4);
+    // Under the part it picks, by the thumb.
+    const below = async () => (await list.boundingBox())!.y - ((await sheet(page).getByRole("tabpanel").boundingBox())!.y);
+    await expect.poll(below, { message: "the tabs are under their part" }).toBeGreaterThan(0);
+    const cut = () =>
+      list.evaluate((el) => {
+        const tabs = [...el.querySelectorAll("[role=tab]")];
+        const over = [el, ...tabs].filter((x) => x.scrollWidth > x.clientWidth).map((x) => x.textContent);
+        const lines = new Set(tabs.map((t) => Math.round(t.getBoundingClientRect().top))).size;
+        return { over, lines, narrowest: Math.min(...tabs.map((t) => Math.round(t.getBoundingClientRect().width))) >= 44 };
+      });
+    const fits = { over: [], lines: 1, narrowest: true };
+    expect(await cut()).toEqual(fits);
+    // A review's margin has its Reports too (ADR 0148).
+    await openPeriod(page, "1998-03");
+    await openMargin(page);
+    await expect(list.getByRole("tab")).toHaveCount(5);
+    expect(await cut(), "five parts fit").toEqual(fits);
   });
 });
 

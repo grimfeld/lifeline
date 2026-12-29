@@ -120,17 +120,15 @@ test("a review's margin on a phone: the dock's Margin button opens its Reports a
   expect(Math.min(box!.width, box!.height), "the Margin button is at least 44 px each way").toBeGreaterThanOrEqual(44);
   await button.click();
   const sheet = page.getByRole("dialog", { name: "Margin" });
-  const tabs = sheet.getByRole("combobox", { name: "Part of the margin" });
-  await expect(tabs).toHaveText("Links");
-  await tabs.click();
-  await expect(page.getByRole("option")).toHaveText(["Links", "Calendar", "Reviews", "On this day", "Reports"]);
-  await page.getByRole("option", { name: "Reports", exact: true }).click();
+  const tabs = sheet.getByRole("tablist", { name: "Part of the margin" }).getByRole("tab");
+  await expect(tabs).toHaveText(["Links", "Calendar", "Reviews", "On this day", "Reports"]);
+  await expect(sheet.getByRole("tab", { name: "Links", selected: true })).toBeVisible();
+  await sheet.getByRole("tab", { name: "Reports", exact: true }).click();
   await expect(sheet.getByRole("tabpanel", { name: "Reports" }).getByText("Ada Lovelace")).toBeVisible();
 
   // A review not started has no links yet, and keeps its Reports.
   await page.keyboard.press("Escape");
   await openPeriod(page, "2001-03");
   await page.getByRole("button", { name: /^Margin/ }).click();
-  await sheet.getByRole("combobox", { name: "Part of the margin" }).click();
-  await expect(page.getByRole("option")).toHaveText(["Calendar", "Reviews", "On this day", "Reports"]);
+  await expect(tabs).toHaveText(["Calendar", "Reviews", "On this day", "Reports"]);
 });

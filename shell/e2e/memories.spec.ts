@@ -217,11 +217,8 @@ test("a Memory's margin holds what links to it and its Day, and its foot steps t
   await expect(margin.getByRole("button", { name: "1991-01-01" })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   // Below the desk's width the Day is the Sheet's other tab.
-  const tabs = margin.getByRole("combobox", { name: "Part of the margin" });
-  if (await tabs.isVisible()) {
-    await tabs.click();
-    await page.getByRole("option", { name: "Day", exact: true }).click();
-  }
+  const dayTab = margin.getByRole("tab", { name: "Day", exact: true });
+  if (await dayTab.isVisible()) await dayTab.click();
   await margin.getByRole("link", { name: /^Day, / }).click();
   await expect(page).toHaveURL(/\/app\/journal\?d=1990-05-01$/);
   await expect(page.getByRole("dialog", { name: "Margin" })).toHaveCount(0);

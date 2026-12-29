@@ -104,7 +104,7 @@ function MarginCalendar({ date, open, written, touch, onFollow }: { date: DateSt
   );
 }
 
-/** A section's heading: in the Sheet (`sheet`) for a screen reader alone, the tab's selector naming the part already. */
+/** A section's heading: in the Sheet (`sheet`) for a screen reader alone, its tab naming the part already. */
 const heading = (sheet?: boolean) => (sheet ? "sr-only" : "text-muted-foreground text-sm font-medium");
 
 /** A row of the margin: on a phone's Sheet (`touch`), 44 px to a thumb. */
@@ -178,14 +178,14 @@ export function MarginSheetButton({ date, doc, index, periodKey: key, stats }: {
       {(close) => (
         <>
           {doc && (
-            <MarginPart value="links" label={TAB_LABELS.links}>
+            <MarginPart value="links">
               {/* A review's links as its column has them: no other Apps' panels and no local graph, those being a Day's. */}
               {key ? <JournalLinks docId={doc.id} index={index} onFollow={close} /> : <JournalLinks docId={doc.id} doc={doc} index={index} graph onFollow={close} />}
             </MarginPart>
           )}
           <SheetSections date={date} open={doc && !key ? date : undefined} touch={narrow} onFollow={close} stats={stats} />
           {key && (
-            <MarginPart value="reports" label={TAB_LABELS.reports}>
+            <MarginPart value="reports">
               <SheetReports periodKey={key} index={index} onFollow={close} />
             </MarginPart>
           )}
@@ -217,7 +217,7 @@ function SheetSections({ date, open, touch, onFollow, stats }: { date: DateStr; 
   const journal = useJournalNotes();
   return (
     <>
-      <MarginPart value="calendar" label={TAB_LABELS["calendar"]}>
+      <MarginPart value="calendar">
         <MarginCalendar date={date} open={open} written={journal.written} touch={touch} onFollow={onFollow} />
         {stats && (
           <div className="mt-4">
@@ -225,10 +225,10 @@ function SheetSections({ date, open, touch, onFollow, stats }: { date: DateStr; 
           </div>
         )}
       </MarginPart>
-      <MarginPart value="reviews" label={TAB_LABELS["reviews"]}>
+      <MarginPart value="reviews">
         <MarginReviews date={date} notes={journal.notes} touch={touch} sheet />
       </MarginPart>
-      <MarginPart value="on-this-day" label={TAB_LABELS["on-this-day"]}>
+      <MarginPart value="on-this-day">
         <MarginOnThisDay date={date} dailies={journal.dailies} written={journal.written} touch={touch} sheet />
       </MarginPart>
     </>

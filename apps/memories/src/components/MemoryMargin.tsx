@@ -65,10 +65,10 @@ export function MemorySheetButton({ memory, index }: { memory: Memory; index: Li
     <MarginSheet tabs={TABS} count={count}>
       {(close) => (
         <>
-          <MarginPart value="links" label="Links">
+          <MarginPart value="links">
             <MemoryLinks id={memory.id} index={index} onFollow={close} />
           </MarginPart>
-          <MarginPart value="day" label="Day">
+          <MarginPart value="day">
             <MemoryDay date={memory.date} sheet />
           </MarginPart>
         </>

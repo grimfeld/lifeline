@@ -128,8 +128,10 @@ export function MarginSheet<T extends string>({ tabs, count, children }: { tabs:
         <SheetContent side="bottom" aria-describedby={undefined} className="max-h-[80vh]">
           <SheetTitle>Margin</SheetTitle>
           <Tabs value={tab} onValueChange={(v) => setPicked(v as T)} className="min-h-0 flex-1">
-            <div className="px-4">
-              <TabsList aria-label="Part of the margin" className={cn("w-full", narrow && "min-h-11")}>
+            {/* Narrow, by the thumb at the Sheet's bottom; still first for the keyboard and a screen reader, so a tab leads into its part. */}
+            <div className={cn("px-4", narrow && "order-last border-t py-2")}>
+              {/* ui-allow: keep-tabs — the margin's parts stay in view on a phone, one tap each (ADR 0147). */}
+              <TabsList keepTabs aria-label="Part of the margin" className="w-full">
                 {tabs.map((t) => (
                   <TabsTrigger key={t.value} value={t.value}>
                     {t.label}
@@ -138,7 +140,7 @@ export function MarginSheet<T extends string>({ tabs, count, children }: { tabs:
               </TabsList>
             </div>
             {/* A link followed closes the Sheet; what follows otherwise (a calendar's day, a graph's node) calls `close` itself. */}
-            <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-4" onClickCapture={(e) => (e.target as HTMLElement).closest("a[href]") && close()}>
+            <div className={cn("min-h-0 flex-1 overflow-y-auto px-4 pb-4", narrow && "pt-2")} onClickCapture={(e) => (e.target as HTMLElement).closest("a[href]") && close()}>
               {children(close)}
             </div>
           </Tabs>
@@ -149,14 +151,8 @@ export function MarginSheet<T extends string>({ tabs, count, children }: { tabs:
 }
 
 /** One part of `MarginSheet`, under its tab `value`. */
-export function MarginPart({ value, label, children }: { value: string; label: string; children: ReactNode }) {
-  const narrow = useNarrow();
-  // Narrow, the tabs are a select: no trigger is left for a panel to be labelled by, so each names itself.
-  return (
-    <TabsContent value={value} {...(narrow ? { "aria-label": label, "aria-labelledby": undefined } : {})}>
-      {children}
-    </TabsContent>
-  );
+export function MarginPart({ value, children }: { value: string; children: ReactNode }) {
+  return <TabsContent value={value}>{children}</TabsContent>;
 }
 
 /** A page's foot (a Day's, a Memory's): a row of `FootLink`s under the body, its `className` adding to its own. */
