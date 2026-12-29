@@ -147,7 +147,7 @@ function useDailies() {
   const notes = useNotes();
   const dailies = useMemo(() => notes.filter((n) => n.type === DAILY), [notes]);
   const written = useMemo(() => writtenDates(dailies), [dailies]);
-  return { notes, dailies, written };
+  return { dailies, written };
 }
 
 /** The margin's month, paging by itself; a day picked opens (and `onFollow` closes a Sheet). On a phone's Sheet (`touch`), 44 px to a thumb. */
@@ -173,7 +173,7 @@ const row = (touch?: boolean) => cn("hover:bg-accent min-w-0 rounded px-1.5 py-1
 
 /** The stretches the date belongs to, each a review of its own, marked when written. */
 function MarginReviews({ date, touch }: { date: DateStr; touch?: boolean }) {
-  const { notes } = useDailies();
+  const notes = useNotes();
   const periods = useMemo(() => new Set(notes.filter((n) => (PERIOD_TYPES as readonly string[]).includes(n.type)).map((n) => n.title)), [notes]);
   return (
     <section className="grid gap-1">
