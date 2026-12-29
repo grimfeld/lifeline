@@ -6,7 +6,8 @@ import type { LinkIndex } from "@lifeline/core";
 // No link in these bodies, so the index is never read. A drawn block shows its date; the real one reads every App's Daylog.
 vi.mock("./DaylogBlock", () => ({ DaylogBlock: ({ date, apps }: { date: string; apps?: string[] }) => <div data-daylog>{[date, ...(apps ?? [])].join(" ")}</div> }));
 vi.mock("./AttachmentImage", () => ({ AttachmentImage: () => null }));
-vi.mock("./openDocument", () => ({ useOpenDocument: () => () => {} }));
+const openRef = vi.hoisted(() => vi.fn());
+vi.mock("./openDocument", () => ({ useOpenDocument: () => () => {}, useOpenLinkRef: () => openRef }));
 
 import { MarkdownView } from "./MarkdownViewImpl";
 import { toggleTaskAt, type TaskPlace } from "./taskTick";
@@ -38,18 +39,19 @@ describe("MarkdownView with hideOwnDaylog", () => {
     expect(drawn(`${plain}\n\n\`\`\`daylog\ndate: 2026-10-02\n\`\`\`\n\n${plain}\n\n\`\`\`daylog\napps: tasks\n\`\`\``, true)).toEqual(["2026-10-02", `${DAY} tasks`]));
 });
 
-/** A link with no page offers what to make of it (#907), in reading mode as in writing. */
+/**
+ * A link is followed in reading mode as in writing (`useOpenLinkRef`): one with no page in
+ * the index is looked up in the store first, then offers what to make of it (#907).
+ */
 describe("MarkdownView on a link with no page", () => {
-  it("offers what to make of it when clicked", async () => {
-    const { askedLink, offerLink } = await import("./linkOffer");
+  it("follows it as the editor does when clicked", () => {
     const host = document.createElement("div");
     document.body.append(host);
     root = createRoot(host);
     const index = { resolve: (name: string) => ({ kind: "unresolved", name }) } as unknown as LinkIndex;
     act(() => root!.render(<MarkdownView body="Lunch with [[Léa Martin]]" index={index} />));
     act(() => host.querySelector<HTMLElement>("a.wikilink-unresolved")!.click());
-    expect(askedLink()).toBe("Léa Martin");
-    offerLink(null);
+    expect(openRef).toHaveBeenCalledWith({ kind: "unresolved", name: "Léa Martin" }, "Léa Martin");
   });
 });
 

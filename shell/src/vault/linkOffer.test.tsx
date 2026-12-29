@@ -4,8 +4,8 @@ import { afterEach, beforeAll, beforeEach, expect, it, vi } from "vitest";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { MemoryRouter } from "react-router";
-import { allDocuments, allDocumentTypes, buildLinkIndex, documentsOf, documentsTable, initApps, putDocument, saveDocumentType, type Document, type DocumentTypeDef, type IntakeDialogProps } from "@lifeline/core";
-import { LinkOfferHost, useOpenLinkRef } from "@lifeline/editor";
+import { allDocuments, allDocumentTypes, buildLinkIndex, closePeek, documentsOf, documentsTable, initApps, peekStack, putDocument, saveDocumentType, type Document, type DocumentTypeDef, type IntakeDialogProps } from "@lifeline/core";
+import { LinkOfferHost, MarkdownView, useOpenLinkRef } from "@lifeline/editor";
 
 /** Opening a link with no page offers what to make of it (#907), as the shell mounts the offer. */
 
@@ -131,4 +131,25 @@ it("a Person saved under another name takes the link's words as an alias, so the
     const made = (await documentsOf("person"))[0];
     expect(index.resolve("Léa Martin")).toMatchObject({ kind: "doc", id: made?.id });
   });
+});
+
+/** Reading mode follows a link as the editor does: the index may not have heard of the name yet, the store has. */
+it("a link clicked while reading, its page in the store but not yet in the index, opens it and offers nothing", async () => {
+  act(() => closePeek());
+  const lea = await putDocument({ type: "thought", title: "Léa Martin", body: "" });
+  root = createRoot(document.body.appendChild(document.createElement("div")));
+  act(() =>
+    root!.render(
+      <MemoryRouter>
+        <MarkdownView body="Lunch with [[Léa Martin]]" index={buildLinkIndex([], allDocumentTypes())} />
+        <LinkOfferHost />
+      </MemoryRouter>,
+    ),
+  );
+  await until(() => expect(document.querySelector("a.wikilink-unresolved")).not.toBeNull());
+  act(() => document.querySelector<HTMLElement>("a.wikilink-unresolved")!.click());
+  await until(() => expect(peekStack()).toEqual([lea.id]));
+  expect(offer()).toBeNull();
+  expect(await allDocuments()).toHaveLength(1);
+  act(() => closePeek());
 });

@@ -2,10 +2,9 @@ import { createContext, useContext, useMemo, useRef } from "react";
 import ReactMarkdown, { defaultUrlTransform, type Components } from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { Checkbox, cn } from "@lifeline/ui";
-import { extractBlocks, openPrivateDialog, parseBlockOptions, splitFrontmatter, todayStr, type LinkIndex } from "@lifeline/core";
+import { extractBlocks, parseBlockOptions, splitFrontmatter, todayStr, type LinkIndex } from "@lifeline/core";
 import { DaylogBlock } from "./DaylogBlock";
-import { useOpenDocument } from "./openDocument";
-import { offerLink } from "./linkOffer";
+import { useOpenLinkRef } from "./openDocument";
 import type { TaskPlace } from "./taskTick";
 import { AttachmentImage } from "./AttachmentImage";
 import { RemoteImage } from "./RemoteImage";
@@ -15,8 +14,9 @@ import "./editor.css";
 
 /**
  * Reading mode: renders a Document's markdown with wikilinks resolved through
- * the link index (Document → its route, unresolved → dimmed, and clicked it
- * offers what to make of it, #907) and `daylog`
+ * the link index (Document → its route, unresolved → dimmed) and followed as
+ * the editor follows them (`useOpenLinkRef`: a name with no page offers what
+ * to make of it, #907), with `daylog`
  * fences rendered live. A leading frontmatter block is not shown.
  */
 /**
@@ -25,7 +25,8 @@ import "./editor.css";
  * `onToggleTask` makes a task's box tickable, handed where its list item starts in `body` (`toggleTaskAt`): the parse that drew the box names its line. Without it the boxes are drawn and nothing more (a page not written here).
  */
 export function MarkdownView({ body, index, docDate, hideOwnDaylog, className, compact, origin, onToggleTask }: { body: string; index: LinkIndex; docDate?: string | null; hideOwnDaylog?: boolean; className?: string; compact?: boolean; origin?: string; onToggleTask?: (at: TaskPlace) => void }) {
-  const openDoc = useOpenDocument();
+  // A link is followed as the editor follows one: a name the index has not heard of yet is looked up in the store, its lock too, before anything is offered.
+  const openRef = useOpenLinkRef(index);
   const { content, raw } = useMemo(() => splitFrontmatter(body), [body]);
   // The lines the frontmatter takes, ahead of the drawn text's first: `prepared` keeps every line of `content` where it was.
   const skipped = raw.split("\n").length - 1;
@@ -47,8 +48,8 @@ export function MarkdownView({ body, index, docDate, hideOwnDaylog, className, c
   // changes: a fresh map each render gave ReactMarkdown new component types,
   // and every image and daylog in the note remounted (and refetched) on any
   // re-render. Whatever the ref holds is read when they render.
-  const live = useRef({ index, openDoc, docDate, hideOwnDaylog, onToggleTask, skipped });
-  live.current = { index, openDoc, docDate, hideOwnDaylog, onToggleTask, skipped };
+  const live = useRef({ index, openRef, docDate, hideOwnDaylog, onToggleTask, skipped });
+  live.current = { index, openRef, docDate, hideOwnDaylog, onToggleTask, skipped };
   const components = useMemo<Components>(
     () => ({
       img: ({ src, alt }) => {
@@ -59,8 +60,7 @@ export function MarkdownView({ body, index, docDate, hideOwnDaylog, className, c
       a: ({ href, children }) => {
         if (href?.startsWith("wikilink:")) {
           const name = decodeURIComponent(href.slice("wikilink:".length));
-          const { index, openDoc } = live.current;
-          const ref = index.resolve(name);
+          const ref = live.current.index.resolve(name);
           const cls = ref.kind === "unresolved" ? "wikilink wikilink-unresolved" : ref.kind === "locked" ? "wikilink wikilink-locked" : "wikilink";
           return (
             <a
@@ -69,11 +69,7 @@ export function MarkdownView({ body, index, docDate, hideOwnDaylog, className, c
               title={ref.kind === "locked" ? "In Private — unlock to open" : undefined}
               onClick={(e) => {
                 e.preventDefault();
-                if (ref.kind === "doc") {
-                  const d = index.byId.get(ref.id);
-                  if (d) openDoc(d);
-                } else if (ref.kind === "locked") openPrivateDialog("unlock");
-                else offerLink(name);
+                live.current.openRef(ref, name);
               }}
             >
               {children}
