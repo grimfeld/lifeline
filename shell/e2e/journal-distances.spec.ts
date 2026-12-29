@@ -78,7 +78,11 @@ test.describe("Journal distances · beside Days and its keys (#920)", () => {
   test("on a phone the streak and a year's words are in the margin's Calendar tab, not beside Days", { tag: "@phone" }, async ({ page }) => {
     await seedJournal(page, { days });
     await openDay(page, "2001-02-14");
-    await page.getByRole("combobox", { name: "Distance" }).click();
+    const distance = page.getByRole("combobox", { name: "Distance" });
+    // 44 px high to touch, in a dock line no taller for it: over an open keyboard the text needs that height.
+    expect((await distance.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    expect((await page.locator("[data-phone-dock-line]").boundingBox())!.height).toBeLessThan(44);
+    await distance.click();
     await page.getByRole("option", { name: "Days" }).click();
     await at(page, "/app/journal?d=2001-02-14&z=days");
     await expect(page.getByRole("list", { name: "Days" })).toBeVisible();
