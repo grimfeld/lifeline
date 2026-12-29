@@ -49,13 +49,14 @@ export function LinkOfferHost() {
   const entries = useMemo(() => linkOffer({ types, intakes: allIntakes() }), [types]);
   const list = useRef<HTMLDivElement>(null);
 
-  async function opened(words: string, made: Document) {
+  /** Makes the link lead to what was made, and opens it: made it is, so it opens even when the link could not be pointed at it. */
+  async function linkAndOpen(words: string, made: Document) {
     try {
       await leadHere(words, made);
+      toast.success(`Created “${made.title}”`);
     } catch (err) {
-      toast.error(`Couldn’t link “${words}” to ${made.title} — ${err instanceof Error ? err.message : String(err)}`);
+      toast.error(`Created ${made.title}, but couldn’t link “${words}” to it — ${err instanceof Error ? err.message : String(err)}`);
     }
-    toast.success(`Created “${made.title}”`);
     openDoc(made);
   }
 
@@ -65,7 +66,7 @@ export function LinkOfferHost() {
     try {
       const make = entry.kind === "named" ? documentTypeSync(entry.typeId)?.createNamed : (title: string) => quickMake(entry.typeId, title);
       if (!make) throw new Error(`no App makes a ${entry.title}`);
-      await opened(words, await make(words));
+      await linkAndOpen(words, await make(words));
     } catch (err) {
       toast.error(`Couldn’t create “${words}” — ${err instanceof Error ? err.message : String(err)}`);
     }
@@ -73,7 +74,7 @@ export function LinkOfferHost() {
 
   async function saved(words: string, id: string) {
     const made = await getDocument(id);
-    if (made) await opened(words, made);
+    if (made) await linkAndOpen(words, made);
   }
 
   return (
