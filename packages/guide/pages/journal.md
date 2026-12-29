@@ -31,6 +31,10 @@ and the Templates every kind of page starts from.
   button. On a phone these sit in the Phone dock.
 - Going back years: type a date or a period alone in the palette (Ctrl+K) — `2023-03-14`,
   `2023-W11`, `2023-03`, `2023-Q1`, `2023` — and pick the row at the top to open it.
+- Finding a Day by its words: type three letters or more in the palette (Ctrl+K). Under
+  **Pages**, below the Commands, are the Days (and other pages) holding those words, each with
+  the words around them; pick one to open it. A locked Private folder's pages are never listed.
+  See [Capture](capture.md).
 - A date with no page, past or ahead, still shows its date, **What happened** (or **Planned**) and,
   up to today, its Mood; **Start writing** makes the page. Looking makes nothing.
 - At the foot of the page are the day before and the day after, written or not (a written one

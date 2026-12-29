@@ -1,6 +1,5 @@
 import { useNavigate } from "react-router";
-import { displayTitle, docHref, documentType, formatHuman, useLinkIndex, type CardProps } from "@lifeline/core";
-import { tagSnippet } from "../domain/search";
+import { displayTitle, docHref, documentType, formatHuman, tagSnippet, useLinkIndex, type CardProps } from "@lifeline/core";
 import { DAILY } from "../domain/types";
 import { EmptyCard } from "../components/EmptyCard";
 
