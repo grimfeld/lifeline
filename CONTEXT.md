@@ -669,6 +669,7 @@ _Avoid_: timeline, activity feed, summary
 
 ### Day mark
 What the Daylog Contract optionally offers for a stretch of dates: for each date, a label, a colour and what opens it. Read for many dates at once, as a page under a Day's date or a year of days needs. Only Mood provides one: the Day's Mood, with its name and colour, opening Mood's own dialog on that date (ADR 0144).
+
 ### Tag
 A free-form, lower-cased word (`garden`, `health/gym`) a user puts on any Document to group and filter across types. Same word, same tag, whatever App it sits on; the vocabulary is derived from use, never managed. Recurring things carry tags on the definition; Occurrences, Entries and Placements inherit their parent's tags. A bodied Document's tags include `#garden` words found in its body. Time blocker bands are the one thing a Tag filter never hides.
 _Avoid_: label, category, folder (a Folder is where a Note lives), Note type
