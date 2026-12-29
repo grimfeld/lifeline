@@ -14,8 +14,7 @@ import { MEMORY, type Memory } from "../domain/types";
 const BACK = "/app/journal/memories";
 
 /** "1 of 2 with this title", oldest first, on a Memory another one shares its title with; else nothing. */
-function SameTitleLine({ id }: { id: string }) {
-  const memories = useDocuments<Memory>(MEMORY);
+function SameTitleLine({ id, memories }: { id: string; memories: readonly Memory[] }) {
   const same = sameTitle(memories, id);
   if (!same) return null;
   return (
@@ -117,7 +116,7 @@ export function MemoryScreen() {
         <div className="group/memory flex min-w-0 flex-1 flex-col">
           <div className="min-h-0 flex-1 overflow-y-auto">
             <div className="mx-auto grid w-full max-w-3xl min-w-0 gap-4 p-3">
-              <SameTitleLine id={memory.id} />
+              <SameTitleLine id={memory.id} memories={memories} />
               <Fields key={memory.id} memory={memory} />
               <div className="min-h-40 min-w-0 rounded-lg border p-2">
                 <DocumentEditor key={memory.id} doc={memory} def={documentType(MEMORY)} index={index} bodyOnly bodyLabel="Words" save={saveBody} />
