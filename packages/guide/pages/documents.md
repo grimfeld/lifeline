@@ -98,10 +98,11 @@ book. This page covers what every Document has, whatever its type.
 - **Done**, at the row's end, stops writing: the row goes, and on a phone the keyboard closes.
   **Esc** does the same at the desk.
 - What you write saves by itself, a moment after you stop typing. If a save fails, a line
-  says **Not saved yet** above the row (at the page's foot once you stop writing), with **Try
-  now** to save again. It stays until the page is saved, and nothing you typed is lost: your next
-  change, or leaving the page, tries again too.
-- Without a connection the page is still saved, on this device, and syncs when you are back
+  says **Not saved yet** above the row (below the text once you stop writing), with **Try
+  now** to save again. It stays until the Document is saved, and nothing you typed is lost: your
+  next change, or leaving the Document, tries again too. If that last try fails as well, a message
+  says **Couldn’t save**, with why.
+- Without a connection the Document is still saved, on this device, and syncs when you are back
   online: no line shows.
 
 ## Attachments

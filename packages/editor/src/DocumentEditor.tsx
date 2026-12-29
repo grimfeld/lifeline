@@ -150,7 +150,7 @@ export function DocumentEditor({ doc, def, index, autoFocus, showPanel = true, l
   /**
    * Where the queue stands (`saveQueue`): while a write is failing, the Not saved
    * yet line shows and its Try now flushes again. Offline isn't failing: the store
-   * is the device's, so the page is saved there.
+   * is the device's, so the Document is saved there.
    */
   const [queue, report] = useReducer(saveQueue, undefined, () => initialSaveQueue(navigator.onLine !== false));
   const writeSeq = useRef(0);
