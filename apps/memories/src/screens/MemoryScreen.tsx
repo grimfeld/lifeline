@@ -57,7 +57,9 @@ function Fields({ memory }: { memory: Memory }) {
  * photos) in the writing interface beneath, and, as on a Day, its margin
  * (what links to it and its Day: a column at the desk, shown or hidden with
  * its button or `Ctrl+\`, the one Sheet below it) and its foot (its Day and
- * the Memory before and after). On a phone its controls sit in the Phone dock.
+ * the Memory before and after). On a phone its header (back, Delete) stays
+ * at the top, as a single thing's page's does (ADR 0064), and the margin's
+ * button sits in the Phone dock.
  */
 export function MemoryScreen() {
   const { id } = useParams();
@@ -94,22 +96,23 @@ export function MemoryScreen() {
   }
   return (
     <div className="flex h-full min-h-0 flex-col">
-      <PhoneDock>
-        <div className="flex items-center gap-2 border-b px-3 py-1.5 max-md:contents">
-          <Button asChild size={narrow ? "touch" : "sm"} variant="ghost">
-            <Link to={BACK}>
-              <ArrowLeft /> Memories
-            </Link>
+      {/* A single thing's header stays at the top on a phone too (ADR 0064): only the margin's Sheet button moves to the Phone dock. */}
+      <header className="flex min-w-0 items-center gap-2 border-b px-3 py-1.5">
+        <Button asChild size={narrow ? "touch" : "sm"} variant="ghost">
+          <Link to={BACK}>
+            <ArrowLeft /> Memories
+          </Link>
+        </Button>
+        <div className="ml-auto flex items-center gap-2">
+          <Button size={narrow ? "touch" : "sm"} variant="ghost" onClick={() => void remove()}>
+            <Trash2 /> Delete
           </Button>
-          <div className="ml-auto flex items-center gap-2 max-md:contents">
-            <Button size={narrow ? "touch" : "sm"} variant="ghost" onClick={() => void remove()}>
-              <Trash2 /> Delete
-            </Button>
+          <PhoneDock>
             <MemorySheetButton memory={memory} index={index} />
-            <MarginButton margin={margin} docId={memory.id} index={index} />
-          </div>
+          </PhoneDock>
+          <MarginButton margin={margin} docId={memory.id} index={index} />
         </div>
-      </PhoneDock>
+      </header>
       <div className="flex min-h-0 flex-1">
         <div className="group/memory flex min-w-0 flex-1 flex-col">
           <div className="min-h-0 flex-1 overflow-y-auto">

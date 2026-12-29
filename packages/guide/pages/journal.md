@@ -202,10 +202,10 @@ of its own (the day it happened, today unless you say otherwise), its words and 
   Sheet, a tab each for Links and Day. Its **foot** leads to the Memory before it by date, its Day,
   and the Memory after it (on one date, the one kept first comes first); the oldest has none before
   it, the newest none after. **Delete** in its bar removes it at once; **Undo** in the toast brings
-  it back. On a phone the way back to Memories, Delete and Margin sit in the Phone dock. Photos go
-  in its text as any image does, pasted or dropped in. When other Memories have the same title
-  (case and spaces at the ends aside), its page says which one it is, such as "1 of 2 with this
-  title", counted oldest first. A Memory that has been deleted says so, with **Back to Memories**.
+  it back. On a phone the way back to Memories and Delete stay at the top of the page, and Margin
+  sits in the Phone dock. Photos go in its text as any image does, pasted or dropped in. When other
+  Memories have the same title (case and spaces at the ends aside), its page says which one it is,
+  such as "1 of 2 with this title", counted oldest first. A Memory that has been deleted says so, with **Back to Memories**.
 - A Memory about an Event, a Person or a Place shows in that page's **Backlinks**, as "via
   About".
 - **On an Event's Peek** — a **Memories** panel below the Event's form lists the Memories about it

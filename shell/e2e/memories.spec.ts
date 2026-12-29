@@ -1,4 +1,4 @@
-import { expect, type Page } from "@playwright/test";
+import { expect, type Locator, type Page } from "@playwright/test";
 import { test } from "./support/test";
 import { inCore } from "./support/core";
 import { openDay, seedJournal, sidebar } from "./support/journal";
@@ -264,20 +264,26 @@ test("a Memory's margin hides and shows with its button and Ctrl+\\, the same ch
   await expect(sidebar(page)).toBeHidden();
 });
 
-test("on a phone a Memory's back, Delete and Margin sit in the Phone dock, each a thumb's size", { tag: "@phone" }, async ({ page }) => {
+test("on a phone a Memory's back and Delete stay at the top and its Margin sits in the Phone dock, each a thumb's size", { tag: "@phone" }, async ({ page }) => {
   const ids = await seedJournal(page, { memories: MEMORIES });
   await page.goto(`/app/journal/memories/${ids["Harbour lunch"]}`);
   await workLocally(page);
   await expect(page.getByRole("textbox", { name: "Title" })).toHaveValue("Harbour lunch");
   await expect(page.locator("aside[aria-label='Journal']")).toHaveCount(0);
-  // The dock's line, holding the page's controls (the Journal's own places are links named Memories too).
-  const dock = page.getByRole("button", { name: "Delete" }).locator("../..");
   const words = (await page.getByRole("textbox", { name: "Words" }).boundingBox())!;
-  for (const control of [dock.getByRole("link", { name: "Memories", exact: true }), dock.getByRole("button", { name: "Delete" }), dock.getByRole("button", { name: /^Margin/ })]) {
+  const size = async (control: Locator) => {
     const box = (await control.boundingBox())!;
-    expect(Math.min(box.width, box.height), "each control of the dock is at least 44 px each way").toBeGreaterThanOrEqual(44);
-    expect(box.y, "the control sits in the dock, under the page's words").toBeGreaterThan(words.y);
+    expect(Math.min(box.width, box.height), "each control is at least 44 px each way").toBeGreaterThanOrEqual(44);
+    return box;
+  };
+  // The page's own header, a single thing's, stays at the top (ADR 0064); the Journal's own places are links named Memories too.
+  const header = page.locator("header").filter({ has: page.getByRole("button", { name: "Delete" }) });
+  for (const control of [header.getByRole("link", { name: "Memories", exact: true }), header.getByRole("button", { name: "Delete" })]) {
+    expect((await size(control)).y, "the control sits at the top, above the page's words").toBeLessThan(words.y);
   }
+  const dock = page.locator("[data-phone-dock-line]");
+  await expect(dock.getByRole("button", { name: "Delete" })).toHaveCount(0);
+  expect((await size(dock.getByRole("button", { name: /^Margin/ }))).y, "the Margin button sits in the dock, under the page's words").toBeGreaterThan(words.y);
 });
 
 test("a Memory that is gone says so and leads back to Memories", { tag: "@also-phone" }, async ({ page }) => {
