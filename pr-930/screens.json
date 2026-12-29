@@ -1,0 +1,32 @@
+[
+  {
+    "url": "https://github.com/grimfeld/lifeline/raw/ship-media/pr-930/01.png",
+    "caption": "1. Open a written Day in the Journal and pick the Month tab. The address gains z=month; December shows as weeks, written days boxed (with their opening words where the month has room, marks alone here beside the margin), today a filled disc, the open Day ringed, days ahead dashed, a review dot before each week, and the month's, quarter's and year's reviews below; the streak and words sit beside it under Writing."
+  },
+  {
+    "url": "https://github.com/grimfeld/lifeline/raw/ship-media/pr-930/02.png",
+    "caption": "2. Pick another written day. It shows beside the calendar; the address follows it."
+  },
+  {
+    "url": "https://github.com/grimfeld/lifeline/raw/ship-media/pr-930/03.png",
+    "caption": "3. Press Alt+→ (or Next month). January 2027 shows, still at Month."
+  },
+  {
+    "url": "https://github.com/grimfeld/lifeline/raw/ship-media/pr-930/04.png",
+    "caption": "4. Press Alt+← back, then Open page (or pick the day again). The Day opens at Page."
+  },
+  {
+    "url": "https://github.com/grimfeld/lifeline/raw/ship-media/pr-930/05.png",
+    "caption": "5. On a phone (360 px), open the same address. The calendar fills the width with marks alone, the picked Day sits below, and the controls are in the Phone dock."
+  },
+  {
+    "url": "https://github.com/grimfeld/lifeline/raw/ship-media/pr-930/demo.gif",
+    "caption": "Try it steps 1–5 in one run",
+    "kind": "gif"
+  },
+  {
+    "url": "https://github.com/grimfeld/lifeline/raw/ship-media/pr-930/demo.mp4",
+    "caption": "Try it steps 1–5 in one run",
+    "kind": "video"
+  }
+]
