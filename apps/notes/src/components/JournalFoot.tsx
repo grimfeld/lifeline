@@ -7,7 +7,7 @@ import { journalHref } from "../domain/types";
 
 /**
  * The foot of a Day's page (spec #888): the day before and the day after,
- * written or not, under the body. Following one only opens its page; a date
+ * written (dotted, as in the calendar) or not, under the body. Following one only opens its page; a date
  * with no Day still makes nothing by itself. A long date truncates with an
  * ellipsis, and on a narrow page each link is 44 px to a thumb (ADR 0064).
  */
@@ -28,6 +28,8 @@ function FootLink({ day, today, side }: { day: FootDay; today: DateStr; side: "b
       <Link to={journalHref(day.date, today)} aria-label={name}>
         {side === "before" && <ArrowLeft />}
         <span className="truncate">{day.label}</span>
+        {/* Written, marked as the calendar marks it: not by colour alone. */}
+        {day.written && <span aria-hidden className="bg-primary size-1 shrink-0 rounded-full" />}
         {side === "after" && <ArrowRight />}
       </Link>
     </Button>
