@@ -6,6 +6,7 @@
  * Every label and mark that says a Day is written asks `isWrittenDay`.
  */
 
+import { extractBlocks } from "@lifeline/core";
 import { isCalendarDay } from "./periods";
 import { DAILY } from "./types";
 
@@ -18,18 +19,21 @@ const SCAFFOLD = [/^#{1,6}(\s|$)/, /^(-{3,}|\*{3,}|_{3,})$/, /^\d+[.)]\s*$/, /^[
 /** Leading frontmatter — but only when every line in it is a property, so a rule opening the user's own writing is never taken for it. */
 const FRONTMATTER = /^---\r?\n(?:(?:[\w-]+:.*|[ \t]+-.*|[ \t]*)\r?\n)*?---(?:\r?\n|$)/;
 
-/**
- * A whole daylog block, fenced with ``` or ~~~. Not `extractBlocks`: it reads an
- * empty fence (the Template's) as running on to a later block's closing fence,
- * which would drop the words between them.
- */
-const DAYLOG_BLOCK = /^[ \t]*(```|~~~)[ \t]*daylog(?!\S)[^\n]*\n(?:[\s\S]*?\n)??[ \t]*\1[ \t\r]*$/gm;
+/** `text` without its daylog blocks, however they are fenced. */
+function withoutDaylog(text: string): string {
+  const kept: string[] = [];
+  let pos = 0;
+  for (const b of extractBlocks(text)) {
+    if (b.lang !== "daylog") continue;
+    kept.push(text.slice(pos, b.from));
+    pos = b.to;
+  }
+  return kept.join("") + text.slice(pos);
+}
 
 /** A Day's own words: its body without frontmatter, headings, rules, the daylog block and the lines its Template left empty, one space between lines. */
 export function ownWords(body: string): string {
-  return body
-    .replace(FRONTMATTER, "")
-    .replace(DAYLOG_BLOCK, "")
+  return withoutDaylog(body.replace(FRONTMATTER, ""))
     .split("\n")
     .map((l) => l.trim())
     .filter((l) => l && !SCAFFOLD.some((re) => re.test(l)))
@@ -44,7 +48,7 @@ const EMBED = "]\0";
  * words (`ownWords`), a link counted as what it shows. Embeds, list, task and
  * quote markers and lone punctuation are not words. Not Writing stats'
  * `wordCount` (journalStats.ts), which counts heading words and drops every
- * fenced block, not only daylog ones.
+ * ``` fenced block (not ~~~ ones), not only daylog ones.
  */
 export function dayWordCount(body: string): number {
   // Each closer is optional and an unclosed match is handed back as it was: a
