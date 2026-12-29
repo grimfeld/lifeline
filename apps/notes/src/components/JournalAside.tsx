@@ -254,8 +254,8 @@ export function MarginSheetButton({ date, doc, index, stats }: { date: DateStr; 
   const panel = (t: MarginTab) => (narrow ? { "aria-label": TAB_LABELS[t], "aria-labelledby": undefined } : {});
   return (
     <>
-      {/* ui-allow: control-size — a thumb's 44 px when narrow; the kit's touch size isn't an icon size, so the Phone dock's line would stretch it full width, and the line zeroes its items' min-width, hence a width. */}
-      <Button size="icon" variant="ghost" className={cn("relative shrink-0 cq-lg:hidden", narrow && "min-h-11 w-11")} onClick={() => setOpen(true)} aria-label={withUnlinked("Margin", count)}>
+      {/* ui-allow: control-size — a thumb's 44 px when narrow; the kit's touch size isn't an icon size, so the Phone dock's line would stretch it full width, and the line zeroes its items' min-width, hence a width. It grows into the line's padding (-my-2), so the line stays as low as its other buttons and a short screen keeps the caret in sight. */}
+      <Button size="icon" variant="ghost" className={cn("relative shrink-0 cq-lg:hidden", narrow && "-my-2 min-h-11 w-11")} onClick={() => setOpen(true)} aria-label={withUnlinked("Margin", count)}>
         <PanelBottomOpen />
         <UnlinkedBadge count={count} />
       </Button>
