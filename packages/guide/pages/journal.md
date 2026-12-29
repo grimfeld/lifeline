@@ -52,6 +52,34 @@ and the Templates every kind of page starts from.
   link. Pick its part at the top: **Links**, **Calendar**, **Reviews** or **On this day** (a day
   with no page has no Links). Following anything in it — a link, a day, a review — closes it.
 
+### Page and Days
+
+The Journal is read at two **distances**, picked in the tabs of the date bar (on a phone, a list
+in the Phone dock): **Page**, one Day as above, and **Days**, your written Days one under the
+other. The Day you have open stays open as you switch.
+
+- **The date controls keep the distance**: **‹ ›**, the date picker and **Today** move the open Day,
+  so **Today** at Days brings you to today in the list.
+- **Linking and going back** — the Day and the distance are in the page's address, so a link or a
+  reload opens the same thing, and your browser's **Back** returns to what you read before. The palette's **Open today** and **Go to date…** open at Page.
+- **Days** lists what you wrote, newest first, 14 Days at a time and more as you scroll; when it
+  starts further back, **Newer Days** at the top draws the ones after. A Day holding only its
+  Template is not written, so it is not listed.
+- **The open Day** shows in full, to read, even with nothing written. Tap another Day to open it
+  in place. To write in the open one, choose **Open page** (or tap its date): that is Page.
+- **Quiet days** — a run of days with nothing written is one line ("4 quiet days"). Tap it to
+  open them, and again to fold them.
+- **Weeks** — each week has a line with the opening words of its review, or **Write the
+  review**; tap it to open the week's page. A week that is quiet throughout shows its line once
+  you open its run.
+- **Writing** — at Days, your **Streak** (days written in a row, up to today or yesterday) and
+  your **Words, last 12 months**. On a wide screen they have a column beside the list; on a phone
+  or in a narrow window they are in the **Margin** sheet's **Calendar** tab, under the calendar.
+- With no Day written yet, Days says so and offers **Write today**.
+- **Keys**, at Page and at Days: **Alt+←** and **Alt+→** move to the day before or after, written
+  or not; **Alt+Shift+←** and **Alt+Shift+→** go to the nearest written Day. They do nothing while
+  you are typing or in a dialog (**Esc** leaves the text).
+
 ### The Daylog
 
 - **What happened on a day, across Lifeline**: tasks completed, chores done, Events, entries
