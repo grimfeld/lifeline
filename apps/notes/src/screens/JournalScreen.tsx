@@ -122,8 +122,8 @@ export function JournalScreen() {
         </div>
       </PhoneDock>
       <div className="flex min-h-0 flex-1">
-        {/* With the margin hidden at the desk, the Day keeps a readable width rather than the whole desk; below it (a Sheet there) it keeps the narrow layout's full width. */}
-        <div className={cn("group/day flex min-w-0 flex-1 flex-col", !margin.shown && margin.desk && "mx-auto max-w-3xl")}>
+        {/* With the margin hidden at the desk, the Day keeps a readable width rather than the whole desk; below it (a Sheet there) it keeps the narrow layout's full width. Month takes the width, for the month and the picked Day beside it. */}
+        <div className={cn("group/day flex min-w-0 flex-1 flex-col", !margin.shown && margin.desk && distance !== "month" && "mx-auto max-w-3xl")}>
           {distance === "days" ? (
             <DaysScreen dailies={dailies} weeks={weeks ?? NO_DAYS} written={written} date={date} today={today} loaded={read !== undefined && weeks !== undefined} index={index} go={goTo} />
           ) : distance === "month" ? (

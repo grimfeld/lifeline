@@ -136,8 +136,14 @@ test.describe("Journal distances · Month (#922)", () => {
     const picked = page.getByRole("region", { name: "Picked Day" });
     await expect(picked).toContainText("Valentine's, read through.");
 
-    // Another day is picked in place; Back returns to the one before.
+    // With the margin shown, the picked Day is in sight: beside the weeks, or straight under them, before the reviews.
     const month = page.getByRole("region", { name: /February 2001/ });
+    await expect(page.getByRole("complementary", { name: "Journal" })).toBeVisible();
+    await expect(picked).toBeInViewport();
+    const [weeks, day, reviews] = await Promise.all([month, picked, page.getByRole("navigation", { name: /^Reviews of / })].map(async (l) => (await l.boundingBox())!));
+    expect(day.x >= weeks.x + weeks.width || (day.y >= weeks.y + weeks.height && day.y < reviews.y)).toBe(true);
+
+    // Another day is picked in place; Back returns to the one before.
     await month.getByRole("button", { name: /13 Feb 2001, written/ }).click();
     await at(page, "/app/journal?d=2001-02-13&z=month");
     await expect(picked).toContainText("Lunch by the river.");
