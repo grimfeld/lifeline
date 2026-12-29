@@ -435,15 +435,32 @@ test.describe("Journal navigation · the margin at the desk (#892)", () => {
     // The local graph sits in the margin's links: the Day and Ada.
     await expect(margin.getByRole("heading", { name: "Graph" })).toBeVisible();
 
+    // The Day's column, and the row it sits in beside the margin.
+    const day = page.getByRole("navigation", { name: "Day before and after" }).locator("..");
+
     await page.getByRole("button", { name: "Hide margin" }).click();
     await expect(margin).toBeHidden();
     await expect(page.getByRole("button", { name: "Show margin, 1 unlinked" })).toBeVisible();
+    // Hidden, the Day keeps a readable width (max-w-3xl), centred in the room the margin left.
+    const hidden = (await day.boundingBox())!;
+    const row = (await day.locator("..").boundingBox())!;
+    expect(hidden.width, "the hidden margin leaves the Day at most 768 px wide").toBeLessThanOrEqual(768);
+    expect(row.width, "the room is wider than the Day: the readable width holds it, not the window").toBeGreaterThan(hidden.width);
+    expect(Math.abs(hidden.x - row.x - (row.x + row.width - hidden.x - hidden.width)), "the Day is centred").toBeLessThanOrEqual(1);
 
     await openDay(page, "1998-03-03"); // a fresh load, through the sign-in screen
     await expect(page.getByRole("button", { name: "Show margin, 1 unlinked" })).toBeVisible();
     await expect(margin).toBeHidden();
 
     await page.keyboard.press("Control+Backslash");
+    await expect(margin).toBeVisible();
+    await expect(page.getByRole("button", { name: "Hide margin" })).toBeVisible();
+
+    // In a dialog (the palette) the key is the dialog's: the margin stays.
+    await openPalette(page);
+    await page.keyboard.press("Control+Backslash");
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("dialog")).toBeHidden();
     await expect(margin).toBeVisible();
     await expect(page.getByRole("button", { name: "Hide margin" })).toBeVisible();
 
