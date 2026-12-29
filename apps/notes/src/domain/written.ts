@@ -6,6 +6,7 @@
  * Every label and mark that says a Day is written asks `isWrittenDay`.
  */
 
+import { extractBlocks } from "@lifeline/core";
 import { isCalendarDay } from "./periods";
 import { DAILY } from "./types";
 
@@ -18,15 +19,51 @@ const SCAFFOLD = [/^#{1,6}(\s|$)/, /^(-{3,}|\*{3,}|_{3,})$/, /^\d+[.)]\s*$/, /^[
 /** Leading frontmatter — but only when every line in it is a property, so a rule opening the user's own writing is never taken for it. */
 const FRONTMATTER = /^---\r?\n(?:(?:[\w-]+:.*|[ \t]+-.*|[ \t]*)\r?\n)*?---(?:\r?\n|$)/;
 
+/** `text` without its daylog blocks, however they are fenced. */
+function withoutDaylog(text: string): string {
+  const kept: string[] = [];
+  let pos = 0;
+  for (const b of extractBlocks(text)) {
+    if (b.lang !== "daylog") continue;
+    kept.push(text.slice(pos, b.from));
+    pos = b.to;
+  }
+  return kept.join("") + text.slice(pos);
+}
+
 /** A Day's own words: its body without frontmatter, headings, rules, the daylog block and the lines its Template left empty, one space between lines. */
 export function ownWords(body: string): string {
-  return body
-    .replace(FRONTMATTER, "")
-    .replace(/```daylog[\s\S]*?```/g, "")
+  return withoutDaylog(body.replace(FRONTMATTER, ""))
     .split("\n")
     .map((l) => l.trim())
     .filter((l) => l && !SCAFFOLD.some((re) => re.test(l)))
     .join(" ");
+}
+
+/** Stands for a removed embed while images are read, so none closes across it. */
+const EMBED = "]\0";
+
+/**
+ * How many words a Day holds, as the strip under its date says it: its own
+ * words (`ownWords`), a link counted as what it shows. Embeds, list, task and
+ * quote markers and lone punctuation are not words. Not Writing stats'
+ * `wordCount` (journalStats.ts), which counts heading words and drops every
+ * ``` fenced block (not ~~~ ones), not only daylog ones.
+ */
+export function dayWordCount(body: string): number {
+  // Each closer is optional and an unclosed match is handed back as it was: a
+  // failed scan is then consumed, not retried from every opener inside it, so a
+  // line of unclosed brackets stays linear (CodeQL js/polynomial-redos).
+  const shown = body
+    .replace(/!\[\[[^\]\n]*(\]\])?/g, (m, closed) => (closed ? EMBED : m))
+    .replace(/!\[[^\]\n]*(?:\](?:\([^)\n]*(\))?)?)?/g, (m, closed) => (closed ? " " : m))
+    .replaceAll(EMBED, " ")
+    .replace(/\[\[(?:[^\]|\n]*\|)?([^\]\n]*)(\]\])?/g, (m, label, closed) => (closed ? label : m))
+    .replace(/\[([^\]\n]*)(?:\](?:\([^)\n]*(\))?)?)?/g, (m, label, closed) => (closed ? label : m))
+    .replace(/^[ \t]*(?:>[ \t]*)*(?:(?:[-*+]|\d+[.)])[ \t]+)?(?:\[[ xX]\][ \t]+)?/gm, "");
+  return ownWords(shown)
+    .split(/\s+/)
+    .filter((w) => /[\p{L}\p{N}]/u.test(w)).length;
 }
 
 /** Whether a Day is written: it exists and has words of its own. `undefined` (no Day on that date) is not written. */

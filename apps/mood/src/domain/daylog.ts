@@ -1,6 +1,6 @@
-import type { DaylogItem, DateStr } from "@lifeline/core";
-import { APP_ID, MOOD_HREF, moodLabel } from "./types";
-import { readLevel } from "./grid";
+import { addDays, type DayMark, type DaylogItem, type DateStr } from "@lifeline/core";
+import { APP_ID, MOOD_HREF, moodLabel, stepOf } from "./types";
+import { moodByDate, readLevel } from "./grid";
 import type { Mood } from "./types";
 
 /**
@@ -24,4 +24,21 @@ export function daylogMood(moods: Mood[], day: DateStr): DaylogItem[] {
       tags: hit.tags ?? [],
     },
   ];
+}
+
+/**
+ * The Mood's day marks from `from` to `to` (ADR 0144): each lived date reads
+ * as its Mood, in the Mood's colour, or as "Mood" when it has none yet. A day
+ * still ahead is left out, since it can't have felt like anything (ADR 0044).
+ * What opens a mark is the App's to add (`../daylog.ts`).
+ */
+export function moodDayMarks(moods: Mood[], from: DateStr, to: DateStr, today: DateStr): Map<DateStr, Omit<DayMark, "open">> {
+  const byDate = moodByDate(moods);
+  const out = new Map<DateStr, Omit<DayMark, "open">>();
+  const last = to < today ? to : today;
+  for (let d = from; d <= last; d = addDays(d, 1)) {
+    const level = byDate.get(d);
+    out.set(d, level ? { label: moodLabel(level), color: stepOf(level).color } : { label: "Mood" });
+  }
+  return out;
 }

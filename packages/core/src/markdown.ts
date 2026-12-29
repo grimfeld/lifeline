@@ -260,23 +260,45 @@ export interface FencedBlock {
   to: number;
 }
 
-/** Fenced code blocks (``` or ~~~) with their language and full offsets. */
+/**
+ * Fenced code blocks (``` or ~~~) with their language and full offsets. A fence
+ * closes at the first later line holding only the same marker, so one closing
+ * on its very next line is an empty block there, never one running on to a
+ * later block's closing fence. A line scan with each closer found ahead of
+ * time, not one regex: a lazy body backtracked quadratically on many unclosed
+ * fences.
+ */
 export function extractBlocks(text: string): FencedBlock[] {
+  const lines = text.split("\n");
+  const starts: number[] = [];
+  let at = 0;
+  for (const l of lines) {
+    starts.push(at);
+    at += l.length + 1;
+  }
+  // For each line, the index of the next closing line of each marker at or after it.
+  const next = { "```": new Array<number>(lines.length + 1), "~~~": new Array<number>(lines.length + 1) };
+  next["```"][lines.length] = next["~~~"][lines.length] = -1;
+  for (let i = lines.length - 1; i >= 0; i--) {
+    const c = /^[ \t]{0,3}(```|~~~)[ \t]*$/.exec(lines[i]!)?.[1];
+    next["```"][i] = c === "```" ? i : next["```"][i + 1]!;
+    next["~~~"][i] = c === "~~~" ? i : next["~~~"][i + 1]!;
+  }
   const out: FencedBlock[] = [];
-  const re = /(^|\n)([ \t]{0,3})(```|~~~)([^\n]*)\n([\s\S]*?)(?:\n[ \t]{0,3}\3[ \t]*)(?=\n|$)/g;
-  let m: RegExpExecArray | null;
-  while ((m = re.exec(text))) {
-    const start = m.index + m[1]!.length;
-    out.push({ lang: m[4]!.trim().split(/\s+/)[0] ?? "", body: m[5]!, from: start, to: m.index + m[0].length });
+  for (let i = 0; i < lines.length; i++) {
+    const m = /^[ \t]{0,3}(```|~~~)([\s\S]*)$/.exec(lines[i]!);
+    if (!m) continue;
+    const close = next[m[1] as "```" | "~~~"][i + 1]!;
+    if (close < 0) continue;
+    out.push({
+      lang: m[2]!.trim().split(/\s+/)[0] ?? "",
+      body: lines.slice(i + 1, close).join("\n"),
+      from: starts[i]!,
+      to: starts[close]! + lines[close]!.length,
+    });
+    i = close;
   }
-  // Also handle an empty fence "```lang\n```" (no body line)
-  const emptyRe = /(^|\n)([ \t]{0,3})(```|~~~)([^\n]*)\n[ \t]{0,3}\3[ \t]*(?=\n|$)/g;
-  while ((m = emptyRe.exec(text))) {
-    const start = m.index + m[1]!.length;
-    if (out.some((b) => b.from === start)) continue;
-    out.push({ lang: m[4]!.trim().split(/\s+/)[0] ?? "", body: "", from: start, to: m.index + m[0].length });
-  }
-  return out.sort((a, b) => a.from - b.from);
+  return out;
 }
 
 /** Text outside fenced blocks and inline code, with offsets into the original. */

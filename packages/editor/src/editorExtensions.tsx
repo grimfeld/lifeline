@@ -1,11 +1,12 @@
 import { createRoot, type Root } from "react-dom/client";
 import { Decoration, EditorView, MatchDecorator, ViewPlugin, WidgetType, type Command, type DecorationSet, type ViewUpdate } from "@codemirror/view";
-import { RangeSetBuilder, StateEffect, StateField, type EditorState, type Transaction } from "@codemirror/state";
+import { RangeSetBuilder, StateEffect, StateField, EditorState, type Transaction } from "@codemirror/state";
 import { syntaxTree } from "@codemirror/language";
 import { autocompletion, type CompletionContext, type CompletionResult } from "@codemirror/autocomplete";
 import { extractBlocks, extractLinks, isImageEmbed, parseBlockOptions, normalizeTag, resolveAttachment, todayStr, type Attachment, type LinkIndex, type LinkRef } from "@lifeline/core";
 import { DaylogBlock } from "./DaylogBlock";
 import { AttachmentImage } from "./AttachmentImage";
+import { daylogApps, isOwnDaylog } from "./ownDaylog";
 
 /** The current index is pushed into the editor state so decorations can resolve links. */
 export const setIndex = StateEffect.define<LinkIndex>();
@@ -23,6 +24,8 @@ export interface EditorContext {
   openRef: (ref: LinkRef, name: string) => void;
   /** How to peek a link (`Ctrl+Enter`): in the Peek, whatever the link's Home Module (ADR 0085). */
   peekRef: (ref: LinkRef, name: string) => void;
+  /** Leave out the plain daylog block of `docDate` (ADR 0144): the Day's page draws that Daylog itself. */
+  hideOwnDaylog?: boolean;
 }
 export const setContext = StateEffect.define<EditorContext>();
 export const contextField = StateField.define<EditorContext | null>({
@@ -251,6 +254,8 @@ interface DaylogBlocks {
   deco: DecorationSet;
   blocks: { from: number; to: number }[];
   open: string;
+  /** Where each block left out of the page ends (ADR 0144). */
+  hidden: number[];
 }
 
 /** The daylog blocks showing their source: the ones the cursor is in while the editor has focus. */
@@ -277,21 +282,48 @@ export const daylogField = StateField.define<DaylogBlocks>({
   provide: (f) => EditorView.decorations.from(f, (v) => v.deco),
 });
 
+const ownDaylogHidden = Decoration.replace({ block: true });
+
 function buildBlocks(state: EditorState): DaylogBlocks {
   const ctx = state.field(contextField, false);
   const b = new RangeSetBuilder<Decoration>();
   const blocks = extractBlocks(state.doc.toString()).filter((blk) => blk.lang === "daylog");
   const open = openBlocks(state, blocks);
   const shown = new Set(open ? open.split(",").map(Number) : []);
+  const hidden: number[] = [];
   for (const blk of blocks) {
     if (shown.has(blk.from)) continue; // cursor inside while editing: show source
+    if (ctx?.hideOwnDaylog && isOwnDaylog(blk.body, ctx.docDate)) {
+      // Drawn by the Day's page instead: its lines are hidden, the text kept (the caret entering shows it, as above).
+      b.add(blk.from, blk.to, ownDaylogHidden);
+      hidden.push(blk.to);
+      continue;
+    }
     const opts = parseBlockOptions(blk.body);
     const date = opts.date || ctx?.docDate || todayStr(); // the local day, not UTC's
-    const apps = opts.apps ? opts.apps.split(/[\s,]+/).filter(Boolean) : undefined;
+    const apps = daylogApps(opts);
     b.add(blk.from, blk.to, Decoration.replace({ widget: new DaylogWidget(date, apps), block: true }));
   }
-  return { deco: b.finish(), blocks, open };
+  return { deco: b.finish(), blocks, open, hidden };
 }
+
+/**
+ * Backspace (a word's or a line's too) at the start of the line right under a
+ * block left out of the page does nothing: it would join that line to the
+ * block's closing fence, which nobody can see. With the block showing its
+ * source, it deletes as anywhere. Read from what the edit removes, not from
+ * the key: on Android the browser may delete by itself, and more than one
+ * character, and the edit then arrives as typing.
+ */
+export const keepHiddenDaylog = EditorState.transactionFilter.of((tr) => {
+  if (!tr.docChanged || !(tr.isUserEvent("delete") || tr.isUserEvent("input"))) return tr;
+  const { main } = tr.startState.selection;
+  const hidden = tr.startState.field(daylogField, false)?.hidden ?? [];
+  if (!main.empty || !hidden.includes(main.head - 1)) return tr;
+  let joins = false;
+  tr.changes.iterChangedRanges((from, to) => (joins ||= from < main.head && to >= main.head));
+  return joins ? [] : tr;
+});
 
 /** An embedded image shown under its `![[name.png]]` line (ADR 0037); the text stays editable above it. */
 class ImageWidget extends WidgetType {

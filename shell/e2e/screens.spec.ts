@@ -1,4 +1,5 @@
 import { expect, type Page } from "@playwright/test";
+import { dayStrip } from "./support/journal";
 import { test } from "./support/test";
 import AxeBuilder from "@axe-core/playwright";
 import { encodeHandoff } from "@lifeline/handoff";
@@ -1532,6 +1533,22 @@ async function seedDayMemory(page: Page) {
   await expect(page.getByRole("region", { name: "Memories" })).toBeVisible();
 }
 
+/** Today's What happened under the date, unfolded (ADR 0144), with a long-titled Memory among the seed's lines. */
+async function unfoldWhatHappened(page: Page) {
+  await workLocally(page);
+  await page.evaluate(
+    async ({ coreUrl, long }: { coreUrl: string; long: string }) => {
+      const core = await import(/* @vite-ignore */ coreUrl);
+      await core.createDocument({ type: "memories_memory", title: long, folder: "Memories", fields: { date: core.todayStr(), about: [] } });
+    },
+    { coreUrl: CORE_URL, long: longText("memory") },
+  );
+  const fold = dayStrip(page).getByRole("button", { name: /^What happened · \d+$/ });
+  await fold.click();
+  await expect(fold).toHaveAttribute("aria-expanded", "true");
+  await expect(dayStrip(page).getByRole("link", { name: new RegExp(longText("memory").slice(0, 20)) })).toBeVisible();
+}
+
 /** The Journal sidebar's calendar zoomed out `levels` times (1: a year's months, 2: the years list) — desk only, the sidebar is hidden below `lg`. */
 const zoomCalendar = (levels: number) => async (page: Page) => {
   await workLocally(page);
@@ -1905,6 +1922,7 @@ const SCREENS: ScreenCase[] = [
   { name: "Journal · Today", path: "/app/journal" },
   // A Day whose Memories panel holds a long-titled Memory dated that day (ADR 0137).
   { name: "Journal · Day with a Memory", path: "/app/journal", afterOpen: seedDayMemory },
+  { name: "Journal · Day, What happened unfolded", path: "/app/journal", afterOpen: unfoldWhatHappened },
   { name: "Journal · Week", path: "/app/journal/p/:key", params: { key: "2026-W42" } },
   { name: "Journal · Year", path: "/app/journal/p/2026" },
   // A date with no Day and a period with no review keep the sidebar (#206).

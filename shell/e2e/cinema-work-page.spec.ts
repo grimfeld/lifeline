@@ -1,6 +1,7 @@
 import { expect, type Page } from "@playwright/test";
 import { test } from "./support/test";
 import { inCore } from "./support/core";
+import { unfoldDaylog } from "./support/journal";
 import { datePickerLabelled, dayFromToday, pickDate, pickInCalendar } from "./support/date-picker";
 
 /**
@@ -66,6 +67,7 @@ test("Cinema: a show finished today, corrected on its page to an earlier day, mo
 
   await page.goto("/app/journal");
   await workLocally(page);
+  await unfoldDaylog(page);
   await expect(page.getByRole("listitem").filter({ hasText: title })).toContainText("Watched");
 
   await page.goto(`/app/cinema/works/${id}`);
@@ -77,10 +79,12 @@ test("Cinema: a show finished today, corrected on its page to an earlier day, mo
 
   await page.goto("/app/journal");
   await workLocally(page);
+  await unfoldDaylog(page);
   await expect(page.getByRole("button", { name: "Previous day" })).toBeVisible();
   await expect(page.getByRole("listitem").filter({ hasText: title })).toHaveCount(0);
   await page.goto(`/app/journal?d=${earlier}`);
   await workLocally(page);
+  await unfoldDaylog(page);
   await expect(page.getByRole("listitem").filter({ hasText: title })).toContainText("Watched");
 });
 
@@ -116,9 +120,11 @@ test("Cinema: a film finished from its tile is put on an earlier Day through the
 
   await page.goto("/app/journal");
   await workLocally(page);
+  await unfoldDaylog(page);
   await expect(page.getByRole("button", { name: "Previous day" })).toBeVisible();
   await expect(page.getByRole("listitem").filter({ hasText: title })).toHaveCount(0);
   await page.goto(`/app/journal?d=${earlier}`);
   await workLocally(page);
+  await unfoldDaylog(page);
   await expect(page.getByRole("listitem").filter({ hasText: title })).toContainText("Watched");
 });

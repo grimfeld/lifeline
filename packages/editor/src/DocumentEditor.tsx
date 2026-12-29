@@ -54,14 +54,18 @@ export interface DocumentEditorProps {
   linksPanel?: boolean;
   /** The day a daylog fence defaults to (a daily note's date). */
   docDate?: string | null;
+  /** Leave out the body's plain daylog block of `docDate`, in writing and reading mode: a Day's page draws that Daylog in its `banner` (ADR 0144). The text keeps it. */
+  hideOwnDaylog?: boolean;
   /** What to do with an unresolved link the user opens. Default: create a `note` and open it. */
   onCreateUnresolved?: (name: string) => void;
   /** Called after delete (default: navigate to the type's Base). */
   onDeleted?: () => void;
   /** Extra toolbar content (an App's own actions). */
   toolbar?: React.ReactNode;
-  /** A note under the header (an App's own hint). */
-  banner?: React.ReactNode;
+  /** A note under the header (an App's own hint). A function is given the body as it is being typed, ahead of the save. */
+  banner?: React.ReactNode | ((body: string) => React.ReactNode);
+  /** What a date-titled Document's header reads (default: the short date and the ISO date). */
+  dateHeading?: React.ReactNode;
   /** Allow editing guarded fields through the form (the owning App's own editor). */
   allowGuarded?: boolean;
   /** Write the Document (default: putDocument). */
@@ -86,7 +90,7 @@ export interface DocumentEditorProps {
  * the links panel. Saves are debounced. Text mode shows the frontmatter
  * projection; edits to guarded fields there are reverted with a notice.
  */
-export function DocumentEditor({ doc, def, index, autoFocus, showPanel = true, linksPanel = true, docDate = null, onCreateUnresolved, onDeleted, toolbar, banner, allowGuarded, save, remove: removeFn, minimal = false, bodyOnly = false, bodyLabel }: DocumentEditorProps) {
+export function DocumentEditor({ doc, def, index, autoFocus, showPanel = true, linksPanel = true, docDate = null, hideOwnDaylog = false, onCreateUnresolved, onDeleted, toolbar, banner, dateHeading, allowGuarded, save, remove: removeFn, minimal = false, bodyOnly = false, bodyLabel }: DocumentEditorProps) {
   const navigate = useNavigate();
   const narrow = useNarrow();
   const [panelOpen, setPanelOpen] = useState(showPanel);
@@ -185,12 +189,15 @@ export function DocumentEditor({ doc, def, index, autoFocus, showPanel = true, l
 
   const openRef = useOpenLinkRef(index, onCreateUnresolved);
   const peekRef = usePeekLinkRef(index);
-  const context = useMemo(() => ({ docDate, openRef, peekRef }), [docDate, openRef, peekRef]);
+  const context = useMemo(() => ({ docDate, hideOwnDaylog, openRef, peekRef }), [docDate, hideOwnDaylog, openRef, peekRef]);
 
   const stored = typeof doc.body === "string" ? doc.body : "";
   /** The text the editor works on: our own writes coming back are not news (`bodyEcho`). */
   const body = bodyToEdit(echoes.current, stored, typeof pending.current.body === "string");
   const hasBody = (def?.body ?? "optional") !== "none";
+  // Typing alone renders nothing here (the edit waits in a ref): a banner that reads the body asks for it.
+  const liveBanner = typeof banner === "function";
+  const [, setKeystrokes] = useState(0);
   // A worn Role's Fields (ADR 0069) sit beside the type's own, everywhere the type's would.
   const fields = useMemo(() => fieldsOfDocument(doc, def), [doc, def]);
   const textDef = useMemo(() => withRoleFields(doc, def), [doc, def]);
@@ -298,7 +305,10 @@ export function DocumentEditor({ doc, def, index, autoFocus, showPanel = true, l
   const editor = (
     <MarkdownEditor
       value={body}
-      onChange={(next) => stage({ body: next, tags: effectiveTags(explicitTags, next) })}
+      onChange={(next) => {
+        stage({ body: next, tags: effectiveTags(explicitTags, next) });
+        if (liveBanner) setKeystrokes((n) => n + 1);
+      }}
       index={index}
       context={context}
       autoFocus={autoFocus}
@@ -375,9 +385,11 @@ export function DocumentEditor({ doc, def, index, autoFocus, showPanel = true, l
             <PageHeader
               className="contents"
               title={
-                <>
-                  {formatHuman(doc.title)} <span className="text-muted-foreground text-sm font-normal">{doc.title}</span>
-                </>
+                dateHeading ?? (
+                  <>
+                    {formatHuman(doc.title)} <span className="text-muted-foreground text-sm font-normal">{doc.title}</span>
+                  </>
+                )
               }
             />
           ) : def?.titleRule === "derived" ? (
@@ -452,7 +464,7 @@ export function DocumentEditor({ doc, def, index, autoFocus, showPanel = true, l
             </DropdownMenu>
           </div>
         </div>
-        {banner}
+        {typeof banner === "function" ? banner(body) : banner}
         {mode === "text" ? (
           <div className="flex min-h-0 flex-1 flex-col gap-2 p-3 cq-md:p-4">
             <Textarea aria-label="Document text" className="min-h-0 flex-1 resize-none font-mono text-sm" value={text} onChange={(e) => setText(e.target.value)} spellCheck={false} />
@@ -499,7 +511,7 @@ export function DocumentEditor({ doc, def, index, autoFocus, showPanel = true, l
                 {mode === "read" ? (
                   <>
                     <div className="min-h-0 flex-1 overflow-y-auto py-3" onDoubleClick={() => setMode("edit")}>
-                      <MarkdownView body={body} index={index} docDate={docDate} />
+                      <MarkdownView body={body} index={index} docDate={docDate} hideOwnDaylog={hideOwnDaylog} />
                     </div>
                     {/* Reading a Writing aloud is a Talk (CONTEXT.md), and the clock
                         is what you want while giving one. Declared by the type, so

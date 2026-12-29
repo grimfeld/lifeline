@@ -1,5 +1,6 @@
 ---
 status: accepted
+amended-by: ADR 0144 (in part — a Day's own page draws its Daylog under its date, not from its block)
 superseded-by: ADR 0018 (in part — "markdown is the source of truth"), ADR 0019 (in part — the rejection of typed links)
 ---
 

@@ -1,7 +1,7 @@
 import { expect, type Page } from "@playwright/test";
 import { test } from "./support/test";
 import { openPalette } from "./support/palette";
-import { TEMPLATE, calendar, calendarTile, expectCalendarAt, linkHeadings, openDay, openPeriod, seedJournal, sidebar, titlesOf, workLocally } from "./support/journal";
+import { TEMPLATE, calendar, calendarTile, dayStrip, expectCalendarAt, linkHeadings, openDay, openPeriod, seedJournal, sidebar, titlesOf, workLocally } from "./support/journal";
 import { CORE_URL } from "./support/seed";
 
 /**
@@ -341,5 +341,160 @@ test.describe("Journal navigation · keyboard paging (#213)", () => {
     await expect(page).toHaveURL(dayUrl("1997-05-21"));
     await page.keyboard.press("Alt+ArrowLeft"); // one day back: the keys in the picker did nothing
     await expect(page).toHaveURL(dayUrl("1997-05-20"));
+  });
+});
+
+/** A Day opens on its words (#889, ADR 0144): What happened sits folded under the date, and the Day's own block is left out of its text. */
+test.describe("Journal navigation · What happened under the date (#889)", () => {
+  test("folded on each open with its count, it unfolds to the Daylog's lines, and a line leads to its source", { tag: "@also-phone" }, async ({ page }) => {
+    const ids = await seedJournal(page, {
+      days: { "2001-03-10": `${TEMPLATE}A picnic.`, "2001-03-11": "Rain all day." },
+      memories: { "2001-03-10": "Picnic by the river" },
+    });
+    await openDay(page, "2001-03-10");
+    const fold = dayStrip(page).getByRole("button", { name: "What happened · 1", exact: true });
+    await expect(fold).toHaveAttribute("aria-expanded", "false");
+    // The Template's plain block is not drawn a second time in the text.
+    await expect(page.locator(".cm-daylog")).toHaveCount(0);
+    const line = dayStrip(page).getByRole("link", { name: /Picnic by the river/ });
+    await expect(line).toBeHidden();
+
+    await fold.click();
+    await expect(fold).toHaveAttribute("aria-expanded", "true");
+    await expect(line).toBeVisible();
+
+    // Another Day opens folded too, and one with nothing recorded says so.
+    await page.getByRole("button", { name: "Next day" }).click();
+    await expect(dayStrip(page).getByText("Nothing recorded this day")).toBeVisible();
+    await page.getByRole("button", { name: "Previous day" }).click();
+    await expect(fold).toHaveAttribute("aria-expanded", "false");
+
+    await fold.click();
+    await line.click();
+    await expect(page).toHaveURL((u) => u.pathname === `/app/journal/memories/${ids["Picnic by the river"]}`);
+  });
+});
+
+/** A date with no Day has the same date line and strip, and looking at them makes nothing (ADR 0144). */
+test.describe("Journal navigation · the strip on a date with no Day (#887)", () => {
+  test.use({ locale: "en-GB" });
+
+  test("an unwritten date shows its date line and strip above Nothing written, and stays unmade", { tag: "@also-phone" }, async ({ page }) => {
+    await seedJournal(page, { memories: { "2001-05-10": "Lilacs out" } });
+    const ahead = `${new Date().getFullYear() + 2}-03-10`;
+    const event = await page.evaluate(
+      async ({ coreUrl, date }) => {
+        const core = await import(/* @vite-ignore */ coreUrl);
+        return (await core.createDocument({ type: "event", title: "Ferry to Naxos", fields: { date } })).title as string;
+      },
+      { coreUrl: CORE_URL, date: ahead },
+    );
+
+    await openDay(page, "2001-05-10");
+    await expect(page.getByRole("heading", { level: 1, name: "Thursday 10 May 2001 · W19", exact: true })).toBeVisible();
+    await expect(page.getByText("Nothing written on")).toBeVisible();
+    await expect(dayStrip(page).getByRole("button", { name: "Mood", exact: true })).toBeVisible();
+    await expect(dayStrip(page).getByText("0 words", { exact: true })).toBeVisible();
+    await dayStrip(page).getByRole("button", { name: "What happened · 1", exact: true }).click();
+    await expect(dayStrip(page).getByRole("link", { name: /Lilacs out/ })).toBeVisible();
+
+    await openDay(page, ahead);
+    await expect(page.getByRole("heading", { level: 1, name: / · ahead$/ })).toBeVisible();
+    await dayStrip(page).getByRole("button", { name: "Planned · 1", exact: true }).click();
+    await expect(dayStrip(page).getByRole("link", { name: new RegExp(event) })).toBeVisible();
+    await expect(dayStrip(page).getByRole("button", { name: /Mood/ })).toHaveCount(0);
+
+    const days = await titlesOf(page, "daily");
+    expect(days).not.toContain("2001-05-10");
+    expect(days).not.toContain(ahead);
+  });
+});
+
+/** On a phone the strip's controls take a thumb, and an unfolded What happened gives way to the writing (ADR 0064, 0144). */
+test.describe("Journal navigation · the strip on a phone (#887)", () => {
+  test("What happened and Mood take a tap over 44px, and a long list leaves the text room and folds for it", { tag: "@phone" }, async ({ page }) => {
+    await seedJournal(page, { days: { "2001-06-10": `${TEMPLATE}A picnic.` }, memories: { "2001-06-10": "Memory 0" } });
+    await page.evaluate(
+      async ({ coreUrl }) => {
+        const core = await import(/* @vite-ignore */ coreUrl);
+        for (let i = 1; i < 31; i++) await core.createDocument({ type: "memories_memory", title: `Memory ${i}`, folder: "Memories", fields: { date: "2001-06-10", about: [] } });
+      },
+      { coreUrl: CORE_URL },
+    );
+    await page.setViewportSize({ width: 360, height: 640 });
+    await openDay(page, "2001-06-10");
+    const fold = dayStrip(page).getByRole("button", { name: "What happened · 31", exact: true });
+    const text = page.locator(".cm-content");
+    await expect(text).toContainText("A picnic.");
+    for (const control of [fold, dayStrip(page).getByRole("button", { name: "Mood", exact: true })]) {
+      await expect(control).toBeVisible();
+      // What a tap would hit, not the box: a neighbour over its edge takes the tap.
+      const height = await control.evaluate((el) => {
+        const box = el.getBoundingClientRect();
+        let hit = 0;
+        for (let y = box.top - 30; y < box.bottom + 30; y += 0.5) if (el.contains(document.elementFromPoint(box.left + box.width / 2, y))) hit += 0.5;
+        return hit;
+      });
+      expect(height).toBeGreaterThanOrEqual(44);
+    }
+
+    await fold.tap();
+    await expect(fold).toHaveAttribute("aria-expanded", "true");
+    const last = dayStrip(page).getByRole("link").last();
+    await last.scrollIntoViewIfNeeded();
+    await expect(last).toBeInViewport();
+    expect(await page.locator(".cm-scroller").evaluate((el) => el.clientHeight)).toBeGreaterThan(150);
+
+    await text.getByText("A picnic.").tap();
+    await expect(text).toBeFocused();
+    await expect(fold).toHaveAttribute("aria-expanded", "false");
+    await fold.tap();
+    await expect(fold).toHaveAttribute("aria-expanded", "true");
+  });
+});
+
+/** A Day's date line reads with its week, and its words are counted as they are typed (#891). */
+test.describe("Journal navigation · the date line and the word count (#891)", () => {
+  test.use({ locale: "en-GB" });
+
+  test("the date is the page's title with its week, and the count follows typing", { tag: "@also-phone" }, async ({ page }) => {
+    await seedJournal(page, { days: { "2001-04-10": `${TEMPLATE}A picnic.` } });
+    await openDay(page, "2001-04-10");
+    await expect(page.getByRole("heading", { level: 1, name: "Tuesday 10 April 2001 · W15", exact: true })).toBeVisible();
+    await expect(dayStrip(page).getByText("2 words", { exact: true })).toBeVisible();
+
+    await page.locator(".cm-content").getByText("A picnic.").click();
+    await page.keyboard.press("End");
+    await page.keyboard.type(" Then rain");
+    await expect(dayStrip(page).getByText("4 words", { exact: true })).toBeVisible();
+
+    await page.goto("/app/journal");
+    await workLocally(page);
+    await expect(page.getByRole("heading", { level: 1, name: / · W\d{2} · today$/ })).toBeVisible();
+  });
+});
+
+/** The Day's Mood under its date (#890, ADR 0144): read through the day mark, set in Mood's own dialog. */
+test.describe("Journal navigation · the Mood under the date (#890)", () => {
+  test("a Day's Mood is set, changed and cleared from its page, through Mood's dialog on that date", { tag: "@also-phone" }, async ({ page }) => {
+    await seedJournal(page, { days: { "2001-03-12": "A quiet day." } });
+    await openDay(page, "2001-03-12");
+    const mood = (name: string) => dayStrip(page).getByRole("button", { name, exact: true });
+
+    await mood("Mood").click();
+    const dialog = page.getByRole("dialog", { name: "How was it?" });
+    // Mood's own dialog, opened on the Day's date, not today.
+    await expect(dialog.getByText(/12 Mar 2001/)).toBeVisible();
+    await dialog.getByRole("button", { name: "Good", exact: true }).click();
+    await expect(dialog).toBeHidden();
+    await expect(mood("Mood: 🙂 Good")).toBeVisible();
+
+    await mood("Mood: 🙂 Good").click();
+    await dialog.getByRole("button", { name: "Great", exact: true }).click();
+    await expect(mood("Mood: 😄 Great")).toBeVisible();
+
+    await mood("Mood: 😄 Great").click();
+    await dialog.getByRole("button", { name: "Clear this day" }).click();
+    await expect(mood("Mood")).toBeVisible();
   });
 });

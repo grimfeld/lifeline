@@ -8,6 +8,7 @@ import { useOpenDocument } from "./openDocument";
 import { AttachmentImage } from "./AttachmentImage";
 import { RemoteImage } from "./RemoteImage";
 import { wikify } from "./wikify";
+import { daylogApps, isOwnDaylog } from "./ownDaylog";
 import "./editor.css";
 
 /**
@@ -15,8 +16,11 @@ import "./editor.css";
  * the link index (Document → its route, unresolved → dimmed) and `daylog`
  * fences rendered live. A leading frontmatter block is not shown.
  */
-/** `origin` names the Document the body belongs to, so a selection in it can be handed off with that Document as its origin (ADR 0073). */
-export function MarkdownView({ body, index, docDate, className, compact, origin }: { body: string; index: LinkIndex; docDate?: string | null; className?: string; compact?: boolean; origin?: string }) {
+/**
+ * `origin` names the Document the body belongs to, so a selection in it can be handed off with that Document as its origin (ADR 0073).
+ * `hideOwnDaylog` leaves out the plain daylog block of `docDate`, which a Day's page draws itself (ADR 0144).
+ */
+export function MarkdownView({ body, index, docDate, hideOwnDaylog, className, compact, origin }: { body: string; index: LinkIndex; docDate?: string | null; hideOwnDaylog?: boolean; className?: string; compact?: boolean; origin?: string }) {
   const openDoc = useOpenDocument();
   const { content } = useMemo(() => splitFrontmatter(body), [body]);
   // Turn [[Name|alias]] into markdown links with a wikilink: scheme so ReactMarkdown keeps them as <a>.
@@ -37,8 +41,8 @@ export function MarkdownView({ body, index, docDate, className, compact, origin 
   // changes: a fresh map each render gave ReactMarkdown new component types,
   // and every image and daylog in the note remounted (and refetched) on any
   // re-render. Whatever the ref holds is read when they render.
-  const live = useRef({ index, openDoc, docDate });
-  live.current = { index, openDoc, docDate };
+  const live = useRef({ index, openDoc, docDate, hideOwnDaylog });
+  live.current = { index, openDoc, docDate, hideOwnDaylog };
   const components = useMemo<Components>(
     () => ({
       img: ({ src, alt }) => {
@@ -78,8 +82,10 @@ export function MarkdownView({ body, index, docDate, className, compact, origin 
       code: ({ className: cls, children, ...rest }) => {
         const lang = /language-(\w+)/.exec(cls ?? "")?.[1];
         if (lang === "daylog") {
-          const opts = parseBlockOptions(String(children));
-          return <DaylogBlock date={opts.date || live.current.docDate || todayStr()} apps={opts.apps ? opts.apps.split(/[\s,]+/).filter(Boolean) : undefined} compact />;
+          const text = String(children);
+          if (live.current.hideOwnDaylog && isOwnDaylog(text, live.current.docDate)) return null;
+          const opts = parseBlockOptions(text);
+          return <DaylogBlock date={opts.date || live.current.docDate || todayStr()} apps={daylogApps(opts)} compact />;
         }
         return (
           <code className={cls} {...rest}>

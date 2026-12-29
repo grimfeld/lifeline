@@ -24,6 +24,8 @@ export interface JournalSeed {
   days?: Record<string, string>;
   /** Period reviews to create, by key (`2001-W07`, `2001-02`, `2001-Q1`, `2001`), each with its body ("" for a blank one). */
   reviews?: Record<string, string>;
+  /** Memories to create, by date, each with its title: a Memory is a line in its date's Daylog. */
+  memories?: Record<string, string>;
   /** Titles of Persons to create (a linkable type homed in the Journal, so `[[Name]]` in a Day counts in Reports). */
   persons?: string[];
 }
@@ -51,6 +53,7 @@ export async function seedJournal(page: Page, seed: JournalSeed): Promise<Record
       const kindOf = (key: string) => (/^\d{4}-W\d{2}$/.test(key) ? "week" : /^\d{4}-\d{2}$/.test(key) ? "month" : /^\d{4}-Q[1-4]$/.test(key) ? "quarter" : "year");
       for (const [key, body] of Object.entries(seed.reviews ?? {})) ids[key] = (await core.createDocument({ type: kindOf(key), title: key, body })).id;
       for (const [date, body] of Object.entries(seed.days ?? {})) ids[date] = (await core.createDocument({ type: "daily", title: date, body })).id;
+      for (const [date, title] of Object.entries(seed.memories ?? {})) ids[title] = (await core.createDocument({ type: "memories_memory", title, folder: "Memories", fields: { date, about: [] } })).id;
       return ids;
     },
     { coreUrl: CORE_URL, seed, personType: PERSON_TYPE },
@@ -89,6 +92,9 @@ export async function titlesOf(page: Page, type: string): Promise<string[]> {
   );
 }
 
+/** The strip under a Day's date (ADR 0144): What happened, then the Day's other small things. */
+export const dayStrip = (page: Page): Locator => page.getByRole("group", { name: "The day", exact: true });
+
 /** The sidebar's month calendar (desk only). */
 export const calendar = (page: Page): Locator => sidebar(page).getByRole("group", { name: "Calendar" });
 
@@ -99,3 +105,10 @@ export async function expectCalendarAt(page: Page, title: string): Promise<void>
 
 /** A day, month or year tile in the calendar (or the sidebar), by its key (`2001-02-14`, `2001-02`, `2001`): named by the key, ", written" after it when written. */
 export const calendarTile = (scope: Locator, key: string): Locator => scope.getByRole("button", { name: new RegExp(`^${key}(, written)?$`) });
+
+/** Unfold What happened on the open Day, so its lines can be read; a Day with nothing recorded has nothing to unfold. */
+export async function unfoldDaylog(page: Page): Promise<void> {
+  const fold = dayStrip(page).getByRole("button", { name: /^(What happened|Planned) · \d+$/ });
+  await expect(fold.or(dayStrip(page).getByText(/^Nothing (recorded|planned) this day$/))).toBeVisible();
+  if (await fold.isVisible()) await fold.click();
+}
