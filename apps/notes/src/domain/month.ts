@@ -15,7 +15,8 @@ export type MonthWeek = { key: string; days: (DateStr | null)[] };
 export function monthWeeks(date: DateStr): MonthWeek[] {
   const month = date.slice(0, 7);
   const weeks: MonthWeek[] = [];
-  for (let monday = startOfWeek(`${month}-01`); monday.slice(0, 7) <= month; monday = addDays(monday, 7)) {
+  // The first Monday may be the month before's, the others are this month's. Not `<=`: after 9999-12 comes 10000-01, which sorts before it.
+  for (let monday = startOfWeek(`${month}-01`); weeks.length === 0 || monday.slice(0, 7) === month; monday = addDays(monday, 7)) {
     const days = Array.from({ length: 7 }, (_, i) => addDays(monday, i));
     weeks.push({ key: periodKey("week", monday), days: days.map((d) => (d.slice(0, 7) === month ? d : null)) });
   }

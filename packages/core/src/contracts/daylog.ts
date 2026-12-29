@@ -49,6 +49,8 @@ export interface DayMark {
   label: string;
   /** A CSS colour for the date; absent when the date holds nothing yet. */
   color?: string;
+  /** Where it stands among the App's marks, lowest first, for a legend: a Mood's level. */
+  order?: number;
   /** What tapping it opens: the App's own dialog, holding `initial` (the date, most often). */
   open: { dialog: ComponentType<CommandDialogProps>; initial?: Record<string, unknown> };
 }

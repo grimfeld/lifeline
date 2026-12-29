@@ -132,6 +132,31 @@ describe("useSwipe", () => {
     expect(swiped).not.toHaveBeenCalled();
   });
 
+  it("leaves the screen's edges to the system's own back and forward gesture", () => {
+    show();
+    for (const [from, to] of [[5, 160], [window.innerWidth - 5, window.innerWidth - 160]] as const) {
+      touch(el("plain"), "touchstart", from, 200);
+      touch(el("plain"), "touchend", to, 200);
+    }
+    expect(swiped).not.toHaveBeenCalled();
+    // The Calendar pages from the edge too, as it always has.
+    show(<Page exclude="marked" />);
+    touch(el("plain"), "touchstart", 5, 200);
+    touch(el("plain"), "touchend", 160, 200);
+    expect(swiped.mock.calls).toEqual([[-1]]);
+  });
+
+  it("is not taken from moving around a page zoomed in with two fingers", () => {
+    Object.defineProperty(window, "visualViewport", { configurable: true, value: { scale: 2 } });
+    try {
+      show();
+      drag("plain", -100);
+      expect(swiped).not.toHaveBeenCalled();
+    } finally {
+      Reflect.deleteProperty(window, "visualViewport");
+    }
+  });
+
   it("does nothing when disabled", () => {
     show(<Page enabled={false} />);
     drag("plain", -100);

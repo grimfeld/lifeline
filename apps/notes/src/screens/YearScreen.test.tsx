@@ -5,7 +5,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { MemoryRouter } from "react-router";
 
 // The Mood's day marks, as the Mood App gives them through the Daylog Contract; each call's stretch is kept.
-const marks = vi.hoisted(() => ({ map: new Map<string, { appId: string; label: string; color?: string }>(), asked: [] as [string, string][] }));
+const marks = vi.hoisted(() => ({ map: new Map<string, { appId: string; label: string; color?: string; order?: number }>(), asked: [] as [string, string][] }));
 vi.mock("@lifeline/core", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@lifeline/core")>()),
   useDayMarks: (from: string, to: string) => {
@@ -107,6 +107,13 @@ describe("Year", () => {
     // Another App's coloured mark is not a Mood.
     expect(month(host, "2001-02").querySelector("[data-date='2001-02-11']")?.hasAttribute("data-shade")).toBe(false);
     expect(host.querySelector("[aria-label='Legend']")?.textContent).toContain("Good");
+  });
+
+  it("lists the Moods in the legend in their own order, not the days'", () => {
+    const mood = (label: string, order: number) => ({ appId: "mood", label, color: "red", order });
+    marks.map = new Map([["2001-02-11", mood("😄 Great", 5)], ["2001-02-12", mood("😞 Rough", 1)], ["2001-02-13", mood("🙂 Good", 4)]]);
+    const { host } = render([note("2001-02-13", "Lunch.")], "2001-02-14");
+    expect([...host.querySelectorAll("[aria-label='Legend'] li")].map((li) => li.textContent)).toEqual(["😞 Rough", "🙂 Good", "😄 Great", "written, no Mood"]);
   });
 
   it("shades by words once chosen, with its legend, and keeps the choice on this device", () => {

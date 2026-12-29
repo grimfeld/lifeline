@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
 import { Button, DatePickerButton, PageHeader, PhoneDock, ToggleGroup, ToggleGroupItem, cn, usePhone, useSwipe } from "@lifeline/ui";
 import { addDays, documentType, documentsOf, formatHuman, todayStr, useCurrentWorkspaceId, useLinkIndex, useLiveQuery, type DateStr } from "@lifeline/core";
@@ -60,7 +60,12 @@ export function JournalScreen() {
   useJournalPaging(dailies, date, go, distance);
   // On a phone, swiping sideways on Page goes to the day before or after.
   const phone = usePhone();
-  const swipe = useSwipe((by) => go(addDays(date, by)), phone && distance === "page");
+  // The day last swiped to, until its page shows: a second swipe before that steps on from there, as the keys do.
+  const swiped = useRef(date);
+  useEffect(() => {
+    swiped.current = date;
+  }, [date]);
+  const swipe = useSwipe((by) => go((swiped.current = addDays(swiped.current, by))), phone && distance === "page");
   const line = dayLine(date, today);
   const heading = (
     <>

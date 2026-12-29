@@ -18,7 +18,7 @@ const WORD_LEGEND = WORD_STEPS.map((from, i) => {
   return next === undefined ? `${from}+` : `${from}–${next - 1}`;
 });
 
-type Mood = { label: string; color: string };
+type Mood = { label: string; color: string; order: number };
 
 /** How a Mood's colour shades a square, the same in a day and in the legend. */
 const moodTint = (color: string) => ({ background: `color-mix(in oklab, ${color} 70%, transparent)` });
@@ -59,7 +59,7 @@ export function YearScreen({
     const out = new Map<string, Mood>();
     for (const [d, mark] of marks) {
       const mood = moodOf(mark);
-      if (mood) out.set(d, mood);
+      if (mood) out.set(d, { ...mood, order: mark.order ?? 0 });
     }
     return out;
   }, [marks]);
@@ -110,7 +110,7 @@ export function YearScreen({
     <ContentContainer className="flex min-h-0 flex-1 flex-col">
       <div className="min-h-0 flex-1 overflow-y-auto">
         <div className="mx-auto grid w-full max-w-6xl content-start gap-4 p-3 cq-md:p-6">
-          {/* Scrolls sideways when the years outgrow the width. */}
+          {/* Scrolls sideways when the years outgrow the width; the bar brought into view stops short of the edge (`scroll-mx-1`), which would cut its ring. */}
           <nav aria-label="Years" className="flex min-w-0 gap-1 overflow-x-auto p-1">
             {bars.map((b) => (
               <button
@@ -121,7 +121,7 @@ export function YearScreen({
                 aria-current={b.year === year ? "true" : undefined}
                 onClick={() => go("year", sameDayInYear(date, b.year))}
                 className={cn(
-                  "hover:bg-accent focus-visible:ring-ring/50 flex min-h-11 min-w-11 shrink-0 flex-col items-center justify-end gap-1 rounded-md px-1 py-1 outline-none focus-visible:ring-3",
+                  "hover:bg-accent focus-visible:ring-ring/50 flex min-h-11 min-w-11 shrink-0 scroll-mx-1 flex-col items-center justify-end gap-1 rounded-md px-1 py-1 outline-none focus-visible:ring-3",
                   b.year === year && "bg-accent ring-primary ring-1",
                 )}
               >
@@ -246,13 +246,13 @@ function YearMonth({
   );
 }
 
-/** What the shades mean: each Mood seen this year by its face, word and colour, or the steps of words. */
+/** What the shades mean: each Mood seen this year by its face, word and colour, in the Moods' own order, or the steps of words. */
 function Legend({ shade, moods }: { shade: YearShade; moods: ReadonlyMap<string, Mood> }) {
   const items: { key: string; label: string; className?: string; color?: string }[] =
     shade === "words"
       ? [...WORD_LEGEND.map((label, i) => ({ key: label, label, className: WORD_FILL[i + 1] })), { key: "unit", label: "words" }]
       : [
-          ...[...new Map([...moods.values()].map((m) => [m.label, m])).values()].map((m) => {
+          ...[...new Map([...moods.values()].map((m) => [m.label, m])).values()].sort((a, b) => a.order - b.order).map((m) => {
             const { face, word } = moodFace(m.label);
             return { key: m.label, label: `${face} ${word}`.trim(), color: m.color };
           }),

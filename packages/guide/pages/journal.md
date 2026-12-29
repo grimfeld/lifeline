@@ -34,8 +34,9 @@ and the Templates every kind of page starts from.
 - Page through days with **‹ ›**, jump back with **Today**, or pick any date from the calendar
   button. On a phone these sit in the Phone dock.
 - On a phone, **swipe sideways** on the page: left for the day after, right for the day before.
-  A swipe does nothing where it starts in the text you write, in the tabs or in anything that
-  scrolls sideways, and selecting text or pinching with two fingers is never one.
+  A swipe does nothing where it starts in the text you write, in the tabs, in anything that
+  scrolls sideways or at the screen's edge (your phone's own back gesture), and selecting text or
+  pinching with two fingers is never one.
 - Going back years: type a date or a period alone in the palette (Ctrl+K) — `2023-03-14`,
   `2023-W11`, `2023-03`, `2023-Q1`, `2023` — and pick the row at the top to open it.
 - Finding a Day by its words: type three letters or more in the palette (Ctrl+K). Under

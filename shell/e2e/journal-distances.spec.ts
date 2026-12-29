@@ -315,6 +315,19 @@ test.describe("Journal distances · Year (#924)", () => {
     }
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   });
+
+  test("on a phone the open year's bar keeps its whole ring when the years outgrow the width", { tag: "@phone" }, async ({ page }) => {
+    await seedJournal(page, { days: { "1990-05-01": "Long ago.", ...days } });
+    await page.goto("/app/journal?d=2001-02-14&z=year");
+    await workLocally(page);
+    const years = page.getByRole("navigation", { name: "Years" });
+    const open = years.getByRole("button", { name: /^2001,/ });
+    await expect(open).toBeInViewport();
+    // Its ring is drawn just outside it, so it stops short of the row's edges, which cut what passes them.
+    const [row, bar] = [(await years.boundingBox())!, (await open.boundingBox())!];
+    expect(bar.x - row.x).toBeGreaterThanOrEqual(3);
+    expect(row.x + row.width - (bar.x + bar.width)).toBeGreaterThanOrEqual(3);
+  });
 });
 
 test.describe("Journal distances · swiping between days (#925)", () => {
@@ -337,6 +350,17 @@ test.describe("Journal distances · swiping between days (#925)", () => {
     await at(page, "/app/journal?d=2001-02-14");
     await swipeRight(page.getByRole("group", { name: "The day", exact: true }));
     await at(page, "/app/journal?d=2001-02-13");
+
+    // Two swipes at once, before the first one's page is drawn, go two days back.
+    await expect(page.getByText("Nothing written on")).toBeVisible();
+    await page.getByRole("group", { name: "The day", exact: true }).evaluate((el) => {
+      const touch = (x: number) => new Touch({ identifier: 1, target: el, clientX: x, clientY: 300 });
+      for (let i = 0; i < 2; i++) {
+        el.dispatchEvent(new TouchEvent("touchstart", { bubbles: true, touches: [touch(100)], changedTouches: [touch(100)] }));
+        el.dispatchEvent(new TouchEvent("touchend", { bubbles: true, touches: [], changedTouches: [touch(220)] }));
+      }
+    });
+    await at(page, "/app/journal?d=2001-02-11");
 
     // Only Page is swiped through: at Month the same flick leaves the address as it is.
     await page.goto("/app/journal?d=2001-02-14&z=month");
