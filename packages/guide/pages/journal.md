@@ -93,7 +93,7 @@ switch.
   when not. Under the weeks are the month's, quarter's and year's reviews, each with its opening
   words or **Write the review**.
 - **Year** shows the open Day's year as twelve small months, each named with how many Days you
-  wrote in it (a month still ahead says so). Each day is shaded by its **Mood** at first, or by
+  wrote in it (a month still ahead with none written says so). Each day is shaded by its **Mood** at first, or by
   its **words** once you pick **Words** in **Shade by** (in the Phone dock on a phone); the
   legend over the months says what each shade means, and this device remembers your choice. Tap a month to open it at Month. Above the
   months, one bar per year, as tall as the Days you wrote in it, the open year's in view: tap one

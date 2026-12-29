@@ -73,6 +73,25 @@ describe("Year", () => {
     expect(month(host, "2001-06").textContent).not.toContain("ahead");
   });
 
+  it("says the Days a month ahead holds rather than that it is ahead", () => {
+    const { host } = render([note("2001-02-13", "Lunch."), note("2001-07-04", "Plans written ahead.")], "2001-02-14");
+    expect(month(host, "2001-07").getAttribute("aria-label")).toBe(`${periodLabel("2001-07")}, 1 Day written`);
+    expect(month(host, "2001-07").textContent).not.toContain("ahead");
+    expect(month(host, "2001-07").hasAttribute("data-ahead")).toBe(true);
+  });
+
+  it("on a phone the empty state's Write today is 44 px to touch", () => {
+    const desk = window.matchMedia;
+    window.matchMedia = ((q: string) => ({ matches: true, media: q, addEventListener: () => {}, removeEventListener: () => {} })) as unknown as typeof window.matchMedia;
+    try {
+      const { host } = render([], "2001-02-14");
+      const write = [...host.querySelectorAll("button")].find((b) => b.textContent?.includes("Write today"))!;
+      expect(write.getAttribute("data-size")).toBe("touch");
+    } finally {
+      window.matchMedia = desk;
+    }
+  });
+
   it("opens a month at Month, on the open Day's day of it", () => {
     const { host, go } = render([note("2001-02-13", "Lunch.")], "2001-01-31");
     act(() => month(host, "2001-02").click());

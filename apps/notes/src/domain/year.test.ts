@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { DAILY_TEMPLATE } from "./types";
-import { WORD_STEPS, dayWords, daysWritten, monthName, storeYearShade, wordShade, yearBars, yearName, yearShade } from "./year";
+import { WORD_STEPS, dayWords, daysWritten, isMonthAhead, monthName, storeYearShade, wordShade, yearBars, yearName, yearShade } from "./year";
 import { periodLabel } from "./periods";
+import { writtenDates } from "./written";
 
 describe("wordShade", () => {
   it("leaves a day with no words unshaded", () => {
@@ -22,16 +23,21 @@ describe("wordShade", () => {
 
 describe("dayWords", () => {
   it("counts the words of the year's written Days only, as the Day says them", () => {
-    const words = dayWords(
-      [
-        { type: "daily", title: "2001-02-13", body: "## Morning\n\nLunch by the river." },
-        { type: "daily", title: "2001-02-14", body: DAILY_TEMPLATE },
-        { type: "daily", title: "2000-12-31", body: "Last year." },
-        { type: "week", title: "2001-W07", body: "A review, not a Day." },
-      ],
-      2001,
-    );
-    expect([...words]).toEqual([["2001-02-13", 4]]);
+    const notes = [
+      { type: "daily", title: "2001-02-13", body: "## Morning\n\nLunch by the river." },
+      { type: "daily", title: "2001-02-14", body: DAILY_TEMPLATE },
+      { type: "daily", title: "2000-12-31", body: "Last year." },
+      { type: "week", title: "2001-W07", body: "A review, not a Day." },
+    ] as const;
+    expect([...dayWords(notes, writtenDates(notes), 2001)]).toEqual([["2001-02-13", 4]]);
+  });
+
+  it("takes which Days are written from its caller, working none out again", () => {
+    const notes = [
+      { type: "daily", title: "2001-02-13", body: "Lunch by the river." },
+      { type: "daily", title: "2001-02-14", body: "A walk." },
+    ] as const;
+    expect([...dayWords(notes, new Set(["2001-02-14"]), 2001)]).toEqual([["2001-02-14", 2]]);
   });
 });
 
@@ -52,8 +58,14 @@ describe("monthName", () => {
   });
 
   it("says a month ahead is ahead, and the month holding today is not", () => {
+    expect(isMonthAhead("2001-07", TODAY)).toBe(true);
+    expect(isMonthAhead("2001-06", TODAY)).toBe(false);
     expect(monthName("2001-07", 0, TODAY)).toBe(`${periodLabel("2001-07")}, ahead`);
     expect(monthName("2001-06", 0, TODAY)).toBe(`${periodLabel("2001-06")}, no Day written`);
+  });
+
+  it("says the Days a month ahead holds rather than that it is ahead", () => {
+    expect(monthName("2001-07", 1, TODAY)).toBe(`${periodLabel("2001-07")}, 1 Day written`);
   });
 });
 

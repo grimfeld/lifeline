@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Button, ContentContainer, EmptyState, PhoneDock, ToggleGroup, ToggleGroupItem, cn } from "@lifeline/ui";
+import { Button, ContentContainer, EmptyState, PhoneDock, ToggleGroup, ToggleGroupItem, cn, useNarrow } from "@lifeline/ui";
 import { clampedDate, parts, useDayMarks, type DateStr } from "@lifeline/core";
 import { PenLine } from "lucide-react";
 import { moodFace, moodOf, monthWeeks } from "../domain/month";
 import type { Distance } from "../domain/distance";
-import { WORD_STEPS, countIn, dayWords, daysWritten, monthName, storeYearShade, wordShade, yearBars, yearName, yearShade, type YearShade } from "../domain/year";
+import { WORD_STEPS, countIn, dayWords, daysWritten, isMonthAhead, monthName, storeYearShade, wordShade, yearBars, yearName, yearShade, type YearShade } from "../domain/year";
 import { sameDayInYear } from "../domain/journalStats";
 import type { Note } from "../domain/types";
 import { ReviewLink } from "./MonthScreen";
@@ -19,6 +19,9 @@ const WORD_LEGEND = WORD_STEPS.map((from, i) => {
 });
 
 type Mood = { label: string; color: string };
+
+/** How a Mood's colour shades a square, the same in a day and in the legend. */
+const moodTint = (color: string) => ({ background: `color-mix(in oklab, ${color} 70%, transparent)` });
 
 /**
  * The Journal at Year (ADR 0146): the open Day's year as twelve small months,
@@ -50,6 +53,7 @@ export function YearScreen({
   const { y: year, day } = parts(date);
   const thisYear = parts(today).y;
   const marks = useDayMarks(`${year}-01-01`, `${year}-12-31`);
+  const narrow = useNarrow();
   const [shade, setShade] = useState<YearShade>(() => yearShade(localStorage));
   const moods = useMemo(() => {
     const out = new Map<string, Mood>();
@@ -60,7 +64,7 @@ export function YearScreen({
     return out;
   }, [marks]);
   // Only this year's Days are looked at, however many years the Journal holds.
-  const words = useMemo(() => (shade === "words" ? dayWords(dailies, year) : new Map<string, number>()), [dailies, year, shade]);
+  const words = useMemo(() => (shade === "words" ? dayWords(dailies, written, year) : new Map<string, number>()), [dailies, written, year, shade]);
   const bars = useMemo(() => yearBars(written, thisYear, year), [written, thisYear, year]);
   // The year's Days written, and each month's, counted once.
   const months = useMemo(
@@ -86,7 +90,7 @@ export function YearScreen({
         <EmptyState
           className="mx-auto max-w-3xl"
           action={
-            <Button onClick={() => go("page", today)}>
+            <Button size={narrow ? "touch" : "default"} onClick={() => go("page", today)}>
               <PenLine /> Write today
             </Button>
           }
@@ -107,7 +111,7 @@ export function YearScreen({
       <div className="min-h-0 flex-1 overflow-y-auto">
         <div className="mx-auto grid w-full max-w-6xl content-start gap-4 p-3 cq-md:p-6">
           {/* Scrolls sideways when the years outgrow the width. */}
-          <nav aria-label="Years" className="flex min-w-0 gap-1 overflow-x-auto pb-1">
+          <nav aria-label="Years" className="flex min-w-0 gap-1 overflow-x-auto p-1">
             {bars.map((b) => (
               <button
                 key={b.year}
@@ -137,7 +141,11 @@ export function YearScreen({
             <div className="flex min-w-0 flex-wrap items-center gap-3">
               {/* A view switch: in the Phone dock on a phone, here on the desk. */}
               <PhoneDock order={1}>
-                <ToggleGroup aria-label="Shade by" size="touch" value={shade} onValueChange={choose}>
+                <ToggleGroup
+                  aria-label="Shade by"
+                  size="touch"
+                  className="cq-max-md:-my-2 cq-max-md:border-transparent cq-max-md:bg-transparent dark:cq-max-md:bg-transparent"
+                  value={shade} onValueChange={choose}>
                   <ToggleGroupItem value="mood">Mood</ToggleGroupItem>
                   <ToggleGroupItem value="words">Words</ToggleGroupItem>
                 </ToggleGroup>
@@ -153,7 +161,7 @@ export function YearScreen({
                 name={monthName(key, count, today)}
                 count={count}
                 open={key === date.slice(0, 7)}
-                ahead={key > today.slice(0, 7)}
+                ahead={isMonthAhead(key, today)}
                 shadeOf={(d) => (shade === "mood" ? moodShade(moods.get(d), written.has(d)) : wordFill(words.get(d) ?? 0))}
                 onOpen={() => go("month", clampedDate(year, Number(key.slice(5)), day))}
               />
@@ -214,8 +222,8 @@ function YearMonth({
       )}
     >
       <span aria-hidden className="flex min-w-0 items-baseline justify-between gap-2">
-        <span className="min-w-0 truncate text-sm font-medium">{label}</span>
-        <span className="text-muted-foreground text-xs tabular-nums">{ahead ? "ahead" : count}</span>
+        <span className="min-w-0 flex-1 truncate text-sm font-medium">{label}</span>
+        <span className="text-muted-foreground shrink-0 text-xs tabular-nums">{ahead && count === 0 ? "ahead" : count}</span>
       </span>
       <span aria-hidden className="grid grid-cols-7 gap-0.5">
         {weeks.flatMap((w) =>
@@ -228,7 +236,7 @@ function YearMonth({
                 data-date={d}
                 data-shade={s.shade}
                 className={cn("aspect-square rounded-xs", s.className)}
-                style={s.color ? { background: `color-mix(in oklab, ${s.color} 70%, transparent)` } : undefined}
+                style={s.color ? moodTint(s.color) : undefined}
               />
             );
           }),
@@ -244,7 +252,10 @@ function Legend({ shade, moods }: { shade: YearShade; moods: ReadonlyMap<string,
     shade === "words"
       ? [...WORD_LEGEND.map((label, i) => ({ key: label, label, className: WORD_FILL[i + 1] })), { key: "unit", label: "words" }]
       : [
-          ...[...new Map([...moods.values()].map((m) => [m.label, m])).values()].map((m) => ({ key: m.label, label: m.label, color: m.color })),
+          ...[...new Map([...moods.values()].map((m) => [m.label, m])).values()].map((m) => {
+            const { face, word } = moodFace(m.label);
+            return { key: m.label, label: `${face} ${word}`.trim(), color: m.color };
+          }),
           { key: "written", label: "written, no Mood", className: "bg-muted-foreground/40" },
         ];
   return (
@@ -252,9 +263,9 @@ function Legend({ shade, moods }: { shade: YearShade; moods: ReadonlyMap<string,
       {items.map((it) => (
         <li key={it.key} className="flex max-w-full min-w-0 items-center gap-1">
           {(it.className || it.color) && (
-            <span aria-hidden className={cn("size-3 shrink-0 rounded-xs", it.className)} style={it.color ? { background: `color-mix(in oklab, ${it.color} 70%, transparent)` } : undefined} />
+            <span aria-hidden className={cn("size-3 shrink-0 rounded-xs", it.className)} style={it.color ? moodTint(it.color) : undefined} />
           )}
-          <span className="truncate">{it.color ? `${moodFace(it.label).face} ${moodFace(it.label).word}`.trim() : it.label}</span>
+          <span className="truncate">{it.label}</span>
         </li>
       ))}
     </ul>

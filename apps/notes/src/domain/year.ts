@@ -6,7 +6,7 @@
 
 import type { DateStr } from "@lifeline/core";
 import { periodLabel } from "./periods";
-import { dayWordCount, writtenDates, type DayLike } from "./written";
+import { dayWordCount, type DayLike } from "./written";
 
 /** What Year shades its days by: their Mood (at first) or their words. */
 export type YearShade = "mood" | "words";
@@ -21,13 +21,11 @@ export function wordShade(words: number): 0 | 1 | 2 | 3 | 4 {
   return shade as 0 | 1 | 2 | 3 | 4;
 }
 
-/** The words of each written Day of `year` (as its strip says them), by date. */
-export function dayWords(notes: readonly DayLike[], year: number): Map<DateStr, number> {
+/** The words of each written Day of `year` (as its strip says them), by date; `written` is `writtenDates`. */
+export function dayWords(notes: readonly DayLike[], written: ReadonlySet<string>, year: number): Map<DateStr, number> {
   const prefix = `${year}-`;
-  const ofYear = notes.filter((n) => n.title.startsWith(prefix));
-  const written = writtenDates(ofYear);
   const out = new Map<DateStr, number>();
-  for (const n of ofYear) if (written.has(n.title)) out.set(n.title, dayWordCount(n.body ?? ""));
+  for (const n of notes) if (n.title.startsWith(prefix) && written.has(n.title)) out.set(n.title, dayWordCount(n.body ?? ""));
   return out;
 }
 
@@ -41,9 +39,12 @@ export function countIn(written: Iterable<string>, prefix: string): number {
 /** How many Days were written, as a name says it: "no Day written", "1 Day written", "12 Days written". */
 export const daysWritten = (n: number): string => `${n === 0 ? "no Day" : n === 1 ? "1 Day" : `${n.toLocaleString()} Days`} written`;
 
-/** A month's name (`YYYY-MM`): its label and its `count` of Days written, or that it lies ahead of today. */
+/** Whether a month (`YYYY-MM`) lies after the one holding `today`. */
+export const isMonthAhead = (month: string, today: DateStr): boolean => month > today.slice(0, 7);
+
+/** A month's name (`YYYY-MM`): its label and its `count` of Days written, or, holding none, that it lies ahead of today. */
 export function monthName(month: string, count: number, today: DateStr): string {
-  if (month > today.slice(0, 7)) return `${periodLabel(month)}, ahead`;
+  if (count === 0 && isMonthAhead(month, today)) return `${periodLabel(month)}, ahead`;
   return `${periodLabel(month)}, ${daysWritten(count)}`;
 }
 
