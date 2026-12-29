@@ -100,6 +100,23 @@ describe("Days", () => {
     expect(go).toHaveBeenLastCalledWith("page", "2025-04-05");
   });
 
+  it("keeps focus on a Day picked from the list, on its date, so Enter again goes to Page", () => {
+    const { host, show } = render([note("2025-04-02", "Rain."), note("2025-04-05", "Sun.")], "2025-04-05");
+    const row = button(host, /Rain\./);
+    act(() => {
+      row.focus();
+      row.click();
+    });
+    show("2025-04-02");
+    expect(document.activeElement).toBe(button(host, new RegExp(`^${formatHuman("2025-04-02")}$`)));
+  });
+
+  it("leaves focus alone when the open Day moves some other way", () => {
+    const { host, show } = render([note("2025-04-02", "Rain."), note("2025-04-05", "Sun.")], "2025-04-05");
+    show("2025-04-02");
+    expect(host.contains(document.activeElement)).toBe(false);
+  });
+
   it("shows the open Day even when it is not written", () => {
     const { host } = render([note("2025-04-01", "Rain."), note("2025-04-05", "Sun.")], "2025-04-03");
     expect(rows(host)).toEqual(["2025-04-05", "2025-04-03", "2025-04-01"]);
