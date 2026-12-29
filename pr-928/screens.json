@@ -1,0 +1,30 @@
+[
+  {
+    "url": "https://github.com/grimfeld/lifeline/raw/ship-media/pr-928/01.png",
+    "caption": "1. At the desk (a wide window), open Journal · Today and click into the day's text. A row of formatting buttons shows below the text, with **Done** at its end, and no Left or Right buttons."
+  },
+  {
+    "url": "https://github.com/grimfeld/lifeline/raw/ship-media/pr-928/02.png",
+    "caption": "2. Select a word and click **Bold**. The word is wrapped in `**`, and the caret and selection stay in the text."
+  },
+  {
+    "url": "https://github.com/grimfeld/lifeline/raw/ship-media/pr-928/03.png",
+    "caption": "3. Click **Done** (or press Esc). The row goes and the page's controls come back."
+  },
+  {
+    "url": "https://github.com/grimfeld/lifeline/raw/ship-media/pr-928/04.png",
+    "caption": "4. On a phone (or a narrow window), tap into the day's text. The same row, with Done, sits in the Phone dock above the keyboard."
+  },
+  {
+    "url": "https://github.com/grimfeld/lifeline/raw/ship-media/pr-928/05.png",
+    "caption": "5. Make the page fail to save (for example, stop the backend while online) and type a line. **Not saved yet** shows above the row, with **Try now**."
+  },
+  {
+    "url": "https://github.com/grimfeld/lifeline/raw/ship-media/pr-928/06.png",
+    "caption": "6. Bring the backend back and click **Try now**. The line goes, and what you typed is still there."
+  },
+  {
+    "url": "https://github.com/grimfeld/lifeline/raw/ship-media/pr-928/07.png",
+    "caption": "7. Go offline and type. No **Not saved yet** line shows: the page is saved on the device."
+  }
+]
