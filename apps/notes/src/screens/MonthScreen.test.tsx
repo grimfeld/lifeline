@@ -23,6 +23,7 @@ vi.mock("@lifeline/core", async (importOriginal) => ({
 import { MonthScreen } from "./MonthScreen";
 import { DAILY_TEMPLATE, type Note } from "../domain/types";
 import { writtenDates } from "../domain/written";
+import { periodLabel } from "../domain/periods";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 // The desk: Open page is its desk size.
@@ -151,8 +152,10 @@ describe("Month", () => {
 
   it("shows the month's, quarter's and year's reviews, each leading to its page", () => {
     const { host } = render([note("2001-02-13", "Lunch.")], "2001-02-14", { reviews: [note("2001-Q1", "A quiet quarter.")] });
-    const links = [...host.querySelectorAll<HTMLAnchorElement>("nav[aria-label='Reviews of February 2001'] a")];
+    // The month is named in the desk's language, as the screen names it.
+    const february = periodLabel("2001-02");
+    const links = [...host.querySelectorAll<HTMLAnchorElement>(`nav[aria-label='Reviews of ${february}'] a`)];
     expect(links.map((a) => a.getAttribute("href"))).toEqual(["/app/journal/p/2001-02", "/app/journal/p/2001-Q1", "/app/journal/p/2001"]);
-    expect(links.map((a) => a.textContent)).toEqual(["February 2001Write the review", "Q1 2001A quiet quarter.", "2001Write the review"]);
+    expect(links.map((a) => a.textContent)).toEqual([`${february}Write the review`, "Q1 2001A quiet quarter.", "2001Write the review"]);
   });
 });
