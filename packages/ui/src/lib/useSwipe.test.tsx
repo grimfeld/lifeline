@@ -11,9 +11,9 @@ let root: Root;
 let host: HTMLElement;
 const swiped = vi.fn();
 
-function Page({ enabled = true }: { enabled?: boolean }) {
+function Page({ enabled = true, exclude }: { enabled?: boolean; exclude?: "marked" }) {
   return (
-    <div {...useSwipe(swiped, enabled)}>
+    <div {...useSwipe(swiped, enabled, exclude && { exclude })}>
       <p id="plain">plain</p>
       <div data-no-swipe>
         <button id="tab">tab</button>
@@ -81,6 +81,27 @@ describe("useSwipe", () => {
     show();
     Object.defineProperties(el("wide"), { scrollWidth: { value: 600 }, clientWidth: { value: 300 } });
     for (const id of ["tab", "written", "field", "in-wide", "sheet"]) drag(id, -100);
+    expect(swiped).not.toHaveBeenCalled();
+  });
+
+  it("with `exclude: \"marked\"` stops only in a data-no-swipe area (the Calendar)", () => {
+    show(<Page exclude="marked" />);
+    drag("tab", -100);
+    expect(swiped).not.toHaveBeenCalled();
+    drag("field", -100);
+    drag("written", -100);
+    expect(swiped.mock.calls).toEqual([[1], [1]]);
+  });
+
+  it("with `exclude: \"marked\"` still takes no pinch and keeps the thresholds", () => {
+    show(<Page exclude="marked" />);
+    drag("plain", -100, { ms: 351 });
+    drag("plain", -59);
+    const e = new Event("touchstart", { bubbles: true });
+    const two = [{ identifier: 1, clientX: 200, clientY: 200 }, { identifier: 2, clientX: 220, clientY: 200 }];
+    Object.defineProperties(e, { touches: { value: two }, changedTouches: { value: two } });
+    act(() => void el("plain").dispatchEvent(e));
+    touch(el("plain"), "touchend", 100, 200);
     expect(swiped).not.toHaveBeenCalled();
   });
 

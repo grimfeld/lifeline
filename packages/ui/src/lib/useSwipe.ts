@@ -7,8 +7,18 @@ const SWIPE_PX = 60;
 /** Where a finger means something else: a marked area, or text being written. */
 const NO_SWIPE = "[data-no-swipe], input, textarea, select, [contenteditable]:not([contenteditable='false'])";
 
+/**
+ * What stops a swipe: `"all"` (the default) every place above, text being
+ * selected and touches from a portal; `"marked"` only a `data-no-swipe` area,
+ * as the Calendar has always paged.
+ */
+export interface SwipeOptions {
+  exclude?: "all" | "marked";
+}
+
 /** Whether a touch at `target` may become a swipe on `area`. */
-function maySwipe(target: Element, area: Element): boolean {
+function maySwipe(target: Element, area: Element, exclude: "all" | "marked"): boolean {
+  if (exclude === "marked") return !target.closest("[data-no-swipe]");
   // A Sheet or dialog drawn from inside `area` sends its touches through it (React portals).
   if (!area.contains(target) || target.closest(NO_SWIPE)) return false;
   for (let el: Element | null = target; el && el !== area; el = el.parentElement) {
@@ -22,22 +32,23 @@ function maySwipe(target: Element, area: Element): boolean {
  * (1), right a step back (-1). It never starts in a `data-no-swipe` area, in
  * text being written or in anything that scrolls sideways, and selecting text
  * or pinching with two fingers is never one: only the finger put down alone,
- * lifted again, makes a swipe.
+ * lifted again, makes a swipe. With `{ exclude: "marked" }` only a
+ * `data-no-swipe` area stops one; the thresholds and the one-finger rule hold.
  */
-export function useSwipe(onSwipe: (by: -1 | 1) => void, enabled: boolean) {
+export function useSwipe(onSwipe: (by: -1 | 1) => void, enabled: boolean, { exclude = "all" }: SwipeOptions = {}) {
   const start = useRef<{ id: number; x: number; y: number; t: number } | null>(null);
   return {
     onTouchStart(e: TouchEvent) {
       const t = e.touches[0];
       start.current =
-        enabled && t && e.touches.length === 1 && maySwipe(e.target as Element, e.currentTarget) ? { id: t.identifier, x: t.clientX, y: t.clientY, t: Date.now() } : null;
+        enabled && t && e.touches.length === 1 && maySwipe(e.target as Element, e.currentTarget, exclude) ? { id: t.identifier, x: t.clientX, y: t.clientY, t: Date.now() } : null;
     },
     onTouchEnd(e: TouchEvent) {
       const s = start.current;
       start.current = null;
       if (!s) return;
       const t = Array.from(e.changedTouches).find((c) => c.identifier === s.id);
-      if (!t || Date.now() - s.t > SWIPE_MS || window.getSelection()?.isCollapsed === false) return;
+      if (!t || Date.now() - s.t > SWIPE_MS || (exclude === "all" && window.getSelection()?.isCollapsed === false)) return;
       const dx = t.clientX - s.x;
       const dy = t.clientY - s.y;
       if (Math.abs(dx) < SWIPE_PX || Math.abs(dx) < 1.5 * Math.abs(dy)) return;

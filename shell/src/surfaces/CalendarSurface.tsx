@@ -140,8 +140,9 @@ export function CalendarSurface({ views = CALENDAR_VIEWS.map((v) => v.id) }: { v
   const tags = composeTagFilter(tagFilter);
 
   const pageable = view !== "upcoming";
-  // A quick horizontal flick pages the view on a phone (`useSwipe`).
-  const swipe = useSwipe((by) => go(stepView(view, anchor, by)), isMobile && pageable);
+  // A quick horizontal flick pages the view on a phone; only the dock's
+  // controls (`data-no-swipe`) stop one.
+  const swipe = useSwipe((by) => go(stepView(view, anchor, by)), isMobile && pageable, { exclude: "marked" });
 
   const header = (extra?: ReactNode, below?: ReactNode) => (
     // On a phone the header is the controls in the dock above the Phone bar,
