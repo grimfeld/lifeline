@@ -1,6 +1,7 @@
 import { expect, type Page } from "@playwright/test";
 import { test } from "./support/test";
 import { inCore } from "./support/core";
+import { unfoldDaylog } from "./support/journal";
 import { openCalendar } from "./support/date-picker";
 
 /**
@@ -98,5 +99,6 @@ test("Projects: a finished Project's Ended day and a Milestone's Reached day are
     if (!(await core.documentsOf("daily")).some((n: { title: string }) => n.title === d)) await core.createDocument({ type: "daily", title: d, body: "```daylog\n```\n" });
   }, "2026-11-10");
   await go(page, "/app/journal?d=2026-11-10");
+  await unfoldDaylog(page);
   await expect(page.getByRole("listitem").filter({ hasText: title }).filter({ hasText: "Finished" })).toBeVisible();
 });

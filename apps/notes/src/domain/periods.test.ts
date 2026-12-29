@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { daysOf, isoWeek, journalPageOf, kindOfKey, partsOf, periodKey, periodLabel, periodRange, shiftPeriod } from "./periods";
+import { daysOf, isoWeek, dayLine, journalPageOf, kindOfKey, partsOf, periodKey, periodLabel, periodRange, shiftPeriod } from "./periods";
 
 describe("isoWeek", () => {
   it("follows the Thursday rule at year edges", () => {
@@ -101,3 +101,18 @@ describe("journalPageOf", () => {
   });
 });
 
+
+describe("dayLine", () => {
+  it("reads the date with its ISO week and today", () => {
+    expect(dayLine("2026-12-29", "2026-12-29", "en-GB")).toEqual({ date: "Tuesday 29 December", note: "W53 · today" });
+  });
+
+  it("says ahead for a later day, and neither for an earlier one", () => {
+    expect(dayLine("2026-12-30", "2026-12-29", "en-GB")).toEqual({ date: "Wednesday 30 December", note: "W53 · ahead" });
+    expect(dayLine("2026-12-28", "2026-12-29", "en-GB")).toEqual({ date: "Monday 28 December", note: "W53" });
+  });
+
+  it("names the year when it is not today's", () => {
+    expect(dayLine("2001-02-14", "2026-12-29", "en-GB")).toEqual({ date: "Wednesday 14 February 2001", note: "W07" });
+  });
+});

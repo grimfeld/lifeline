@@ -6,6 +6,7 @@
  * Every label and mark that says a Day is written asks `isWrittenDay`.
  */
 
+import { extractBlocks } from "@lifeline/core";
 import { isCalendarDay } from "./periods";
 import { DAILY } from "./types";
 
@@ -27,6 +28,24 @@ export function ownWords(body: string): string {
     .map((l) => l.trim())
     .filter((l) => l && !SCAFFOLD.some((re) => re.test(l)))
     .join(" ");
+}
+
+/**
+ * How many words a Day holds, as the strip under its date says it: its own
+ * words (`ownWords`), a link counted as what it shows. Embeds, list, task and
+ * quote markers and lone punctuation are not words.
+ */
+export function wordCount(body: string): number {
+  let text = body;
+  for (const b of extractBlocks(body).reverse()) if (b.lang === "daylog") text = `${text.slice(0, b.from)}${text.slice(b.to)}`;
+  const shown = text
+    .replace(/!\[\[[^\]\n]*\]\]|!\[[^\]\n]*\]\([^)\n]*\)/g, " ")
+    .replace(/\[\[(?:[^\]|\n]*\|)?([^\]\n]*)\]\]/g, "$1")
+    .replace(/\[([^\]\n]*)\]\([^)\n]*\)/g, "$1")
+    .replace(/^[ \t]*(?:>[ \t]*)*(?:(?:[-*+]|\d+[.)])[ \t]+)?(?:\[[ xX]\][ \t]+)?/gm, "");
+  return ownWords(shown)
+    .split(/\s+/)
+    .filter((w) => /[\p{L}\p{N}]/u.test(w)).length;
 }
 
 /** Whether a Day is written: it exists and has words of its own. `undefined` (no Day on that date) is not written. */
