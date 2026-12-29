@@ -23,12 +23,32 @@ function Command({
   )
 }
 
-/** Says how many results the search left, politely, to a screen reader (WCAG 4.1.3). */
+/**
+ * Says how many results the search left, politely, to a screen reader (WCAG 4.1.3).
+ * Counts the rows a person can pick: cmdk's own count also takes in a disabled row
+ * a search keeps, such as the palette's "Nothing found in your pages."
+ * Recounts whenever the rows change, not only the search: a group rendering from a
+ * deferred search swaps its rows a commit later, which cmdk's count can miss.
+ */
 function CommandStatus() {
   const search = useCommandState((state) => state.search)
-  const count = useCommandState((state) => state.filtered.count)
+  const filtered = useCommandState((state) => state.filtered.count)
+  const ref = React.useRef<HTMLDivElement>(null)
+  const [count, setCount] = React.useState(filtered)
+  React.useLayoutEffect(() => {
+    const root = ref.current?.closest("[cmdk-root]")
+    if (!root) {
+      setCount(filtered)
+      return
+    }
+    const recount = () => setCount(root.querySelectorAll('[cmdk-item]:not([aria-disabled="true"])').length)
+    recount()
+    const observer = new MutationObserver(recount)
+    observer.observe(root, { childList: true, subtree: true, attributes: true, attributeFilter: ["aria-disabled"] })
+    return () => observer.disconnect()
+  }, [search, filtered])
   return (
-    <div role="status" aria-live="polite" className="sr-only">
+    <div ref={ref} role="status" aria-live="polite" className="sr-only">
       {search ? (count === 1 ? "1 result" : `${count} results`) : ""}
     </div>
   )

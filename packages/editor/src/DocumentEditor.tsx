@@ -44,8 +44,8 @@ import { LinksPanel } from "./LinksPanel";
 import { DocumentReports } from "./Reports";
 import { LocalGraphPanel } from "./LocalGraphPanel";
 import { draftedValues, settleDraft, type FieldDraft } from "./fieldDraft";
-import { initialSaveQueue, notSaved, saveQueue, toRetry } from "./saveQueue";
-import { NotSavedLine } from "./NotSavedLine";
+import { caughtUp, extended, initialSaveQueue, newest, notSaved, retryDelay, saveQueue, takenBack, toRetry, type Trails } from "./saveQueue";
+import { KEEPS_TRYING, NotSavedLine } from "./NotSavedLine";
 import { patchBody, tickTask, type BodyUpdate, type TaskPlace } from "./taskTick";
 
 /** Whether the device has a connection, kept current. */
@@ -137,7 +137,10 @@ export function DocumentEditor({ doc, def, index, autoFocus, showPanel = true, l
   const [title, setTitle] = useState(doc.title);
   useEffect(() => setTitle(doc.title), [doc.title]);
 
+  /** What was written and the store hasn't shown yet (`Trails`): only a new `updatedAt`, which every write stamps, says it has; the same one is a redraw. */
+  const trails = useRef<Trails>({});
   const docRef = useRef(doc);
+  if (docRef.current.updatedAt !== doc.updatedAt) trails.current = caughtUp(trails.current, doc);
   docRef.current = doc;
   // Kept in a ref: an App usually passes a fresh closure every render, and a
   // changing `write` used to re-run the unmount effect below on every render —
@@ -151,13 +154,24 @@ export function DocumentEditor({ doc, def, index, autoFocus, showPanel = true, l
   const echoes = useRef(createEchoes());
   /**
    * Where the queue stands (`saveQueue`): while a write is failing, the Not saved
-   * yet line shows and its Try now flushes again. Offline isn't failing: the store
+   * yet line shows, and the write is tried again by itself or by its Try now. Offline isn't failing: the store
    * is the device's, so the Document is saved there.
    */
   const [queue, report] = useReducer(saveQueue, undefined, () => initialSaveQueue(navigator.onLine !== false));
   const writeSeq = useRef(0);
   /** The newest write that carried each field: one that failed never puts back what a later one wrote. */
   const carried = useRef<Record<string, number>>({});
+  /** The write on its way, until it has settled, and whether an edit waits for it: never two at once. */
+  const writing = useRef<Promise<void> | null>(null);
+  const waiting = useRef(false);
+  /** Failures since a write last landed: each makes the next try by itself wait longer (`retryDelay`). */
+  const failures = useRef(0);
+  /** The Document as the editor holds it: the stored one, with what the store hasn't shown yet and what isn't saved. */
+  const held = () => ({ ...docRef.current, ...newest(trails.current), ...pending.current }) as Document;
+  /** Whether the Document is being deleted, or was: a try after that would bring it back. */
+  const removed = useRef(false);
+  /** Whether the editor has gone (unmounted): a write failing after that has no line to show it. */
+  const gone = useRef(false);
   const online = useOnline();
   useEffect(() => report({ type: "online", online }), [online]);
   const write = useCallback(async (next: Document) => {
@@ -169,15 +183,27 @@ export function DocumentEditor({ doc, def, index, autoFocus, showPanel = true, l
       window.clearTimeout(timer.current);
       timer.current = null;
     }
-    if (Object.keys(pending.current).length === 0) return;
+    if (removed.current || Object.keys(pending.current).length === 0) return;
+    if (writing.current) {
+      waiting.current = true;
+      return;
+    }
     const patch = pending.current;
-    const next = { ...docRef.current, ...patch } as Document;
+    const next = { ...docRef.current, ...newest(trails.current), ...patch } as Document;
     pending.current = {};
     if (typeof next.body === "string") noteWritten(echoes.current, typeof docRef.current.body === "string" ? docRef.current.body : "", next.body);
     const id = ++writeSeq.current;
     for (const key of Object.keys(patch)) carried.current[key] = id;
+    trails.current = extended(trails.current, docRef.current, patch);
+    /** Sent once the editor had gone: nothing is left to try it again. */
+    const lastTry = gone.current;
     report({ type: "start", id });
-    write(next).then(() => report({ type: "done", id }), (err: unknown) => {
+    const landed = () => {
+      failures.current = 0;
+      report({ type: "done", id });
+    };
+    const failed = (err: unknown) => {
+      trails.current = takenBack(trails.current, patch);
       const back = toRetry(patch, id, carried.current);
       if (err instanceof TitleTaken) {
         // A title another Document has (a Place's, unique in every folder): never retried. The rest
@@ -188,19 +214,30 @@ export function DocumentEditor({ doc, def, index, autoFocus, showPanel = true, l
         toast.error(`Couldn’t rename it: ${err.message}`, { action: { label: `Open ${err.existing.title}`, onClick: () => openPeek(err.existing.id) } });
         // What else it carried is unsaved until the retry below lands; the title alone left nothing behind.
         report({ type: Object.keys(rest).length ? "fail" : "done", id });
-        if (Object.keys(pending.current).length) timer.current = window.setTimeout(flush, 500);
+        if (gone.current) flush();
+        else if (Object.keys(pending.current).length) timer.current ??= window.setTimeout(flush, 500);
         return;
       }
       // A later write carried all of it: that one speaks for the Document now.
       if (Object.keys(back).length === 0) return report({ type: "done", id });
-      // The edit goes back in the queue (under anything typed since), so Try now,
-      // the next change or leaving the Document tries it again instead of dropping it.
+      // The edit goes back in the queue (under anything typed since) and is tried again by
+      // itself, or sooner by Try now, the next change or leaving the Document.
       // No toast while the editor is open: the Not saved yet line says so, and stays
       // until a save lands. Once it is gone (the write leaving the Document made), no
       // line is left to say it, so the toast does.
       pending.current = { ...back, ...pending.current };
-      if (gone.current) toast.error(`Couldn’t save — ${err instanceof Error ? err.message : String(err)}`);
-      else report({ type: "fail", id });
+      if (lastTry) return void toast.error(`Couldn’t save — ${err instanceof Error ? err.message : String(err)}`);
+      // On its way when the editor went: leaving still owes these words a last try.
+      if (gone.current) return flush();
+      report({ type: "fail", id });
+      // A change typed meanwhile has its own save coming, sooner than this one.
+      timer.current ??= window.setTimeout(flush, retryDelay(++failures.current));
+    };
+    writing.current = write(next).then(landed, failed).then(() => {
+      writing.current = null;
+      if (!waiting.current) return;
+      waiting.current = false;
+      flush();
     });
   }, [write]);
   const stage = useCallback(
@@ -213,15 +250,27 @@ export function DocumentEditor({ doc, def, index, autoFocus, showPanel = true, l
     },
     [flush],
   );
-  /** Whether the editor has gone (unmounted): a write failing after that has no line to show it. */
-  const gone = useRef(false);
   useEffect(() => {
     gone.current = false;
+    // Whatever waits is written as the page is hidden (it may be closed next), and tried
+    // again at once when it is back in sight or the connection is.
+    window.addEventListener("online", flush);
+    document.addEventListener("visibilitychange", flush);
     return () => {
+      window.removeEventListener("online", flush);
+      document.removeEventListener("visibilitychange", flush);
       gone.current = true;
       flush();
     };
   }, [flush]);
+  const failing = notSaved(queue);
+  // The words are kept in the page alone while no save lands: the browser asks before closing it.
+  useEffect(() => {
+    if (!failing) return;
+    const ask = (e: BeforeUnloadEvent) => e.preventDefault();
+    window.addEventListener("beforeunload", ask);
+    return () => window.removeEventListener("beforeunload", ask);
+  }, [failing]);
   const root = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (bodyOnly) return;
@@ -300,16 +349,22 @@ export function DocumentEditor({ doc, def, index, autoFocus, showPanel = true, l
 
   async function commitTitle() {
     if (def?.titleRule === "date" || def?.titleRule === "derived") return;
-    if (title.trim() && title.trim() !== doc.title) stage({ title: title.trim() }, true);
-    else setTitle(doc.title);
+    // Against the title as it will be saved: one typed back while its rename waits must replace that.
+    const heldTitle = held().title;
+    if (title.trim() && title.trim() !== heldTitle) stage({ title: title.trim() }, true);
+    else setTitle(heldTitle);
   }
 
   async function remove() {
     flush();
+    while (writing.current) await writing.current;
+    removed.current = true;
     try {
       if (removeFn) await removeFn();
       else await removeDocument(doc.id);
     } catch (err) {
+      removed.current = false;
+      flush();
       toast.error(`Couldn’t delete “${displayTitle(doc, def)}” — ${err instanceof Error ? err.message : String(err)}`);
       return;
     }
@@ -342,25 +397,26 @@ export function DocumentEditor({ doc, def, index, autoFocus, showPanel = true, l
     [index],
   );
   useEffect(() => {
-    if (mode === "text") setText(documentToText(doc, textDef, codec));
+    if (mode === "text") setText(documentToText(held(), textDef, codec));
     // eslint-disable-next-line react-hooks/exhaustive-deps -- re-serialise only on switching into text mode; while in it, the text is the person's
   }, [mode]);
   function commitText() {
-    const { patch, rejected } = textToDocument(text, doc, textDef, codec);
+    const { patch, rejected } = textToDocument(text, held(), textDef, codec);
     if (rejected.length > 0) toast.message(`Guarded fields kept as they were: ${rejected.join(", ")}`);
     // Raw text speaks for every Field; a draft left over from the form would hide what it wrote.
     setFieldDraft({});
     stage(patch as Partial<Document>, true);
   }
 
-  const unsaved = notSaved(queue) ? { onTryNow: flush } : null;
+  const unsaved = failing ? { onTryNow: flush } : null;
   /**
    * Says Not saved yet to a screen reader: mounted from the start and filled while a save fails,
-   * since a live region that mounts already filled may never be announced. The line is what shows.
+   * since a live region that mounts already filled may never be announced. The words stay the same
+   * between tries, so it is said once. The line is what shows.
    */
   const saveStatus = (
     <div role="status" data-save-status="" className="sr-only">
-      {unsaved ? "Not saved yet" : ""}
+      {unsaved ? `Not saved yet. ${KEEPS_TRYING}` : ""}
     </div>
   );
   const editor = (

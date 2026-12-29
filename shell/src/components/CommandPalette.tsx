@@ -36,6 +36,7 @@ import { CalendarDays, CircleHelp, LayoutDashboard, MapPin, Terminal } from "luc
 import { guideHref } from "../guide/guidePlace";
 import { entryIcon, foldMembers } from "../capture/captureParts";
 import { InlineLine } from "./InlineLine";
+import { PAGE_MARK, PalettePages, searchesPages } from "./PalettePages";
 
 type DialogCommand = CommandDef & { appId: string };
 
@@ -57,8 +58,12 @@ const CAPTURE_MARK = "\u0000capture";
  */
 const INLINE_MARK = "\u0000inline";
 
+/** A page found by its words (#899) always shows, below anything a match on a Command scores. */
+const PAGE_SCORE = 1e-6;
+
 function rankCaptureFirst(value: string, search: string, keywords?: string[]): number {
   if (keywords?.includes(INLINE_MARK)) return 3;
+  if (keywords?.includes(PAGE_MARK)) return PAGE_SCORE;
   const capture = keywords?.includes(CAPTURE_MARK) ?? false;
   const score = commandDefaultFilter(value, search, capture ? keywords!.filter((k) => k !== CAPTURE_MARK) : keywords);
   return capture && score > 0 ? score + 1 : score;
@@ -203,7 +208,8 @@ export function CommandPalette() {
           }}
         />
         <CommandList>
-          <CommandEmpty>No results.</CommandEmpty>
+          {/* While pages are searched, they say it: "No results." would show while they are still being read. */}
+          {(openFold || !searchesPages(search)) && <CommandEmpty>No results.</CommandEmpty>}
           {openFold ? (
             <CommandGroup heading={openFold.title}>
               {foldMembers(openFold).map(({ entry, label }) => {
@@ -340,6 +346,8 @@ export function CommandPalette() {
                 );
               })}
           </CommandGroup>
+          {/* Pages found by their words, last: the Commands above never wait for them (#899). */}
+          {!search.includes("!") && <PalettePages query={search} onOpen={(href) => pick(() => navigate(href))} />}
           </>)
           )}
         </CommandList>

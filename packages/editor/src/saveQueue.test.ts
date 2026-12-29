@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { initialSaveQueue, notSaved, saveQueue, saveState, type SaveEvent, type SaveQueue, toRetry } from "./saveQueue";
+import { caughtUp, extended, initialSaveQueue, newest, notSaved, retryDelay, saveQueue, saveState, type SaveEvent, type SaveQueue, takenBack, toRetry } from "./saveQueue";
 
 function run(events: SaveEvent[], start: SaveQueue = initialSaveQueue()): SaveQueue {
   return events.reduce(saveQueue, start);
@@ -76,5 +76,39 @@ describe("what a failed write puts back", () => {
   it("leaves out what a later write carried: Try now must not write older text over newer", () => {
     expect(toRetry({ title: "Moor", body: "one" }, 3, { title: 3, body: 4 })).toEqual({ title: "Moor" });
     expect(toRetry({ body: "one" }, 3, { body: 4 })).toEqual({});
+  });
+});
+
+describe("how long a failing save waits before the next try", () => {
+  it("grows after each failure in a row, up to a minute", () => {
+    expect([1, 2, 3, 4, 5, 6, 7, 500].map(retryDelay)).toEqual([3000, 6000, 12_000, 24_000, 48_000, 60_000, 60_000, 60_000]);
+  });
+});
+
+describe("what was written and the store hasn't shown yet", () => {
+  const trails = extended(extended({}, { body: "a", title: "Moor" }, { body: "b" }), { body: "a", title: "Moor" }, { body: "c" });
+
+  it("is the last value written, through every older one the store may still show", () => {
+    expect(newest(trails)).toEqual({ body: "c" });
+    expect(newest(caughtUp(trails, { body: "a" }))).toEqual({ body: "c" });
+    expect(newest(caughtUp(trails, { body: "b" }))).toEqual({ body: "c" });
+  });
+
+  it("is nothing once the store shows it, or shows a change made elsewhere", () => {
+    expect(caughtUp(trails, { body: "c" })).toEqual({});
+    expect(caughtUp(trails, { body: "from the phone" })).toEqual({});
+  });
+
+  it("is news when the store goes back to a value older than one it has shown", () => {
+    expect(caughtUp(caughtUp(trails, { body: "b" }), { body: "a" })).toEqual({});
+  });
+
+  it("is nothing once the store shows a value written, changed and written back", () => {
+    expect(caughtUp({ title: ["Moor", "Fen", "Moor"] }, { title: "Moor" })).toEqual({});
+  });
+
+  it("goes back to the write before, when the last one fails", () => {
+    expect(newest(takenBack(trails, { body: "c" }))).toEqual({ body: "b" });
+    expect(takenBack(takenBack(trails, { body: "c" }), { body: "b" })).toEqual({});
   });
 });
