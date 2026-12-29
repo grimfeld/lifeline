@@ -56,6 +56,7 @@ const PAGE_TOKENS = {
   "places-hover": "50%",
   "places-focus": "var(--ring)",
   "places-focus-share": "50%",
+  "places-scrollbar": "var(--sidebar-border)",
   // A Day's Mood colour: its share under the day's number (Month) and alone (Year).
   "mood-tint": "35%",
   "mood-shade": "70%",

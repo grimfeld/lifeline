@@ -595,8 +595,8 @@
     --day-title-size-narrow: var(--day-title-size);
     /*
      * The list of places, for a theme whose list is a colour of its own: a
-     * Window's bar, the Phone dock's row of places, a row under the pointer and
-     * its focus ring. In Lifeline's theme they are the sidebar's and the ring's.
+     * Window's bar, the Phone dock's row of places, a row under the pointer, its
+     * focus ring and its scrollbar. In Lifeline's theme they are the sidebar's and the ring's.
      * Shares, not `color-mix()` here, which Tailwind would compile into a nested rule.
      */
     --window-bar: var(--sidebar);
@@ -604,6 +604,7 @@
     --places-hover: 50%;
     --places-focus: var(--ring);
     --places-focus-share: 50%;
+    --places-scrollbar: var(--sidebar-border);
     /* A Day's Mood colour: its share under the day's number (Month) and alone (Year). */
     --mood-tint: 35%;
     --mood-shade: 70%;

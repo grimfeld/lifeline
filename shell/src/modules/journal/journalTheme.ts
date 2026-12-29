@@ -109,6 +109,7 @@ const SHARED: Record<string, string> = {
   "places-hover": "10%",
   "places-focus": "var(--sidebar-ring)",
   "places-focus-share": "100%",
+  "places-scrollbar": "var(--sidebar-muted-foreground)",
   // What is set back, a day ahead too, stays at 4.5:1.
   "fade-floor": "90%",
   // An unchosen tab's words and its count, at 4.5:1 on the quiet fill.

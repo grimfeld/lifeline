@@ -178,6 +178,9 @@ describe.each(schemes)("the Journal's contrast in %s", (scheme) => {
       expect(at("ring", ground), ground).toBeGreaterThanOrEqual(3);
     }
     expect(at("sidebar-ring", "sidebar")).toBeGreaterThanOrEqual(3);
+    // The bar of the list of places, seen while the pointer is over it.
+    expect(t["places-scrollbar"]).toBe(t["sidebar-muted-foreground"]);
+    expect(at("sidebar-muted-foreground", "sidebar")).toBeGreaterThanOrEqual(3);
     expect(contrast(over(t["places-focus"]!, parseFloat(t["places-focus-share"]!) / 100, parse(t.sidebar!)), t.sidebar!)).toBeGreaterThanOrEqual(3);
   });
 

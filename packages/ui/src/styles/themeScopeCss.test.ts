@@ -337,6 +337,7 @@ describe("a ThemeScope's tokens reach what draws with them", () => {
       "places-hover": "1%",
       "places-focus": "red",
       "places-focus-share": "1%",
+      "places-scrollbar": "red",
       "mood-tint": "1%",
       "mood-shade": "1%",
     };

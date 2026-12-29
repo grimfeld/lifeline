@@ -113,7 +113,7 @@ whatever draws with a token inside follows it.
   `link`; its body's `font-reading`, `reading-size`, `reading-size-phone`, `reading-size-read`,
   `reading-leading`; a Day's date, `day-title-size`, `day-title-size-narrow`, `day-title-style`),
   a list of places that is a colour of its own (`window-bar`, `places-row`, `places-hover`,
-  `places-focus`, `places-focus-share`; rows of one draw with these), a Day's Mood colour
+  `places-focus`, `places-focus-share`; rows of one draw with these; `places-scrollbar`, its bar), a Day's Mood colour
   (`mood-tint`, `mood-shade`), the strength of a shelf tab's count (`count-opacity`)
   and the least opacity of what is faded (`fade-floor`). It never sets layout:
   spacing, widths, breakpoints, positions or which component is used.

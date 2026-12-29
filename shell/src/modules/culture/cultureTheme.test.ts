@@ -19,7 +19,7 @@ describe("Culture's theme", () => {
     const own = CULTURE_THEME[scheme]!;
     const worn = kitWornTokens(css, scheme, own);
     const value = (name: string): string => worn[name]!.replace(/var\(--([\w-]+)\)/g, (_, of: string) => value(of));
-    const follows = { page: "background", "page-surround": "background", "page-foreground": "foreground", "page-muted-foreground": "muted-foreground", link: "primary", "font-reading": "font-sans", "day-title-size": "page-title-size" };
+    const follows = { page: "background", "page-surround": "background", "page-foreground": "foreground", "page-muted-foreground": "muted-foreground", link: "primary", "font-reading": "font-sans", "day-title-size": "page-title-size", "places-scrollbar": "sidebar-border" };
     for (const [token, of] of Object.entries(follows)) {
       expect(own, token).not.toHaveProperty(token);
       expect(value(token), token).toBe(own[of]);

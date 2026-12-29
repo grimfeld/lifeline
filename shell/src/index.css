@@ -102,7 +102,7 @@ aside nav {
   scrollbar-color: transparent transparent;
 }
 aside nav:hover {
-  scrollbar-color: color-mix(in oklab, var(--sidebar-border) 100%, transparent) transparent;
+  scrollbar-color: var(--places-scrollbar) transparent;
 }
 
 /* Touch ergonomics (grill 2026-08-20): on coarse pointers, give every button
