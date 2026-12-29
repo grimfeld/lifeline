@@ -226,7 +226,7 @@ function MonthDay({
           {Number(date.slice(-2))}
         </span>
         {mood && (
-          <span data-mood aria-hidden className="text-2xs grid size-5 shrink-0 place-items-center rounded-full" style={{ background: `color-mix(in oklab, ${mood.color} 35%, transparent)` }}>
+          <span data-mood aria-hidden className="text-2xs grid size-5 shrink-0 place-items-center rounded-full" style={{ background: `color-mix(in oklab, ${mood.color} var(--mood-tint), transparent)` }}>
             {moodFace(mood.label).face}
           </span>
         )}

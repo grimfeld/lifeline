@@ -111,7 +111,10 @@ whatever draws with a token inside follows it.
   `stage-pale-dim`, `stage-control`), a written page's (`page`, `page-surround`,
   `page-foreground`, `page-muted-foreground`, `page-shadow`; links in text and their tint,
   `link`; its body's `font-reading`, `reading-size`, `reading-size-phone`, `reading-size-read`,
-  `reading-leading`; a Day's date, `day-title-size`, `day-title-style`), the strength of a shelf tab's count (`count-opacity`)
+  `reading-leading`; a Day's date, `day-title-size`, `day-title-size-narrow`, `day-title-style`),
+  a list of places that is a colour of its own (`window-bar`, `places-row`, `places-hover`,
+  `places-focus`, `places-focus-share`; rows of one draw with these), a Day's Mood colour
+  (`mood-tint`, `mood-shade`), the strength of a shelf tab's count (`count-opacity`)
   and the least opacity of what is faded (`fade-floor`). It never sets layout:
   spacing, widths, breakpoints, positions or which component is used.
 - A page written on is `page-sheet` inside `bg-page-surround`, and a link in text is drawn

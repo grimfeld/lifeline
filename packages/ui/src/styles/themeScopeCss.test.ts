@@ -331,6 +331,14 @@ describe("a ThemeScope's tokens reach what draws with them", () => {
       "reading-size-phone": "5rem",
       "reading-size-read": "5rem",
       "reading-leading": "3",
+      "day-title-size-narrow": "5rem",
+      "window-bar": "red",
+      "places-row": "red",
+      "places-hover": "1%",
+      "places-focus": "red",
+      "places-focus-share": "1%",
+      "mood-tint": "1%",
+      "mood-shade": "1%",
     };
     const nest = () => {
       document.documentElement.className = scheme;
@@ -365,7 +373,7 @@ describe("a ThemeScope's tokens reach what draws with them", () => {
   describe("the sheet a page is written on", () => {
     let css: Rule[];
     beforeAll(async () => {
-      css = rules(await build(["page-sheet", "bg-page-surround", "text-link", "title-day", "text-muted-foreground"]));
+      css = rules(await build(["page-sheet", "bg-page-surround", "text-link", "title-day", "text-muted-foreground"]), 1000);
     });
     const theme = {
       page: "ivory",
@@ -403,6 +411,21 @@ describe("a ThemeScope's tokens reach what draws with them", () => {
     ])("draws %s's %s as the scope says", (utility, property, value) => {
       const { inside } = area(theme, `<span class="${utility}"></span>`);
       expect(resolved(inside, property, css)).toBe(value);
+    });
+
+    it.each([
+      [360, "27px"],
+      [767, "27px"],
+      [768, "38px"],
+      [1600, "38px"],
+    ])("draws a Day's date in a %ipx container at the scope's size for it: %s", async (width, expected) => {
+      const { inside } = area({ "day-title-size": "38px", "day-title-size-narrow": "27px" }, `<span class="title-day"></span>`);
+      expect(resolved(inside, "font-size", rules(await build(["title-day"]), width))).toBe(expected);
+    });
+
+    it("draws a Day's date of over 60 letters at the narrow size at any width", () => {
+      const { inside } = area({ "day-title-size": "38px", "day-title-size-narrow": "27px" }, `<span class="title-day" data-long></span>`);
+      expect(resolved(inside, "font-size", css)).toBe("27px");
     });
 
     it("draws a Day's date at the page title's size, upright, on Lifeline's theme", () => {

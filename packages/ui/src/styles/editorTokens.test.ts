@@ -20,6 +20,12 @@ describe("the editor's stylesheet", () => {
     expect(declared(selector, "background")).toEqual(["color-mix(in oklab, var(--link) 10%, transparent)"]);
   });
 
+  // The editor's syntax highlighting draws a link's words over the wikilink's own colour.
+  it("highlights a link's words in the link colour", () => {
+    const source = readFileSync(fileURLToPath(new URL("../../../editor/src/MarkdownEditorImpl.tsx", import.meta.url)), "utf8");
+    expect(source).toContain('{ tag: t.link, color: "var(--link)", textDecoration: "underline" }');
+  });
+
   it("writes a body in the reading font, size (a phone's own) and line height", () => {
     expect(declared(".ll-editor .cm-editor", "font-size")).toEqual(["var(--reading-size)", "var(--reading-size-phone)"]);
     expect(declared(".ll-editor .cm-scroller", "font-family")).toEqual(["var(--font-reading)"]);

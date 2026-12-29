@@ -31,6 +31,8 @@ interface ScreenCase {
   afterOpen?: (page: Page) => Promise<void>;
   /** Check the page in Culture's theme: set on the rows generated for Culture's pages (`CULTURE_PAGE`). */
   cultureTheme?: boolean;
+  /** Check the page in the Journal's theme: set on the rows generated for the Journal's pages (`JOURNAL_PAGE`). */
+  journalTheme?: boolean;
   /** Check the page in Lifeline's light (#850), and its text contrast: set on the rows generated with `SCREENS_LIGHT=1`, and on Culture's in its theme in light. */
   light?: boolean;
 }
@@ -1877,6 +1879,21 @@ async function cultureInItsTheme(page: Page) {
   await expect.poll(() => page.evaluate(() => [...document.fonts].some((f) => f.family.includes("Instrument Sans") && f.status === "loaded"))).toBe(true);
 }
 
+/** The pages the Journal's theme dresses (#885): its Module and the Journal's own pages, Memories among them. */
+const JOURNAL_PAGE = /^\/(module\/journal|app\/journal)\b/;
+
+/** The Journal in its own theme (#885), saved as its Settings saves it, its reading font loaded; after `workLocally`, as Culture's. */
+async function journalInItsTheme(page: Page) {
+  await workLocally(page);
+  await page.evaluate(async (coreUrl) => {
+    const core = await import(/* @vite-ignore */ coreUrl);
+    await core.saveModuleTheme("journal", "journal");
+  }, CORE_URL);
+  await expect(page.locator("[data-theme='journal']").first()).toBeAttached();
+  // Asked for in the poll, once its stylesheet is in: a page with no written body draws nothing in it.
+  await expect.poll(() => page.evaluate(async () => (await document.fonts.load("16px 'Literata Variable'")).length)).toBeGreaterThan(0);
+}
+
 /**
  * Lifeline in light (#850): chosen as Settings' Theme chooses it, and worn by
  * the page before it is checked. After `workLocally`, as Culture's theme.
@@ -2656,14 +2673,16 @@ async function expectNamedControls(page: Page, screen: string) {
 const IN_LIGHT = !!process.env.SCREENS_LIGHT;
 
 /**
- * Every screen in Lifeline's theme, each of Culture's pages once more in Culture's,
- * in dark and in its light version (#851: a colour change there checks its contrast
- * too), and with `SCREENS_LIGHT=1` every screen again in light.
+ * Every screen in Lifeline's theme, each of Culture's pages once more in Culture's
+ * and each of the Journal's in the Journal's, in dark and in its light version
+ * (#851: a colour change there checks its contrast too), and with `SCREENS_LIGHT=1` every screen again in light.
  */
 const CASES: ScreenCase[] = [
   ...SCREENS,
   ...SCREENS.filter((s) => CULTURE_PAGE.test(s.path)).map((s) => ({ ...s, name: `${s.name}, in Culture's theme`, cultureTheme: true })),
   ...SCREENS.filter((s) => CULTURE_PAGE.test(s.path)).map((s) => ({ ...s, name: `${s.name}, in Culture's theme in light`, cultureTheme: true, light: true })),
+  ...SCREENS.filter((s) => JOURNAL_PAGE.test(s.path)).map((s) => ({ ...s, name: `${s.name}, in the Journal's theme`, journalTheme: true })),
+  ...SCREENS.filter((s) => JOURNAL_PAGE.test(s.path)).map((s) => ({ ...s, name: `${s.name}, in the Journal's theme in light`, journalTheme: true, light: true })),
   ...(IN_LIGHT ? SCREENS.map((s) => ({ ...s, name: `${s.name}, in light`, light: true })) : []),
 ];
 
@@ -2681,6 +2700,7 @@ for (const screen of CASES) {
     for (const [k, v] of Object.entries(screen.params ?? {})) path = path.replace(`:${k}`, v);
     await open(page, path);
     if (screen.cultureTheme) await cultureInItsTheme(page);
+    if (screen.journalTheme) await journalInItsTheme(page);
     if (screen.light) await lifelineInLight(page);
     await screen.afterOpen?.(page);
     await expectNoBrokenLayout(page, screen.name);
