@@ -152,10 +152,14 @@ test.describe("Journal distances · Month (#922)", () => {
     await page.keyboard.press("Alt+ArrowLeft");
     await at(page, "/app/journal?d=2001-02-14&z=month");
 
-    // Picking the open day again goes to Page, on it.
-    await month.getByRole("button", { name: /13 Feb 2001, written/ }).click();
+    // Picking the open day again goes to Page, on it. The second pick waits for
+    // the first to be on screen, which draws after the address moves: until then
+    // the day isn't the picked one, and picking it picks it again.
+    const thirteenth = month.getByRole("button", { name: /13 Feb 2001, written/ });
+    await thirteenth.click();
     await at(page, "/app/journal?d=2001-02-13&z=month");
-    await month.getByRole("button", { name: /13 Feb 2001, written/ }).click();
+    await expect(thirteenth).toHaveAttribute("aria-pressed", "true");
+    await thirteenth.click();
     await at(page, "/app/journal?d=2001-02-13");
     await expect(page.getByRole("radiogroup", { name: "Distance" }).getByRole("radio", { name: "Page" })).toHaveAttribute("aria-checked", "true");
     await expect(page.getByRole("textbox").filter({ hasText: "Lunch by the river." })).toBeVisible();
