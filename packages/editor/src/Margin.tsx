@@ -170,13 +170,14 @@ export function MarginFoot({ label, className, children }: { label: string; clas
 
 /**
  * A link of a page's foot, named `name`, its arrow on its `side`: what it
- * shows (`children`) truncates with an ellipsis, and on a narrow page it is
+ * shows (`children`) truncates with an ellipsis, the link shrinking with its
+ * row (the kit Button keeps its width), and on a narrow page it is
  * 44 px to a thumb (ADR 0064).
  */
 export function FootLink({ to, name, side, className, children }: { to: string; name: string; side?: "before" | "after"; className?: string; children: ReactNode }) {
   const narrow = useNarrow();
   return (
-    <Button asChild size={narrow ? "touch" : "sm"} variant="ghost" className={cn("min-w-0", className)}>
+    <Button asChild size={narrow ? "touch" : "sm"} variant="ghost" className={cn("min-w-0 shrink", className)}>
       <Link to={to} aria-label={name}>
         {side === "before" && <ArrowLeft />}
         {children}
