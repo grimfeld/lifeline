@@ -74,7 +74,7 @@ function weeksIn(year: number): number {
  * Which kind a title is, or undefined when it is no stretch's — nor one that
  * could be: a year from 1000 to 9999, a month 01 to 12, a quarter Q1 to Q4 and
  * a week its year holds (W53 in a long ISO year alone), so `2026-13` or
- * `2027-W53` reads as nothing (ADR 0146).
+ * `2027-W53` reads as nothing (ADR 0148).
  */
 export function kindOfKey(key: string): PeriodKind | undefined {
   const m = /^([1-9]\d{3})(?:-(?:W(\d{2})|Q([1-4])|(\d{2})))?$/.exec(key);

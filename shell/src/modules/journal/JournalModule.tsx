@@ -17,7 +17,7 @@ function JournalHome() {
 }
 
 /**
- * The Journal's places (ADR 0146): Write (today's Day), Reviews (this week,
+ * The Journal's places (ADR 0148): Write (today's Day), Reviews (this week,
  * month, quarter and year, then the past ones), Memories, and Types, whose
  * second tab is Templates (`/app/journal/t?tab=templates`, still the Types
  * place), then the Journal's Overview of Cards and its Settings, Module pages

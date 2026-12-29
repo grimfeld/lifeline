@@ -1,7 +1,7 @@
 ---
 status: accepted
 supersedes: ADR 0045 (in part — "the Vault writes"), ADR 0046 (in part — the type-shaped Vault root), ADR 0019 (in part — the prose Apps and their types)
-amended-by: ADR 0085 (in part — bodies written in the Vault), ADR 0145 (in part — a Day's margin, with its local graph, replaces the amendment's Journal sidebar), ADR 0146 (in part — the Journal's places: Write, Reviews, Memories, Types, Overview and Settings)
+amended-by: ADR 0085 (in part — bodies written in the Vault), ADR 0145 (in part — a Day's margin, with its local graph, replaces the amendment's Journal sidebar), ADR 0146 (in part — the Journal is read at four distances that keep the open Day), ADR 0148 (in part — the Journal's places: Write, Reviews, Memories, Types, Overview and Settings)
 ---
 
 # Writing splits into five Modules; the Vault becomes the raw editor

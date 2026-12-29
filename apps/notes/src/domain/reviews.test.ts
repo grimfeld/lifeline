@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { currentReviews, reviewShelf } from "./reviews";
+import { currentReviews, reviewShelf, writtenReviews } from "./reviews";
 import type { PeriodKind } from "./periods";
 import { DAILY_TEMPLATE } from "./types";
 
@@ -95,6 +95,13 @@ describe("reviewShelf with a Day dated before the year 1000", () => {
     expect(shelf.rows).toHaveLength(12);
     expect(shelf.rows[0]).toMatchObject({ key: "2026-W41" });
     expect(shelf.more).toBe(true);
+  });
+});
+
+describe("writtenReviews", () => {
+  it("holds the reviews with words of their own, by title: not one holding only its Template's headings, nor a Day", () => {
+    const notes = [review("week", "2026-W41", "## How the week went\nCalm."), review("week", "2026-W42", "## How the week went\n"), review("year", "2025", "Good."), day("2026-10-07", "Wednesday.")];
+    expect([...writtenReviews(notes)]).toEqual(["2026-W41", "2025"]);
   });
 });
 

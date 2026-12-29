@@ -65,10 +65,10 @@ export function defaultTemplateFor(type: string, docs: readonly Document[]): Doc
 }
 
 /**
- * Make a type's Template its default (CONTEXT.md "Template", ADR 0146): the
+ * Make a type's Template its default (CONTEXT.md "Template", ADR 0148): the
  * chosen one takes the type's id as its title, and the old default — titled
  * by the id, so it has no name beyond it — becomes "<Type> (previous default)",
- * numbered when that is taken in its Folder. Both keep `forType`, so an old
+ * numbered when that is taken in its Folder by any but the chosen one, whose name is free. Both keep `forType`, so an old
  * default from before that field stays the type's. One write of those two
  * Fields, merged onto each row as it is then, so an edit made meanwhile is
  * kept: both titles change, or neither does. It goes to `putAll` itself, as a
@@ -84,8 +84,9 @@ export async function makeDefaultTemplate(type: string, templateId: string): Pro
   if (old) {
     const def = documentTypeSync(type);
     const base = `${def ? singularOf(def) : type} (previous default)`;
+    const others = docs.filter((d) => d.id !== chosen.id);
     let title = base;
-    for (let n = 2; titleClash(docs, TEMPLATE_TYPE, old.folder, title, old.id); n++) title = `${base.slice(0, -1)} ${n})`;
+    for (let n = 2; titleClash(others, TEMPLATE_TYPE, old.folder, title, old.id); n++) title = `${base.slice(0, -1)} ${n})`;
     writes.push({ id: old.id, patch: { title, forType: type } });
   }
   // The chosen one's id-title is checked as if the old default were already renamed.

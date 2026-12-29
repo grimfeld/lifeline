@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useReducer, useRef, useState, useSyncExternalStore } from "react";
 import { useNavigate } from "react-router";
 import { useOpenLinkRef, usePeekLinkRef } from "./openDocument";
 import { Badge, Button, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, Input, Label, MiniMap, Sheet, SheetContent, SheetTitle, TagInput, Textarea, Tip, PageHeader, cn, toast, useNarrow } from "@lifeline/ui";
@@ -43,6 +43,24 @@ import { LinksPanel } from "./LinksPanel";
 import { DocumentReports } from "./Reports";
 import { LocalGraphPanel } from "./LocalGraphPanel";
 import { draftedValues, settleDraft, type FieldDraft } from "./fieldDraft";
+import { initialSaveQueue, notSaved, saveQueue, toRetry } from "./saveQueue";
+import { NotSavedLine } from "./NotSavedLine";
+
+/** Whether the device has a connection, kept current. */
+function useOnline(): boolean {
+  return useSyncExternalStore(
+    (cb) => {
+      window.addEventListener("online", cb);
+      window.addEventListener("offline", cb);
+      return () => {
+        window.removeEventListener("online", cb);
+        window.removeEventListener("offline", cb);
+      };
+    },
+    () => navigator.onLine !== false,
+    () => true,
+  );
+}
 
 export interface DocumentEditorProps {
   doc: Document;
@@ -129,6 +147,17 @@ export function DocumentEditor({ doc, def, index, autoFocus, showPanel = true, l
   const timer = useRef<number | null>(null);
   /** Our own bodies on their way through the store (see `body` below). */
   const echoes = useRef(createEchoes());
+  /**
+   * Where the queue stands (`saveQueue`): while a write is failing, the Not saved
+   * yet line shows and its Try now flushes again. Offline isn't failing: the store
+   * is the device's, so the Document is saved there.
+   */
+  const [queue, report] = useReducer(saveQueue, undefined, () => initialSaveQueue(navigator.onLine !== false));
+  const writeSeq = useRef(0);
+  /** The newest write that carried each field: one that failed never puts back what a later one wrote. */
+  const carried = useRef<Record<string, number>>({});
+  const online = useOnline();
+  useEffect(() => report({ type: "online", online }), [online]);
   const write = useCallback(async (next: Document) => {
     if (saveRef.current) await saveRef.current(next);
     else await putDocument(next as Document & { type: string });
@@ -143,21 +172,33 @@ export function DocumentEditor({ doc, def, index, autoFocus, showPanel = true, l
     const next = { ...docRef.current, ...patch } as Document;
     pending.current = {};
     if (typeof next.body === "string") noteWritten(echoes.current, typeof docRef.current.body === "string" ? docRef.current.body : "", next.body);
-    write(next).catch((err: unknown) => {
+    const id = ++writeSeq.current;
+    for (const key of Object.keys(patch)) carried.current[key] = id;
+    report({ type: "start", id });
+    write(next).then(() => report({ type: "done", id }), (err: unknown) => {
+      const back = toRetry(patch, id, carried.current);
       if (err instanceof TitleTaken) {
         // A title another Document has (a Place's, unique in every folder): never retried. The rest
         // goes back in the queue, the title field shows the stored one, and the toast offers the other.
-        const { title: _taken, ...rest } = patch;
+        const { title: _taken, ...rest } = back;
         pending.current = { ...rest, ...pending.current };
         setTitle(docRef.current.title);
         toast.error(`Couldn’t rename it: ${err.message}`, { action: { label: `Open ${err.existing.title}`, onClick: () => openPeek(err.existing.id) } });
+        // What else it carried is unsaved until the retry below lands; the title alone left nothing behind.
+        report({ type: Object.keys(rest).length ? "fail" : "done", id });
         if (Object.keys(pending.current).length) timer.current = window.setTimeout(flush, 500);
         return;
       }
-      // The edit goes back in the queue (under anything typed since), so the
-      // next change or leaving the Document tries it again instead of dropping it.
-      pending.current = { ...patch, ...pending.current };
-      toast.error(`Couldn’t save — ${err instanceof Error ? err.message : String(err)}. It will be retried on your next change.`);
+      // A later write carried all of it: that one speaks for the Document now.
+      if (Object.keys(back).length === 0) return report({ type: "done", id });
+      // The edit goes back in the queue (under anything typed since), so Try now,
+      // the next change or leaving the Document tries it again instead of dropping it.
+      // No toast while the editor is open: the Not saved yet line says so, and stays
+      // until a save lands. Once it is gone (the write leaving the Document made), no
+      // line is left to say it, so the toast does.
+      pending.current = { ...back, ...pending.current };
+      if (gone.current) toast.error(`Couldn’t save — ${err instanceof Error ? err.message : String(err)}`);
+      else report({ type: "fail", id });
     });
   }, [write]);
   const stage = useCallback(
@@ -170,7 +211,15 @@ export function DocumentEditor({ doc, def, index, autoFocus, showPanel = true, l
     },
     [flush],
   );
-  useEffect(() => () => flush(), [flush]);
+  /** Whether the editor has gone (unmounted): a write failing after that has no line to show it. */
+  const gone = useRef(false);
+  useEffect(() => {
+    gone.current = false;
+    return () => {
+      gone.current = true;
+      flush();
+    };
+  }, [flush]);
   const root = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (bodyOnly) return;
@@ -302,8 +351,19 @@ export function DocumentEditor({ doc, def, index, autoFocus, showPanel = true, l
     stage(patch as Partial<Document>, true);
   }
 
+  const unsaved = notSaved(queue) ? { onTryNow: flush } : null;
+  /**
+   * Says Not saved yet to a screen reader: mounted from the start and filled while a save fails,
+   * since a live region that mounts already filled may never be announced. The line is what shows.
+   */
+  const saveStatus = (
+    <div role="status" data-save-status="" className="sr-only">
+      {unsaved ? "Not saved yet" : ""}
+    </div>
+  );
   const editor = (
     <MarkdownEditor
+      notSaved={unsaved}
       value={body}
       onChange={(next) => {
         stage({ body: next, tags: effectiveTags(explicitTags, next) });
@@ -322,6 +382,7 @@ export function DocumentEditor({ doc, def, index, autoFocus, showPanel = true, l
       // Names the Document, so selecting in its body can open the Selection menu (ADR 0086).
       <div ref={root} className="flex min-h-0 flex-1 flex-col" data-origin={doc.id}>
         {editor}
+        {saveStatus}
       </div>
     );
   }
@@ -525,6 +586,9 @@ export function DocumentEditor({ doc, def, index, autoFocus, showPanel = true, l
             )}
           </>
         )}
+        {/* With no body editor showing (reading mode, raw text, a type with no body), the line sits at the page's foot itself. */}
+        {unsaved && !(hasBody && mode === "edit") && <NotSavedLine onTryNow={unsaved.onTryNow} className="px-3 cq-md:px-4" />}
+        {saveStatus}
       </div>
       {/* Not merely CSS-hidden on a phone: the sheet below holds the same panel, and mounting both
           would run every App's document panel twice. */}

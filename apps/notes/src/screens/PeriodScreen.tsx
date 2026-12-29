@@ -7,6 +7,7 @@ import { ChevronLeft, ChevronRight, ChevronUp, PenLine } from "lucide-react";
 import { ensurePeriod, useNotes } from "../data/repo";
 import { PERIOD_LABELS, daysOf, isPeriodKind, kindOfKey, partsOf, periodKey, periodLabel, periodRange, shiftPeriod, type PeriodKind } from "../domain/periods";
 import { DAILY, JOURNAL_HREF, journalHref, periodHref, type Note } from "../domain/types";
+import { writtenReviews } from "../domain/reviews";
 import { isWrittenDay, ownWords } from "../domain/written";
 import { MarginButton, MarginSheetButton, PeriodAside, useMargin } from "../components/JournalAside";
 import { useJournalPaging } from "../components/useJournalPaging";
@@ -46,7 +47,7 @@ function DayRow({ date, day }: { date: DateStr; day: Note | undefined }) {
   );
 }
 
-/** An address for a review that can't exist (`2026-W60`, `2026-13`, anything else): it says so and leads to Reviews (ADR 0146). */
+/** An address for a review that can't exist (`2026-W60`, `2026-13`, anything else): it says so and leads to Reviews (ADR 0148). */
 function NoSuchReview({ raw }: { raw: string }) {
   const narrow = useNarrow();
   return (
@@ -92,7 +93,7 @@ export function PeriodScreen() {
   }, [key, doc?.id]);
   const days = useMemo(() => new Map(notes.filter((n) => n.type === DAILY).map((n) => [n.title, n])), [notes]);
   useJournalPaging(notes, key, (k) => navigate(periodHref(k)));
-  const writtenParts = useMemo(() => new Set(notes.filter((n) => n.type !== DAILY).map((n) => `${n.type}|${n.title}`)), [notes]);
+  const writtenParts = useMemo(() => writtenReviews(notes), [notes]);
   const margin = useMargin();
 
   if (current) return <Navigate to={periodHref(current)} replace />;
@@ -156,7 +157,7 @@ export function PeriodScreen() {
                   {finer.map((p) => (
                     <Link key={p} to={periodHref(p)} className="hover:bg-accent flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs">
                       {periodLabel(p)}
-                      {writtenParts.has(`${finerKind}|${p}`) && <span className="bg-primary size-1.5 rounded-full" title="Written" />}
+                      {writtenParts.has(p) && <span className="bg-primary size-1.5 rounded-full" title="Written" />}
                     </Link>
                   ))}
                 </div>

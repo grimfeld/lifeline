@@ -51,7 +51,7 @@ function NewInTypeDialog({ type, open, onOpenChange }: { type: DocumentTypeDef; 
 }
 
 /**
- * /app/journal/t — the Journal's Types place (ADR 0146): a Types tab and a
+ * /app/journal/t — the Journal's Types place (ADR 0148): a Types tab and a
  * Templates tab, the tab in the address (`?tab=templates`; the Types tab has
  * none) so a link opens Templates, `#templates-<type>` one type's. The tabs
  * sit in the Phone dock on a phone, where they are a select.
@@ -94,6 +94,7 @@ export function TypesScreen() {
  * With `only`, one type's page (/app/journal/t/:type), with its Reports.
  */
 function TypesTab({ only }: { only?: string }) {
+  const narrow = useNarrow();
   const homed = useHomedTypes();
   const allTypes = useDocumentTypes();
   const records = useUserDocumentTypes();
@@ -116,9 +117,10 @@ function TypesTab({ only }: { only?: string }) {
           </Button>
         </PageHeader>
       ) : (
-        <div className="flex min-w-0 justify-end">
+        // Empty on a phone, where the button is in the Phone dock: no gap is left for it.
+        <div className="flex min-w-0 justify-end empty:hidden">
           <PhoneDock>
-            <Button size="sm" className="shrink-0" onClick={() => setEditing("new")}>
+            <Button size={narrow ? "touch" : "sm"} className="shrink-0" onClick={() => setEditing("new")}>
               <Plus /> New type
             </Button>
           </PhoneDock>

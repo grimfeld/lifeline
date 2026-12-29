@@ -16,7 +16,7 @@ beforeEach(async () => {
 const tpl = (id: string, title: string, body: string, forType: string | undefined = "day") =>
   putDocument({ id, type: "template", title, folder: "Templates", body, ...(forType ? { forType } : {}) });
 
-describe("makeDefaultTemplate (CONTEXT.md \"Template\", ADR 0146)", () => {
+describe("makeDefaultTemplate (CONTEXT.md \"Template\", ADR 0148)", () => {
   it("swaps titles: the chosen one takes the type's id, the old default keeps its body under a name of its own", async () => {
     await tpl("old", "day", "old body");
     await tpl("new", "Gratitude day", "new body");
@@ -34,6 +34,15 @@ describe("makeDefaultTemplate (CONTEXT.md \"Template\", ADR 0146)", () => {
     await makeDefaultTemplate("day", "new");
     expect(await getDocument("old")).toMatchObject({ title: "Day (previous default 2)", body: "old body", forType: "day" });
     expect(await getDocument("taken")).toMatchObject({ title: "Day (previous default)" });
+  });
+
+  it("trades back and forth without the names counting up: the name the chosen one leaves is free", async () => {
+    await tpl("a", "day", "a");
+    await tpl("b", "Gratitude day", "b");
+    await makeDefaultTemplate("day", "b");
+    await makeDefaultTemplate("day", "a");
+    expect(await getDocument("a")).toMatchObject({ title: "day", body: "a" });
+    expect(await getDocument("b")).toMatchObject({ title: "Day (previous default)", body: "b" });
   });
 
   it("makes one the default when the type had none, renaming nothing else", async () => {

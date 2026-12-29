@@ -29,7 +29,7 @@ export function RawDataLinks({ moduleId }: { moduleId: string }) {
   );
 }
 
-/** A row of a Module's sidebar (its places, its raw data), in the sidebar's own tokens so a theme can restyle the list (ADR 0146). */
+/** A row of a Module's sidebar (its places, its raw data), in the sidebar's own tokens so a theme can restyle the list (ADR 0148). */
 export function navRowClass({ isActive }: { isActive: boolean }) {
   return cn(
     "flex items-center gap-2 rounded-md px-2 py-1.5 text-sm transition-colors",
