@@ -48,6 +48,13 @@ describe("toggleTaskAt", () => {
 const toasts = vi.hoisted(() => [] as { message: string; undo: () => void }[]);
 vi.mock("@lifeline/ui", () => ({ toast: { success: (message: string, o: { action: { onClick: () => void } }) => toasts.push({ message, undo: o.action.onClick }) } }));
 
+it("reads a long run of quote marks and tabs in linear time", () => {
+  const start = performance.now();
+  expect(toggleTaskAt(">" + "\t>".repeat(50_000) + "x", 0)).toBeNull();
+  expect(toggleTaskAt(">\t".repeat(50_000) + "x", 0)).toBeNull();
+  expect(performance.now() - start).toBeLessThan(1000);
+});
+
 describe("tickTask", () => {
   it("writes the ticked body and offers Undo, which unticks that task in the body as it is by then", () => {
     let body = "- [ ] a\n- [ ] b";

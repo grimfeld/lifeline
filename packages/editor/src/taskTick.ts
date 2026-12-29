@@ -2,8 +2,8 @@ import { splitFrontmatter } from "@lifeline/core";
 import { toast } from "@lifeline/ui";
 
 /** A line's quote marks (`> `, `>> `…), then a list item's marker, then its box, then some text. */
-const TASK = /^((?:[ \t]*>[ \t]?)*[ \t]*(?:[-*+]|\d{1,9}[.)])[ \t]+\[)([ xX])(\][ \t]+\S)/;
-const QUOTES = /^(?:[ \t]*>[ \t]?)*/;
+const TASK = /^((?:[ \t]*>)*[ \t]*(?:[-*+]|\d{1,9}[.)])[ \t]+\[)([ xX])(\][ \t]+\S)/;
+const QUOTES = /^(?:[ \t]*>)*[ \t]?/;
 const FENCE = /^[ \t]{0,3}(`{3,}|~{3,})/;
 
 /**
