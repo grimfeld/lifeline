@@ -562,7 +562,9 @@ hunting for in the syntax.
 
 **At the desk the row is drawn in the page, below the text**, in flow: the
 editor's box ends above it, so it never covers the line being written, and no
-keyboard inset or nav stacking applies. It drops **Left** and **Right**, which a
+keyboard inset or nav stacking applies. Where the page scrolls
+as a whole and the editor grows with its text (a Person's page, a Peek), the row
+sticks to the foot of what scrolls, and the caret's margins clear it. It drops **Left** and **Right**, which a
 keyboard already has; every other key keeps its place and order. On a phone it
 rides above the keyboard and stacks on the nav as before.
 

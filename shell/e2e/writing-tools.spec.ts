@@ -162,3 +162,32 @@ test("in a Manuscript's Focus, the first Esc ends writing and the second leaves 
   await page.keyboard.press("Escape");
   await expect(page.getByRole("button", { name: "Focus", exact: true }), "the second leaves Focus").toBeVisible();
 });
+
+test("a body longer than its page: the row, the Not saved yet line and the text being written stay in sight", { tag: "@also-phone" }, async ({ page }) => {
+  await seedJournal(page, { days: {} });
+  // A Person's page scrolls as a whole: its editor grows with the text rather than scrolling it.
+  const body = Array.from({ length: 80 }, (_, i) => `Line ${i + 1}`).join("\n");
+  const id = await inCore(page, async (core, a: { title: string; body: string }) => ((await core.putDocument({ type: "contacts_person", ...a } as never)) as { id: string }).id, { title: `Long body ${Date.now()}`, body });
+  await page.goto(`/app/people/person/${id}`);
+  await workLocally(page);
+  const text = page.locator(".cm-content");
+  await text.getByText("Line 5", { exact: true }).click();
+  await page.keyboard.press("End");
+  await page.keyboard.type(" and more");
+  const row = page.getByRole("toolbar", { name: "Markdown actions", exact: true });
+  const written = text.locator(".cm-activeLine");
+  await expect(written).toHaveText("Line 5 and more");
+  await expect(row).toBeInViewport({ ratio: 1 });
+  await expect(written).toBeInViewport({ ratio: 1 });
+
+  await breakDocumentWrites(page);
+  await page.keyboard.press("Control+End");
+  await page.keyboard.type(" the end");
+  const line = page.locator("[data-not-saved]");
+  await expect(line).toBeInViewport({ ratio: 1 });
+  await expect(row).toBeInViewport({ ratio: 1 });
+  await expect(written).toHaveText("Line 80 the end");
+  await expect(written).toBeInViewport({ ratio: 1 });
+  const [at, over] = [await written.boundingBox(), await line.boundingBox()];
+  expect(at!.y + at!.height, "the line being written is above what sits over the text").toBeLessThanOrEqual(over!.y);
+});
