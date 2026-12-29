@@ -14,6 +14,7 @@ export * from "./DocumentEditor";
 export * from "./AttachmentImage";
 export * from "./openDocument";
 export { LinkOfferHost } from "./LinkOffer";
+export { tickTask, toggleTaskAt } from "./taskTick";
 // The CodeMirror commands (mdCommands, attachmentCommands) are not re-exported:
 // they would pull CodeMirror into every importer's chunk, and only the
 // lazily loaded editor (MarkdownEditorImpl) uses them.

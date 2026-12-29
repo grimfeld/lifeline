@@ -31,6 +31,8 @@ and the Templates every kind of page starts from.
   of the page, and **Done** at its end stops writing; on a phone it sits above the keyboard. If a
   Day can't be saved, **Not saved yet** shows above that row, with **Try now**. See
   [Documents](documents.md).
+- Reading a Day (**Reading mode**, ⌘E), tap a task's box to tick or untick it without writing:
+  only that line changes, and **Undo** puts it back. A Day in Private doesn't offer it.
 - Page through days with **‹ ›**, jump back with **Today**, or pick any date from the calendar
   button. On a phone these sit in the Phone dock.
 - Going back years: type a date or a period alone in the palette (Ctrl+K) — `2023-03-14`,
@@ -147,7 +149,8 @@ Place these on a Screen or any Overview.
   many, which type.
 - **Mentions of…** — every page that links to one page you choose, newest first.
 - **Unresolved links** — `[[links]]` that point at nothing yet; create the page in one click.
-  Sort by most mentioned or by name.
+  Sort by most mentioned, by name, or newest first: the link written most recently on top, going
+  by the Day it is on, or another page's last edit.
 - **On this day** — Days from the same date in earlier years; optionally also 1 and 4 weeks ago.
 - **Journal streak** — the days you actually wrote: current and longest run.
 - **Writing stats** — words this week and month, entries per month.

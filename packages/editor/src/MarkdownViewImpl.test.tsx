@@ -9,6 +9,7 @@ vi.mock("./AttachmentImage", () => ({ AttachmentImage: () => null }));
 vi.mock("./openDocument", () => ({ useOpenDocument: () => () => {} }));
 
 import { MarkdownView } from "./MarkdownViewImpl";
+import { toggleTaskAt } from "./taskTick";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -49,5 +50,37 @@ describe("MarkdownView on a link with no page", () => {
     act(() => host.querySelector<HTMLElement>("a.wikilink-unresolved")!.click());
     expect(askedLink()).toBe("Léa Martin");
     offerLink(null);
+  });
+});
+
+const boxes = (body: string, onToggleTask?: (n: number) => void) => {
+  const host = document.createElement("div");
+  document.body.append(host);
+  root = createRoot(host);
+  act(() => root!.render(<MarkdownView body={body} index={{} as LinkIndex} onToggleTask={onToggleTask} />));
+  return host;
+};
+
+/** Reading mode ticks a task where the page may be written: the box names its task, the n-th box the n-th task. */
+describe("MarkdownView's tasks", () => {
+  const body = "---\nx: 1\n---\n- [ ]\n- [ ] one\n  - sub\n\n```\n- [ ] code\n```\n\n> - [x] quoted **two**\n\n1. [ ] three";
+  it("hands the n-th task to onToggleTask, as toggleTaskAt counts them", () => {
+    const tick = vi.fn();
+    const host = boxes(body, tick);
+    const all = [...host.querySelectorAll<HTMLElement>("[role=checkbox]")];
+    expect(all.map((b) => [b.getAttribute("aria-label"), b.getAttribute("aria-checked")])).toEqual([
+      ["one", "false"],
+      ["quoted two", "true"],
+      ["three", "false"],
+    ]);
+    act(() => all[1]!.click());
+    expect(tick).toHaveBeenCalledWith(1);
+    expect(toggleTaskAt(body, 1)?.body).toContain("> - [ ] quoted **two**");
+    expect(toggleTaskAt(body, 2)?.body).toContain("1. [x] three");
+  });
+  it("draws them disabled when the page is not written here", () => {
+    const host = boxes(body);
+    expect(host.querySelector("[role=checkbox]")).toBeNull();
+    expect([...host.querySelectorAll("input[type=checkbox]")].every((b) => (b as HTMLInputElement).disabled)).toBe(true);
   });
 });

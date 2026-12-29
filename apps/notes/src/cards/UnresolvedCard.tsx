@@ -9,7 +9,7 @@ import { EmptyCard } from "../components/EmptyCard";
 /** Card: [[links]] that resolve to nothing; "+" creates the note (knobs: count, sort). */
 export function UnresolvedCard({ settings }: CardProps) {
   const count = Number(settings.count ?? 15);
-  const sort = settings.sort === "name" ? "name" : "count";
+  const sort = settings.sort === "name" || settings.sort === "newest" ? settings.sort : "count";
   const index = useLinkIndex();
   const navigate = useNavigate();
   const list = unresolvedEntries(index, sort).slice(0, count);
