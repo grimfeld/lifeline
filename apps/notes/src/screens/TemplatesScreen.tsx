@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, Navigate, useLocation, useNavigate } from "react-router";
-import { Badge, Button, Input, toast } from "@lifeline/ui";
-import { createDocument, documentsOf, templatesFor, defaultTemplateFor, useAllDocuments, useDocumentTypes, isVaultType, type DocumentTypeDef } from "@lifeline/core";
+import { Badge, Button, Input, toast, useNarrow } from "@lifeline/ui";
+import { createDocument, documentsOf, templatesFor, defaultTemplateFor, makeDefaultTemplate, useAllDocuments, useDocumentTypes, isVaultType, type DocumentTypeDef } from "@lifeline/core";
 import { Plus } from "lucide-react";
 import { JOURNAL_HREF, TEMPLATE } from "../domain/types";
 import { journalDocHref, leadsTo } from "../domain/addresses";
@@ -23,12 +23,15 @@ export function OldTemplatesRedirect() {
  * id is its default; a built-in's code template applies when it has none.
  * `#templates-<type>` scrolls to a type's own section — where the type
  * editor's "Templates" link lands. Each type's section is drawn in the
- * `bodied.map` below; its Templates are its `<li>` rows.
+ * `bodied.map` below; its Templates are its `<li>` rows, each but the default
+ * offering Make default (Core's `makeDefaultTemplate`: both titles change, or
+ * neither does).
  */
 export function TemplatesTab() {
   const navigate = useNavigate();
   const types = useDocumentTypes();
   const docs = useAllDocuments();
+  const narrow = useNarrow();
   const [names, setNames] = useState<Record<string, string>>({});
   const { hash } = useLocation();
   useEffect(() => {
@@ -46,6 +49,14 @@ export function TemplatesTab() {
       navigate(journalDocHref(d.id));
     } catch (e) {
       toast.error((e as Error).message);
+    }
+  }
+
+  async function makeDefault(t: DocumentTypeDef, d: { id: string }) {
+    try {
+      await makeDefaultTemplate(t.id, d.id);
+    } catch (e) {
+      toast.error(`Couldn't change the default: ${(e as Error).message}`);
     }
   }
 
@@ -68,10 +79,14 @@ export function TemplatesTab() {
                     <Link to={journalDocHref(d.id)} className="min-w-0 flex-1 truncate text-sm hover:underline">
                       {d.title}
                     </Link>
-                    {def?.id === d.id && (
+                    {def?.id === d.id ? (
                       <Badge variant="secondary" className="shrink-0">
                         default
                       </Badge>
+                    ) : (
+                      <Button size={narrow ? "touch" : "xs"} variant="ghost" className="shrink-0" aria-label={`Make default: ${d.title}`} onClick={() => void makeDefault(t, d)}>
+                        Make default
+                      </Button>
                     )}
                   </li>
                 ))}
