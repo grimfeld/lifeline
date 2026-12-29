@@ -1,19 +1,21 @@
-import { memo, useId, useState } from "react";
+import { memo, useEffect, useId, useRef, useState } from "react";
 import { ChevronDown, ChevronRight } from "lucide-react";
-import { Button, cn } from "@lifeline/ui";
-import { appById, useDayMark, useDaylog, type DateStr } from "@lifeline/core";
+import { Button, cn, useNarrow } from "@lifeline/ui";
+import { appById, documentsOf, useDayMark, useDaylog, useLiveQuery, type DateStr } from "@lifeline/core";
 import { DaylogList } from "@lifeline/editor";
+import { DAILY } from "../domain/types";
 import { dayWordCount } from "../domain/written";
 
 /**
  * The strip under a Day's date (ADR 0144): **What happened**, folded, then
  * the Day's other small things beside it, in one wrapping row. Drawn by the
  * Journal's Day page in the editor's `banner`; keyed by the date, so it folds
- * again on each Day and a Day always opens on its words.
+ * again on each Day and a Day always opens on its words. On a date with no Day
+ * it stands above "Nothing written", and makes nothing.
  */
 export function DayStrip({ date, today, body }: { date: DateStr; today: DateStr; body: string }) {
   return (
-    <div role="group" aria-label="The day" className="flex flex-wrap items-center gap-x-4 gap-y-1 border-b px-3 py-1 cq-md:px-4">
+    <div role="group" aria-label="The day" className="flex flex-wrap items-center gap-x-4 gap-y-1 border-b px-3 py-1 cq-max-md:gap-y-4 cq-max-md:py-2 cq-md:px-4">
       <WhatHappened date={date} ahead={date > today} />
       {date <= today && <DayMarkButton date={date} />}
       <Words body={body} />
@@ -34,32 +36,69 @@ function Words({ body }: { body: string }) {
 /**
  * The Day's Daylog, folded to its count. Unfolded, it takes a line of its own
  * at the foot of the strip (`order-last basis-full`), so the strip's other
- * items keep their place in the row above it.
+ * items keep their place in the row above it. In a narrow page it folds when
+ * the text takes the focus, so the room is the writing's.
  */
 const WhatHappened = memo(function WhatHappened({ date, ahead }: { date: DateStr; ahead: boolean }) {
   const items = useDaylog(date);
   const [open, setOpen] = useState(false);
   const listId = useId();
+  const list = useRef<HTMLDivElement>(null);
+  const narrow = useNarrow();
+  // Every App's lines start empty. This read is asked for after all of theirs and the store answers in order, so once it is back they are too.
+  const read = useLiveQuery(async () => (await documentsOf(DAILY), true), [], false);
+  useEffect(() => {
+    // The strip sits right above the text, in the editor's own column.
+    const page = list.current?.parentElement?.parentElement;
+    if (!open || !narrow || !page) return;
+    // Under a pressed mouse it waits for the release: the text moving up there would put the caret elsewhere.
+    let pressed = false;
+    let writing = false;
+    const onDown = () => (pressed = true);
+    const onUp = () => {
+      pressed = false;
+      if (writing) setOpen(false);
+    };
+    const onFocus = (e: FocusEvent) => {
+      if (!(e.target instanceof Element) || !e.target.matches(".cm-content, textarea")) return;
+      writing = true;
+      if (!pressed) setOpen(false);
+    };
+    page.addEventListener("mousedown", onDown, true);
+    page.addEventListener("focusin", onFocus);
+    window.addEventListener("mouseup", onUp);
+    return () => {
+      page.removeEventListener("mousedown", onDown, true);
+      page.removeEventListener("focusin", onFocus);
+      window.removeEventListener("mouseup", onUp);
+    };
+  }, [open, narrow]);
   if (items.length === 0) {
-    return <span className="text-muted-foreground py-1.5 text-xs">{ahead ? "Nothing planned this day" : "Nothing recorded this day"}</span>;
+    // Until the store has been read every Day looks empty: the words hold their place, unseen.
+    return <span className={cn("text-muted-foreground py-1.5 text-xs", !read && "invisible")}>{ahead ? "Nothing planned this day" : "Nothing recorded this day"}</span>;
   }
   return (
     <>
-      {/* 28px on the desk; on a narrow page its hit area grows past the 44px a thumb needs, and the unfolded list starts below it (ADR 0064). */}
+      {/* 28px on the desk; on a narrow page its hit area grows past the 44px a thumb needs, inside the strip's own padding so no neighbour covers it (ADR 0064). */}
       <Button
         variant="ghost"
         size="sm"
         className="text-muted-foreground relative -ml-2 cq-max-md:after:absolute cq-max-md:after:-inset-x-2 cq-max-md:after:-inset-y-2.5"
         aria-expanded={open}
         aria-controls={listId}
-        onClick={() => setOpen((o) => !o)}
+        onClick={(e) => {
+          // Safari leaves the focus in the text when a button is tapped: take it, or the list would open over the writing.
+          e.currentTarget.focus({ preventScroll: true });
+          setOpen((o) => !o);
+        }}
       >
         {open ? <ChevronDown /> : <ChevronRight />}
         <span className="tabular-nums">
           {ahead ? "Planned" : "What happened"} · {items.length}
         </span>
       </Button>
-      <div id={listId} hidden={!open} className="order-last max-h-64 min-w-0 basis-full overflow-y-auto pb-2 cq-max-md:mt-1.5 cq-max-md:[&_a]:min-h-11">
+      {/* At most 16rem, less on a short screen (one line at 390px), so the text under it keeps room; the rest scrolls. */}
+      <div ref={list} id={listId} hidden={!open} className="order-last max-h-[clamp(2.75rem,50dvh-10rem,16rem)] min-w-0 basis-full overflow-y-auto pb-2 cq-max-md:[&_a]:min-h-11">
         {open && <DaylogList items={items} compact />}
       </div>
     </>

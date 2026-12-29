@@ -6,7 +6,7 @@ import { markdown, markdownLanguage } from "@codemirror/lang-markdown";
 vi.mock("./DaylogBlock", () => ({ DaylogBlock: () => null }));
 vi.mock("./AttachmentImage", () => ({ AttachmentImage: () => null }));
 
-import { affectsEmbeds, contextField, daylogField, focusedField, proseAt, setFocused } from "./editorExtensions";
+import { affectsEmbeds, contextField, daylogField, focusedField, keepHiddenDaylog, proseAt, setFocused } from "./editorExtensions";
 
 const stateOf = (doc: string) => {
   const state = EditorState.create({ doc, extensions: [markdown({ base: markdownLanguage }), contextField, focusedField, daylogField] });
@@ -104,4 +104,22 @@ describe("daylogField on a Day's page that leaves out its own Daylog (ADR 0144)"
   it("draws a block with another date", () => expect(drawn(`${other}\n\nwords`, true)).toBe(1));
   it("draws a block with Apps", () => expect(drawn(`${apps}\n\nwords`, true)).toBe(1));
   it("leaves out both plain blocks of one Day, and draws the others", () => expect(drawn(`${plain}\n\na\n\n${other}\n\nb\n\n${plain}\n\n${apps}`, true)).toBe(2));
+});
+
+describe("keepHiddenDaylog", () => {
+  const doc = "```daylog\n```\nRain";
+  /** The text after a backward delete of `from`–`to` with the caret at `to`, in a focused editor. */
+  const deleted = (from: number, to: number, hideOwnDaylog = true, userEvent = "delete.backward") => {
+    const ctx = { docDate: "2026-10-03", hideOwnDaylog, openRef: () => {}, peekRef: () => {} };
+    let state = EditorState.create({ doc, selection: { anchor: to }, extensions: [markdown({ base: markdownLanguage }), contextField.init(() => ctx), focusedField, daylogField, keepHiddenDaylog] });
+    state = state.update({ effects: setFocused.of(true) }).state;
+    return state.update({ changes: { from, to }, userEvent }).state.doc.toString();
+  };
+  const line = doc.indexOf("Rain");
+
+  it("keeps the line under a left-out block off its closing fence", () => expect(deleted(line - 1, line)).toBe(doc));
+  it("keeps it off when the browser deletes further back by itself, as typing", () => expect(deleted(line - 12, line, true, "input.type")).toBe(doc));
+  it("deletes within that line as ever", () => expect(deleted(line, line + 1)).toBe("```daylog\n```\nain"));
+  it("deletes in the block once its source shows", () => expect(deleted(line - 2, line - 1)).toBe("```daylog\n``\nRain"));
+  it("changes nothing under a block that is drawn", () => expect(deleted(line - 1, line, false)).toBe("```daylog\n```Rain"));
 });

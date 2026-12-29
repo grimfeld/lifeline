@@ -375,6 +375,84 @@ test.describe("Journal navigation · What happened under the date (#889)", () =>
   });
 });
 
+/** A date with no Day has the same date line and strip, and looking at them makes nothing (ADR 0144). */
+test.describe("Journal navigation · the strip on a date with no Day (#887)", () => {
+  test.use({ locale: "en-GB" });
+
+  test("an unwritten date shows its date line and strip above Nothing written, and stays unmade", { tag: "@also-phone" }, async ({ page }) => {
+    await seedJournal(page, { memories: { "2001-05-10": "Lilacs out" } });
+    const ahead = `${new Date().getFullYear() + 2}-03-10`;
+    const event = await page.evaluate(
+      async ({ coreUrl, date }) => {
+        const core = await import(/* @vite-ignore */ coreUrl);
+        return (await core.createDocument({ type: "event", title: "Ferry to Naxos", fields: { date } })).title as string;
+      },
+      { coreUrl: CORE_URL, date: ahead },
+    );
+
+    await openDay(page, "2001-05-10");
+    await expect(page.getByRole("heading", { level: 1, name: "Thursday 10 May 2001 · W19", exact: true })).toBeVisible();
+    await expect(page.getByText("Nothing written on")).toBeVisible();
+    await expect(dayStrip(page).getByRole("button", { name: "Mood", exact: true })).toBeVisible();
+    await expect(dayStrip(page).getByText("0 words", { exact: true })).toBeVisible();
+    await dayStrip(page).getByRole("button", { name: "What happened · 1", exact: true }).click();
+    await expect(dayStrip(page).getByRole("link", { name: /Lilacs out/ })).toBeVisible();
+
+    await openDay(page, ahead);
+    await expect(page.getByRole("heading", { level: 1, name: / · ahead$/ })).toBeVisible();
+    await dayStrip(page).getByRole("button", { name: "Planned · 1", exact: true }).click();
+    await expect(dayStrip(page).getByRole("link", { name: new RegExp(event) })).toBeVisible();
+    await expect(dayStrip(page).getByRole("button", { name: /Mood/ })).toHaveCount(0);
+
+    const days = await titlesOf(page, "daily");
+    expect(days).not.toContain("2001-05-10");
+    expect(days).not.toContain(ahead);
+  });
+});
+
+/** On a phone the strip's controls take a thumb, and an unfolded What happened gives way to the writing (ADR 0064, 0144). */
+test.describe("Journal navigation · the strip on a phone (#887)", () => {
+  test("What happened and Mood take a tap over 44px, and a long list leaves the text room and folds for it", { tag: "@phone" }, async ({ page }) => {
+    await seedJournal(page, { days: { "2001-06-10": `${TEMPLATE}A picnic.` }, memories: { "2001-06-10": "Memory 0" } });
+    await page.evaluate(
+      async ({ coreUrl }) => {
+        const core = await import(/* @vite-ignore */ coreUrl);
+        for (let i = 1; i < 31; i++) await core.createDocument({ type: "memories_memory", title: `Memory ${i}`, folder: "Memories", fields: { date: "2001-06-10", about: [] } });
+      },
+      { coreUrl: CORE_URL },
+    );
+    await page.setViewportSize({ width: 360, height: 640 });
+    await openDay(page, "2001-06-10");
+    const fold = dayStrip(page).getByRole("button", { name: "What happened · 31", exact: true });
+    const text = page.locator(".cm-content");
+    await expect(text).toContainText("A picnic.");
+    for (const control of [fold, dayStrip(page).getByRole("button", { name: "Mood", exact: true })]) {
+      await expect(control).toBeVisible();
+      // What a tap would hit, not the box: a neighbour over its edge takes the tap.
+      const height = await control.evaluate((el) => {
+        const box = el.getBoundingClientRect();
+        let hit = 0;
+        for (let y = box.top - 30; y < box.bottom + 30; y += 0.5) if (el.contains(document.elementFromPoint(box.left + box.width / 2, y))) hit += 0.5;
+        return hit;
+      });
+      expect(height).toBeGreaterThanOrEqual(44);
+    }
+
+    await fold.tap();
+    await expect(fold).toHaveAttribute("aria-expanded", "true");
+    const last = dayStrip(page).getByRole("link").last();
+    await last.scrollIntoViewIfNeeded();
+    await expect(last).toBeInViewport();
+    expect(await page.locator(".cm-scroller").evaluate((el) => el.clientHeight)).toBeGreaterThan(150);
+
+    await text.getByText("A picnic.").tap();
+    await expect(text).toBeFocused();
+    await expect(fold).toHaveAttribute("aria-expanded", "false");
+    await fold.tap();
+    await expect(fold).toHaveAttribute("aria-expanded", "true");
+  });
+});
+
 /** A Day's date line reads with its week, and its words are counted as they are typed (#891). */
 test.describe("Journal navigation · the date line and the word count (#891)", () => {
   test.use({ locale: "en-GB" });
