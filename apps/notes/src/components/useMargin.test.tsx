@@ -15,13 +15,20 @@ afterEach(() => {
   document.body.innerHTML = "";
 });
 
-/** The margin's button, as the Day's dock holds it: laid out from the desk's width, `display: none` below it. */
+/** The margin's button, as the Day's dock holds it (laid out from the desk's width, `display: none` below it), and the margin with a link in it while shown. */
 function Probe() {
   const margin = useMargin();
   return (
-    <button ref={margin.button} onClick={margin.toggle}>
-      {margin.shown ? "shown" : "hidden"}
-    </button>
+    <>
+      <button ref={margin.buttonRef} onClick={margin.toggle}>
+        {margin.shown ? "shown" : "hidden"}
+      </button>
+      {margin.shown && (
+        <aside ref={margin.columnRef}>
+          <a href="#ada">Ada</a>
+        </aside>
+      )}
+    </>
   );
 }
 
@@ -43,17 +50,26 @@ describe("Ctrl+\\ and the margin", () => {
     atDesk(true);
     const host = render();
     press();
-    expect(host.textContent).toBe("hidden");
+    expect(host.querySelector("button")!.textContent).toBe("hidden");
     expect(localStorage.getItem("lifeline.journal.margin")).toBe("hidden");
     press();
-    expect(host.textContent).toBe("shown");
+    expect(host.querySelector("button")!.textContent).toBe("shown");
+  });
+
+  it("hiding the margin with the focus in it leaves the focus on the margin's button, not the page's top", () => {
+    atDesk(true);
+    const host = render();
+    host.querySelector("a")!.focus();
+    press();
+    expect(host.querySelector("aside")).toBeNull();
+    expect(document.activeElement).toBe(host.querySelector("button"));
   });
 
   it("does nothing below the desk's width, keeping the desk's choice as it was", () => {
     atDesk(false);
     const host = render();
     press();
-    expect(host.textContent).toBe("shown");
+    expect(host.querySelector("button")!.textContent).toBe("shown");
     expect(localStorage.getItem("lifeline.journal.margin")).toBeNull();
   });
 });

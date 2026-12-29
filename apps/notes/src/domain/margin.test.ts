@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isMarginKey, marginButtonName, marginShown, marginTabs, marginToggleName, storeMargin } from "./margin";
+import { isMarginKey, marginShown, marginTab, marginTabs, marginToggleName, storeMargin, withUnlinked } from "./margin";
 
 /** A Storage stand-in: the two calls the margin makes. */
 function memory(): Pick<Storage, "getItem" | "setItem"> {
@@ -64,8 +64,26 @@ describe("the margin's Sheet, below the desk's width", () => {
     expect(marginTabs(false)).toEqual(["calendar", "reviews", "on-this-day"]);
   });
 
-  it("names its button Margin, counting the names not linked", () => {
-    expect(marginButtonName(0)).toBe("Margin");
-    expect(marginButtonName(2)).toBe("Margin, 2 unlinked");
+  it("keeps the tab picked while the date has it", () => {
+    expect(marginTab(true, "reviews")).toBe("reviews");
+    expect(marginTab(false, "on-this-day")).toBe("on-this-day");
+  });
+
+  it("falls back from Links to the calendar on a date with no Day", () => {
+    expect(marginTab(false, "links")).toBe("calendar");
+    expect(marginTab(true, "links")).toBe("links");
+  });
+});
+
+describe("a name counting the Day's names not linked", () => {
+  it("is the name alone when none is left to link", () => {
+    expect(withUnlinked("Margin", 0)).toBe("Margin");
+    expect(withUnlinked("Links", 0)).toBe("Links");
+  });
+
+  it("adds the count after the name", () => {
+    expect(withUnlinked("Margin", 2)).toBe("Margin, 2 unlinked");
+    expect(withUnlinked("Show margin", 1)).toBe("Show margin, 1 unlinked");
+    expect(withUnlinked("Links", 3)).toBe("Links, 3 unlinked");
   });
 });

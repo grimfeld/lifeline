@@ -533,23 +533,30 @@ test.describe("Journal navigation · the margin at the desk (#892)", () => {
     // The Day's column, and the row it sits in beside the margin.
     const day = page.getByRole("navigation", { name: "Day before and after" }).locator("..");
 
-    await page.getByRole("button", { name: "Hide margin" }).click();
+    await page.getByRole("button", { name: "Hide margin (Ctrl+\\)" }).click();
     await expect(margin).toBeHidden();
-    await expect(page.getByRole("button", { name: "Show margin, 1 unlinked" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Show margin, 1 unlinked (Ctrl+\\)" })).toBeVisible();
     // Hidden, the Day keeps a readable width (max-w-3xl), centred in the room the margin left.
     const hidden = (await day.boundingBox())!;
     const row = (await day.locator("..").boundingBox())!;
     expect(hidden.width, "the hidden margin leaves the Day at most 768 px wide").toBeLessThanOrEqual(768);
     expect(row.width, "the room is wider than the Day: the readable width holds it, not the window").toBeGreaterThan(hidden.width);
     expect(Math.abs(hidden.x - row.x - (row.x + row.width - hidden.x - hidden.width)), "the Day is centred").toBeLessThanOrEqual(1);
+    // In a narrower Window, where the margin is a Sheet, the Day keeps the narrow layout's full width, hidden or not.
+    await page.setViewportSize({ width: 1220, height: 800 });
+    await expect(page.getByRole("button", { name: "Margin, 1 unlinked", exact: true })).toBeVisible();
+    const narrowRow = (await day.locator("..").boundingBox())!;
+    expect(narrowRow.width, "the narrow Window's room is wider than the readable width").toBeGreaterThan(768);
+    expect((await day.boundingBox())!.width, "the Day fills the narrow Window's room").toBeGreaterThanOrEqual(narrowRow.width - 1);
+    await page.setViewportSize({ width: 1280, height: 800 });
 
     await openDay(page, "1998-03-03"); // a fresh load, through the sign-in screen
-    await expect(page.getByRole("button", { name: "Show margin, 1 unlinked" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Show margin, 1 unlinked (Ctrl+\\)" })).toBeVisible();
     await expect(margin).toBeHidden();
 
     await page.keyboard.press("Control+Backslash");
     await expect(margin).toBeVisible();
-    await expect(page.getByRole("button", { name: "Hide margin" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Hide margin (Ctrl+\\)" })).toBeVisible();
 
     // In a dialog (the palette) the key is the dialog's: the margin stays.
     await openPalette(page);
@@ -557,7 +564,7 @@ test.describe("Journal navigation · the margin at the desk (#892)", () => {
     await page.keyboard.press("Escape");
     await expect(page.getByRole("dialog")).toBeHidden();
     await expect(margin).toBeVisible();
-    await expect(page.getByRole("button", { name: "Hide margin" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Hide margin (Ctrl+\\)" })).toBeVisible();
 
     // The key works while writing too, and leaves the caret where it was.
     await page.locator(".cm-content").click();
@@ -566,6 +573,30 @@ test.describe("Journal navigation · the margin at the desk (#892)", () => {
     await expect(page.locator(".cm-content")).toBeFocused();
     await page.getByRole("button", { name: /^Show margin/ }).click();
     await expect(margin).toBeVisible();
+
+    // Hidden with the focus in it, the margin leaves the focus on its button, not at the page's top.
+    await margin.getByRole("button", { name: "Link", exact: true }).focus();
+    await page.keyboard.press("Control+Backslash");
+    await expect(margin).toBeHidden();
+    await expect(page.getByRole("button", { name: /^Show margin/ })).toBeFocused();
+  });
+
+  test("a written review is marked in the margin's Reviews, and a period's column keeps its links without the Day's graph", async ({ page }) => {
+    await seedJournal(page, {
+      persons: ["Ada Lovelace"],
+      reviews: { "1998-Q2": "A quarter with [[Ada Lovelace]] in it." },
+      days: { "1998-05-05": "Tea with [[Ada Lovelace]]." },
+    });
+    await openDay(page, "1998-05-05");
+    const margin = sidebar(page);
+    await expect(margin.getByRole("heading", { name: "Graph" })).toBeVisible();
+    // The written review says so to a screen reader too; the month, unwritten, doesn't.
+    await expect(margin.getByRole("link", { name: /^Quarter / })).toHaveAccessibleName(/, written$/);
+    await expect(margin.getByRole("link", { name: /^Month / })).not.toHaveAccessibleName(/, written$/);
+
+    await openPeriod(page, "1998-Q2");
+    await expect(margin.getByRole("heading", { name: /^Backlinks/ })).toBeVisible();
+    await expect(margin.getByRole("heading", { name: "Graph" })).toHaveCount(0);
   });
 });
 

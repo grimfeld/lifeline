@@ -18,10 +18,11 @@ import { ensureDailyNote } from "../data/repo";
  * /app/journal?d=YYYY-MM-DD — the Journal's Day page (ADR 0068): the Day
  * written in the Journal's own interface, opening on its words with What
  * happened folded under the date (ADR 0144), with a date toolbar (in the phone
- * dock above the Phone bar on a phone) and, on a wide desk, the month, the
- * reviews the day belongs to and the same day in earlier years beside it: the
- * margin, shown or hidden there with its button or `Ctrl+\`; below the desk's
- * width one button opens it as a Sheet.
+ * dock above the Phone bar on a phone) and, on a wide desk, the margin beside
+ * it: the Day's links first (its Memories, the names it could link, what links
+ * to it, its local graph), then the month, the reviews the day belongs to and
+ * the same day in earlier years, shown or hidden there with its button or
+ * `Ctrl+\`; below the desk's width one button opens it as a Sheet.
  * Today's Day is created on first visit so writing can start immediately.
  * Under the body, its foot leads to the day before and the day after.
  */
@@ -94,8 +95,8 @@ export function JournalScreen() {
         </div>
       </PhoneDock>
       <div className="flex min-h-0 flex-1">
-        {/* With the margin hidden, the Day keeps a readable width rather than the whole desk. */}
-        <div className={cn("group/day flex min-w-0 flex-1 flex-col", !margin.shown && "mx-auto max-w-3xl")}>
+        {/* With the margin hidden at the desk, the Day keeps a readable width rather than the whole desk; below it (a Sheet there) it keeps the narrow layout's full width. */}
+        <div className={cn("group/day flex min-w-0 flex-1 flex-col", !margin.shown && margin.desk && "mx-auto max-w-3xl")}>
           {note ? (
             <>
               {near && <NearestDays near={near} today={today} className="border-b px-4 py-1" />}
@@ -136,7 +137,7 @@ export function JournalScreen() {
           <JournalFoot date={date} today={today} written={written} />
         </div>
         {/* Kept on a date with no Day, so the calendar stays to carry on from (#206). Drawn at the desk only: below it the margin is a Sheet, and an unseen column would still run its graph. */}
-        {margin.shown && margin.desk && <JournalAside date={date} doc={note} />}
+        {margin.shown && margin.desk && <JournalAside date={date} doc={note} columnRef={margin.columnRef} />}
       </div>
     </div>
   );

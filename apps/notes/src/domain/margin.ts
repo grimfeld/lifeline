@@ -36,13 +36,18 @@ export function marginTabs(hasDay: boolean): MarginTab[] {
   return hasDay ? ["links", "calendar", "reviews", "on-this-day"] : ["calendar", "reviews", "on-this-day"];
 }
 
-/** The name of the button opening the margin's Sheet, counting the Day's names not linked. */
-export function marginButtonName(unlinked: number): string {
-  return unlinked ? `Margin, ${unlinked} unlinked` : "Margin";
+/** The tab the Sheet shows: the one picked while the date has it, else the first (Links falls back to Calendar on a date with no Day). */
+export function marginTab(hasDay: boolean, picked: MarginTab): MarginTab {
+  const tabs = marginTabs(hasDay);
+  return tabs.includes(picked) ? picked : tabs[0]!;
+}
+
+/** A button's name counting the Day's names not linked (the Margin, Show margin and Links buttons): the name alone when none is left. */
+export function withUnlinked(name: string, unlinked: number): string {
+  return unlinked ? `${name}, ${unlinked} unlinked` : name;
 }
 
 /** The name of the button showing and hiding the margin at the desk; hidden, it counts the Day's names not linked. */
 export function marginToggleName(shown: boolean, unlinked: number): string {
-  if (shown) return "Hide margin";
-  return unlinked ? `Show margin, ${unlinked} unlinked` : "Show margin";
+  return shown ? "Hide margin" : withUnlinked("Show margin", unlinked);
 }

@@ -3,6 +3,7 @@ import { documentPanels, useUnlinkedIn, type Document, type LinkIndex } from "@l
 import { BacklinksSection, LocalGraphPanel, UnlinkedNamesSection, useOpenLinkRef } from "@lifeline/editor";
 import { Button, Sheet, SheetContent, SheetTitle } from "@lifeline/ui";
 import { Link2 } from "lucide-react";
+import { withUnlinked } from "../domain/margin";
 import { UnlinkedBadge } from "./UnlinkedBadge";
 
 /**
@@ -64,7 +65,7 @@ export function JournalLinksButton({ docId, index, children }: { docId: string; 
   return (
     <>
       {/* ui-allow: control-size — pre-existing; ui-allow: icon-title — pre-existing */}
-      <Button size="icon" variant="ghost" className="relative size-7 shrink-0 cq-lg:hidden" onClick={() => setOpen(true)} aria-label={unlinked ? `Links, ${unlinked} unlinked` : "Links"} title="Links">
+      <Button size="icon" variant="ghost" className="relative size-7 shrink-0 cq-lg:hidden" onClick={() => setOpen(true)} aria-label={withUnlinked("Links", unlinked)} title="Links">
         <Link2 />
         <UnlinkedBadge count={unlinked} />
       </Button>

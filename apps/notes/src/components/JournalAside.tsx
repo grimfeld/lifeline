@@ -1,14 +1,14 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useState, type Ref } from "react";
 import { Link, useNavigate } from "react-router";
 import { chordLabel, excerpt, formatHuman, todayStr, useAllDocumentsFresh, useLinkIndex, useUnlinkedIn, type DateStr, type Document, type LinkIndex } from "@lifeline/core";
-import { Button, Sheet, SheetContent, SheetTitle, Tabs, TabsContent, TabsList, TabsTrigger, Tooltip, TooltipContent, TooltipTrigger, cn, useNarrow } from "@lifeline/ui";
+import { Button, Sheet, SheetContent, SheetTitle, Tabs, TabsContent, TabsList, TabsTrigger, Tip, cn, useNarrow } from "@lifeline/ui";
 import { PanelBottomOpen, PanelRightClose, PanelRightOpen } from "lucide-react";
 import { useNotes } from "../data/repo";
-import { isMarginKey, marginButtonName, marginShown, marginTabs, marginToggleName, storeMargin, type MarginTab } from "../domain/margin";
+import { isMarginKey, marginShown, marginTab, marginTabs, marginToggleName, storeMargin, withUnlinked, type MarginTab } from "../domain/margin";
 import { onThisDay } from "../domain/journalStats";
 import { writtenDates } from "../domain/written";
 import { PERIOD_KINDS, PERIOD_LABELS, periodKey, periodLabel, periodRange } from "../domain/periods";
-import { DAILY, PERIOD_TYPES, journalHref, periodHref } from "../domain/types";
+import { DAILY, PERIOD_TYPES, journalHref, periodHref, type Note } from "../domain/types";
 import { JournalCalendar } from "./JournalCalendar";
 import { JournalLinks } from "./JournalLinks";
 import { PeriodReports } from "./TypeReports";
@@ -24,10 +24,10 @@ const ASIDE = "flex w-64 shrink-0 flex-col gap-5 overflow-y-auto border-l p-3 cq
  * links: there is no Document to link from. Shown or hidden at the desk with
  * `MarginButton` or `Ctrl+\` (`useMargin`).
  */
-export function JournalAside({ date, doc }: { date: DateStr; doc?: Document }) {
+export function JournalAside({ date, doc, columnRef }: { date: DateStr; doc?: Document; /** `Margin.columnRef`, so hiding the margin knows whether the focus was in it. */ columnRef?: Ref<HTMLElement> }) {
   const index = useLinkIndex();
   return (
-    <aside className={ASIDE} aria-label="Journal">
+    <aside ref={columnRef} className={ASIDE} aria-label="Journal">
       {doc && <JournalLinks docId={doc.id} doc={doc} index={index} graph />}
       <JournalSections date={date} open={date} />
     </aside>
@@ -41,7 +41,9 @@ export interface Margin {
   desk: boolean;
   toggle: () => void;
   /** `MarginButton`'s ref: the button is laid out exactly where the margin is a column, so its box answers `desk`. */
-  button: (el: HTMLButtonElement | null) => void;
+  buttonRef: (el: HTMLButtonElement | null) => void;
+  /** The column's ref (`JournalAside`): hidden with the focus in it, the margin leaves the focus on its button. */
+  columnRef: (el: HTMLElement | null) => void;
 }
 
 /** Whether an element is laid out: `display: none` (a container query hiding it) leaves it no box. */
@@ -51,18 +53,21 @@ const laidOut = (el: Element | null) => !!el && el.getClientRects().length > 0;
  * The margin's choice, kept on this device (shown until hidden), and `Ctrl+\`
  * (`⌘\` on a Mac) to show or hide it, wherever the focus is but a dialog. Below
  * the desk's width, where the margin is no column (its button hidden too), the
- * key does nothing, so the desk's choice stays as it was.
+ * key does nothing, so the desk's choice stays as it was. Hiding it with the
+ * focus inside leaves the focus on its button, not at the page's top.
  */
 export function useMargin(): Margin {
   const [shown, setShown] = useState(() => marginShown(localStorage));
   const [button, setButton] = useState<HTMLButtonElement | null>(null);
+  const [column, setColumn] = useState<HTMLElement | null>(null);
   const [desk, setDesk] = useState(false);
   const toggle = useCallback(() => {
-    setShown((was) => {
-      storeMargin(localStorage, !was);
-      return !was;
-    });
-  }, []);
+    const next = !shown;
+    storeMargin(localStorage, next);
+    // Before the column goes, taking the focused element with it.
+    if (!next && column?.contains(document.activeElement)) button?.focus();
+    setShown(next);
+  }, [shown, column, button]);
   // Laid out or not as the container query flips: a box appears or goes, and the observer sees its size change.
   useLayoutEffect(() => {
     setDesk(laidOut(button));
@@ -73,14 +78,14 @@ export function useMargin(): Margin {
   }, [button]);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (!isMarginKey(e) || !laidOut(button) || (e.target instanceof HTMLElement && e.target.closest("[role='dialog']"))) return;
+      if (!isMarginKey(e) || !desk || (e.target instanceof HTMLElement && e.target.closest("[role='dialog']"))) return;
       e.preventDefault();
       toggle();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [toggle, button]);
-  return { shown, desk, toggle, button: setButton };
+  }, [toggle, desk]);
+  return { shown, desk, toggle, buttonRef: setButton, columnRef: setColumn };
 }
 
 /**
@@ -89,21 +94,16 @@ export function useMargin(): Margin {
  * Below `lg` `MarginSheetButton` opens the margin instead.
  */
 export function MarginButton({ margin, docId, index }: { margin: Margin; docId?: string; index: LinkIndex }) {
+  // No Day (`docId` unset): no body to find names in, so none.
   const unlinked = useUnlinkedIn(index, docId ?? "").length;
-  const count = docId && !margin.shown ? unlinked : 0;
-  const name = marginToggleName(margin.shown, count);
+  const count = margin.shown ? 0 : unlinked;
   return (
-    <Tooltip>
-      <TooltipTrigger asChild>
-        <Button ref={margin.button} size="icon-sm" variant="ghost" className="relative shrink-0 cq-max-lg:hidden" onClick={margin.toggle} aria-label={name}>
-          {margin.shown ? <PanelRightClose /> : <PanelRightOpen />}
-          <UnlinkedBadge count={count} />
-        </Button>
-      </TooltipTrigger>
-      <TooltipContent>
-        {name} · {chordLabel("Mod+\\")}
-      </TooltipContent>
-    </Tooltip>
+    <Tip label={`${marginToggleName(margin.shown, count)} (${chordLabel("Mod+\\")})`}>
+      <Button ref={margin.buttonRef} size="icon-sm" variant="ghost" className="relative shrink-0 cq-max-lg:hidden" onClick={margin.toggle}>
+        {margin.shown ? <PanelRightClose /> : <PanelRightOpen />}
+        <UnlinkedBadge count={count} />
+      </Button>
+    </Tip>
   );
 }
 
@@ -133,27 +133,33 @@ export function PeriodAside({ docId, periodKey: key }: { docId?: string; periodK
  * `open` is the Day open beside it, if one is.
  */
 function JournalSections({ date, open }: { date: DateStr; open?: DateStr }) {
+  const journal = useJournalNotes();
   return (
     <>
-      <MarginCalendar date={date} open={open} />
-      <MarginReviews date={date} />
-      <MarginOnThisDay date={date} />
+      <MarginCalendar date={date} open={open} written={journal.written} />
+      <MarginReviews date={date} notes={journal.notes} />
+      <MarginOnThisDay date={date} dailies={journal.dailies} written={journal.written} />
     </>
   );
 }
 
-/** The Days written, by date, from the store. */
-function useDailies() {
+/** What the sections read from the store, worked out once for all of them: the notes, the Days among them and the dates written. */
+interface JournalNotes {
+  notes: Note[];
+  dailies: Note[];
+  written: Set<string>;
+}
+
+function useJournalNotes(): JournalNotes {
   const notes = useNotes();
   const dailies = useMemo(() => notes.filter((n) => n.type === DAILY), [notes]);
   const written = useMemo(() => writtenDates(dailies), [dailies]);
-  return { dailies, written };
+  return { notes, dailies, written };
 }
 
 /** The margin's month, paging by itself; a day picked opens (and `onFollow` closes a Sheet). On a phone's Sheet (`touch`), 44 px to a thumb. */
-function MarginCalendar({ date, open, touch, onFollow }: { date: DateStr; open?: DateStr; touch?: boolean; onFollow?: () => void }) {
+function MarginCalendar({ date, open, written, touch, onFollow }: { date: DateStr; open?: DateStr; written: Set<string>; touch?: boolean; onFollow?: () => void }) {
   const navigate = useNavigate();
-  const { written } = useDailies();
   return (
     <JournalCalendar
       date={date}
@@ -175,8 +181,7 @@ const heading = (sheet?: boolean) => (sheet ? "sr-only" : "text-muted-foreground
 const row = (touch?: boolean) => cn("hover:bg-accent min-w-0 rounded px-1.5 py-1", touch && "min-h-11");
 
 /** The stretches the date belongs to, each a review of its own, marked when written. */
-function MarginReviews({ date, touch, sheet }: { date: DateStr; touch?: boolean; sheet?: boolean }) {
-  const notes = useNotes();
+function MarginReviews({ date, notes, touch, sheet }: { date: DateStr; notes: Note[]; touch?: boolean; sheet?: boolean }) {
   const periods = useMemo(() => new Set(notes.filter((n) => (PERIOD_TYPES as readonly string[]).includes(n.type)).map((n) => n.title)), [notes]);
   return (
     <section className="grid gap-1">
@@ -201,9 +206,8 @@ function MarginReviews({ date, touch, sheet }: { date: DateStr; touch?: boolean;
 }
 
 /** The same day in earlier years, each with the start of what was written. */
-function MarginOnThisDay({ date, touch, sheet }: { date: DateStr; touch?: boolean; sheet?: boolean }) {
+function MarginOnThisDay({ date, dailies, written, touch, sheet }: { date: DateStr; dailies: Note[]; written: Set<string>; touch?: boolean; sheet?: boolean }) {
   const fresh = useAllDocumentsFresh();
-  const { dailies, written } = useDailies();
   const byDate = useMemo(() => new Map(dailies.map((n) => [n.title, n])), [dailies]);
   const earlier = useMemo(() => onThisDay([...written], date, { years: "all", alsoWeeks: false }), [written, date]);
   return (
@@ -236,17 +240,17 @@ export function MarginSheetButton({ date, doc, index }: { date: DateStr; doc?: D
   const [open, setOpen] = useState(false);
   const [picked, setPicked] = useState<MarginTab>("links");
   const narrow = useNarrow();
-  const unlinked = useUnlinkedIn(index, doc?.id ?? "").length;
-  const count = doc ? unlinked : 0;
+  // No Day: no body to find names in, so none.
+  const count = useUnlinkedIn(index, doc?.id ?? "").length;
   const tabs = marginTabs(!!doc);
-  const tab = tabs.includes(picked) ? picked : tabs[0];
+  const tab = marginTab(!!doc, picked);
   const close = () => setOpen(false);
   // Narrow, the tabs are a select: no trigger is left for a panel to be labelled by, so each names itself.
   const panel = (t: MarginTab) => (narrow ? { "aria-label": TAB_LABELS[t], "aria-labelledby": undefined } : {});
   return (
     <>
       {/* ui-allow: control-size — a thumb's 44 px when narrow; the kit's touch size isn't an icon size, so the Phone dock's line would stretch it full width, and the line zeroes its items' min-width, hence a width. */}
-      <Button size="icon" variant="ghost" className={cn("relative shrink-0 cq-lg:hidden", narrow && "min-h-11 w-11")} onClick={() => setOpen(true)} aria-label={marginButtonName(count)}>
+      <Button size="icon" variant="ghost" className={cn("relative shrink-0 cq-lg:hidden", narrow && "min-h-11 w-11")} onClick={() => setOpen(true)} aria-label={withUnlinked("Margin", count)}>
         <PanelBottomOpen />
         <UnlinkedBadge count={count} />
       </Button>
@@ -270,19 +274,29 @@ export function MarginSheetButton({ date, doc, index }: { date: DateStr; doc?: D
                   <JournalLinks docId={doc.id} doc={doc} index={index} graph onFollow={close} />
                 </TabsContent>
               )}
-              <TabsContent value="calendar" {...panel("calendar")}>
-                <MarginCalendar date={date} open={doc ? date : undefined} touch={narrow} onFollow={close} />
-              </TabsContent>
-              <TabsContent value="reviews" {...panel("reviews")}>
-                <MarginReviews date={date} touch={narrow} sheet />
-              </TabsContent>
-              <TabsContent value="on-this-day" {...panel("on-this-day")}>
-                <MarginOnThisDay date={date} touch={narrow} sheet />
-              </TabsContent>
+              <SheetSections date={date} open={doc ? date : undefined} touch={narrow} panel={panel} onFollow={close} />
             </div>
           </Tabs>
         </SheetContent>
       </Sheet>
+    </>
+  );
+}
+
+/** The Sheet's Calendar, Reviews and On this day panels, reading the store once for the three. */
+function SheetSections({ date, open, touch, panel, onFollow }: { date: DateStr; open?: DateStr; touch: boolean; panel: (t: MarginTab) => object; onFollow: () => void }) {
+  const journal = useJournalNotes();
+  return (
+    <>
+      <TabsContent value="calendar" {...panel("calendar")}>
+        <MarginCalendar date={date} open={open} written={journal.written} touch={touch} onFollow={onFollow} />
+      </TabsContent>
+      <TabsContent value="reviews" {...panel("reviews")}>
+        <MarginReviews date={date} notes={journal.notes} touch={touch} sheet />
+      </TabsContent>
+      <TabsContent value="on-this-day" {...panel("on-this-day")}>
+        <MarginOnThisDay date={date} dailies={journal.dailies} written={journal.written} touch={touch} sheet />
+      </TabsContent>
     </>
   );
 }
