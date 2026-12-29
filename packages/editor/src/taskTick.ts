@@ -103,6 +103,9 @@ export async function patchBody(id: string, update: BodyUpdate): Promise<void> {
 
 const reason = (err: unknown) => (err instanceof Error ? err.message : String(err));
 
+/** The last tick's message. */
+let shown: string | number | undefined;
+
 /**
  * Ticks the task at `place`, worked out from the body as `write` holds it
  * when it writes, and offers Undo, which flips back the line it wrote, if it
@@ -136,5 +139,7 @@ export async function tickTask(place: TaskPlace, write: (update: BodyUpdate) => 
       toast.error("Couldn’t undo that tick", { description: reason(err) });
     }
   };
-  toast.success(ticked.checked ? "Task ticked" : "Task unticked", { action: { label: "Undo", onClick: () => void undo() } });
+  // One message at a time: on a phone, those of a list ticked fast would cover the boxes still to tick.
+  if (shown !== undefined) toast.dismiss(shown);
+  shown = toast.success(ticked.checked ? "Task ticked" : "Task unticked", { action: { label: "Undo", onClick: () => void undo() } });
 }

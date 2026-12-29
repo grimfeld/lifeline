@@ -7,10 +7,12 @@ vi.mock("./DaylogBlock", () => ({ DaylogBlock: () => null }));
 vi.mock("./AttachmentImage", () => ({ AttachmentImage: () => null }));
 vi.mock("./openDocument", () => ({ useOpenDocument: () => () => {}, useOpenLinkRef: () => () => {} }));
 const toasts = vi.hoisted(() => [] as { message: string; undo: () => void }[]);
+const dismissed = vi.hoisted(() => [] as (string | number | undefined)[]);
 const errors = vi.hoisted(() => [] as string[]);
 vi.mock("@lifeline/ui", async (actual) => ({
   ...(await actual<typeof import("@lifeline/ui")>()),
   toast: {
+    dismiss: (id?: string | number) => void dismissed.push(id),
     success: (message: string, o: { action: { onClick: () => void } }) => toasts.push({ message, undo: o.action.onClick }),
     error: (message: string, o?: { description?: string }) => errors.push(`${message} — ${o?.description ?? ""}`),
   },
@@ -183,6 +185,14 @@ describe("tickTask", () => {
     expect(state.writes).toBe(1);
     await vi.waitFor(() => expect(errors).toEqual(Array(2).fill("Couldn’t undo that tick — That task has changed since.")));
   });
+});
+
+it("each tick's message takes the place of the last one, so a list ticked fast isn't covered by them", async () => {
+  const { write } = held("- [ ] a\n- [ ] b");
+  await tickTask(task(0, "- [ ] a"), write);
+  const first = toasts.length;
+  await tickTask(task(1, "- [ ] b"), write);
+  expect(dismissed.at(-1)).toBe(first);
 });
 
 describe("tickTask, when the write fails", () => {
