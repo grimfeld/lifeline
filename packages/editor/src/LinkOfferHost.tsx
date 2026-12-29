@@ -1,4 +1,4 @@
-import { useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type RefObject } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type RefObject } from "react";
 import {
   aliasWrite,
   allDocuments,
@@ -43,11 +43,22 @@ async function leadHere(name: string, made: Document): Promise<void> {
 export function LinkOfferHost() {
   const name = useSyncExternalStore(subscribeLinkOffer, askedLink);
   const [handing, setHanding] = useState<{ intake: Intake; name: string } | null>(null);
+  /** What had the focus when the offer opened: the link, or the text it was opened from. */
+  const opener = useRef<Element | null>(null);
   const types = useDocumentTypes();
   const narrow = useNarrow();
   const openDoc = useOpenDocument();
   const entries = useMemo(() => linkOffer({ types, intakes: allIntakes() }), [types]);
   const list = useRef<HTMLDivElement>(null);
+
+  // An Intake's form opened from the offer has no opener left to give the focus back to: once it has gone, the link takes it.
+  useEffect(() => {
+    if (handing) return;
+    const back = window.setTimeout(() => {
+      if (document.activeElement === document.body && opener.current instanceof HTMLElement) opener.current.focus({ preventScroll: true });
+    });
+    return () => window.clearTimeout(back);
+  }, [handing]);
 
   /** Makes the link lead to what was made, and opens it: made it is, so it opens even when the link could not be pointed at it. */
   async function linkAndOpen(words: string, made: Document) {
@@ -81,25 +92,27 @@ export function LinkOfferHost() {
     <>
       <Dialog open={name !== null} onOpenChange={(o) => !o && offerLink(null)}>
         <DialogContent
-          className="gap-3 p-0 sm:max-w-sm"
+          // On a phone Close is the one way out by touch: 44px of it.
+          className={cn("gap-3 p-0 sm:max-w-sm", narrow && "[&>[data-slot=dialog-close]]:size-11 [&>[data-slot=dialog-close]]:top-1 [&>[data-slot=dialog-close]]:right-1")}
           // The named list of choices takes the focus, not its first button: it says which choice is active,
           // Enter picks it (a Thought, first) and the arrows move between them. cmdk takes the list out of the
           // Tab order (its tabIndex -1 over ours): put back, Tab and Shift+Tab come round to it from Close.
           onOpenAutoFocus={(e) => {
             e.preventDefault();
+            opener.current = document.activeElement;
             if (list.current) list.current.tabIndex = 0;
             list.current?.focus();
           }}
         >
-          <DialogHeader className="min-w-0 px-4 pt-4 pr-10">
+          <DialogHeader className="min-w-0 px-4 pt-4 pr-12">
             {/* The words may be as long as a person can type: they wrap, never spill. */}
             <DialogTitle className="min-w-0 [overflow-wrap:anywhere]">Make “{name ?? lastAskedLink()}”</DialogTitle>
-            <DialogDescription>It has no page yet. Pick what it is: Enter makes a Thought.</DialogDescription>
+            <DialogDescription>{narrow ? "It has no page yet. Pick what it is." : "It has no page yet. Pick what it is: Enter makes a Thought."}</DialogDescription>
           </DialogHeader>
           {name !== null && (
             <Command className="bg-transparent pb-2">
               <NameActive list={list} />
-              <CommandList ref={list} label="What to make" className="max-h-none rounded-md outline-none focus-visible:ring-3 focus-visible:ring-ring/50">
+              <CommandList ref={list} label="What to make" className="max-h-none rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:ring-inset">
                 <CommandGroup>
                   {entries.map((e, i) => (
                     <CommandItem key={e.key} value={e.key} onSelect={() => void choose(name, e)} className={cn("min-w-0", narrow && "min-h-11")}>

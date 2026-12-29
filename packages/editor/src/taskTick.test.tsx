@@ -171,7 +171,8 @@ describe("tickTask", () => {
     toasts.at(-1)!.undo();
     expect(state.body).toBe("- [x] new\n- [ ] a\n- [ ] b");
   });
-  it("writes nothing on Undo when the task was flipped back already, or changed", async () => {
+  it("writes nothing on Undo when the task was flipped back already, or changed, and says so", async () => {
+    errors.length = 0;
     const { state, write } = held("- [ ] a\n- [ ] b");
     await tickTask(task(0, "- [ ] a"), write);
     state.body = "- [ ] a\n- [ ] b";
@@ -180,6 +181,7 @@ describe("tickTask", () => {
     toasts.at(-1)!.undo();
     expect(state.body).toBe("- [x] a, said otherwise\n- [ ] b");
     expect(state.writes).toBe(1);
+    await vi.waitFor(() => expect(errors).toEqual(Array(2).fill("Couldn’t undo that tick — That task has changed since.")));
   });
 });
 

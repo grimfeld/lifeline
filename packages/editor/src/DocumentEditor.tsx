@@ -292,6 +292,8 @@ export function DocumentEditor({ doc, def, index, autoFocus, showPanel = true, l
   const context = useMemo(() => ({ docDate, hideOwnDaylog, openRef, peekRef }), [docDate, hideOwnDaylog, openRef, peekRef]);
 
   const stored = typeof doc.body === "string" ? doc.body : "";
+  /** The last text typed in the body: what a task's Undo pressed before it is saved builds on. */
+  const typed = useRef<string | null>(null);
   /** The text the editor works on: our own writes coming back are not news (`bodyEcho`). */
   const body = bodyToEdit(echoes.current, stored, typeof pending.current.body === "string");
   const hasBody = (def?.body ?? "optional") !== "none";
@@ -423,7 +425,9 @@ export function DocumentEditor({ doc, def, index, autoFocus, showPanel = true, l
     <MarkdownEditor
       notSaved={unsaved}
       value={body}
+      builtOn={typed.current}
       onChange={(next) => {
+        typed.current = next;
         stage({ body: next, tags: effectiveTags(explicitTags, next) });
         if (liveBanner) setKeystrokes((n) => n + 1);
       }}

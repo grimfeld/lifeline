@@ -79,7 +79,9 @@ async function follow() {
       </MemoryRouter>,
     ),
   );
-  act(() => [...document.querySelectorAll("button")].find((b) => b.textContent === "Follow")!.click());
+  const link = [...document.querySelectorAll("button")].find((b) => b.textContent === "Follow")!;
+  link.focus();
+  act(() => link.click());
   await until(() => expect(offer()).not.toBeNull());
 }
 const pick = (name: string) => act(() => [...offer()!.querySelectorAll<HTMLElement>("[role=option]")].find((o) => o.textContent?.trim().startsWith(name))!.click());

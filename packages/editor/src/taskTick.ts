@@ -107,7 +107,7 @@ const reason = (err: unknown) => (err instanceof Error ? err.message : String(er
  * Ticks the task at `place`, worked out from the body as `write` holds it
  * when it writes, and offers Undo, which flips back the line it wrote, if it
  * is still there (`untickTask`): only that line changes, whatever was written meanwhile.
- * A write that fails (it rejects) says so here, once, and a failed tick offers no Undo.
+ * A write that fails (it rejects) says so here, once, and a failed tick offers no Undo; so does an Undo whose task is no longer there as it was ticked.
  */
 export async function tickTask(place: TaskPlace, write: (update: BodyUpdate) => void | Promise<void>): Promise<void> {
   let box: TickedBox | null = null;
@@ -124,8 +124,14 @@ export async function tickTask(place: TaskPlace, write: (update: BodyUpdate) => 
   const ticked = box as TickedBox | null;
   if (!ticked) return;
   const undo = async () => {
+    let found = true;
     try {
-      await write((body) => untickTask(body, ticked));
+      await write((body) => {
+        const back = untickTask(body, ticked);
+        found = back !== null;
+        return back;
+      });
+      if (!found) toast.error("Couldn’t undo that tick", { description: "That task has changed since." });
     } catch (err) {
       toast.error("Couldn’t undo that tick", { description: reason(err) });
     }

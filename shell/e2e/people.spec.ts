@@ -159,6 +159,16 @@ test("the link offer's choices are reached again by Tab and Shift+Tab, and Enter
   await expect(close).toBeFocused();
   await page.keyboard.press("Shift+Tab");
   await expect(list, "Shift+Tab comes back to them too").toBeFocused();
+
+  // The Person's form, closed, makes nothing and gives the focus back to the link; Enter there offers again.
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("dialog", { name: "Add a person" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.locator("a.wikilink-unresolved", { hasText: "Paul Leroy" })).toBeFocused();
+  expect(await personNamed(page, "Paul Leroy")).toBeUndefined();
+  await page.keyboard.press("Enter");
+  await expect(list).toBeFocused();
   await page.keyboard.press("Enter");
   await expect(offer).toHaveCount(0);
   await expect(page.getByRole("dialog", { name: "Paul Leroy" })).toBeVisible();
