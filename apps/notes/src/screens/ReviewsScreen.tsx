@@ -13,8 +13,8 @@ const PAGE = 12;
 const plural = (n: number, one: string) => `${n} ${one}${n === 1 ? "" : "s"}`;
 const daysLeft = (n: number) => (n === 0 ? "last day" : `${plural(n, "day")} left`);
 
-/** One of this week, month, quarter and year: the days left in it and its opening words. */
-function CurrentRow({ r }: { r: CurrentReview }) {
+/** One of this week, month, quarter and year: the days left in it and its opening words, or that it has none once the store is read (`fresh`). */
+function CurrentRow({ r, fresh }: { r: CurrentReview; fresh: boolean }) {
   return (
     <Link to={periodHref(r.key)} className="hover:bg-accent grid min-w-0 content-start gap-1 rounded-lg border p-3">
       <span className="flex min-w-0 items-baseline gap-2">
@@ -22,7 +22,7 @@ function CurrentRow({ r }: { r: CurrentReview }) {
         <span className="text-muted-foreground shrink-0 text-xs tabular-nums">{daysLeft(r.daysLeft)}</span>
       </span>
       <span className="text-muted-foreground min-w-0 truncate text-xs">{r.label}</span>
-      <span className={cn("line-clamp-2 min-w-0 text-sm", !r.written && "text-muted-foreground")}>{r.written ? excerpt(r.words, 200) : "Not written yet"}</span>
+      <span className={cn("line-clamp-2 min-w-0 text-sm", !r.written && "text-muted-foreground")}>{r.written ? excerpt(r.words, 200) : fresh ? "Not written yet" : "\u00a0"}</span>
     </Link>
   );
 }
@@ -70,7 +70,7 @@ export function ReviewsScreen() {
       <PageHeader title="Reviews" />
       <section aria-label="Current reviews" className="grid gap-2 cq-md:grid-cols-2">
         {current.map((r) => (
-          <CurrentRow key={r.kind} r={r} />
+          <CurrentRow key={r.kind} r={r} fresh={fresh} />
         ))}
       </section>
       <section aria-labelledby="past-reviews" className="grid gap-2">

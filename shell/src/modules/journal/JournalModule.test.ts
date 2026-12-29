@@ -71,6 +71,11 @@ describe("the Journal's places", () => {
     expect(new URL(to, "http://localhost").searchParams.get("tab")).toBe("templates");
   });
 
+  it("keep Templates listed, so the palette opens it by name and a Phone bar slot on it still resolves", () => {
+    expect(screens().find((s) => s.id === "notes.templates")).toMatchObject({ title: "Templates" });
+    expect(screens().find((s) => s.id === "notes.templates")?.hidden).toBeFalsy();
+  });
+
   it("send a link to one type's Templates (the type editor's, the Bases') to that type on the Templates tab", () => {
     expect(templatesPath("week")).toBe("/app/journal/t?tab=templates#templates-week");
     expect(templatesPath("week")).toBe(templatesHref("week"));

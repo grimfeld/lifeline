@@ -1,6 +1,6 @@
 import { diffDays, type DateStr } from "@lifeline/core";
-import { PERIOD_KINDS, daysOf, kindOfKey, periodKey, periodLabel, periodRange, shiftPeriod, type PeriodKind } from "./periods";
-import { ownWords, writtenDates, type DayLike } from "./written";
+import { PERIOD_KINDS, daysOf, isPeriodKind, kindOfKey, periodKey, periodLabel, periodRange, shiftPeriod, type PeriodKind } from "./periods";
+import { isWrittenDay, ownWords, writtenDates, type DayLike } from "./written";
 
 /**
  * The Journal's Reviews place (ADR 0146): this week, month, quarter and year,
@@ -21,6 +21,11 @@ const FIRST_DAY: DateStr = "1000-01-01";
 function reviewsOf(notes: readonly DayLike[], kind: PeriodKind): (key: string) => { written: boolean; words: string } {
   const words = new Map(notes.flatMap((n) => (n.type === kind ? [[n.title, ownWords(n.body ?? "")] as const] : [])));
   return (key) => ({ written: !!words.get(key), words: words.get(key) ?? "" });
+}
+
+/** The titles of the written reviews among `notes`: what every written dot beside a review asks, so none disagrees with Reviews. */
+export function writtenReviews(notes: readonly DayLike[]): Set<string> {
+  return new Set(notes.flatMap((n) => (isPeriodKind(n.type) && isWrittenDay(n) ? [n.title] : [])));
 }
 
 /** This week, month, quarter and year, in that order. */

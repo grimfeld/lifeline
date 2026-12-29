@@ -125,7 +125,7 @@ and the Templates every kind of page starts from.
   neither changes.
 - A built-in kind with no Template of yours uses its own default.
 - **Templates** in a type's editor, or a type's templates button in the Bases, opens this tab on
-  that type's Templates. Old links to the Templates page land here too.
+  that type's Templates. Old links to the Templates page land here too, and so does **Templates** in the palette.
 
 ### Commands
 

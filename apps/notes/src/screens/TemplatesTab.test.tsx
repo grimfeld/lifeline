@@ -51,6 +51,23 @@ it("offers Make default on each Template of a type but its default, and makes it
   expect((await getDocument("old"))?.title).toBe("Week (previous default)");
 });
 
+it("leaves the focus on the new default, its button being gone", async () => {
+  await putDocument({ id: "old", type: "template", title: "week", forType: "week", body: "old" });
+  await putDocument({ id: "new", type: "template", title: "Short week", forType: "week", body: "new" });
+  open();
+  await vi.waitFor(async () => {
+    await wait(1);
+    expect(makeDefaults()).toHaveLength(1);
+  });
+  makeDefaults()[0]!.focus();
+  act(() => makeDefaults()[0]!.click());
+  await vi.waitFor(async () => {
+    await wait(1);
+    expect(document.activeElement?.getAttribute("href")).toBe("/app/journal/d/new");
+  });
+  expect(document.activeElement?.textContent).toBe("week");
+});
+
 it("says so when the save fails, and changes nothing", async () => {
   await putDocument({ id: "old", type: "template", title: "week", forType: "week", body: "old" });
   await putDocument({ id: "new", type: "template", title: "Short week", forType: "week", body: "new" });

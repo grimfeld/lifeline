@@ -67,10 +67,11 @@ export const notesApp: AppManifest = {
     { id: "notes.period", title: "Review", path: "journal/p/:key", icon: CalendarRange, component: PeriodScreen, hidden: true },
     { id: "notes.types", title: "Types", path: "journal/t", icon: Shapes, component: TypesScreen },
     { id: "notes.type", title: "Type", path: "journal/t/:type", component: TypesScreen, hidden: true },
-    // The old "Collections" links, and the old Templates page (now Types' Templates tab, `journal/t?tab=templates`, ADR 0146), kept working.
+    // The old "Collections" links, kept working.
     { id: "notes.collections", title: "Collections", path: "journal/c", component: OldCollectionsRedirect, hidden: true },
     { id: "notes.collection", title: "Collection", path: "journal/c/:type", component: OldCollectionsRedirect, hidden: true },
-    { id: "notes.templates", title: "Templates", path: "journal/templates", icon: LayoutTemplate, component: OldTemplatesRedirect, hidden: true },
+    // No place of its own now, but Types' Templates tab (`journal/t?tab=templates`, ADR 0146); listed, so the palette and a Phone bar slot still open it.
+    { id: "notes.templates", title: "Templates", path: "journal/templates", icon: LayoutTemplate, component: OldTemplatesRedirect },
     { id: "notes.doc", title: "Page", path: "journal/d/:id", component: JournalDocScreen, hidden: true },
   ],
   cards: [

@@ -6,9 +6,10 @@ import { PanelBottomOpen, PanelRightClose, PanelRightOpen } from "lucide-react";
 import { useNotes } from "../data/repo";
 import { isMarginKey, marginShown, marginTab, marginTabs, marginToggleName, storeMargin, withUnlinked, type MarginTab } from "../domain/margin";
 import { onThisDay } from "../domain/journalStats";
+import { writtenReviews } from "../domain/reviews";
 import { writtenDates } from "../domain/written";
 import { PERIOD_KINDS, PERIOD_LABELS, periodKey, periodLabel, periodRange } from "../domain/periods";
-import { DAILY, PERIOD_TYPES, journalHref, periodHref, type Note } from "../domain/types";
+import { DAILY, journalHref, periodHref, type Note } from "../domain/types";
 import { JournalCalendar } from "./JournalCalendar";
 import { JournalLinks } from "./JournalLinks";
 import { PeriodReports } from "./TypeReports";
@@ -183,7 +184,7 @@ const row = (touch?: boolean) => cn("hover:bg-accent min-w-0 rounded px-1.5 py-1
 
 /** The stretches the date belongs to, each a review of its own, marked when written. */
 function MarginReviews({ date, notes, touch, sheet }: { date: DateStr; notes: Note[]; touch?: boolean; sheet?: boolean }) {
-  const periods = useMemo(() => new Set(notes.filter((n) => (PERIOD_TYPES as readonly string[]).includes(n.type)).map((n) => n.title)), [notes]);
+  const periods = useMemo(() => writtenReviews(notes), [notes]);
   return (
     <section className="grid gap-1">
       <h2 className={heading(sheet)}>Reviews</h2>
