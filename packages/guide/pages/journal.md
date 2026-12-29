@@ -31,8 +31,8 @@ and the Templates every kind of page starts from.
 - Going back years: type a date or a period alone in the palette (Ctrl+K) — `2023-03-14`,
   `2023-W11`, `2023-03`, `2023-Q1`, `2023` — and pick the row at the top to open it.
 - An older day with no page shows **Start writing**.
-- At the foot of the page are the day before and the day after, written or not: tap one to open
-  it. Opening a day with no page from there makes nothing; it shows **Start writing**.
+- At the foot of the page are the day before and the day after, written or not (a written one
+  dotted, as in the calendar): tap one to open it. Opening a day with no page from there makes nothing; it shows **Start writing**.
 - On a wide screen the **margin** sits beside the page:
   - the page's **links** — the Memories dated this day (and **Remember** on today's), names in
     your text you could link, what links to this Day, and its **Graph**: the pages around it,
@@ -43,7 +43,8 @@ and the Templates every kind of page starts from.
 - **Hide margin** in the date bar (or `Ctrl+\`, `⌘\` on a Mac) folds the margin away and leaves the
   Day at a comfortable reading width; **Show margin**, or the same key, brings it back. This
   device remembers which you chose. While it is hidden, the button's badge counts the names
-  still to link.
+  still to link. The key works only where the margin sits beside the page; in a narrow window it
+  does nothing.
 - On a phone, or in a narrow window, the **Margin** button in the date bar (in the Phone dock on a
   phone) opens the whole margin as a sheet from the bottom, its badge counting names still to
   link. Pick its part at the top: **Links**, **Calendar**, **Reviews** or **On this day** (a day
