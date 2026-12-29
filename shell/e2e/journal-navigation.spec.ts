@@ -1,4 +1,4 @@
-import { expect, type Page } from "@playwright/test";
+import { expect, type Locator, type Page } from "@playwright/test";
 import { test } from "./support/test";
 import { openPalette } from "./support/palette";
 import { TEMPLATE, calendar, calendarTile, dayStrip, expectCalendarAt, linkHeadings, openDay, openPeriod, seedJournal, sidebar, titlesOf, workLocally } from "./support/journal";
@@ -410,6 +410,19 @@ test.describe("Journal navigation · the strip on a date with no Day (#887)", ()
   });
 });
 
+/**
+ * A thumb's 44 px, measured once the Sheet has settled: polled, as it slides in, and
+ * rounded to the pixel, as a scaled layout can land a hair under it (43.99997).
+ */
+async function expectThumb(target: Locator, side: "height" | "both", message: string) {
+  await expect
+    .poll(async () => {
+      const box = await target.boundingBox();
+      return box ? Math.round(side === "height" ? box.height : Math.min(box.width, box.height)) : 0;
+    }, { message })
+    .toBeGreaterThanOrEqual(44);
+}
+
 /** On a phone the strip's controls take a thumb, and an unfolded What happened gives way to the writing (ADR 0064, 0144). */
 test.describe("Journal navigation · the strip on a phone (#887)", () => {
   test("What happened and Mood take a tap over 44px, and a long list leaves the text room and folds for it", { tag: "@phone" }, async ({ page }) => {
@@ -444,10 +457,14 @@ test.describe("Journal navigation · the strip on a phone (#887)", () => {
     await last.scrollIntoViewIfNeeded();
     await expect(last).toBeInViewport();
     expect(await page.locator(".cm-scroller").evaluate((el) => el.clientHeight)).toBeGreaterThan(150);
+    // The foot (#888) steps aside while the list is unfolded, and comes back when it folds.
+    const foot = page.getByRole("navigation", { name: "Day before and after" });
+    await expect(foot).toBeHidden();
 
     await text.getByText("A picnic.").tap();
     await expect(text).toBeFocused();
     await expect(fold).toHaveAttribute("aria-expanded", "false");
+    await expect(foot).toBeVisible();
     await fold.tap();
     await expect(fold).toHaveAttribute("aria-expanded", "true");
   });
@@ -610,11 +627,10 @@ test.describe("Journal navigation · the margin's Sheet on a phone (#893)", { ta
 
     // Links first: the unlinked names, the backlinks and the local graph.
     const tabs = sheet(page).getByRole("combobox", { name: "Part of the margin" });
-    expect((await tabs.boundingBox())!.height, "the tabs are at least 44 px high").toBeGreaterThanOrEqual(44);
+    await expectThumb(tabs, "height", "the tabs are at least 44 px high");
     await expect(tabs).toHaveText("Links");
     await expect(sheet(page).getByRole("heading", { name: "Graph" })).toBeVisible();
-    const step = (await sheet(page).getByRole("button", { name: "2 steps" }).boundingBox())!;
-    expect(Math.min(step.width, step.height), "the graph's steps are at least 44 px each way").toBeGreaterThanOrEqual(44);
+    await expectThumb(sheet(page).getByRole("button", { name: "2 steps" }), "both", "the graph's steps are at least 44 px each way");
     await tabs.click();
     await expect(page.getByRole("option")).toHaveText(["Links", "Calendar", "Reviews", "On this day"]);
     await page.keyboard.press("Escape");
@@ -634,8 +650,7 @@ test.describe("Journal navigation · the margin's Sheet on a phone (#893)", { ta
     const cal = sheet(page).getByRole("group", { name: "Calendar" });
     // A thumb's 44 px each way: the arrows, the title and the days.
     for (const target of [cal.getByRole("button", { name: "Next month" }), cal.getByRole("button", { name: "March 1998" }), calendarTile(cal, "1998-03-10")]) {
-      const box = (await target.boundingBox())!;
-      expect(Math.min(box.width, box.height), "the calendar's arrows, title and days are at least 44 px each way").toBeGreaterThanOrEqual(44);
+      await expectThumb(target, "both", "the calendar's arrows, title and days are at least 44 px each way");
     }
     await cal.getByRole("button", { name: "Next month" }).click();
     await expect(cal.getByRole("button", { name: "April 1998" })).toBeVisible();

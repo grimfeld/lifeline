@@ -95,7 +95,7 @@ export function JournalScreen() {
       </PhoneDock>
       <div className="flex min-h-0 flex-1">
         {/* With the margin hidden, the Day keeps a readable width rather than the whole desk. */}
-        <div className={cn("flex min-w-0 flex-1 flex-col", !margin.shown && "mx-auto max-w-3xl")}>
+        <div className={cn("group/day flex min-w-0 flex-1 flex-col", !margin.shown && "mx-auto max-w-3xl")}>
           {note ? (
             <>
               {near && <NearestDays near={near} today={today} className="border-b px-4 py-1" />}

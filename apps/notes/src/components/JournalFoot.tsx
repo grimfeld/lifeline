@@ -9,12 +9,14 @@ import { journalHref } from "../domain/types";
  * The foot of a Day's page (spec #888): the day before and the day after,
  * written (dotted, as in the calendar) or not, under the body. Following one only opens its page; a date
  * with no Day still makes nothing by itself. A long date truncates with an
- * ellipsis, and on a narrow page each link is 44 px to a thumb (ADR 0064).
+ * ellipsis, and on a narrow page each link is 44 px to a thumb (ADR 0064)
+ * and the foot hides while the Day's What happened list is unfolded.
  */
 export function JournalFoot({ date, today, written }: { date: DateStr; today: DateStr; written: ReadonlySet<string> }) {
   const { before, after } = dayFoot(date, today, written);
   return (
-    <nav aria-label="Day before and after" className="flex min-w-0 shrink-0 items-center justify-between gap-2 border-t px-2 py-1 cq-md:px-3">
+    // On a narrow page it steps aside while What happened is unfolded, so the text under the list keeps its room (#887).
+    <nav aria-label="Day before and after" className="flex min-w-0 shrink-0 items-center justify-between gap-2 border-t px-2 py-1 cq-md:px-3 cq-max-md:group-has-[[data-day-list]:not([hidden])]/day:hidden">
       <FootLink day={before} today={today} side="before" />
       <FootLink day={after} today={today} side="after" />
     </nav>
