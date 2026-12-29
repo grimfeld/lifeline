@@ -144,8 +144,8 @@ test.describe("Journal distances · Month (#922)", () => {
     await page.goBack();
     await at(page, "/app/journal?d=2001-02-14&z=month");
 
-    // Next and Alt+← move by a month, keeping the distance. The toolbar's Next month comes before the margin calendar's, which pages only itself.
-    await page.getByRole("button", { name: "Next month" }).first().click();
+    // Next and Alt+← move by a month, keeping the distance. The toolbar's names the month it goes to, apart from the margin calendar's Next month.
+    await page.getByRole("button", { name: "Next month, March 2001", exact: true }).click();
     await at(page, "/app/journal?d=2001-03-14&z=month");
     // The key waits for March to be on screen, which draws after the address moves.
     await expect(page.getByRole("region", { name: /March 2001/ })).toBeVisible();
@@ -175,5 +175,41 @@ test.describe("Journal distances · Month (#922)", () => {
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
     await page.getByRole("button", { name: "Open page" }).click();
     await at(page, "/app/journal?d=2001-02-14");
+  });
+});
+
+test.describe("Journal distances · Month's reviews and writing (#923)", () => {
+  const days = { "2001-02-13": "Lunch by the river." };
+  const reviews = { "2001-W07": "A slow, good week.", "2001-02": "February went by." };
+
+  test("a week's dot and the month's review open their pages, and the streak and words are beside", async ({ page }) => {
+    await seedJournal(page, { days, reviews });
+    await page.goto("/app/journal?d=2001-02-14&z=month");
+    await workLocally(page);
+    await expect(page.getByRole("complementary", { name: "Writing" })).toContainText("Words, last 12 months");
+    await expect(page.getByRole("link", { name: "Week 6, 2001 review, not written" })).toBeVisible();
+    await page.getByRole("link", { name: "Week 7, 2001 review, written" }).click();
+    await at(page, "/app/journal/p/2001-W07");
+    await page.goBack();
+    await page.getByRole("navigation", { name: "Reviews of February 2001" }).getByRole("link", { name: /February went by\./ }).click();
+    await at(page, "/app/journal/p/2001-02");
+  });
+
+  test("on a phone the dots and reviews are 44 px to touch, and the streak and words are in the margin's Calendar tab", { tag: "@phone" }, async ({ page }) => {
+    await seedJournal(page, { days, reviews });
+    await page.goto("/app/journal?d=2001-02-14&z=month");
+    await workLocally(page);
+    for (const target of [page.getByRole("link", { name: "Week 7, 2001 review, written" }), page.getByRole("navigation", { name: "Reviews of February 2001" }).getByRole("link").first()]) {
+      await expect(target).toBeVisible();
+      const box = (await target.boundingBox())!;
+      expect(box.height).toBeGreaterThanOrEqual(44);
+      expect(box.width).toBeGreaterThanOrEqual(44);
+    }
+    await expect(page.getByText("Words, last 12 months")).toBeHidden();
+    await page.getByRole("button", { name: /^Margin/ }).click();
+    const sheet = page.getByRole("dialog", { name: "Margin" });
+    await sheet.getByRole("combobox", { name: "Part of the margin" }).click();
+    await page.getByRole("option", { name: "Calendar" }).click();
+    await expect(sheet.getByText("Words, last 12 months")).toBeVisible();
   });
 });

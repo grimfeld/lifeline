@@ -41,7 +41,7 @@ const TODAY = "2001-02-20";
 const index = { byId: new Map() } as unknown as LinkIndex;
 const note = (title: string, body: string) => ({ id: title, type: "daily", title, body }) as Note;
 
-function render(dailies: Note[], date: string, opts: { loaded?: boolean } = {}) {
+function render(dailies: Note[], date: string, opts: { loaded?: boolean; reviews?: Note[] } = {}) {
   const go = vi.fn();
   const host = document.createElement("div");
   document.body.append(host);
@@ -49,7 +49,7 @@ function render(dailies: Note[], date: string, opts: { loaded?: boolean } = {}) 
   act(() =>
     root!.render(
       <MemoryRouter>
-        <MonthScreen dailies={dailies} written={writtenDates(dailies)} date={date} today={TODAY} loaded={opts.loaded ?? true} index={index} go={go} />
+        <MonthScreen dailies={dailies} reviews={opts.reviews ?? []} written={writtenDates(dailies)} date={date} today={TODAY} loaded={opts.loaded ?? true} index={index} go={go} />
       </MemoryRouter>,
     ),
   );
@@ -135,5 +135,24 @@ describe("Month", () => {
     const { host } = render(days, "2000-06-15");
     expect(performance.now() - start).toBeLessThan(1000);
     expect(host.querySelectorAll("button[data-date]")).toHaveLength(30);
+  });
+
+  it("gives each week a dot that leads to its review, a written one told from a missing one by shape and name", () => {
+    const { host } = render([note("2001-02-13", "Lunch.")], "2001-02-14", { reviews: [note("2001-W07", "A good week."), note("2001-W06", "## How the week went\n\n")] });
+    const dot = (week: string) => host.querySelector<HTMLAnchorElement>(`[data-week='${week}'] a`)!;
+    expect(dot("2001-W07").getAttribute("href")).toBe("/app/journal/p/2001-W07");
+    expect(dot("2001-W07").getAttribute("aria-label")).toBe("Week 7, 2001 review, written");
+    expect(dot("2001-W07").querySelector("[data-written]")).not.toBeNull();
+    // A review holding only its Template is not written.
+    expect(dot("2001-W06").getAttribute("aria-label")).toBe("Week 6, 2001 review, not written");
+    expect(dot("2001-W06").querySelector("[data-written]")).toBeNull();
+    expect(dot("2001-W05").getAttribute("aria-label")).toBe("Week 5, 2001 review, not written");
+  });
+
+  it("shows the month's, quarter's and year's reviews, each leading to its page", () => {
+    const { host } = render([note("2001-02-13", "Lunch.")], "2001-02-14", { reviews: [note("2001-Q1", "A quiet quarter.")] });
+    const links = [...host.querySelectorAll<HTMLAnchorElement>("nav[aria-label='Reviews of February 2001'] a")];
+    expect(links.map((a) => a.getAttribute("href"))).toEqual(["/app/journal/p/2001-02", "/app/journal/p/2001-Q1", "/app/journal/p/2001"]);
+    expect(links.map((a) => a.textContent)).toEqual(["February 2001Write the review", "Q1 2001A quiet quarter.", "2001Write the review"]);
   });
 });

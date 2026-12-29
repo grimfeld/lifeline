@@ -4,9 +4,9 @@ import { Button, DatePickerButton, PageHeader, PhoneDock, ToggleGroup, ToggleGro
 import { addDays, documentType, documentsOf, formatHuman, todayStr, useCurrentWorkspaceId, useLinkIndex, useLiveQuery, type DateStr } from "@lifeline/core";
 import { DocumentEditor } from "@lifeline/editor";
 import { ArrowLeft, ArrowRight, ChevronLeft, ChevronRight, PenLine } from "lucide-react";
-import { dayLine } from "../domain/periods";
+import { dayLine, periodKey, periodLabel } from "../domain/periods";
 import { distanceHref, readAddress, type Distance } from "../domain/distance";
-import { DAILY, JOURNAL_HREF, WEEK, journalHref, type Note } from "../domain/types";
+import { DAILY, JOURNAL_HREF, MONTH, QUARTER, WEEK, YEAR, journalHref, type Note } from "../domain/types";
 import { nearestWrittenDay, type Nearest } from "../domain/nearest";
 import { isWrittenDay, writtenDates } from "../domain/written";
 import { JournalAside, MarginButton, MarginSheetButton, useMargin } from "../components/JournalAside";
@@ -21,8 +21,8 @@ import { MonthScreen } from "./MonthScreen";
 
 /**
  * /app/journal?d=YYYY-MM-DD&z=days — the Journal, at a distance (ADR 0146):
- * Page (no `z`), Days (`DaysScreen`, with `DaysStats` beside it) or Month
- * (`MonthScreen`), chosen by tabs with the date controls; each keeps the open
+ * Page (no `z`), Days (`DaysScreen`) or Month
+ * (`MonthScreen`), Days and Month with `DaysStats` beside them, chosen by tabs with the date controls; each keeps the open
  * Day, every date control keeps the distance, and previous and next step by
  * the distance's step (a month at Month).
  *
@@ -47,6 +47,8 @@ export function JournalScreen() {
   const read = useLiveQuery(() => documentsOf<Note>(DAILY), [wsId]);
   const dailies = read ?? NO_DAYS;
   const weeks = useLiveQuery(() => documentsOf<Note>(WEEK), [wsId]);
+  const longer = useLiveQuery(async () => (await Promise.all([MONTH, QUARTER, YEAR].map((type) => documentsOf<Note>(type)))).flat(), [wsId]);
+  const reviews = useMemo(() => [...(weeks ?? NO_DAYS), ...(longer ?? NO_DAYS)], [weeks, longer]);
   const index = useLinkIndex();
   const note = dailies.find((n) => n.title === date);
   const def = documentType(DAILY);
@@ -87,17 +89,17 @@ export function JournalScreen() {
               <ToggleGroupItem value="month">Month</ToggleGroupItem>
             </ToggleGroup>
           </PhoneDock>
-          <Button size="icon-sm" variant="ghost" onClick={() => go(DAY_STEP[distance](date, -1))} aria-label={`Previous ${STEP_NAME[distance]}`}>
+          <Button size="icon-sm" variant="ghost" onClick={() => go(DAY_STEP[distance](date, -1))} aria-label={stepName(distance, date, -1)}>
             <ChevronLeft />
           </Button>
-          <Button size="icon-sm" variant="ghost" onClick={() => go(DAY_STEP[distance](date, 1))} aria-label={`Next ${STEP_NAME[distance]}`}>
+          <Button size="icon-sm" variant="ghost" onClick={() => go(DAY_STEP[distance](date, 1))} aria-label={stepName(distance, date, 1)}>
             <ChevronRight />
           </Button>
           <Button variant={date === today ? "secondary" : "outline"} className="h-7" onClick={() => go(today)}>
             Today
           </Button>
           <DatePickerButton aria-label="Jump to date" variant="ghost" size="icon-sm" value={date} onPick={go} />
-          <MarginSheetButton date={date} doc={note} index={index} stats={distance === "days"} />
+          <MarginSheetButton date={date} doc={note} index={index} stats={distance !== "page"} />
           <MarginButton margin={margin} docId={note?.id} index={index} />
           <div role="group" aria-label="Days around" className="hidden items-center gap-1 cq-xl:flex">
             {strip.map((d) => (
@@ -125,7 +127,7 @@ export function JournalScreen() {
           {distance === "days" ? (
             <DaysScreen dailies={dailies} weeks={weeks ?? NO_DAYS} written={written} date={date} today={today} loaded={read !== undefined && weeks !== undefined} index={index} go={goTo} />
           ) : distance === "month" ? (
-            <MonthScreen dailies={dailies} written={written} date={date} today={today} loaded={read !== undefined} index={index} go={goTo} />
+            <MonthScreen dailies={dailies} reviews={reviews} written={written} date={date} today={today} loaded={read !== undefined && weeks !== undefined && longer !== undefined} index={index} go={goTo} />
           ) : note ? (
             <>
               {near && <NearestDays near={near} today={today} className="border-b px-4 py-1" />}
@@ -165,8 +167,8 @@ export function JournalScreen() {
           )}
           {distance === "page" && <JournalFoot date={date} today={today} written={written} />}
         </div>
-        {/* Beside Days at the desk, the margin shown or not; below it, in the margin's Calendar tab. */}
-        {distance === "days" && margin.desk && written.size > 0 && (
+        {/* Beside Days and Month at the desk, the margin shown or not; below it, in the margin's Calendar tab. */}
+        {distance !== "page" && margin.desk && written.size > 0 && (
           <aside className="w-48 shrink-0 overflow-y-auto border-l p-3" aria-label="Writing">
             <DaysStats dailies={dailies} written={written} today={today} />
           </aside>
@@ -180,8 +182,11 @@ export function JournalScreen() {
 
 const NO_DAYS: Note[] = [];
 
-/** What previous and next move by at each distance, as their names say it. */
-const STEP_NAME: Record<Distance, string> = { page: "day", days: "day", month: "month" };
+/** Previous and next's names: what they move by; at Month also the month they go to, apart from the margin calendar's own "Next month". */
+function stepName(distance: Distance, date: DateStr, by: -1 | 1): string {
+  const name = `${by < 0 ? "Previous" : "Next"} ${distance === "month" ? "month" : "day"}`;
+  return distance === "month" ? `${name}, ${periodLabel(periodKey("month", DAY_STEP.month(date, by)))}` : name;
+}
 
 /** Links to the nearest written Day before and after an unwritten date, each with its date; nothing when there is none either way. */
 function NearestDays({ near, today, className }: { near: Nearest<DateStr>; today: DateStr; className?: string }) {
