@@ -31,6 +31,7 @@ import { attachmentDrop } from "./attachmentCommands";
 import { caretRoom } from "./caretRoom";
 import { isUserScrollUp } from "./userScroll";
 import { ACCESSORY_BAR_HEIGHT, EditorAccessoryBar, endWritingKeymap } from "./EditorAccessoryBar";
+import { NOT_SAVED_LINE_HEIGHT, NotSavedLine, type NotSaved } from "./NotSavedLine";
 import { textChange } from "./textDiff";
 import { provideEditorFinder, SELECTION_EVENT } from "./selection";
 import "./editor.css";
@@ -79,6 +80,7 @@ export function MarkdownEditor({
   className,
   onQuietChange,
   label = "Body",
+  notSaved,
 }: {
   value: string;
   onChange: (next: string) => void;
@@ -96,6 +98,8 @@ export function MarkdownEditor({
   onQuietChange?: (quiet: boolean) => void;
   /** The editor's accessible name: what a screen reader calls the text box. */
   label?: string;
+  /** Set while the page's save is failing: the Not saved yet line shows, above the writing row (spec #897). */
+  notSaved?: NotSaved | null;
 }) {
   const host = useRef<HTMLDivElement>(null);
   const viewRef = useRef<EditorView | null>(null);
@@ -276,15 +280,17 @@ export function MarkdownEditor({
     return () => onQuietChangeRef.current?.(false);
   }, [focused, revealed]);
 
-  // What covers the editor's foot is the phone's accessory bar alone (the desk's row
+  // What covers the editor's foot is the phone's accessory bar alone, with the Not saved yet
+  // line riding on it while it shows (the desk's row
   // is in the page, below the editor's box, and covers nothing): the keyboard and the
   // phone nav need no room of their own, the frame ending above both (the nav
   // reserves the keyboard's strip, Chromium's viewport resize does it there).
   // The bar's height is what the caret must clear; the band is what it keeps
   // beyond that, and the tail is the blank space that lets the note's last lines
   // reach the same place instead of sitting under the bar unreachable.
+  const hasLine = !!notSaved;
   useEffect(() => {
-    const covered = isMobile && focused ? ACCESSORY_BAR_HEIGHT : 0;
+    const covered = isMobile && focused ? ACCESSORY_BAR_HEIGHT + (hasLine ? NOT_SAVED_LINE_HEIGHT : 0) : 0;
     const { top, bottom, tail } = caretRoom(boxHeight, covered);
     // New margins re-lay the caret out, which scrolls: the same settling window
     // the box gets, or the bar appearing on focus would read as the user asking
@@ -296,12 +302,16 @@ export function MarkdownEditor({
         EditorView.contentAttributes.of({ style: `padding-bottom: ${tail}px` }),
       ]),
     });
-  }, [isMobile, focused, boxHeight]);
+  }, [isMobile, focused, boxHeight, hasLine]);
 
+  // The line stays for as long as the page isn't saved, whether or not the text has the caret:
+  // in the page above the row (or at its foot), and on a phone that is writing, on the row in the dock.
+  const docked = isMobile && focused && view;
   return (
     <>
       <div ref={host} className={cn("ll-editor min-h-0 flex-1", className)} />
-      {focused && view && (isMobile ? <EditorAccessoryBar view={view} inset={inset} /> : <EditorAccessoryBar view={view} place="page" />)}
+      {notSaved && !docked && <NotSavedLine onTryNow={notSaved.onTryNow} />}
+      {focused && view && (isMobile ? <EditorAccessoryBar view={view} inset={inset} above={notSaved && <NotSavedLine onTryNow={notSaved.onTryNow} className="px-3" />} /> : <EditorAccessoryBar view={view} place="page" />)}
     </>
   );
 }

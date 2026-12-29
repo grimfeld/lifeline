@@ -5,6 +5,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { encodeHandoff } from "@lifeline/handoff";
 import { CORE_URL, LONG_WORD, longText } from "./support/seed";
 import { inCore } from "./support/core";
+import { breakDocumentWrites } from "./support/saves";
 import { openPalette } from "./support/palette";
 import { expectNoBrokenLayout, layoutProblems } from "./support/layout";
 import { selectText } from "./support/selection";
@@ -1555,6 +1556,22 @@ async function writeToday(page: Page) {
 }
 
 /**
+ * Today's Day being written while its save fails (#902): the Not saved yet line
+ * above the row of buttons, in the page on the desk and on the row in the
+ * Phone dock, where Try now is at least 44 px to touch.
+ */
+async function writeTodayNotSaved(page: Page) {
+  await writeToday(page);
+  await breakDocumentWrites(page);
+  await page.keyboard.type(" more");
+  const line = page.getByRole("status").filter({ hasText: "Not saved yet" });
+  await expect(line).toBeVisible();
+  if ((page.viewportSize()?.width ?? 0) >= 768) return;
+  const box = await line.getByRole("button", { name: "Try now", exact: true }).boundingBox();
+  expect(Math.min(box!.width, box!.height), "Try now is at least 44 px each way").toBeGreaterThanOrEqual(44);
+}
+
+/**
  * The margin's Sheet on a phone (#893), at its On this day: today a year ago
  * written at the longest, under its tabs. At the desk the margin is a column
  * (its own rows), so nothing to open.
@@ -1972,6 +1989,7 @@ const SCREENS: ScreenCase[] = [
   { name: "Journal · Day, What happened unfolded", path: "/app/journal", afterOpen: unfoldWhatHappened },
   { name: "Journal · Day, margin hidden", path: "/app/journal", afterOpen: hideMargin },
   { name: "Journal · Today, writing with the row of buttons", path: "/app/journal", afterOpen: writeToday },
+  { name: "Journal · Today, a page not saved", path: "/app/journal", afterOpen: writeTodayNotSaved },
   { name: "Journal · Day, the margin's Sheet", path: "/app/journal", afterOpen: openMarginSheet },
   { name: "Journal · Week", path: "/app/journal/p/:key", params: { key: "2026-W42" } },
   { name: "Journal · Year", path: "/app/journal/p/2026" },

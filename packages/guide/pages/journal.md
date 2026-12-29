@@ -28,7 +28,8 @@ and the Templates every kind of page starts from.
 - Last in that row is how many **words** the Day holds. It follows what you
   type, and leaves out headings, the Template's empty lines and the daylog block.
 - While you write, the editor's row of buttons (bold, heading, a link, a task…) sits at the foot
-  of the page, and **Done** at its end stops writing; on a phone it sits above the keyboard. See
+  of the page, and **Done** at its end stops writing; on a phone it sits above the keyboard. If a
+  Day can't be saved, **Not saved yet** shows above that row, with **Try now**. See
   [Documents](documents.md).
 - Page through days with **‹ ›**, jump back with **Today**, or pick any date from the calendar
   button. On a phone these sit in the Phone dock.

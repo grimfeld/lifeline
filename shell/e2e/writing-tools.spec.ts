@@ -1,6 +1,8 @@
 import { expect } from "@playwright/test";
 import { test } from "./support/test";
 import { openDay, seedJournal } from "./support/journal";
+import { inCore } from "./support/core";
+import { breakDocumentWrites } from "./support/saves";
 
 /**
  * The writing tools every Document's editor shares (spec #897): the row of
@@ -43,4 +45,49 @@ test("format at the desk: the row shows at the page's foot while writing, keeps 
   await page.keyboard.press("Escape");
   await expect(row).toHaveCount(0);
   await expect(text).not.toBeFocused();
+});
+
+test("a save that fails then works: the line stays while the page isn't saved, Try now saves it, nothing typed is lost", { tag: "@also-phone" }, async ({ page }) => {
+  const ids = await seedJournal(page, { days: { "2003-04-08": "Say hello" } });
+  await openDay(page, "2003-04-08");
+  const text = page.locator(".cm-content");
+  const line = page.getByRole("status").filter({ hasText: "Not saved yet" });
+  await expect(text).toContainText("Say hello");
+  await expect(line).toHaveCount(0);
+
+  const writes = await breakDocumentWrites(page);
+  await text.getByText("Say hello").click();
+  await page.keyboard.press("End");
+  await page.keyboard.type(" there");
+  await expect(line, "the page isn't saved").toBeVisible();
+  const tryNow = line.getByRole("button", { name: "Try now", exact: true });
+  await tryNow.click();
+  await expect(line, "still failing: the line stays").toBeVisible();
+  await expect(text, "Try now keeps the caret").toBeFocused();
+
+  // Ending writing keeps the line: the page still isn't saved.
+  await page.keyboard.press("Escape");
+  await expect(line).toBeVisible();
+
+  await writes.mend();
+  await tryNow.click();
+  await expect(line, "saved: the line goes").toHaveCount(0);
+  const body = () => inCore(page, async (core, id: string) => (await core.getDocument(id))?.body, ids["2003-04-08"]!);
+  await expect.poll(body, { message: "nothing typed is lost" }).toBe("Say hello there");
+});
+
+test("leaving a page that isn't saved still tries again", async ({ page }) => {
+  const ids = await seedJournal(page, { days: { "2003-04-09": "Say hello" } });
+  await openDay(page, "2003-04-09");
+  const text = page.locator(".cm-content");
+  const writes = await breakDocumentWrites(page);
+  await text.getByText("Say hello").click();
+  await page.keyboard.press("End");
+  await page.keyboard.type(" again");
+  await expect(page.getByRole("status").filter({ hasText: "Not saved yet" })).toBeVisible();
+
+  await writes.mend();
+  await page.getByRole("button", { name: "Previous day" }).click();
+  const body = () => inCore(page, async (core, id: string) => (await core.getDocument(id))?.body, ids["2003-04-09"]!);
+  await expect.poll(body).toBe("Say hello again");
 });
