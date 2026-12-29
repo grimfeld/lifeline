@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { useSearchParams } from "react-router";
 import {
   Button,
@@ -13,6 +13,7 @@ import {
   useNarrow,
   usePhone,
   PhoneDock,
+  useSwipe,
 } from "@lifeline/ui";
 import {
   CALENDAR_VIEWS,
@@ -39,10 +40,6 @@ const MONTHS = [
   "January", "February", "March", "April", "May", "June",
   "July", "August", "September", "October", "November", "December",
 ];
-
-/** A swipe pages the view; anything slower is a long-press drag or a scroll (ADR 0021). */
-const SWIPE_MS = 350;
-const SWIPE_PX = 60;
 
 /** What every view of the Calendar is handed: the day in view and how to move it. */
 export interface CalendarCtx {
@@ -142,8 +139,9 @@ export function CalendarSurface({ views = CALENDAR_VIEWS.map((v) => v.id) }: { v
   const [tagFilter, setTagFilter] = useState<string[]>([]);
   const tags = composeTagFilter(tagFilter);
 
-  const swipe = useRef<{ x: number; y: number; t: number } | null>(null);
   const pageable = view !== "upcoming";
+  // A quick horizontal flick pages the view on a phone (`useSwipe`).
+  const swipe = useSwipe((by) => go(stepView(view, anchor, by)), isMobile && pageable);
 
   const header = (extra?: ReactNode, below?: ReactNode) => (
     // On a phone the header is the controls in the dock above the Phone bar,
@@ -225,26 +223,7 @@ export function CalendarSurface({ views = CALENDAR_VIEWS.map((v) => v.id) }: { v
   const ctx: CalendarCtx = { view, anchor, today, days, tags, isMobile, narrow, go, openDay, header };
 
   return (
-    <div
-      className="h-full"
-      // A quick horizontal flick pages the view on a phone. A long-press drag
-      // takes longer than SWIPE_MS before it moves, so it never reads as one.
-      onTouchStart={(e) => {
-        const t = e.touches[0];
-        const inHeader = (e.target as HTMLElement).closest("[data-no-swipe]");
-        swipe.current = isMobile && pageable && t && !inHeader ? { x: t.clientX, y: t.clientY, t: Date.now() } : null;
-      }}
-      onTouchEnd={(e) => {
-        const s = swipe.current;
-        swipe.current = null;
-        const t = e.changedTouches[0];
-        if (!s || !t || Date.now() - s.t > SWIPE_MS) return;
-        const dx = t.clientX - s.x;
-        const dy = t.clientY - s.y;
-        if (Math.abs(dx) < SWIPE_PX || Math.abs(dx) < 1.5 * Math.abs(dy)) return;
-        go(stepView(view, anchor, dx < 0 ? 1 : -1));
-      }}
-    >
+    <div className="h-full" {...swipe}>
       {view === "upcoming" ? <UpcomingView ctx={ctx} /> : view === "month" ? <MonthView ctx={ctx} /> : <ScheduleView ctx={ctx} />}
     </div>
   );

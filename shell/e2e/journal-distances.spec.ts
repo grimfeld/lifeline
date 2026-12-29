@@ -1,4 +1,4 @@
-import { expect, type Page } from "@playwright/test";
+import { expect, type Locator, type Page } from "@playwright/test";
 import { test } from "./support/test";
 import { openDay, seedJournal, workLocally } from "./support/journal";
 
@@ -269,5 +269,28 @@ test.describe("Journal distances · Year (#924)", () => {
       expect(box.width).toBeGreaterThanOrEqual(44);
     }
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  });
+});
+
+test.describe("Journal distances · swiping between days (#925)", () => {
+  test("on a phone a swipe on Page goes to the day before, and one in the text does not", { tag: "@phone" }, async ({ page }) => {
+    await seedJournal(page, { days: { "2001-02-14": "Valentine's, read through." } });
+    await page.goto("/app/journal?d=2001-02-14");
+    await workLocally(page);
+    const text = page.getByRole("textbox").filter({ hasText: "Valentine's, read through." });
+    await expect(text).toBeVisible();
+
+    // A finger moving right, quickly: down on `target`, up 120 px further on.
+    const swipeRight = (target: Locator) =>
+      target.evaluate((el) => {
+        const touch = (x: number) => new Touch({ identifier: 1, target: el, clientX: x, clientY: 300 });
+        el.dispatchEvent(new TouchEvent("touchstart", { bubbles: true, touches: [touch(100)], changedTouches: [touch(100)] }));
+        el.dispatchEvent(new TouchEvent("touchend", { bubbles: true, touches: [], changedTouches: [touch(220)] }));
+      });
+
+    await swipeRight(text);
+    await at(page, "/app/journal?d=2001-02-14");
+    await swipeRight(page.getByRole("group", { name: "The day", exact: true }));
+    await at(page, "/app/journal?d=2001-02-13");
   });
 });
