@@ -1,0 +1,98 @@
+// @vitest-environment jsdom
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { act } from "react";
+import { createRoot, type Root } from "react-dom/client";
+import { createPortal } from "react-dom";
+import { useSwipe } from "./useSwipe";
+
+(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+
+let root: Root;
+let host: HTMLElement;
+const swiped = vi.fn();
+
+function Page({ enabled = true }: { enabled?: boolean }) {
+  return (
+    <div {...useSwipe(swiped, enabled)}>
+      <p id="plain">plain</p>
+      <div data-no-swipe>
+        <button id="tab">tab</button>
+      </div>
+      <div contentEditable suppressContentEditableWarning>
+        <span id="written">written</span>
+      </div>
+      <input id="field" />
+      <div id="wide" style={{ overflowX: "auto" }}>
+        <span id="in-wide">wide</span>
+      </div>
+      {createPortal(<div id="sheet">sheet</div>, document.body)}
+    </div>
+  );
+}
+
+beforeEach(() => {
+  host = document.body.appendChild(document.createElement("div"));
+  root = createRoot(host);
+  swiped.mockReset();
+  vi.useFakeTimers();
+});
+afterEach(() => {
+  act(() => root.unmount());
+  host.remove();
+  window.getSelection()!.removeAllRanges();
+  vi.useRealTimers();
+});
+
+const show = (node: React.ReactNode = <Page />) => act(() => root.render(node));
+const el = (id: string) => document.getElementById(id)!;
+
+function touch(target: Element, type: "touchstart" | "touchend", x: number, y: number) {
+  const e = new Event(type, { bubbles: true });
+  const touches = [{ clientX: x, clientY: y }];
+  Object.defineProperties(e, { touches: { value: type === "touchend" ? [] : touches }, changedTouches: { value: touches } });
+  act(() => void target.dispatchEvent(e));
+}
+
+/** A finger down on `id`, moved by (dx, dy), lifted `ms` later. */
+function drag(id: string, dx: number, { dy = 0, ms = 100, during }: { dy?: number; ms?: number; during?: () => void } = {}) {
+  touch(el(id), "touchstart", 200, 200);
+  during?.();
+  vi.advanceTimersByTime(ms);
+  touch(el(id), "touchend", 200 + dx, 200 + dy);
+}
+
+describe("useSwipe", () => {
+  it("steps on for a flick to the left, back for one to the right", () => {
+    show();
+    drag("plain", -60);
+    drag("plain", 60);
+    expect(swiped.mock.calls).toEqual([[1], [-1]]);
+  });
+
+  it("ignores a slow drag, a short one and a mostly vertical one", () => {
+    show();
+    drag("plain", -100, { ms: 351 });
+    drag("plain", -59);
+    drag("plain", -80, { dy: 60 });
+    expect(swiped).not.toHaveBeenCalled();
+  });
+
+  it("never starts where the finger means something else", () => {
+    show();
+    Object.defineProperties(el("wide"), { scrollWidth: { value: 600 }, clientWidth: { value: 300 } });
+    for (const id of ["tab", "written", "field", "in-wide", "sheet"]) drag(id, -100);
+    expect(swiped).not.toHaveBeenCalled();
+  });
+
+  it("is not taken from selecting text", () => {
+    show();
+    drag("plain", -100, { during: () => window.getSelection()!.selectAllChildren(el("plain")) });
+    expect(swiped).not.toHaveBeenCalled();
+  });
+
+  it("does nothing when disabled", () => {
+    show(<Page enabled={false} />);
+    drag("plain", -100);
+    expect(swiped).not.toHaveBeenCalled();
+  });
+});

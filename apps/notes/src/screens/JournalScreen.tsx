@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
-import { Button, DatePickerButton, PageHeader, PhoneDock, ToggleGroup, ToggleGroupItem, cn } from "@lifeline/ui";
+import { Button, DatePickerButton, PageHeader, PhoneDock, ToggleGroup, ToggleGroupItem, cn, usePhone, useSwipe } from "@lifeline/ui";
 import { addDays, documentType, documentsOf, formatHuman, todayStr, useCurrentWorkspaceId, useLinkIndex, useLiveQuery, type DateStr } from "@lifeline/core";
 import { DocumentEditor } from "@lifeline/editor";
 import { ArrowLeft, ArrowRight, ChevronLeft, ChevronRight, PenLine } from "lucide-react";
@@ -57,6 +57,9 @@ export function JournalScreen() {
   // Every date control keeps the distance: Today returns to today where you are.
   const go = (d: DateStr) => goTo(distance, d);
   useJournalPaging(dailies, date, go, distance);
+  // On a phone, swiping sideways on Page goes to the day before or after.
+  const phone = usePhone();
+  const swipe = useSwipe((by) => go(addDays(date, by)), phone && distance === "page");
   const line = dayLine(date, today);
   const heading = (
     <>
@@ -123,7 +126,7 @@ export function JournalScreen() {
       </PhoneDock>
       <div className="flex min-h-0 flex-1">
         {/* With the margin hidden at the desk, the Day keeps a readable width rather than the whole desk; below it (a Sheet there) it keeps the narrow layout's full width. Month takes the width, for the month and the picked Day beside it. */}
-        <div className={cn("group/day flex min-w-0 flex-1 flex-col", !margin.shown && margin.desk && distance !== "month" && "mx-auto max-w-3xl")}>
+        <div className={cn("group/day flex min-w-0 flex-1 flex-col", !margin.shown && margin.desk && distance !== "month" && "mx-auto max-w-3xl")} {...swipe}>
           {distance === "days" ? (
             <DaysScreen dailies={dailies} weeks={weeks ?? NO_DAYS} written={written} date={date} today={today} loaded={read !== undefined && weeks !== undefined} index={index} go={goTo} />
           ) : distance === "month" ? (
