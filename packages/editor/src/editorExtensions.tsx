@@ -247,7 +247,20 @@ export const focusedField = StateField.define<boolean>({
     return v;
   },
 });
-export const focusTracking = EditorView.focusChangeEffect.of((_state, focusing) => setFocused.of(focusing));
+/**
+ * Keeps `focusedField` true to the view's focus. CodeMirror announces a focus change once,
+ * and drops it when two updates land between the change and its announcement (a save hands
+ * over a new index, then a new context). So an update that finds the field behind says it again.
+ * That can take the place of CodeMirror's own announcement: read `focusedField`, never `u.focusChanged`.
+ */
+export const focusTracking = [
+  EditorView.focusChangeEffect.of((_state, focusing) => setFocused.of(focusing)),
+  EditorView.updateListener.of(({ view }) => {
+    const behind = () => view.hasFocus !== view.state.field(focusedField);
+    // Once the updates dispatched together are through, and only if the field is still behind.
+    if (behind()) queueMicrotask(() => behind() && view.dispatch({ effects: setFocused.of(view.hasFocus) }));
+  }),
+];
 
 /** The daylog blocks' widgets, where the blocks are, and which of them show their source. */
 interface DaylogBlocks {

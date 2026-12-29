@@ -201,9 +201,8 @@ export function MarkdownEditor({
       view.dispatch({ selection: { anchor: view.state.doc.length } });
       view.focus();
     }
-    // CodeMirror announces focus *changes* only, so a view that comes up focused
-    // never announces anything: without this seed the bar stays away until the
-    // user has blurred and come back (and `focusedField` misreports the same way).
+    // A view that comes up focused says so at once, rather than at its next update,
+    // when `focusTracking` would notice.
     if (view.hasFocus) {
       view.dispatch({ effects: setFocusedEffect.of(true) });
       setFocused(true);
