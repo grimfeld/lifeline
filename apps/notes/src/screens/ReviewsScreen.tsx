@@ -58,7 +58,7 @@ export function ReviewsScreen() {
   const narrow = useNarrow();
   const [shown, setShown] = useState(PAGE);
   const current = useMemo(() => currentReviews(today, notes), [today, notes]);
-  const shelf = useMemo(() => reviewShelf(by, today, notes), [by, today, notes]);
+  const shelf = useMemo(() => reviewShelf(by, today, notes, shown), [by, today, notes, shown]);
 
   const choose = (k: string) => {
     setShown(PAGE);
@@ -88,10 +88,10 @@ export function ReviewsScreen() {
             </ToggleGroup>
           </PhoneDock>
         </div>
-        {shelf.length === 0
+        {shelf.rows.length === 0
           ? fresh && <EmptyState>No past review yet: the shelf fills as the {PERIOD_LABELS[by].many.toLowerCase()} you write in go by.</EmptyState>
-          : shelf.slice(0, shown).map((r) => <ShelfRow key={r.key} r={r} touch={narrow} />)}
-        {shelf.length > shown && (
+          : shelf.rows.map((r) => <ShelfRow key={r.key} r={r} touch={narrow} />)}
+        {shelf.more && (
           <Button variant="outline" size={narrow ? "touch" : "sm"} className="justify-self-center" onClick={() => setShown((n) => n + PAGE)}>
             Show older
           </Button>

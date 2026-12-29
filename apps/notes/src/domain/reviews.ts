@@ -35,18 +35,22 @@ export function currentReviews(today: DateStr, notes: readonly DayLike[]): Curre
  * The past stretches of `kind`, newest first: from the one before the current
  * back to the one holding the earliest written Day or the earliest review of
  * that kind, whichever is older. Nothing written and no review: none.
+ *
+ * Builds `limit` rows at most, and says in `more` whether older ones exist: a
+ * mistyped year reaches back tens of thousands of weeks, on every render.
  */
-export function reviewShelf(kind: PeriodKind, today: DateStr, notes: readonly DayLike[]): ShelfReview[] {
+export function reviewShelf(kind: PeriodKind, today: DateStr, notes: readonly DayLike[], limit: number): { rows: ShelfReview[]; more: boolean } {
   const written = [...writtenDates(notes)].filter((d) => d >= FIRST_DAY && d <= today);
   const reviewStarts = notes.flatMap((n) => (n.type === kind && kindOfKey(n.title) === kind ? [periodRange(n.title)?.from].filter((d): d is DateStr => !!d && d <= today) : []));
   const earliest = [...written, ...reviewStarts].sort()[0];
-  if (!earliest) return [];
+  if (!earliest) return { rows: [], more: false };
   const writtenSet = new Set(written);
   const reviewOf = reviewsOf(notes, kind);
-  const out: ShelfReview[] = [];
+  const rows: ShelfReview[] = [];
   // Back from the last stretch to the one holding `earliest`, or to the last one that can be titled.
   for (let key = shiftPeriod(periodKey(kind, today), -1); (periodRange(key)?.to ?? "") >= earliest; key = shiftPeriod(key, -1)) {
-    out.push({ key, label: periodLabel(key), ...reviewOf(key), days: daysOf(key).filter((d) => writtenSet.has(d)).length });
+    if (rows.length >= limit) return { rows, more: true };
+    rows.push({ key, label: periodLabel(key), ...reviewOf(key), days: daysOf(key).filter((d) => writtenSet.has(d)).length });
   }
-  return out;
+  return { rows, more: false };
 }
