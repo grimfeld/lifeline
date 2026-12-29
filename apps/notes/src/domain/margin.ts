@@ -28,17 +28,25 @@ export function isMarginKey(e: Pick<KeyboardEvent, "key" | "metaKey" | "ctrlKey"
   return isModShortcut(e, "\\", apple);
 }
 
-/** The margin's parts, each a tab of its Sheet below the desk's width (CONTEXT.md "Margin"). */
-export type MarginTab = "links" | "calendar" | "reviews" | "on-this-day";
+/** The margin's parts, each a tab of its Sheet below the desk's width (CONTEXT.md "Margin"); Reports are a review's alone (ADR 0146). */
+export type MarginTab = "links" | "calendar" | "reviews" | "on-this-day" | "reports";
 
-/** The tabs of the margin's Sheet, in the margin's order; a date with no Day has no Links, there being nothing to link from. */
-export function marginTabs(hasDay: boolean): MarginTab[] {
-  return hasDay ? ["links", "calendar", "reviews", "on-this-day"] : ["calendar", "reviews", "on-this-day"];
+/** What the margin sits beside: a Day, or a review (a Week, Month, Quarter or Year, ADR 0146). */
+export type MarginOf = "day" | "period";
+
+/**
+ * The tabs of the margin's Sheet, in the margin's order: Links while there is
+ * a Document to link from (a written Day, a started review), the calendar,
+ * Reviews, On this day, and beside a review its Reports last.
+ */
+export function marginTabs(hasDoc: boolean, of: MarginOf = "day"): MarginTab[] {
+  const tabs: MarginTab[] = hasDoc ? ["links", "calendar", "reviews", "on-this-day"] : ["calendar", "reviews", "on-this-day"];
+  return of === "period" ? [...tabs, "reports"] : tabs;
 }
 
-/** The tab the Sheet shows: the one picked while the date has it, else the first (Links falls back to Calendar on a date with no Day). */
-export function marginTab(hasDay: boolean, picked: MarginTab): MarginTab {
-  const tabs = marginTabs(hasDay);
+/** The tab the Sheet shows: the one picked while the page has it, else the first (Links falls back to Calendar with no Document). */
+export function marginTab(hasDoc: boolean, picked: MarginTab, of: MarginOf = "day"): MarginTab {
+  const tabs = marginTabs(hasDoc, of);
   return tabs.includes(picked) ? picked : tabs[0]!;
 }
 

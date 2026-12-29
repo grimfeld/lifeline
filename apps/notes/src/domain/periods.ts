@@ -61,13 +61,25 @@ export function periodKey(kind: PeriodKind, date: DateStr): string {
   }
 }
 
-/** Which kind a title is, or undefined when it is no stretch's. */
+/** How many ISO weeks a year has: 53 when its 28 December (always in its last week) falls in a week 53, else 52. */
+function weeksIn(year: number): number {
+  return isoWeek(`${year}-12-28`).week;
+}
+
+/**
+ * Which kind a title is, or undefined when it is no stretch's — nor one that
+ * could be: a year from 1000 to 9999, a month 01 to 12, a quarter Q1 to Q4 and
+ * a week its year holds (W53 in a long ISO year alone), so `2026-13` or
+ * `2027-W53` reads as nothing (ADR 0146).
+ */
 export function kindOfKey(key: string): PeriodKind | undefined {
-  if (/^\d{4}-W\d{2}$/.test(key)) return "week";
-  if (/^\d{4}-\d{2}$/.test(key)) return "month";
-  if (/^\d{4}-Q[1-4]$/.test(key)) return "quarter";
-  if (/^\d{4}$/.test(key)) return "year";
-  return undefined;
+  const m = /^([1-9]\d{3})(?:-(?:W(\d{2})|Q([1-4])|(\d{2})))?$/.exec(key);
+  if (!m) return undefined;
+  const [, year, week, quarter, month] = m;
+  if (week) return Number(week) >= 1 && Number(week) <= weeksIn(Number(year)) ? "week" : undefined;
+  if (quarter) return "quarter";
+  if (month) return Number(month) >= 1 && Number(month) <= 12 ? "month" : undefined;
+  return "year";
 }
 
 /** First and last day of a stretch, inclusive. */

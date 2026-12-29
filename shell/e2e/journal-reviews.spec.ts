@@ -1,6 +1,6 @@
 import { expect, type Page } from "@playwright/test";
 import { test } from "./support/test";
-import { seedJournal, titlesOf, workLocally } from "./support/journal";
+import { openPeriod, seedJournal, titlesOf, workLocally } from "./support/journal";
 
 /**
  * The Journal's places and its Reviews place (spec #901, ADR 0146): Write,
@@ -63,4 +63,49 @@ test("a past review is started from the shelf, and opening it makes nothing unti
   await start.click();
   await expect(start).toBeHidden();
   await expect.poll(() => titlesOf(page, "year")).toContain(lastYear);
+});
+
+test("a review that can't exist says so and leads to Reviews", { tag: "@also-phone" }, async ({ page }) => {
+  await page.goto("/app/journal/p/2026-W60");
+  await workLocally(page);
+  await expect(page.getByRole("heading", { name: "No such review", level: 1 })).toBeVisible();
+  await expect(page.getByText("is no week, month, quarter or year")).toContainText("2026-W60");
+  await page.getByRole("link", { name: "Go to Reviews" }).click();
+  await expect(page).toHaveURL(/\/app\/journal\/p$/);
+  await expect(page.getByRole("heading", { name: "Reviews", level: 1 })).toBeVisible();
+});
+
+/**
+ * A review's margin on a phone (ADR 0146): its links, calendar, Reviews, On
+ * this day and Reports, one Sheet away from the Phone dock's Margin button, as a
+ * Day's. Which tabs it has is `margin.test.ts`'s.
+ */
+test("a review's margin on a phone: the dock's Margin button opens its Reports and links as one Sheet", { tag: "@phone" }, async ({ page }) => {
+  await seedJournal(page, {
+    persons: ["Ada Lovelace"],
+    days: { "2001-02-13": "Lunch with [[Ada Lovelace]]." },
+    reviews: { "2001-02": "## The month\nQuiet, with [[Ada Lovelace]]." },
+  });
+  await openPeriod(page, "2001-02");
+  // No column on a phone: the margin is the Sheet.
+  await expect(page.locator("aside[aria-label='Journal']")).toHaveCount(0);
+
+  const button = page.getByRole("button", { name: /^Margin/ });
+  const box = await button.boundingBox();
+  expect(Math.min(box!.width, box!.height), "the Margin button is at least 44 px each way").toBeGreaterThanOrEqual(44);
+  await button.click();
+  const sheet = page.getByRole("dialog", { name: "Margin" });
+  const tabs = sheet.getByRole("combobox", { name: "Part of the margin" });
+  await expect(tabs).toHaveText("Links");
+  await tabs.click();
+  await expect(page.getByRole("option")).toHaveText(["Links", "Calendar", "Reviews", "On this day", "Reports"]);
+  await page.getByRole("option", { name: "Reports", exact: true }).click();
+  await expect(sheet.getByRole("tabpanel", { name: "Reports" }).getByText("Ada Lovelace")).toBeVisible();
+
+  // A review not started has no links yet, and keeps its Reports.
+  await page.keyboard.press("Escape");
+  await openPeriod(page, "2001-03");
+  await page.getByRole("button", { name: /^Margin/ }).click();
+  await sheet.getByRole("combobox", { name: "Part of the margin" }).click();
+  await expect(page.getByRole("option")).toHaveText(["Calendar", "Reviews", "On this day", "Reports"]);
 });
