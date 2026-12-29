@@ -1,10 +1,5 @@
-import { useState, type ReactNode } from "react";
-import { documentPanels, useUnlinkedIn, type Document, type LinkIndex } from "@lifeline/core";
+import { documentPanels, type Document, type LinkIndex } from "@lifeline/core";
 import { BacklinksSection, LocalGraphPanel, UnlinkedNamesSection, useOpenLinkRef } from "@lifeline/editor";
-import { Button, Sheet, SheetContent, SheetTitle } from "@lifeline/ui";
-import { Link2 } from "lucide-react";
-import { withUnlinked } from "../domain/margin";
-import { UnlinkedBadge } from "./UnlinkedBadge";
 
 /**
  * A Journal page's links (ADR 0068, amended): the unlinked names in its own
@@ -50,34 +45,5 @@ export function JournalLinks({
       <BacklinksSection docId={docId} index={index} onOpen={onOpen} />
       {graph && <LocalGraphPanel docId={docId} index={index} onOpen={onOpen} />}
     </div>
-  );
-}
-
-/**
- * Beside a Week, Month, Quarter or Year below `lg`, where the period's column
- * is hidden: a Links button (in the phone dock on a phone) opening the same links
- * in a bottom sheet, its badge counting the names left to link. A Day opens
- * its whole margin instead (`MarginSheetButton`).
- */
-export function JournalLinksButton({ docId, index, children }: { docId: string; index: LinkIndex; /** More for the sheet, under the links (a period's Reports). */ children?: ReactNode }) {
-  const [open, setOpen] = useState(false);
-  const unlinked = useUnlinkedIn(index, docId).length;
-  return (
-    <>
-      {/* ui-allow: control-size — pre-existing; ui-allow: icon-title — pre-existing */}
-      <Button size="icon" variant="ghost" className="relative size-7 shrink-0 cq-lg:hidden" onClick={() => setOpen(true)} aria-label={withUnlinked("Links", unlinked)} title="Links">
-        <Link2 />
-        <UnlinkedBadge count={unlinked} />
-      </Button>
-      <Sheet open={open} onOpenChange={setOpen}>
-        <SheetContent side="bottom" aria-describedby={undefined} className="max-h-[80vh]">
-          <SheetTitle>Links</SheetTitle>
-          <div className="min-h-0 flex-1 overflow-y-auto p-4">
-            <JournalLinks docId={docId} index={index} onFollow={() => setOpen(false)} />
-            {children && <div className="mt-4 grid min-w-0 gap-4 text-sm" onClickCapture={(e) => (e.target as HTMLElement).closest("a,button") && setOpen(false)}>{children}</div>}
-          </div>
-        </SheetContent>
-      </Sheet>
-    </>
   );
 }

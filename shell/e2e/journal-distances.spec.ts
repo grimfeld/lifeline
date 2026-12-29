@@ -94,8 +94,7 @@ test.describe("Journal distances · beside Days and its keys (#920)", () => {
 
     await page.getByRole("button", { name: /^Margin/ }).click();
     const sheet = page.getByRole("dialog", { name: "Margin" });
-    await sheet.getByRole("combobox", { name: "Part of the margin" }).click();
-    await page.getByRole("option", { name: "Calendar" }).click();
+    await sheet.getByRole("tab", { name: "Calendar" }).click();
     await expect(sheet.getByText("Streak")).toBeVisible();
     await expect(sheet.getByText("Words, last 12 months")).toBeVisible();
   });

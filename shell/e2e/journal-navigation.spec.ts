@@ -748,8 +748,8 @@ test.describe("Journal navigation · the margin's Sheet on a phone (#893)", { ta
     expect(cut, "the month's title isn't cut").toBe(false);
   });
 
-  test("the tabs stand on one line at the Sheet's bottom, none cut and nothing to scroll, with a fifth part too", async ({ page }) => {
-    await seedJournal(page, { days: { "1998-03-03": "A day." } });
+  test("the tabs stand on one line at the Sheet's bottom, none cut and nothing to scroll, with a review's fifth part too", async ({ page }) => {
+    await seedJournal(page, { days: { "1998-03-03": "A day." }, reviews: { "1998-03": "A month." } });
     await openDay(page, "1998-03-03");
     await openMargin(page);
     const list = sheet(page).getByRole("tablist", { name: "Part of the margin" });
@@ -766,12 +766,10 @@ test.describe("Journal navigation · the margin's Sheet on a phone (#893)", { ta
       });
     const fits = { over: [], lines: 1, narrowest: true };
     expect(await cut()).toEqual(fits);
-    // A review's margin has Reports too (spec #901): a fifth tab, drawn here as a copy of one of these.
-    await list.evaluate((el) => {
-      const fifth = el.querySelector("[role=tab]:last-child")!.cloneNode(true) as HTMLElement;
-      fifth.textContent = "Reports";
-      el.append(fifth);
-    });
+    // A review's margin has its Reports too (ADR 0148).
+    await openPeriod(page, "1998-03");
+    await openMargin(page);
+    await expect(list.getByRole("tab")).toHaveCount(5);
     expect(await cut(), "five parts fit").toEqual(fits);
   });
 });
