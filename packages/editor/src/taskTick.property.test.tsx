@@ -72,14 +72,17 @@ const PIECES = [
   "- [ ] trailing  ",
   "---",
   "```daylog",
+  "intro\rmore",
 ];
 
 function body(next: () => number): string {
   const n = 1 + Math.floor(next() * 14);
   const lines: string[] = [];
   for (let i = 0; i < n; i++) lines.push(PIECES[Math.floor(next() * PIECES.length)]!);
+  const bom = next() < 0.1 ? "\uFEFF" : "";
   const front = next() < 0.25 ? '---\nnote: "- [ ] not one"\n---\n' : "";
-  return front + lines.join(next() < 0.15 ? "\r\n" : "\n");
+  const end = next();
+  return bom + front + lines.join(end < 0.15 ? "\r\n" : end < 0.3 ? "\r" : "\n");
 }
 
 /** The page drawn in reading mode, with what each box hands on when ticked. */
@@ -109,8 +112,9 @@ describe("ticking a task while reading (property)", () => {
         const ticked = toggleTaskAt(text, handed[k]!);
         const ctx = `body ${JSON.stringify(text)}, box ${k}`;
         expect(ticked, ctx).not.toBeNull();
-        const was = text.split("\n");
-        const now = ticked!.body.split("\n");
+        // Lines as the parser counts them: `\r\n`, a lone `\r` and `\n` each end one.
+        const was = text.split(/\r\n|\r|\n/);
+        const now = ticked!.body.split(/\r\n|\r|\n/);
         expect(now.length, ctx).toBe(was.length);
         const changed = was.flatMap((line, i) => (line === now[i] ? [] : [i]));
         expect(changed.length, ctx).toBe(1);

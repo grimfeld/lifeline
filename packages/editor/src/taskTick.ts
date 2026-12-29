@@ -4,7 +4,8 @@ import { toast } from "@lifeline/ui";
 /**
  * Where a drawn task's list item starts in the body, as the parse that drew
  * its box read it (`MarkdownView`): its line (from 0, the frontmatter's
- * counted) and the column of its marker (from 0).
+ * counted, a `\r\n`, lone `\r` or `\n` ending each) and the column of its
+ * marker (from 0, past a leading byte order mark).
  */
 export interface TaskPlace {
   line: number;
@@ -30,14 +31,26 @@ function markAfter(body: string, from: number): number {
   return body[i] === "[" && " xX".includes(body[i + 1] ?? "") && body[i + 2] === "]" ? i + 1 : -1;
 }
 
+/** A line end as the parser counts one: `\r\n`, a lone `\r` or `\n`. */
+const LINE_END = /\r\n|\r|\n/g;
+
+/** Where each line of `body` starts (from 0), its lines ended as the parser ends them. */
+function lineStarts(body: string): number[] {
+  const starts = [0];
+  for (const m of body.matchAll(LINE_END)) starts.push(m.index + m[0].length);
+  return starts;
+}
+
 /** The body with the mark at `at` flipped, and the box as it is then. */
 function flip(body: string, at: number): { body: string; box: TickedBox } {
   const checked = body[at] === " ";
   const next = body.slice(0, at) + (checked ? "x" : " ") + body.slice(at + 1);
-  const start = next.lastIndexOf("\n", at - 1) + 1;
-  const end = next.indexOf("\n", at);
-  const line = next.slice(0, start).split("\n").length - 1;
-  return { body: next, box: { line, mark: at - start, text: next.slice(start, end < 0 ? next.length : end), checked } };
+  const starts = lineStarts(next);
+  let line = starts.length - 1;
+  while (starts[line]! > at) line--;
+  const start = starts[line]!;
+  const end = next.slice(start).search(/\r|\n/);
+  return { body: next, box: { line, mark: at - start, text: next.slice(start, end < 0 ? next.length : start + end), checked } };
 }
 
 /**
@@ -45,10 +58,12 @@ function flip(body: string, at: number): { body: string; box: TickedBox } {
  * mode drew it: only its box changes. Null when no task starts there.
  */
 export function toggleTaskAt(body: string, place: TaskPlace): { body: string; box: TickedBox } | null {
-  const lines = body.split("\n");
-  if (place.line < 0 || place.line >= lines.length || place.column < 0 || place.column >= lines[place.line]!.length) return null;
-  const start = lines.slice(0, place.line).reduce((n, l) => n + l.length + 1, 0);
-  const at = markAfter(body, start + place.column);
+  const lines = body.split(LINE_END);
+  const starts = lineStarts(body);
+  // The parser drops a leading byte order mark before it counts columns.
+  const bom = place.line === 0 && body.startsWith("\uFEFF") ? 1 : 0;
+  if (place.line < 0 || place.line >= lines.length || place.column < 0 || bom + place.column >= lines[place.line]!.length) return null;
+  const at = markAfter(body, starts[place.line]! + bom + place.column);
   return at < 0 ? null : flip(body, at);
 }
 
@@ -58,15 +73,14 @@ export function toggleTaskAt(body: string, place: TaskPlace): { body: string; bo
  * the task has gone, changed or been flipped back since, and nothing is written.
  */
 export function untickTask(body: string, box: TickedBox): string | null {
-  const lines = body.split("\n");
+  const lines = body.split(LINE_END);
   let line = lines[box.line] === box.text ? box.line : -1;
   if (line < 0) {
     const same = lines.flatMap((l, i) => (l === box.text ? [i] : []));
     if (same.length !== 1) return null;
     line = same[0]!;
   }
-  const start = lines.slice(0, line).reduce((n, l) => n + l.length + 1, 0);
-  return flip(body, start + box.mark).body;
+  return flip(body, lineStarts(body)[line]! + box.mark).body;
 }
 
 /** A change to a body worked out from the body as it is when written: null writes nothing. */

@@ -29,7 +29,7 @@ export function MarkdownView({ body, index, docDate, hideOwnDaylog, className, c
   const openRef = useOpenLinkRef(index);
   const { content, raw } = useMemo(() => splitFrontmatter(body), [body]);
   // The lines the frontmatter takes, ahead of the drawn text's first: `prepared` keeps every line of `content` where it was.
-  const skipped = raw.split("\n").length - 1;
+  const skipped = raw.split(/\r\n|\r|\n/).length - 1;
   // Turn [[Name|alias]] into markdown links with a wikilink: scheme so ReactMarkdown keeps them as <a>.
   const prepared = useMemo(() => {
     const blocks = extractBlocks(content);

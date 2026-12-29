@@ -51,6 +51,12 @@ describe("toggleTaskAt, on the n-th box drawn", () => {
     expect(toggleNth(body, 1)).toEqual({ body: "Intro\n\n- [ ] one\n- [x] two\n- [x] three\n", checked: true });
   });
 
+  it("counts lines as the parser does: a lone \\r ends one, and a leading byte order mark is no column", () => {
+    expect(toggleNth("intro\rmore\n\n- [ ] a\n- [ ] b", 0)?.body).toBe("intro\rmore\n\n- [x] a\n- [ ] b");
+    expect(toggleNth("- [ ] a\r- [ ] b", 1)?.body).toBe("- [ ] a\r- [x] b");
+    expect(toggleNth("\uFEFF- [ ] a\n- [ ] b", 0)?.body).toBe("\uFEFF- [x] a\n- [ ] b");
+  });
+
   it("unticks a ticked one, whatever case its x", () => {
     expect(toggleNth("- [X] done\n* [x] also", 0)).toEqual({ body: "- [ ] done\n* [x] also", checked: false });
     expect(toggleNth("- [X] done\n* [x] also", 1)).toEqual({ body: "- [X] done\n* [ ] also", checked: false });
