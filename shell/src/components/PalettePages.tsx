@@ -32,20 +32,25 @@ const PAGE_LIMIT = 20;
  */
 export function PalettePages({ query, onOpen }: { query: string; onOpen: (href: string) => void }) {
   const deferred = useDeferredValue(query);
+  // The store is read only from three letters on: below that, nothing subscribes to every Document.
+  if (deferred.trim().length < PAGE_SEARCH_MIN) return null;
+  return <PageHits query={deferred} onOpen={onOpen} />;
+}
+
+function PageHits({ query, onOpen }: { query: string; onOpen: (href: string) => void }) {
   const docs = useAllDocuments();
   const fresh = useAllDocumentsFresh();
   const gate = usePrivateGate();
-  const searching = fresh && deferred.trim().length >= PAGE_SEARCH_MIN;
   const hits = useMemo(
-    () => (searching ? searchPages(docs, deferred, { gate, typeOf: documentType }).slice(0, PAGE_LIMIT) : []),
-    [searching, docs, deferred, gate],
+    () => (fresh ? searchPages(docs, query, { gate, typeOf: documentType, limit: PAGE_LIMIT }) : []),
+    [fresh, docs, query, gate],
   );
-  if (!searching) return null;
+  if (!fresh) return null;
   return (
     <CommandGroup heading="Pages">
       {hits.length === 0 ? (
         // A row, not loose text: the scorer keeps it last like the pages it stands for (cmdk moves only its rows' groups).
-        <CommandItem value={`page none`} keywords={[PAGE_MARK]} disabled className="text-muted-foreground data-[disabled=true]:opacity-100">
+        <CommandItem value="page none" keywords={[PAGE_MARK]} disabled className="text-muted-foreground data-[disabled=true]:opacity-100">
           Nothing found in your pages.
         </CommandItem>
       ) : (

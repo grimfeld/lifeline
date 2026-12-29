@@ -29,14 +29,14 @@ beforeEach(async () => {
 
 afterEach(() => {
   act(() => root?.unmount());
+  root = null;
   document.body.innerHTML = "";
 });
 
 const wait = (ms = 60) => act(() => new Promise<void>((r) => setTimeout(r, ms)));
 
 async function draw(query: string) {
-  const host = document.body.appendChild(document.createElement("div"));
-  root = createRoot(host);
+  root ??= createRoot(document.body.appendChild(document.createElement("div")));
   await act(async () =>
     root!.render(
       <Command>
@@ -64,6 +64,8 @@ it("lists the Days whose words match, with the words around the match, and opens
 it("waits for three letters", async () => {
   await draw("da");
   expect(document.body.textContent).toBe("");
+  await draw("daw");
+  expect(options()).toHaveLength(1);
 });
 
 it("says nothing was found in your pages when nothing matches", async () => {
