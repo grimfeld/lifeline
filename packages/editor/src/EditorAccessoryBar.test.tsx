@@ -121,10 +121,13 @@ describe("Done", () => {
 describe("Esc", () => {
   it("ends writing too", () => {
     const v = realView("say hello", 3, 3);
+    const esc = new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true });
     act(() => {
-      v.contentDOM.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }));
+      v.contentDOM.dispatchEvent(esc);
     });
     expect(v.hasFocus).toBe(false);
+    // Answered: what listens past the editor (a Manuscript's Focus) leaves this Esc alone.
+    expect(esc.defaultPrevented).toBe(true);
     v.destroy();
   });
 });

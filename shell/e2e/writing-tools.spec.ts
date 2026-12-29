@@ -1,6 +1,6 @@
 import { expect } from "@playwright/test";
 import { test } from "./support/test";
-import { openDay, seedJournal } from "./support/journal";
+import { openDay, seedJournal, workLocally } from "./support/journal";
 import { inCore } from "./support/core";
 import { breakDocumentWrites } from "./support/saves";
 
@@ -141,4 +141,24 @@ test("leaving a page whose save still fails says so: there is no line left to sh
 
   await page.getByRole("button", { name: "Previous day" }).click();
   await expect(page.getByText(/^Couldn’t save — The disk is full/)).toBeVisible();
+});
+
+test("in a Manuscript's Focus, the first Esc ends writing and the second leaves Focus", async ({ page }) => {
+  await seedJournal(page, { days: {} });
+  const id = await inCore(page, async (core, title: string) => ((await core.putDocument({ type: "manuscript", title, body: "Once upon a time" } as never)) as { id: string }).id, `Esc twice ${Date.now()}`);
+  await page.goto(`/app/manuscripts/m/${id}`);
+  await workLocally(page);
+  await page.getByRole("button", { name: "Focus", exact: true }).click();
+  const leave = page.getByRole("button", { name: "Leave focus", exact: true });
+  await expect(leave).toBeVisible();
+
+  const text = page.locator(".cm-content");
+  await text.getByText("Once upon a time").click();
+  const row = page.getByRole("toolbar", { name: "Markdown actions", exact: true });
+  await expect(row).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(row).toHaveCount(0);
+  await expect(leave, "the first Esc only ends writing").toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("button", { name: "Focus", exact: true }), "the second leaves Focus").toBeVisible();
 });
