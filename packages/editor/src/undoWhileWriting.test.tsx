@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, expect, it, vi } from "vitest";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { MemoryRouter } from "react-router";
@@ -40,6 +40,11 @@ const wait = (ms: number) => act(() => new Promise<void>((r) => setTimeout(r, ms
 const editor = () => EditorView.findFromDOM(document.querySelector<HTMLElement>(".cm-editor")!)!;
 const write = (from: number, insert: string, to = from) => act(async () => editor().dispatch({ changes: { from, to, insert } }));
 
+// The reader and the editor are lazy chunks: loaded here once, so a busy machine's first import
+// doesn't race the waits below, which are about the page switching modes.
+beforeAll(async () => {
+  await Promise.all([import("./MarkdownViewImpl"), import("./MarkdownEditorImpl")]);
+});
 beforeEach(async () => {
   page = { id: "d1", type: "thing", title: "Trip", body: "- [ ] a\n- [ ] b", tags: [], folder: "", updatedAt: "0" } as unknown as Document;
   root = createRoot(document.body.appendChild(document.createElement("div")));
