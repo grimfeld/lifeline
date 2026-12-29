@@ -5,7 +5,7 @@ import { currentStreak, sameDayInYear, wordsBetween } from "../domain/journalSta
 import type { Note } from "../domain/types";
 
 /**
- * What shows beside Days (ADR 0146): the writing streak and the words of the
+ * What shows beside Days and Month (ADR 0146): the writing streak and the words of the
  * last twelve months, both from the Journal's statistics. A column of its own
  * at the desk, part of the margin's Calendar tab below it (`sheet`, where its
  * heading is for a screen reader alone). `written` comes from `writtenDates`.

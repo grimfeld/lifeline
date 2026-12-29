@@ -1689,6 +1689,23 @@ async function emptyDays(page: Page) {
   await expect(page.getByText("No Day written yet.")).toBeVisible();
 }
 
+/**
+ * The Journal at Month (ADR 0146) with everything at its longest: written days
+ * with photos, a week review, and the month's, quarter's and year's reviews.
+ */
+async function seedMonth(page: Page) {
+  await workLocally(page);
+  await page.evaluate(
+    async ({ coreUrl, long }: { coreUrl: string; long: string }) => {
+      const core = await import(/* @vite-ignore */ coreUrl);
+      for (const date of ["2001-02-05", "2001-02-13", "2001-02-18"]) await core.createDocument({ type: "daily", title: date, body: `${long}\n\n![[beach.jpg]]` });
+      for (const [type, title] of [["week", "2001-W07"], ["month", "2001-02"], ["quarter", "2001-Q1"], ["year", "2001"]]) await core.createDocument({ type, title, body: long });
+    },
+    { coreUrl: CORE_URL, long: `${LONG_WORD}${LONG_WORD} ${longText("opening words")} ${"and many more words ".repeat(30)}` },
+  );
+  await expect(page.getByRole("link", { name: "Week 7, 2001 review, written" })).toBeVisible();
+}
+
 /** The Journal sidebar's calendar zoomed out `levels` times (1: a year's months, 2: the years list) — desk only, the sidebar is hidden below `lg`. */
 const zoomCalendar = (levels: number) => async (page: Page) => {
   await workLocally(page);
@@ -2085,6 +2102,8 @@ const SCREENS: ScreenCase[] = [
   // Days (ADR 0146): written Days with quiet runs and week lines, and the empty state.
   { name: "Journal · Days", path: "/app/journal?d=2001-02-18&z=days", afterOpen: seedDays },
   { name: "Journal · Days (none written)", path: "/app/journal?d=2001-02-18&z=days", afterOpen: emptyDays },
+  { name: "Journal · Month", path: "/app/journal?d=2001-02-18&z=month", afterOpen: seedMonth },
+  { name: "Journal · Month (none written)", path: "/app/journal?d=2001-02-18&z=month", afterOpen: emptyDays },
   { name: "Journal · Types", path: "/app/journal/t" },
   { name: "Journal · Types (old link)", path: "/app/journal/c" },
   // The Memories grid (ADR 0136): a tile with the longest title, and the empty state.
@@ -2132,6 +2151,26 @@ const SCREENS: ScreenCase[] = [
   { name: "Journal · Types · Templates", path: "/app/journal/t?tab=templates" },
   { name: "Journal · Templates (old link)", path: "/app/journal/templates" },
   { name: "Journal · Page", path: "/app/journal/d/:id", type: "template" },
+  {
+    // The palette's Pages (#899): the longest titles and unbroken words, found by their words, wrap or end with an ellipsis.
+    name: "Palette · Pages found by their words",
+    path: "/app/journal",
+    afterOpen: async (page) => {
+      await workLocally(page);
+      await inCore(
+        page,
+        async (core, a: { title: string; word: string }) => {
+          await core.createDocument({ type: "note", title: a.title, body: `Palette words ${a.word} ${a.title}` });
+          await core.createDocument({ type: "note", title: a.word, body: `${a.word}${a.word} palette words` });
+        },
+        { title: longText("A page"), word: LONG_WORD },
+      );
+      await openPalette(page);
+      await page.getByRole("dialog").getByRole("combobox").fill("palette words");
+      await expect(page.getByRole("dialog").getByText("Pages", { exact: true })).toBeVisible();
+      await expect(page.getByRole("dialog").getByRole("option", { name: new RegExp(LONG_WORD) }).first()).toBeVisible();
+    },
+  },
   { name: "Vault · Thought", path: "/vault/d/:id", type: "thought" },
 
   // App screens.
