@@ -1518,6 +1518,34 @@ async function seedWrittenNeighbours(page: Page) {
   await expect(page.getByRole("link", { name: /^Next written Day/ })).toBeVisible();
 }
 
+/** The ISO week key (`2026-W42`) of a local day `YYYY-MM-DD`: the week belongs to the year of its Thursday. */
+function isoWeekKey(date: string): string {
+  const [y, m, d] = date.split("-").map(Number);
+  const at = new Date(Date.UTC(y!, m! - 1, d!));
+  at.setUTCDate(at.getUTCDate() + 3 - ((at.getUTCDay() + 6) % 7));
+  const week = Math.floor((at.getTime() - Date.UTC(at.getUTCFullYear(), 0, 1)) / 86400000 / 7) + 1;
+  return `${at.getUTCFullYear()}-W${String(week).padStart(2, "0")}`;
+}
+
+/**
+ * Reviews with a shelf (ADR 0148): this week's review and a past one written with the longest
+ * words, and a written Day in the week between, so the shelf holds a written and an unwritten row.
+ */
+async function seedReviews(page: Page) {
+  await workLocally(page);
+  const [now, past, between] = [isoWeekKey(dayFromToday(0)), isoWeekKey(dayFromToday(-14)), dayFromToday(-7)];
+  await page.evaluate(
+    async ({ coreUrl, long, now, past, between }) => {
+      const core = await import(/* @vite-ignore */ coreUrl);
+      await core.createDocument({ type: "week", title: now, body: `## How the week went\n${long}` });
+      await core.createDocument({ type: "week", title: past, body: `## How the week went\n${long}` });
+      await core.createDocument({ type: "daily", title: between, body: long });
+    },
+    { coreUrl: CORE_URL, long: longText("review"), now, past, between },
+  );
+  await expect(page.getByRole("region", { name: "Past reviews" }).getByText("not written").first()).toBeVisible();
+}
+
 /** A Memory dated today with the longest title, so today's Day shows it in the Memories panel. */
 async function seedDayMemory(page: Page) {
   await workLocally(page);
@@ -1595,6 +1623,23 @@ async function openMarginSheet(page: Page) {
   await sheet.getByRole("combobox", { name: "Part of the margin" }).click();
   await page.getByRole("option", { name: "On this day", exact: true }).click();
   await expect(sheet.getByRole("link", { name: new RegExp(longText("a year ago").slice(0, 20)) })).toBeVisible();
+}
+
+/**
+ * A review's margin as a Sheet on a phone (ADR 0148), at its Reports: the
+ * seed's long-titled Documents ranked. At the desk the margin is a column (the
+ * Week row's), so nothing to open.
+ */
+async function openReviewMarginSheet(page: Page) {
+  await workLocally(page);
+  await expect(page.getByRole("button", { name: "Previous week" })).toBeVisible();
+  const button = page.getByRole("button", { name: /^Margin/ });
+  if (!(await button.isVisible())) return;
+  await button.click();
+  const sheet = page.getByRole("dialog", { name: "Margin" });
+  await sheet.getByRole("combobox", { name: "Part of the margin" }).click();
+  await page.getByRole("option", { name: "Reports", exact: true }).click();
+  await expect(sheet.getByRole("tabpanel", { name: "Reports" })).toBeVisible();
 }
 
 /** Today's What happened under the date, unfolded (ADR 0144), with a long-titled Memory among the seed's lines. */
@@ -2039,8 +2084,13 @@ const SCREENS: ScreenCase[] = [
   { name: "Journal · Today, writing with the row of buttons", path: "/app/journal", afterOpen: writeToday },
   { name: "Journal · Today, a page not saved", path: "/app/journal", afterOpen: writeTodayNotSaved },
   { name: "Journal · Day, the margin's Sheet", path: "/app/journal", afterOpen: openMarginSheet },
+  // Reviews (ADR 0148): the current four and the shelf, with long reviews, and with none (the seed's Days are today's).
+  { name: "Journal · Reviews", path: "/app/journal/p", afterOpen: seedReviews },
+  { name: "Journal · Reviews (none)", path: "/app/journal/p" },
   { name: "Journal · Week", path: "/app/journal/p/:key", params: { key: "2026-W42" } },
   { name: "Journal · Year", path: "/app/journal/p/2026" },
+  { name: "Journal · Week, the margin's Sheet", path: "/app/journal/p/:key", params: { key: "2026-W42" }, afterOpen: openReviewMarginSheet },
+  { name: "Journal · Review that can't exist", path: "/app/journal/p/:key", params: { key: "2026-W60" } },
   // A date with no Day and a period with no review keep the sidebar (#206).
   { name: "Journal · Day not written", path: "/app/journal?d=2001-02-14" },
   { name: "Journal · Day not written, between written Days", path: "/app/journal?d=2001-02-14", afterOpen: seedWrittenNeighbours },
@@ -2096,7 +2146,8 @@ const SCREENS: ScreenCase[] = [
   { name: "Journal · One type", path: "/app/journal/t/:type", params: { type: "e2eperson" } },
   { name: "Journal · One type · two dates, To open", path: `/app/journal/t/:type?w=custom&from=${dayFromToday(-10)}`, params: { type: "e2eperson" }, afterOpen: reportToOpen },
   { name: "Journal · One type (old link)", path: "/app/journal/c/:type", params: { type: "e2eperson" } },
-  { name: "Journal · Templates", path: "/app/journal/templates" },
+  { name: "Journal · Types · Templates", path: "/app/journal/t?tab=templates" },
+  { name: "Journal · Templates (old link)", path: "/app/journal/templates" },
   { name: "Journal · Page", path: "/app/journal/d/:id", type: "template" },
   {
     // The palette's Pages (#899): the longest titles and unbroken words, found by their words, wrap or end with an ellipsis.

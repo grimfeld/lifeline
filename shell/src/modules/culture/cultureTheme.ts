@@ -55,6 +55,7 @@ const colours = (c: Palette): Record<string, string> => ({
   "sidebar-foreground": c.ink,
   "sidebar-accent": c.raise,
   "sidebar-accent-foreground": c.ink,
+  "sidebar-muted-foreground": c.mute,
   "sidebar-border": c.line,
   "sidebar-ring": c.accent,
   // The Marks: the heart and the stars.

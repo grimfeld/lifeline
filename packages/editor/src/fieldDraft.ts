@@ -6,7 +6,8 @@
  */
 export type FieldDraft = Record<string, unknown>;
 
-function same(a: unknown, b: unknown): boolean {
+/** Whether two values are the same to a Field: empty and absent are, and lists and objects by what they hold. */
+export function sameValue(a: unknown, b: unknown): boolean {
   if (Object.is(a, b)) return true;
   // Empty and absent are the same value to a form control.
   const blank = (v: unknown) => v === undefined || v === null || v === "";
@@ -22,7 +23,7 @@ function same(a: unknown, b: unknown): boolean {
 export function settleDraft(draft: FieldDraft, doc: Record<string, unknown>): FieldDraft {
   let out: FieldDraft | null = null;
   for (const key of Object.keys(draft)) {
-    if (!same(draft[key], doc[key])) continue;
+    if (!sameValue(draft[key], doc[key])) continue;
     out ??= { ...draft };
     delete out[key];
   }

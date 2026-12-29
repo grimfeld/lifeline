@@ -98,10 +98,13 @@ book. This page covers what every Document has, whatever its type.
 - **Done**, at the row's end, stops writing: the row goes, and on a phone the keyboard closes.
   **Esc** does the same at the desk.
 - What you write saves by itself, a moment after you stop typing. If a save fails, a line
-  says **Not saved yet** above the row (below the text once you stop writing), with **Try
-  now** to save again. It stays until the Document is saved, and nothing you typed is lost: your
-  next change, or leaving the Document, tries again too. If that last try fails as well, a message
-  says **Couldn’t save**, with why.
+  says **Not saved yet** above the row (below the text once you stop writing). Your words are kept
+  on the page and Lifeline keeps trying by itself: after a few seconds, then less often, up to once
+  a minute, and at once when the connection or the page comes back. The line goes once the
+  Document is saved.
+- **Try now**, your next change and leaving the Document each try straight away. If the try made on
+  leaving fails as well, a message says **Couldn’t save**, with why. Closing or reloading the tab
+  while the line shows, the browser asks first (not on an iPhone or iPad): the words are not stored yet.
 - Without a connection the Document is still saved, on this device, and syncs when you are back
   online: no line shows.
 

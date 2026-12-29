@@ -26,6 +26,11 @@ describe("the kit's token sets", () => {
     const dark = block(/\.dark/)!;
     for (const name of Object.keys(dark)) expect(light, name).toHaveProperty(name);
   });
+
+  it("gives the sidebar a muted foreground of its own, equal to muted-foreground in either set (ADR 0148)", () => {
+    for (const set of [block(/:root,\s*\.light/)!, block(/\.dark/)!]) expect(set["sidebar-muted-foreground"]).toBe(set["muted-foreground"]);
+    expect(css).toContain("--color-sidebar-muted-foreground: var(--sidebar-muted-foreground);");
+  });
 });
 
 // Lifeline in light (#850) reads as well as in dark: text at 4.5:1 or more (WCAG
@@ -44,6 +49,7 @@ describe("the light set's contrast", () => {
     ["secondary-foreground", ["secondary"]],
     ["sidebar-foreground", ["sidebar"]],
     ["sidebar-accent-foreground", ["sidebar-accent"]],
+    ["sidebar-muted-foreground", ["sidebar", "sidebar-accent"]],
     ["sidebar-primary-foreground", ["sidebar-primary"]],
     ["muted-foreground", ["background", "card", "popover", "muted", "accent", "sidebar"]],
     ["primary-foreground", ["primary"]],

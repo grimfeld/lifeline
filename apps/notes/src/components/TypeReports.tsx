@@ -3,12 +3,11 @@ import { Link, useSearchParams } from "react-router";
 import { periodReportsOf, rankingRows, reportKind, reportLabel, reportsIn, todayStr, useDocumentTypes, type DocumentTypeDef, type LinkIndex, type LinkRef, type ReportSetting, type ReportWindow } from "@lifeline/core";
 import { RankingReport, useOpenLinkRef } from "@lifeline/editor";
 import { DatePicker, Label, PhoneDock, PhoneFilters, Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@lifeline/ui";
+import { typeHref } from "../domain/addresses";
 import { periodRange } from "../domain/periods";
 
 const WINDOWS = { month: "This month", year: "This year", all: "All time", custom: "Custom" } as const;
 type WindowName = keyof typeof WINDOWS;
-
-const typeHref = (type: string) => `/app/journal/t/${type}`;
 
 /**
  * A type's ranking Reports on its page (ADR 0076), over a window chosen in the
