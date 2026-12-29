@@ -38,26 +38,36 @@ export function countIn(written: Iterable<string>, prefix: string): number {
   return count;
 }
 
-const days = (n: number) => (n === 0 ? "no Day" : n === 1 ? "1 Day" : `${n.toLocaleString()} Days`);
+/** How many Days were written, as a name says it: "no Day written", "1 Day written", "12 Days written". */
+export const daysWritten = (n: number): string => `${n === 0 ? "no Day" : n === 1 ? "1 Day" : `${n.toLocaleString()} Days`} written`;
 
-/** A month's name (`YYYY-MM`): its label and how many Days it holds, or that it lies ahead of today. */
-export function monthName(month: string, written: Iterable<string>, today: DateStr): string {
+/** A month's name (`YYYY-MM`): its label and its `count` of Days written, or that it lies ahead of today. */
+export function monthName(month: string, count: number, today: DateStr): string {
   if (month > today.slice(0, 7)) return `${periodLabel(month)}, ahead`;
-  return `${periodLabel(month)}, ${days(countIn(written, month))} written`;
+  return `${periodLabel(month)}, ${daysWritten(count)}`;
 }
 
-/** A year's name on its bar: the year and how many Days were written in it. */
-export const yearName = (year: number, written: Iterable<string>): string => `${year}, ${days(countIn(written, String(year)))} written`;
+/** A year's name on its bar: the year and its `count` of Days written. */
+export const yearName = (year: number, count: number): string => `${year}, ${daysWritten(count)}`;
 
-/** One bar per year, oldest first, from the earliest written Day's year to this year, reaching the open year when it lies outside; each with its written Days. */
+/** How far past the written years and this year a linked open year still gets bars. */
+const OPEN_REACH = 10;
+
+/**
+ * One bar per year, oldest first, from the earliest written Day's year to this
+ * year, each with its written Days. They reach the open year when it lies
+ * outside, but only within ten years: a year linked from far off gets none.
+ */
 export function yearBars(written: ReadonlySet<string>, thisYear: number, openYear: number): { year: number; count: number }[] {
   const counts = new Map<number, number>();
   for (const d of written) {
     const y = Number(d.slice(0, 4));
     counts.set(y, (counts.get(y) ?? 0) + 1);
   }
-  const from = Math.min(openYear, thisYear, ...counts.keys());
-  const to = Math.max(openYear, thisYear);
+  const low = Math.min(thisYear, ...counts.keys());
+  const high = Math.max(thisYear, ...counts.keys());
+  const from = openYear < low && openYear >= low - OPEN_REACH ? openYear : low;
+  const to = openYear > high && openYear <= high + OPEN_REACH ? openYear : high;
   return Array.from({ length: to - from + 1 }, (_, i) => ({ year: from + i, count: counts.get(from + i) ?? 0 }));
 }
 

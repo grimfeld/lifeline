@@ -1,10 +1,11 @@
-import { useMemo, useState } from "react";
-import { Button, ContentContainer, EmptyState, ToggleGroup, ToggleGroupItem, cn } from "@lifeline/ui";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Button, ContentContainer, EmptyState, PhoneDock, ToggleGroup, ToggleGroupItem, cn } from "@lifeline/ui";
 import { clampedDate, parts, useDayMarks, type DateStr } from "@lifeline/core";
 import { PenLine } from "lucide-react";
 import { moodFace, moodOf, monthWeeks } from "../domain/month";
 import type { Distance } from "../domain/distance";
-import { WORD_STEPS, countIn, dayWords, monthName, storeYearShade, wordShade, yearBars, yearName, yearShade, type YearShade } from "../domain/year";
+import { WORD_STEPS, countIn, dayWords, daysWritten, monthName, storeYearShade, wordShade, yearBars, yearName, yearShade, type YearShade } from "../domain/year";
+import { sameDayInYear } from "../domain/journalStats";
 import type { Note } from "../domain/types";
 import { ReviewLink } from "./MonthScreen";
 
@@ -12,7 +13,10 @@ import { ReviewLink } from "./MonthScreen";
 const WORD_FILL = ["bg-muted", "bg-primary/25", "bg-primary/50", "bg-primary/75", "bg-primary"] as const;
 
 /** The legend's words for each shade by words. */
-const WORD_LEGEND = WORD_STEPS.map((from, i) => (i === WORD_STEPS.length - 1 ? `${from}+` : `${from}–${WORD_STEPS[i + 1]! - 1}`));
+const WORD_LEGEND = WORD_STEPS.map((from, i) => {
+  const next = WORD_STEPS[i + 1];
+  return next === undefined ? `${from}+` : `${from}–${next - 1}`;
+});
 
 type Mood = { label: string; color: string };
 
@@ -58,6 +62,21 @@ export function YearScreen({
   // Only this year's Days are looked at, however many years the Journal holds.
   const words = useMemo(() => (shade === "words" ? dayWords(dailies, year) : new Map<string, number>()), [dailies, year, shade]);
   const bars = useMemo(() => yearBars(written, thisYear, year), [written, thisYear, year]);
+  // The year's Days written, and each month's, counted once.
+  const months = useMemo(
+    () =>
+      Array.from({ length: 12 }, (_, i) => {
+        const key = `${year}-${String(i + 1).padStart(2, "0")}`;
+        return { key, count: countIn(written, key) };
+      }),
+    [written, year],
+  );
+  const yearCount = months.reduce((sum, m) => sum + m.count, 0);
+  // On a phone the years outgrow the width: the open one is brought into view, again once the store has been read.
+  const openBar = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    openBar.current?.scrollIntoView?.({ block: "nearest", inline: "nearest" });
+  }, [year, loaded]);
   const review = reviews.find((n) => n.title === String(year));
 
   if (!loaded) return <div className="min-h-0 flex-1" />;
@@ -83,20 +102,20 @@ export function YearScreen({
     setShade(next);
   };
   const most = Math.max(1, ...bars.map((b) => b.count));
-  const months = Array.from({ length: 12 }, (_, i) => `${year}-${String(i + 1).padStart(2, "0")}`);
   return (
     <ContentContainer className="flex min-h-0 flex-1 flex-col">
       <div className="min-h-0 flex-1 overflow-y-auto">
         <div className="mx-auto grid w-full max-w-6xl content-start gap-4 p-3 cq-md:p-6">
-          {/* Meant to scroll sideways when the years outgrow the width; a swipe never starts in it. */}
-          <nav aria-label="Years" data-no-swipe className="flex min-w-0 gap-1 overflow-x-auto pb-1">
+          {/* Scrolls sideways when the years outgrow the width. */}
+          <nav aria-label="Years" className="flex min-w-0 gap-1 overflow-x-auto pb-1">
             {bars.map((b) => (
               <button
                 key={b.year}
                 type="button"
-                aria-label={yearName(b.year, written)}
+                ref={b.year === year ? openBar : undefined}
+                aria-label={yearName(b.year, b.count)}
                 aria-current={b.year === year ? "true" : undefined}
-                onClick={() => go("year", clampedDate(b.year, parts(date).m, day))}
+                onClick={() => go("year", sameDayInYear(date, b.year))}
                 className={cn(
                   "hover:bg-accent focus-visible:ring-ring/50 flex min-h-11 min-w-11 shrink-0 flex-col items-center justify-end gap-1 rounded-md px-1 py-1 outline-none focus-visible:ring-3",
                   b.year === year && "bg-accent ring-primary ring-1",
@@ -113,23 +132,26 @@ export function YearScreen({
           </nav>
           <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
             <h2 className="text-muted-foreground min-w-0 truncate text-sm font-medium">
-              {year} · {yearName(year, written).split(", ")[1]}
+              {year} · {daysWritten(yearCount)}
             </h2>
             <div className="flex min-w-0 flex-wrap items-center gap-3">
-              <ToggleGroup aria-label="Shade by" size="touch" value={shade} onValueChange={choose}>
-                <ToggleGroupItem value="mood">Mood</ToggleGroupItem>
-                <ToggleGroupItem value="words">Words</ToggleGroupItem>
-              </ToggleGroup>
+              {/* A view switch: in the Phone dock on a phone, here on the desk. */}
+              <PhoneDock order={1}>
+                <ToggleGroup aria-label="Shade by" size="touch" value={shade} onValueChange={choose}>
+                  <ToggleGroupItem value="mood">Mood</ToggleGroupItem>
+                  <ToggleGroupItem value="words">Words</ToggleGroupItem>
+                </ToggleGroup>
+              </PhoneDock>
               <Legend shade={shade} moods={moods} />
             </div>
           </div>
           <section aria-label={String(year)} className="grid grid-cols-2 gap-2 cq-sm:grid-cols-3 cq-lg:grid-cols-4">
-            {months.map((key) => (
+            {months.map(({ key, count }) => (
               <YearMonth
                 key={key}
                 month={key}
-                name={monthName(key, written, today)}
-                count={countIn(written, key)}
+                name={monthName(key, count, today)}
+                count={count}
                 open={key === date.slice(0, 7)}
                 ahead={key > today.slice(0, 7)}
                 shadeOf={(d) => (shade === "mood" ? moodShade(moods.get(d), written.has(d)) : wordFill(words.get(d) ?? 0))}
@@ -193,7 +215,7 @@ function YearMonth({
     >
       <span aria-hidden className="flex min-w-0 items-baseline justify-between gap-2">
         <span className="min-w-0 truncate text-sm font-medium">{label}</span>
-        {!ahead && <span className="text-muted-foreground text-xs tabular-nums">{count}</span>}
+        <span className="text-muted-foreground text-xs tabular-nums">{ahead ? "ahead" : count}</span>
       </span>
       <span aria-hidden className="grid grid-cols-7 gap-0.5">
         {weeks.flatMap((w) =>

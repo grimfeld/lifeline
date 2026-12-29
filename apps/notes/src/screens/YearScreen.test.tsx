@@ -68,6 +68,9 @@ describe("Year", () => {
     const { host } = render([note("2001-02-13", "Lunch.")], "2001-02-14");
     expect(month(host, "2001-07").getAttribute("aria-label")).toBe(`${periodLabel("2001-07")}, ahead`);
     expect(month(host, "2001-06").getAttribute("aria-label")).toBe(`${periodLabel("2001-06")}, no Day written`);
+    // Seen too, in place of the count.
+    expect(month(host, "2001-07").textContent).toContain("ahead");
+    expect(month(host, "2001-06").textContent).not.toContain("ahead");
   });
 
   it("opens a month at Month, on the open Day's day of it", () => {
@@ -106,6 +109,20 @@ describe("Year", () => {
     expect(bars[2]!.getAttribute("aria-current")).toBe("true");
     act(() => bars[0]!.click());
     expect(go).toHaveBeenLastCalledWith("year", "1999-02-14");
+  });
+
+  it("brings the open year's bar into view when Year opens", () => {
+    const seen: string[] = [];
+    const before = Element.prototype.scrollIntoView;
+    Element.prototype.scrollIntoView = function (this: Element) {
+      seen.push(this.getAttribute("aria-label") ?? "");
+    };
+    try {
+      render([note("1990-05-01", "Long ago."), note("2001-02-13", "Lunch.")], "2001-02-14");
+      expect(seen).toEqual(["2001, 1 Day written"]);
+    } finally {
+      Element.prototype.scrollIntoView = before;
+    }
   });
 
   it("shows the year's review, leading to its page", () => {

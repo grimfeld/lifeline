@@ -253,14 +253,21 @@ test.describe("Journal distances · Year (#924)", () => {
     await at(page, "/app/journal?d=2001-02-14&z=year");
   });
 
-  test("on a phone each month, year and the shade switch are 44 px to touch, and Year stays inside the screen", { tag: "@phone" }, async ({ page }) => {
+  test("on a phone the shade switch sits in the Phone dock, each month, year and the switch are 44 px to touch, and Year stays inside the screen", { tag: "@phone" }, async ({ page }) => {
     await seedJournal(page, { days });
     await page.goto("/app/journal?d=2001-02-14&z=year");
     await workLocally(page);
+    // The switch beside Distance in the dock, not in Year's scrolling content.
+    const dock = page.locator("[data-phone-dock-line]");
+    const shadeBy = dock.getByRole("combobox", { name: "Shade by" });
+    await expect(shadeBy).toBeVisible();
+    await expect(page.getByRole("combobox", { name: "Shade by" })).toHaveCount(1);
+    // The dock keeps its controls inside the screen.
+    expect(await dock.evaluate((el) => el.scrollWidth <= el.clientWidth && el.getBoundingClientRect().right <= window.innerWidth)).toBe(true);
     const targets = [
       page.getByRole("region", { name: "2001" }).getByRole("button", { name: /^February 2001/ }),
       page.getByRole("navigation", { name: "Years" }).getByRole("button", { name: /^2001,/ }),
-      page.getByRole("combobox", { name: "Shade by" }),
+      shadeBy,
     ];
     for (const target of targets) {
       await expect(target).toBeVisible();

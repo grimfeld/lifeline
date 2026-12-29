@@ -85,9 +85,10 @@ switch.
   words or **Write the review**.
 - **Year** shows the open Day's year as twelve small months, each named with how many Days you
   wrote in it (a month still ahead says so). Each day is shaded by its **Mood** at first, or by
-  its **words** once you pick **Words** in **Shade by**; the legend beside it says what each shade
-  means, and this device remembers your choice. Tap a month to open it at Month. Above the
-  months, one bar per year, as tall as the Days you wrote in it: tap one to jump to that year.
+  its **words** once you pick **Words** in **Shade by** (in the Phone dock on a phone); the
+  legend over the months says what each shade means, and this device remembers your choice. Tap a month to open it at Month. Above the
+  months, one bar per year, as tall as the Days you wrote in it, the open year's in view: tap one
+  to jump to that year.
   Under them is the year's review, or **Write the review**.
 - **Writing** — at Days, Month and Year, your **Streak** (days written in a row, up to today or yesterday) and
   your **Words, last 12 months**. On a wide screen they have a column of their own; on a phone
