@@ -92,9 +92,22 @@ it("offers Thought first, then Person, Place and the user's own types, and makes
   expect(await allDocuments()).toEqual([]);
 });
 
+it("focuses the list of choices, named, its first choice the active one, so a screen reader says what Enter picks", async () => {
+  await follow();
+  await until(() => expect(document.activeElement?.getAttribute("role")).toBe("listbox"));
+  const list = document.activeElement!;
+  expect(list.getAttribute("aria-label")).toBe("What to make");
+  await until(() => {
+    const active = document.getElementById(list.getAttribute("aria-activedescendant") ?? "");
+    expect(active?.getAttribute("role")).toBe("option");
+    expect(active?.textContent).toMatch(/^Thought/);
+  });
+});
+
 it("Enter makes a Thought titled by the link's words", async () => {
   await follow();
-  act(() => void offer()!.querySelector("[cmdk-root]")!.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true })));
+  await until(() => expect(document.activeElement?.getAttribute("role")).toBe("listbox"));
+  act(() => void document.activeElement!.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true })));
   await until(async () => expect(await titles("thought")).toEqual(["Léa Martin"]));
   expect(offer()).toBeNull();
 });

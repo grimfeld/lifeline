@@ -1,4 +1,4 @@
-import { useMemo, useState, useSyncExternalStore } from "react";
+import { useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type RefObject } from "react";
 import {
   aliasWrite,
   allDocuments,
@@ -12,7 +12,7 @@ import {
   useDocumentTypes,
   type Document,
 } from "@lifeline/core";
-import { cn, Command, CommandGroup, CommandItem, CommandList, CommandShortcut, Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, toast, useNarrow } from "@lifeline/ui";
+import { cn, Command, CommandGroup, CommandItem, CommandList, CommandShortcut, Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, toast, useCommandState, useNarrow } from "@lifeline/ui";
 import { useOpenDocument } from "./openDocument";
 import { askedLink, lastAskedLink, linkOffer, offerLink, subscribeLinkOffer, type LinkOfferEntry } from "./linkOffer";
 
@@ -47,6 +47,7 @@ export function LinkOfferHost() {
   const narrow = useNarrow();
   const openDoc = useOpenDocument();
   const entries = useMemo(() => linkOffer({ types, intakes: allIntakes() }), [types]);
+  const list = useRef<HTMLDivElement>(null);
 
   async function opened(words: string, made: Document) {
     try {
@@ -78,16 +79,24 @@ export function LinkOfferHost() {
   return (
     <>
       <Dialog open={name !== null} onOpenChange={(o) => !o && offerLink(null)}>
-        <DialogContent className="gap-3 p-0 sm:max-w-sm">
+        <DialogContent
+          className="gap-3 p-0 sm:max-w-sm"
+          // The named list of choices takes the focus, not its first button: it says which choice is active,
+          // Enter picks it (a Thought, first) and the arrows move between them.
+          onOpenAutoFocus={(e) => {
+            e.preventDefault();
+            list.current?.focus();
+          }}
+        >
           <DialogHeader className="min-w-0 px-4 pt-4 pr-10">
             {/* The words may be as long as a person can type: they wrap, never spill. */}
             <DialogTitle className="min-w-0 [overflow-wrap:anywhere]">Make “{name ?? lastAskedLink()}”</DialogTitle>
             <DialogDescription>It has no page yet. Pick what it is: Enter makes a Thought.</DialogDescription>
           </DialogHeader>
           {name !== null && (
-            // Focused on open, so Enter picks the first choice and the arrows move between them.
-            <Command label="What to make" className="bg-transparent pb-2 outline-none" tabIndex={0} autoFocus>
-              <CommandList className="max-h-none">
+            <Command className="bg-transparent pb-2">
+              <NameActive list={list} />
+              <CommandList ref={list} label="What to make" className="max-h-none outline-none">
                 <CommandGroup>
                   {entries.map((e, i) => (
                     <CommandItem key={e.key} value={e.key} onSelect={() => void choose(name, e)} className={cn("min-w-0", narrow && "min-h-11")}>
@@ -112,6 +121,19 @@ export function LinkOfferHost() {
       )}
     </>
   );
+}
+
+/**
+ * Names the active choice on the focused list (`aria-activedescendant`) from the moment it opens:
+ * cmdk names it only once the choice moves, as it picks the first before that one draws itself picked.
+ */
+function NameActive({ list }: { list: RefObject<HTMLDivElement | null> }) {
+  const value = useCommandState((s) => s.value);
+  useLayoutEffect(() => {
+    const active = list.current?.querySelector<HTMLElement>('[cmdk-item][aria-selected="true"]');
+    if (active) list.current!.setAttribute("aria-activedescendant", active.id);
+  }, [value, list]);
+  return null;
 }
 
 /** The Intake's icon, or the type's own, as the Selection menu shows them. */

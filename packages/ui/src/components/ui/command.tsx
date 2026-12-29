@@ -185,6 +185,7 @@ function CommandShortcut({
 
 export {
   defaultFilter as commandDefaultFilter,
+  useCommandState,
   Command,
   CommandDialog,
   CommandInput,
