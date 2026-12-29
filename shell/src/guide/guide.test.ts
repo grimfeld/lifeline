@@ -107,5 +107,8 @@ describe("the Guide", () => {
     // An App screen's page is its Module's: the Journal's Reviews (ADR 0148) and a review in it.
     expect(guideSlugForPath("/app/journal/p")).toBe("journal");
     expect(guideSlugForPath("/app/journal/p/2026-W42")).toBe("journal");
+    // A Module page of the Journal's own: its Overview (spec #903).
+    expect(guideSlugForPath("/module/journal/overview")).toBe("journal");
+    expect(guideSlugForPath("/module/journal/settings")).toBe("journal");
   });
 });

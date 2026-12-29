@@ -5,7 +5,8 @@ year, the moments you keep as Memories, and the people, places and other kinds o
 about.
 
 Its places, in the sidebar (on a phone, the tabs in the Phone dock): **Write**, **Reviews**,
-**Memories** and **Types**, with Templates as a tab of Types. Below them on the desk sit the links to its raw data.
+**Memories**, **Types**, with Templates as a tab of Types, **Overview** and **Settings**. Below them on the desk sit
+the links to its raw data. Opening the Journal from the Hub shows today's Day, unless its **Settings** say otherwise.
 
 ## Journal
 
@@ -185,13 +186,16 @@ switch.
 - **Quick capture** — one line appended to today's Day with the time. Where: the Capture sheet,
   the palette. Ctrl+Enter (⌘+Enter) saves.
 - **Document types & templates…** — opens the Bases, where every type and its fields live.
-  Where: the palette.
+  Where: the palette, or the Journal's **Settings**.
 - **Clean up unused attachments…** — lists images no page embeds any more and removes them on
-  request. Where: the palette.
+  request. Where: the palette, or the Journal's **Settings**.
 
 ### The Private folder
 
-A folder whose pages are hidden until you unlock it with a password. Where: the palette.
+A folder whose pages are hidden until you unlock it with a password, and kept from Claude. It is
+not encryption: its pages are stored and synced as plain text ([Documents](documents.md)). Where: the palette, or
+**Private folder** in the Journal's **Settings**, which also says whether it is set up, locked
+or unlocked.
 
 - **Set up private notes…** — choose the password; shown until the folder exists.
 - **Unlock private notes…** — shows its pages on this device.
@@ -199,9 +203,37 @@ A folder whose pages are hidden until you unlock it with a password. Where: the 
 - **Change private notes password…**
 - **Turn off private notes…** — offered while it is unlocked.
 
+### Overview
+
+The Journal's Cards on one page, a grid you may rearrange as on any Module's Overview.
+
+- It starts with the ten Cards that need nothing chosen first: **Journal**, **Daylog**, **Quick
+  capture**, **On this day**, **Journal streak**, **Writing stats**, **Recent notes**, **People
+  I've seen**, **Unresolved links** and **Random note**.
+- **Edit** (on a phone, in the Phone dock) to move, resize, configure or remove Cards; **Add card**
+  offers the other five, **Mentions of…**, **Pinned note**, **Folder**, **Tag** and **Saved
+  search**, with the Journal's Cards listed first. Each Card keeps the settings you give it.
+- **Reset to default** (in the **⋯** menu, once you have changed it) brings the ten back. Emptied,
+  the page offers **Add card** and **Reset to default**.
+- Each Workspace keeps its own arrangement.
+
+### Settings
+
+The last of the Journal's places. In order:
+
+- **Open the Journal at** — what opening the Journal from the Hub shows: **Today's Day** (at
+  first), **Where I left off** (the place you last had open in the Journal), or **The month**
+  (this month's review). This device keeps the choice; another device keeps its own. **Open
+  today** and links to a date still go where they say, and a Journal Window already open at the desk
+  comes to the front as it is. A choice that can't be saved says so, and
+  the earlier one stays.
+- **Types and Templates** — **Document types & templates…**, as in the palette: the Bases.
+- **Private folder** — whether it is set up, locked or unlocked, and its Commands (below).
+- **Unused attachments** — **Clean up unused attachments…**, as in the palette.
+
 ### Cards
 
-Place these on a Screen or any Overview.
+Place these on a Screen or any Overview, the Journal's own included.
 
 - **Journal** — a day's page at a glance with its mood; click to write. Setting: day offset
   (0 today, -1 yesterday…).

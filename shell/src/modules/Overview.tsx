@@ -1,12 +1,14 @@
 import { useMemo, useState, type ComponentType } from "react";
 import {
   Button,
+  cn,
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
   PhoneDock,
   Tip,
+  useNarrow,
 } from "@lifeline/ui";
 import {
   appsOfModule,
@@ -53,6 +55,8 @@ export function overviewPage(opts: {
   const Above = opts.above;
   return function Overview() {
     const ws = useCurrentWorkspace();
+    const narrow = useNarrow();
+    const size = narrow ? "touch" : "default";
     const [editing, setEditing] = useState(false);
     const [pickerOpen, setPickerOpen] = useState(false);
     const defaults = useMemo(() => defaultOverview(opts.defaults), []);
@@ -78,11 +82,11 @@ export function overviewPage(opts: {
           <PhoneDock>
             <div className="ml-auto flex items-center gap-1 max-md:contents">
               {editing && (
-                <Button variant="outline" onClick={() => setPickerOpen(true)}>
+                <Button size={size} variant="outline" onClick={() => setPickerOpen(true)}>
                   <Plus /> Add card
                 </Button>
               )}
-              <Button variant={editing ? "default" : "outline"} onClick={() => setEditing((e) => !e)}>
+              <Button size={size} variant={editing ? "default" : "outline"} onClick={() => setEditing((e) => !e)}>
                 {editing ? <Check /> : <LayoutGrid />}
                 {editing ? "Done" : "Edit"}
               </Button>
@@ -90,7 +94,8 @@ export function overviewPage(opts: {
                 <DropdownMenu>
                   <Tip label="Overview actions">
                     <DropdownMenuTrigger asChild>
-                      <Button size="icon" variant="ghost">
+                      {/* ui-allow: control-size — a thumb's 44 px when narrow; the kit's touch size isn't an icon size, so the Phone dock's line would stretch it */}
+                      <Button size="icon" variant="ghost" className={cn("shrink-0", narrow && "size-11")}>
                         <MoreHorizontal />
                       </Button>
                     </DropdownMenuTrigger>
@@ -112,10 +117,10 @@ export function overviewPage(opts: {
           <div className="text-muted-foreground flex h-40 flex-col items-center justify-center gap-3 text-sm">
             No cards here.
             <div className="flex flex-wrap justify-center gap-2">
-              <Button variant="outline" onClick={addFirst}>
+              <Button size={size} variant="outline" onClick={addFirst}>
                 <Plus /> Add card
               </Button>
-              <Button variant="ghost" onClick={() => void resetOverview(opts.moduleId)}>
+              <Button size={size} variant="ghost" onClick={() => void resetOverview(opts.moduleId)}>
                 <RotateCcw /> Reset to default
               </Button>
             </div>
