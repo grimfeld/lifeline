@@ -87,6 +87,9 @@ export function JournalScreen() {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- keyed on the distance, the Day and its note's id; `creating` only guards a second create and must not re-run it
   }, [distance, date, today, note?.id]);
 
+  // Page and Days read a Day down the page.
+  const readDown = distance === "page" || distance === "days";
+
   return (
     <div className="flex h-full min-h-0 flex-col">
       <PhoneDock>
@@ -133,9 +136,9 @@ export function JournalScreen() {
         </div>
       </PhoneDock>
       {/* Where a Day is read down the page, its column is a sheet with a surround (#885). */}
-      <div className={cn("flex min-h-0 flex-1", (distance === "page" || distance === "days") && "bg-page-surround")}>
+      <div className={cn("flex min-h-0 flex-1", readDown && "bg-page-surround")}>
         {/* With the margin hidden at the desk, the Day keeps a readable width rather than the whole desk; below it (a Sheet there) it keeps the narrow layout's full width. Month takes the width, for the month and the picked Day beside it, and Year for its months. */}
-        <div className={cn("group/day flex min-w-0 flex-1 flex-col", distance === "page" && "page-sheet", !margin.shown && margin.desk && distance !== "month" && distance !== "year" && "mx-auto max-w-3xl")} {...swipe}>
+        <div className={cn("group/day flex min-w-0 flex-1 flex-col", distance === "page" && "page-sheet", !margin.shown && margin.desk && readDown && "mx-auto max-w-3xl")} {...swipe}>
           {distance === "days" ? (
             <DaysScreen dailies={dailies} weeks={weeks ?? NO_DAYS} written={written} date={date} today={today} loaded={read !== undefined && weeks !== undefined} index={index} go={goTo} />
           ) : distance === "month" ? (
