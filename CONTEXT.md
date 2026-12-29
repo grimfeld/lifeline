@@ -540,6 +540,10 @@ _Avoid_: daily note (old name), journal entry, log, diary page, entry (a Stat's)
 The Journal's review Documents for a longer stretch, one each per ISO week (`2026-W42`), month, quarter and year, titled by that stretch: each with its own Template, the Daylog rolled up over its days, and a way through to the Days and shorter stretches inside it.
 _Avoid_: weekly note, review (a Review is my words on a work), period summary
 
+### Distance
+How far out the Journal is read, one of four, moved between with one row of tabs: **Page** (one Day, to write), **Days** (the Days one under the other, newest first, quiet stretches folded and each week leading to its review), **Month** and **Year**. Every distance keeps the open Day, and the distance is in the address. "Month" the distance is a way of reading the Journal, not a Month, the review Document of that month.
+_Avoid_: zoom level, view, mode, scale
+
 ### Margin
 What lies beside a Day in the Journal, in this order: its **Links** (the Day's Memories with Remember, its unlinked names, its Backlinks and its Local graph), its **month** as a small calendar (not the Calendar App), the **Reviews** it belongs to, and **On this day**. At the desk it is a column beside the page that one button, or `Ctrl+\` (`⌘\` on a Mac), shows and hides; the choice is kept on the device, never synced, and the page keeps a readable width while it is hidden, the button counting the Day's unlinked names. Below the desk's width (a phone, a narrow Window) one button opens it instead, as a Sheet with a tab for each part, all in view on a phone too; following anything in it closes it. Today's parts, gathered under one name: nothing in it is stored.
 _Avoid_: sidebar, side column, aside, panel (the editor's links panel)

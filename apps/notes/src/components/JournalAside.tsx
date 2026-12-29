@@ -1,14 +1,16 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useState, type Ref } from "react";
-import { Link, useNavigate } from "react-router";
+import { Link, useNavigate, useSearchParams } from "react-router";
 import { chordLabel, excerpt, formatHuman, todayStr, useAllDocumentsFresh, useLinkIndex, useUnlinkedIn, type DateStr, type Document, type LinkIndex } from "@lifeline/core";
 import { Button, Sheet, SheetContent, SheetTitle, Tabs, TabsContent, TabsList, TabsTrigger, Tip, cn, useNarrow } from "@lifeline/ui";
 import { PanelBottomOpen, PanelRightClose, PanelRightOpen } from "lucide-react";
 import { useNotes } from "../data/repo";
 import { isMarginKey, marginShown, marginTab, marginTabs, marginToggleName, storeMargin, withUnlinked, type MarginTab } from "../domain/margin";
+import { distanceHref, readAddress } from "../domain/distance";
 import { onThisDay } from "../domain/journalStats";
 import { writtenDates } from "../domain/written";
 import { PERIOD_KINDS, PERIOD_LABELS, periodKey, periodLabel, periodRange } from "../domain/periods";
 import { DAILY, PERIOD_TYPES, journalHref, periodHref, type Note } from "../domain/types";
+import { DaysStats } from "./DaysStats";
 import { JournalCalendar } from "./JournalCalendar";
 import { JournalLinks } from "./JournalLinks";
 import { PeriodReports } from "./TypeReports";
@@ -157,9 +159,10 @@ function useJournalNotes(): JournalNotes {
   return { notes, dailies, written };
 }
 
-/** The margin's month, paging by itself; a day picked opens (and `onFollow` closes a Sheet). On a phone's Sheet (`touch`), 44 px to a thumb. */
+/** The margin's month, paging by itself; a day picked opens at the distance the Journal is read at (and `onFollow` closes a Sheet). On a phone's Sheet (`touch`), 44 px to a thumb. */
 function MarginCalendar({ date, open, written, touch, onFollow }: { date: DateStr; open?: DateStr; written: Set<string>; touch?: boolean; onFollow?: () => void }) {
   const navigate = useNavigate();
+  const [params] = useSearchParams();
   return (
     <JournalCalendar
       date={date}
@@ -168,7 +171,8 @@ function MarginCalendar({ date, open, written, touch, onFollow }: { date: DateSt
       touch={touch}
       onPick={(d) => {
         onFollow?.();
-        navigate(journalHref(d, todayStr()));
+        const today = todayStr();
+        navigate(distanceHref(readAddress(params, today).distance, d, today));
       }}
     />
   );
@@ -234,9 +238,10 @@ const TAB_LABELS: Record<MarginTab, string> = { links: "Links", calendar: "Calen
  * column: one button (in the Phone dock on a phone) opening it as a bottom
  * Sheet, a tab for each of its parts — Links (on a Day), Calendar, Reviews and
  * On this day. Following anything in it (a link, a day, a review) closes it.
- * Its badge counts the Day's names not linked.
+ * Its badge counts the Day's names not linked. With `stats` (at Days), the
+ * Calendar tab also shows the writing streak and words (`DaysStats`).
  */
-export function MarginSheetButton({ date, doc, index }: { date: DateStr; doc?: Document; index: LinkIndex }) {
+export function MarginSheetButton({ date, doc, index, stats }: { date: DateStr; doc?: Document; index: LinkIndex; stats?: boolean }) {
   const [open, setOpen] = useState(false);
   const [picked, setPicked] = useState<MarginTab>("links");
   const narrow = useNarrow();
@@ -274,7 +279,7 @@ export function MarginSheetButton({ date, doc, index }: { date: DateStr; doc?: D
                   <JournalLinks docId={doc.id} doc={doc} index={index} graph onFollow={close} />
                 </TabsContent>
               )}
-              <SheetSections date={date} open={doc ? date : undefined} touch={narrow} onFollow={close} />
+              <SheetSections date={date} open={doc ? date : undefined} touch={narrow} onFollow={close} stats={stats} />
             </div>
           </Tabs>
         </SheetContent>
@@ -284,12 +289,17 @@ export function MarginSheetButton({ date, doc, index }: { date: DateStr; doc?: D
 }
 
 /** The Sheet's Calendar, Reviews and On this day panels, reading the store once for the three. */
-function SheetSections({ date, open, touch, onFollow }: { date: DateStr; open?: DateStr; touch: boolean; onFollow: () => void }) {
+function SheetSections({ date, open, touch, onFollow, stats }: { date: DateStr; open?: DateStr; touch: boolean; onFollow: () => void; stats?: boolean }) {
   const journal = useJournalNotes();
   return (
     <>
       <TabsContent value="calendar">
         <MarginCalendar date={date} open={open} written={journal.written} touch={touch} onFollow={onFollow} />
+        {stats && (
+          <div className="mt-4">
+            <DaysStats dailies={journal.dailies} written={journal.written} today={todayStr()} sheet />
+          </div>
+        )}
       </TabsContent>
       <TabsContent value="reviews">
         <MarginReviews date={date} notes={journal.notes} touch={touch} sheet />
