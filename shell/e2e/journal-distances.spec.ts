@@ -78,6 +78,9 @@ test.describe("Journal distances · beside Days and its keys (#920)", () => {
     await at(page, "/app/journal?d=2001-02-14&z=days");
     await expect(page.getByRole("list", { name: "Days" })).toBeVisible();
     await expect(page.getByText("Words, last 12 months")).toBeHidden();
+    // The open Day's date, which goes to Page, is 44 px high to touch.
+    const date = page.getByRole("list", { name: "Days" }).locator("[aria-current='date'] > button").first();
+    expect((await date.boundingBox())!.height).toBeGreaterThanOrEqual(44);
 
     await page.getByRole("button", { name: /^Margin/ }).click();
     const sheet = page.getByRole("dialog", { name: "Margin" });

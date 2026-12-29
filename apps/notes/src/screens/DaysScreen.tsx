@@ -182,7 +182,8 @@ function QuietLine({ row, toggle }: { row: QuietRow; toggle: (row: QuietRow) => 
 function OpenDay({ ref, dateRef, row, note, index, go }: { ref: React.Ref<HTMLLIElement>; dateRef: React.Ref<HTMLButtonElement>; row: DayRow; note: Note | undefined; index: LinkIndex; go: (distance: Distance, date: DateStr) => void }) {
   return (
     <li ref={ref} data-date={row.date} aria-current="date" className={cn("bg-card grid min-w-0 gap-2 rounded-lg border p-3 cq-md:p-4", "border-primary")}>
-      <button ref={dateRef} type="button" onClick={() => go("page", row.date)} className="hover:text-primary focus-visible:ring-ring/50 w-fit max-w-full rounded-md text-left font-medium outline-none focus-visible:ring-3">
+      {/* 44 px high to touch in the narrow layout. */}
+      <button ref={dateRef} type="button" onClick={() => go("page", row.date)} className="hover:text-primary focus-visible:ring-ring/50 flex w-fit max-w-full items-center rounded-md text-left font-medium outline-none focus-visible:ring-3 cq-max-md:min-h-11">
         {formatHuman(row.date)}
       </button>
       {row.written && note ? (
