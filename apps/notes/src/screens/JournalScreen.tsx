@@ -10,6 +10,7 @@ import { nearestWrittenDay, type Nearest } from "../domain/nearest";
 import { isWrittenDay, writtenDates } from "../domain/written";
 import { JournalAside } from "../components/JournalAside";
 import { JournalLinksButton } from "../components/JournalLinks";
+import { JournalFoot } from "../components/JournalFoot";
 import { DayStrip } from "../components/DayStrip";
 import { useJournalPaging } from "../components/useJournalPaging";
 import { ensureDailyNote } from "../data/repo";
@@ -21,6 +22,7 @@ import { ensureDailyNote } from "../data/repo";
  * dock above the Phone bar on a phone) and, on a wide desk, the month, the
  * reviews the day belongs to and the same day in earlier years beside it.
  * Today's Day is created on first visit so writing can start immediately.
+ * Under the body, its foot leads to the day before and the day after.
  */
 export function JournalScreen() {
   const [params] = useSearchParams();
@@ -37,6 +39,7 @@ export function JournalScreen() {
   const written = writtenDates(dailies);
   // A Day holding only its Template is not written either: both offer the nearest written Days.
   const near = isWrittenDay(note) ? undefined : nearestWrittenDay(dailies, date);
+  const foot = <JournalFoot date={date} today={today} written={written} />;
   const strip = Array.from({ length: 14 }, (_, i) => addDays(date, i - 10));
 
   const [creating, setCreating] = useState(false);
@@ -104,16 +107,20 @@ export function JournalScreen() {
               linksPanel={false}
               onDeleted={() => navigate(JOURNAL_HREF)}
             />
+            {foot}
           </div>
         ) : (
-          <div className="text-muted-foreground flex min-w-0 flex-1 flex-col items-center justify-center gap-3 p-4 text-center text-sm">
-            <div>
-              Nothing written on <span className="text-foreground font-medium">{formatHuman(date)}</span>.
+          <div className="flex min-w-0 flex-1 flex-col">
+            <div className="text-muted-foreground flex min-h-0 flex-1 flex-col items-center justify-center gap-3 p-4 text-center text-sm">
+              <div>
+                Nothing written on <span className="text-foreground font-medium">{formatHuman(date)}</span>.
+              </div>
+              <Button onClick={() => void ensureDailyNote(date)}>
+                <PenLine /> Start writing
+              </Button>
+              {near && <NearestDays near={near} today={today} />}
             </div>
-            <Button onClick={() => void ensureDailyNote(date)}>
-              <PenLine /> Start writing
-            </Button>
-            {near && <NearestDays near={near} today={today} />}
+            {foot}
           </div>
         )}
         {/* Kept on a date with no Day, so the calendar stays to carry on from (#206). */}

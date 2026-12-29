@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { daysOf, isoWeek, dayLine, journalPageOf, kindOfKey, partsOf, periodKey, periodLabel, periodRange, shiftPeriod } from "./periods";
+import { dayFoot, daysOf, isoWeek, dayLine, journalPageOf, kindOfKey, partsOf, periodKey, periodLabel, periodRange, shiftPeriod } from "./periods";
 
 describe("isoWeek", () => {
   it("follows the Thursday rule at year edges", () => {
@@ -114,5 +114,26 @@ describe("dayLine", () => {
 
   it("names the year when it is not today's", () => {
     expect(dayLine("2001-02-14", "2026-12-29", "en-GB")).toEqual({ date: "Wednesday 14 February 2001", note: "W07" });
+  });
+});
+
+describe("dayFoot", () => {
+  it("leads to the day before and the day after, each with its date line", () => {
+    expect(dayFoot("2026-12-29", "2026-12-29", new Set(), "en-GB")).toEqual({
+      before: { date: "2026-12-28", label: "Monday 28 December", written: false },
+      after: { date: "2026-12-30", label: "Wednesday 30 December", written: false },
+    });
+  });
+
+  it("crosses month and year edges, naming the year when it is not today's", () => {
+    const foot = dayFoot("2027-01-01", "2026-12-29", new Set(), "en-GB");
+    expect(foot.before).toMatchObject({ date: "2026-12-31", label: "Thursday 31 December" });
+    expect(foot.after).toMatchObject({ date: "2027-01-02", label: "Saturday 2 January 2027" });
+  });
+
+  it("says which of the two is written", () => {
+    const foot = dayFoot("2026-03-01", "2026-12-29", new Set(["2026-02-28"]), "en-GB");
+    expect(foot.before.written).toBe(true);
+    expect(foot.after.written).toBe(false);
   });
 });

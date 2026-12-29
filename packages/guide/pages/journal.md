@@ -31,6 +31,8 @@ and the Templates every kind of page starts from.
 - Going back years: type a date or a period alone in the palette (Ctrl+K) — `2023-03-14`,
   `2023-W11`, `2023-03`, `2023-Q1`, `2023` — and pick the row at the top to open it.
 - An older day with no page shows **Start writing**.
+- At the foot of the page are the day before and the day after, written or not: tap one to open
+  it. Opening a day with no page from there makes nothing; it shows **Start writing**.
 - On a wide screen a column sits beside the page:
   - the page's **links** — names in your text you could link, and what links to this Day;
   - the **month** as a small calendar, days you wrote dotted — tap one to open it;
