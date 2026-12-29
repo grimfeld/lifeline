@@ -1,7 +1,6 @@
-import { Link } from "react-router";
-import { Button, cn, useNarrow } from "@lifeline/ui";
+import { cn, useNarrow } from "@lifeline/ui";
 import type { DateStr } from "@lifeline/core";
-import { ArrowLeft, ArrowRight } from "lucide-react";
+import { FootLink as Foot, MarginFoot } from "@lifeline/editor";
 import { dayFoot, type FootDay } from "../domain/periods";
 import { journalHref } from "../domain/types";
 
@@ -19,10 +18,10 @@ export function JournalFoot({ date, today, written }: { date: DateStr; today: Da
     // On a narrow page it steps aside while What happened is unfolded, so the text under the list keeps its room (#887).
     // While you write on a phone the editor's key bar lies over it, so no tap reaches it there: it gives its room to the caret.
     // ui-allow: viewport-breakpoint — follows the key bar, which only a phone has: in a narrow Window the foot stays in reach of the mouse.
-    <nav aria-label="Day before and after" className="flex min-w-0 shrink-0 items-center justify-between gap-2 border-t px-2 py-1 cq-md:px-3 cq-max-md:group-has-[[data-day-list]:not([hidden])]/day:hidden max-md:group-has-[.cm-focused]/day:hidden">
+    <MarginFoot label="Day before and after" className="cq-max-md:group-has-[[data-day-list]:not([hidden])]/day:hidden max-md:group-has-[.cm-focused]/day:hidden">
       <FootLink day={before} today={today} side="before" />
       <FootLink day={after} today={today} side="after" />
-    </nav>
+    </MarginFoot>
   );
 }
 
@@ -30,14 +29,10 @@ function FootLink({ day, today, side }: { day: FootDay; today: DateStr; side: "b
   const narrow = useNarrow();
   const name = `${side === "before" ? "Previous Day" : "Next Day"}, ${day.label}${day.written ? ", written" : ""}`;
   return (
-    <Button asChild size={narrow ? "touch" : "sm"} variant="ghost" className={cn("max-w-1/2 min-w-0", !day.written && "text-muted-foreground")}>
-      <Link to={journalHref(day.date, today)} aria-label={name}>
-        {side === "before" && <ArrowLeft />}
-        <span className="truncate">{narrow ? day.short : day.label}</span>
-        {/* Written, marked as the calendar marks it: not by colour alone. */}
-        {day.written && <span aria-hidden className="bg-primary size-1 shrink-0 rounded-full" />}
-        {side === "after" && <ArrowRight />}
-      </Link>
-    </Button>
+    <Foot to={journalHref(day.date, today)} name={name} side={side} className={cn("max-w-1/2", !day.written && "text-muted-foreground")}>
+      <span className="truncate">{narrow ? day.short : day.label}</span>
+      {/* Written, marked as the calendar marks it: not by colour alone. */}
+      {day.written && <span aria-hidden className="bg-primary size-1 shrink-0 rounded-full" />}
+    </Foot>
   );
 }
