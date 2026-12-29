@@ -52,6 +52,35 @@ describe("searchDocuments", () => {
   });
 });
 
+describe("searchDocuments: letters written another way", () => {
+  const ids = (docs: Document[], q: string) => searchDocuments(docs, q).map((h) => h.doc.id);
+  it("matches whatever the accents and capitals, on either side, in titles and bodies", () => {
+    const docs = [note("body", "2019-07-14", "Une journée d'ÉTÉ à la plage"), note("title", "Été indien", "")];
+    expect(ids(docs, "ete").sort()).toEqual(["body", "title"]);
+    expect(ids(docs, "été").sort()).toEqual(["body", "title"]);
+    expect(ids([note("plain", "Menu", "un cafe noir")], "café")).toEqual(["plain"]);
+  });
+  it("matches an accent stored as its own character, and keeps the words around the match in place", () => {
+    const [hit] = searchDocuments([note("a", "Menu", `${"cafe\u0301 ".repeat(40)}lighthouse${" İstanbul".repeat(40)}`)], "lighthouse");
+    expect(hit?.snippet).toContain("café lighthouse İstanbul");
+  });
+  it("matches a curly apostrophe, as a phone types it, with a straight one, and back", () => {
+    expect(ids([note("a", "Menu", "l’école est finie")], "l'école")).toEqual(["a"]);
+    expect(ids([note("a", "Menu", "I don't know")], "don’t know")).toEqual(["a"]);
+  });
+  it("reads any run of spaces in the query as one", () => {
+    expect(ids([note("a", "Menu", "the letter\nabout Marie")], "letter  about")).toEqual(["a"]);
+  });
+  it("finds a word typed with the marks a body's words are read without", () => {
+    expect(ids([note("a", "Menu", "see my_file here")], "my_file")).toEqual(["a"]);
+    expect(ids([note("a", "Menu", "nothing here")], "***")).toEqual([]);
+  });
+  it("puts the page titled exactly so first, so the limit never drops it", () => {
+    const docs = [note("exact", "Harbour", "", "2020-01-01"), note("newer", "Harbour lights", "", "2026-01-01"), note("newest", "Old harbour", "", "2026-02-01")];
+    expect(searchDocuments(docs, "harbour", () => [], 1).map((h) => h.doc.id)).toEqual(["exact"]);
+  });
+});
+
 describe("searchPages (the palette's search)", () => {
   const types: Record<string, Partial<DocumentTypeDef>> = {
     daily: { body: "required" },

@@ -5,6 +5,8 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { initApps, lockPrivate, putDocument, setPrivatePassword, type DocumentTypeDef } from "@lifeline/core";
 import { Command, CommandList } from "@lifeline/ui";
+import { MemoryRouter } from "react-router";
+import { CommandPalette } from "./CommandPalette";
 import { PalettePages } from "./PalettePages";
 
 /** The palette's page search (#899), over the real store: what it lists, what it opens, and what it says when nothing matches. */
@@ -80,4 +82,37 @@ it("never lists a page behind the Private lock while it is locked", async () => 
   await draw("lighthouse");
   expect(options().map((o) => o.textContent).join(" ")).not.toContain("keeper");
   expect(options()).toHaveLength(1);
+});
+
+it("never says there are no results while the pages are still being read", async () => {
+  root = createRoot(document.body.appendChild(document.createElement("div")));
+  await act(async () =>
+    root!.render(
+      <MemoryRouter>
+        <CommandPalette />
+      </MemoryRouter>,
+    ),
+  );
+  await act(async () => void window.dispatchEvent(new KeyboardEvent("keydown", { key: "k", ctrlKey: true, bubbles: true })));
+  await wait();
+  const input = document.querySelector<HTMLInputElement>('[data-slot="command-input"]')!;
+  const said: string[] = [];
+  const watch = new MutationObserver(() => said.push(document.querySelector('[data-slot="command-empty"]')?.textContent ?? ""));
+  watch.observe(document.body, { childList: true, subtree: true });
+  const type = async (text: string) => {
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(input, text);
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    await wait();
+  };
+  await type("zq");
+  expect(said.at(-1)).toBe("No results.");
+  // From an empty query, so that the message would have to be drawn anew.
+  await type("");
+  said.length = 0;
+  await type("zqxzqx");
+  watch.disconnect();
+  expect(document.body.textContent).toContain("Nothing found in your pages.");
+  expect(said).not.toContain("No results.");
 });

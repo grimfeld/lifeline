@@ -19,6 +19,11 @@ import { FileText } from "lucide-react";
  * below every Command a query matches.
  */
 export const PAGE_MARK = "\u0000page";
+/**
+ * Whether the palette searches pages for `query`: from three letters, and not while a `!` makes
+ * it an inline line (ADR 0088). `PalettePages` then says itself when nothing is found.
+ */
+export const searchesPages = (query: string) => !query.includes("!") && query.trim().length >= PAGE_SEARCH_MIN;
 /** The palette lists this many pages at most: it finds one, it isn't the Vault's search. */
 const PAGE_LIMIT = 20;
 

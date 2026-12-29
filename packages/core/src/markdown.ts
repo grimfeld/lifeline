@@ -360,12 +360,12 @@ export function parseBlockOptions(body: string): Record<string, string> {
   return out;
 }
 
-/** First ~n chars of prose (no frontmatter, no fences, no markdown syntax) for previews. */
 /** The first `n` characters of `plain`, the last one an ellipsis when it is cut. */
 export function clip(plain: string, n: number): string {
   return plain.length > n ? plain.slice(0, n - 1) + "…" : plain;
 }
 
+/** First ~n chars of prose (no frontmatter, no fences, no markdown syntax) for previews. */
 export function excerpt(text: string, n = 160): string {
   const { content } = splitFrontmatter(text);
   const plain = content

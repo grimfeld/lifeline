@@ -36,7 +36,7 @@ import { CalendarDays, CircleHelp, LayoutDashboard, MapPin, Terminal } from "luc
 import { guideHref } from "../guide/guidePlace";
 import { entryIcon, foldMembers } from "../capture/captureParts";
 import { InlineLine } from "./InlineLine";
-import { PAGE_MARK, PalettePages } from "./PalettePages";
+import { PAGE_MARK, PalettePages, searchesPages } from "./PalettePages";
 
 type DialogCommand = CommandDef & { appId: string };
 
@@ -208,7 +208,8 @@ export function CommandPalette() {
           }}
         />
         <CommandList>
-          <CommandEmpty>No results.</CommandEmpty>
+          {/* While pages are searched, they say it: "No results." would show while they are still being read. */}
+          {(openFold || !searchesPages(search)) && <CommandEmpty>No results.</CommandEmpty>}
           {openFold ? (
             <CommandGroup heading={openFold.title}>
               {foldMembers(openFold).map(({ entry, label }) => {
