@@ -78,9 +78,10 @@ export function DaysScreen({
   }, [win.from, win.to, rows]); // eslint-disable-line react-hooks/exhaustive-deps -- `win` is new each render; its bounds are what matter
 
   const open = useRef<HTMLLIElement>(null);
+  // Again once the store has been read: until then the open Day isn't drawn.
   useEffect(() => {
     open.current?.scrollIntoView?.({ block: "nearest" });
-  }, [date]);
+  }, [date, loaded]);
 
   if (!loaded) return <div className="min-h-0 flex-1" />;
   if (written.size === 0)

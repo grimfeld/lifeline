@@ -57,11 +57,11 @@ function render(dailies: Note[], date: string, opts: { loaded?: boolean; weeks?:
   const host = document.createElement("div");
   document.body.append(host);
   root = createRoot(host);
-  const show = (day: string) =>
+  const show = (day: string, loaded = opts.loaded ?? true) =>
     act(() =>
       root!.render(
         <MemoryRouter>
-          <DaysScreen dailies={dailies} weeks={opts.weeks ?? []} written={writtenDates(dailies)} date={day} today={TODAY} loaded={opts.loaded ?? true} index={index} go={go} />
+          <DaysScreen dailies={dailies} weeks={opts.weeks ?? []} written={writtenDates(dailies)} date={day} today={TODAY} loaded={loaded} index={index} go={go} />
         </MemoryRouter>,
       ),
     );
@@ -116,6 +116,22 @@ describe("Days", () => {
     const { host } = render([], TODAY, { loaded: false });
     expect(host.textContent).not.toContain("No Day written yet");
     expect(rows(host)).toEqual([]);
+  });
+
+  it("brings the open Day into view once the store has been read", () => {
+    const scrolled: Element[] = [];
+    // jsdom draws nothing, so it has no scrollIntoView of its own.
+    Element.prototype.scrollIntoView = function (this: Element) {
+      scrolled.push(this);
+    };
+    try {
+      const { host, show } = render([note("2025-04-02", "Rain."), note("2025-04-05", "Sun.")], "2025-04-02", { loaded: false });
+      expect(scrolled).toEqual([]);
+      show("2025-04-02", true);
+      expect(scrolled).toEqual([host.querySelector("li[data-date='2025-04-02']")]);
+    } finally {
+      delete (Element.prototype as Partial<Element>).scrollIntoView;
+    }
   });
 
   it("draws 14 Days from the open one, then 14 more as the end comes into view, and newer ones on asking", () => {
