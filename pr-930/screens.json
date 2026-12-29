@@ -18,5 +18,15 @@
   {
     "url": "https://github.com/grimfeld/lifeline/raw/ship-media/pr-930/05.png",
     "caption": "5. On a phone (360 px), open the same address. The calendar fills the width with marks alone, the picked Day sits below, and the controls are in the Phone dock."
+  },
+  {
+    "url": "https://github.com/grimfeld/lifeline/raw/ship-media/pr-930/demo.gif",
+    "caption": "Try it steps 1–5 in one run",
+    "kind": "gif"
+  },
+  {
+    "url": "https://github.com/grimfeld/lifeline/raw/ship-media/pr-930/demo.mp4",
+    "caption": "Try it steps 1–5 in one run",
+    "kind": "video"
   }
 ]
