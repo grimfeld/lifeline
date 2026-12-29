@@ -57,3 +57,12 @@ export function saveState(q: SaveQueue): SaveState {
 export function notSaved(q: SaveQueue): boolean {
   return saveState(q) === "failed";
 }
+
+/**
+ * What a failed write puts back in the queue: the fields it carried, less those a later
+ * write has carried since (`carried`: each field's newest write). That one is newer, so
+ * trying this one again would write older text over it.
+ */
+export function toRetry<T extends object>(patch: T, id: number, carried: Readonly<Record<string, number>>): Partial<T> {
+  return Object.fromEntries(Object.entries(patch).filter(([key]) => (carried[key] ?? id) <= id)) as Partial<T>;
+}

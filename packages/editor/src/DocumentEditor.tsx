@@ -43,7 +43,7 @@ import { LinksPanel } from "./LinksPanel";
 import { DocumentReports } from "./Reports";
 import { LocalGraphPanel } from "./LocalGraphPanel";
 import { draftedValues, settleDraft, type FieldDraft } from "./fieldDraft";
-import { initialSaveQueue, notSaved, saveQueue } from "./saveQueue";
+import { initialSaveQueue, notSaved, saveQueue, toRetry } from "./saveQueue";
 import { NotSavedLine } from "./NotSavedLine";
 
 /** Whether the device has a connection, kept current. */
@@ -154,6 +154,8 @@ export function DocumentEditor({ doc, def, index, autoFocus, showPanel = true, l
    */
   const [queue, report] = useReducer(saveQueue, undefined, () => initialSaveQueue(navigator.onLine !== false));
   const writeSeq = useRef(0);
+  /** The newest write that carried each field: one that failed never puts back what a later one wrote. */
+  const carried = useRef<Record<string, number>>({});
   const online = useOnline();
   useEffect(() => report({ type: "online", online }), [online]);
   const write = useCallback(async (next: Document) => {
@@ -171,12 +173,14 @@ export function DocumentEditor({ doc, def, index, autoFocus, showPanel = true, l
     pending.current = {};
     if (typeof next.body === "string") noteWritten(echoes.current, typeof docRef.current.body === "string" ? docRef.current.body : "", next.body);
     const id = ++writeSeq.current;
+    for (const key of Object.keys(patch)) carried.current[key] = id;
     report({ type: "start", id });
     write(next).then(() => report({ type: "done", id }), (err: unknown) => {
+      const back = toRetry(patch, id, carried.current);
       if (err instanceof TitleTaken) {
         // A title another Document has (a Place's, unique in every folder): never retried. The rest
         // goes back in the queue, the title field shows the stored one, and the toast offers the other.
-        const { title: _taken, ...rest } = patch;
+        const { title: _taken, ...rest } = back;
         pending.current = { ...rest, ...pending.current };
         setTitle(docRef.current.title);
         toast.error(`Couldn’t rename it: ${err.message}`, { action: { label: `Open ${err.existing.title}`, onClick: () => openPeek(err.existing.id) } });
@@ -185,12 +189,14 @@ export function DocumentEditor({ doc, def, index, autoFocus, showPanel = true, l
         if (Object.keys(pending.current).length) timer.current = window.setTimeout(flush, 500);
         return;
       }
+      // A later write carried all of it: that one speaks for the Document now.
+      if (Object.keys(back).length === 0) return report({ type: "done", id });
       // The edit goes back in the queue (under anything typed since), so Try now,
       // the next change or leaving the Document tries it again instead of dropping it.
       // No toast while the editor is open: the Not saved yet line says so, and stays
       // until a save lands. Once it is gone (the write leaving the Document made), no
       // line is left to say it, so the toast does.
-      pending.current = { ...patch, ...pending.current };
+      pending.current = { ...back, ...pending.current };
       if (gone.current) toast.error(`Couldn’t save — ${err instanceof Error ? err.message : String(err)}`);
       else report({ type: "fail", id });
     });

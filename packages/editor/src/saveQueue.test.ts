@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { initialSaveQueue, notSaved, saveQueue, saveState, type SaveEvent, type SaveQueue } from "./saveQueue";
+import { initialSaveQueue, notSaved, saveQueue, saveState, type SaveEvent, type SaveQueue, toRetry } from "./saveQueue";
 
 function run(events: SaveEvent[], start: SaveQueue = initialSaveQueue()): SaveQueue {
   return events.reduce(saveQueue, start);
@@ -65,5 +65,16 @@ describe("notSaved: whether the Not saved yet line shows", () => {
 
   it("doesn't show offline: the page is saved on the device", () => {
     expect(notSaved(run([{ type: "online", online: false }, { type: "start", id: 1 }, { type: "done", id: 1 }]))).toBe(false);
+  });
+});
+
+describe("what a failed write puts back", () => {
+  it("is all of it, when no later write carried any", () => {
+    expect(toRetry({ title: "Moor", body: "one" }, 3, { title: 3, body: 3 })).toEqual({ title: "Moor", body: "one" });
+  });
+
+  it("leaves out what a later write carried: Try now must not write older text over newer", () => {
+    expect(toRetry({ title: "Moor", body: "one" }, 3, { title: 3, body: 4 })).toEqual({ title: "Moor" });
+    expect(toRetry({ body: "one" }, 3, { body: 4 })).toEqual({});
   });
 });
