@@ -667,5 +667,13 @@ test.describe("Journal navigation · the margin's Sheet on a phone (#893)", { ta
     await expect(page).toHaveURL(/\/p\/1998-03$/);
     await expect(sheet(page)).toBeHidden();
     expect(await titlesOf(page, "daily")).not.toContain("1998-03-10");
+
+    // The longest month keeps its year in the title, between the four arrows, in a 360 px Sheet.
+    await openDay(page, "1998-09-23");
+    await openMargin(page, "Margin");
+    const title = sheet(page).getByRole("group", { name: "Calendar" }).getByRole("button", { name: "September 1998" });
+    await expectThumb(title, "both", "the title is at least 44 px each way");
+    const cut = await title.locator("span").evaluate((el) => el.scrollWidth > el.clientWidth);
+    expect(cut, "the month's title isn't cut").toBe(false);
   });
 });

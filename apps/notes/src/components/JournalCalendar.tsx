@@ -76,7 +76,8 @@ export function JournalCalendar({ date, open, written, touch, onPick }: { date: 
       <Button
         size={touch ? "touch" : "icon-xs"}
         variant="ghost"
-        className="shrink-0"
+        // Under a thumb exactly 44 px square, not the touch size's padded width: four of them leave the title room for its year in a 360 px Sheet.
+        className={cn("shrink-0", touch && "w-11 px-0")}
         // The years list ends at the earliest written year and at this year.
         disabled={page && (a.by < 0 ? !page.earlier : !page.later)}
         onClick={() => setView((v) => ({ ...v, key: shiftPeriod(v.key, a.by) }))}
@@ -100,7 +101,7 @@ export function JournalCalendar({ date, open, written, touch, onPick }: { date: 
       <div className="flex min-w-0 items-center gap-1">
         {ARROWS[view.level].before.map(arrow)}
         {zoomOut ? (
-          <Button size={touch ? "touch" : "xs"} variant="ghost" className="min-w-0 flex-1" onClick={() => setView(zoomOut)}>
+          <Button size={touch ? "touch" : "xs"} variant="ghost" className={cn("min-w-0 flex-1", touch && "px-1")} onClick={() => setView(zoomOut)}>
             <span className="truncate">{title}</span>
           </Button>
         ) : (
