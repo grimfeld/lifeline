@@ -73,3 +73,21 @@ describe("wordCount", () => {
     expect(wordCount("[the site](https://example.com/a b) [[Ada Lovelace]] [[Ada Lovelace|Ada]]")).toBe(5);
   });
 });
+
+describe("wordCount on a line of unclosed brackets", () => {
+  it.each(["![[", "![", "![](", "[", "[[", "[](", "[[a|"])("scans repeated %s in linear time", (opener) => {
+    const line = opener.repeat(50_000);
+    const start = performance.now();
+    wordCount(line);
+    expect(performance.now() - start).toBeLessThan(500);
+  });
+
+  it("reads an unclosed opener as it did: up to the first closer", () => {
+    expect(wordCount("![[one ![[photo.jpg]] two")).toBe(1);
+    expect(wordCount("![[one](cat.png) two")).toBe(1);
+    expect(wordCount("[one](two [three]")).toBe(2);
+    expect(wordCount("![a ![[photo.jpg]] two")).toBe(2);
+    expect(wordCount("![]( one ![[photo.jpg]]")).toBe(1);
+    expect(wordCount("![two ![[photo.jpg]] words](u)")).toBe(2);
+  });
+});

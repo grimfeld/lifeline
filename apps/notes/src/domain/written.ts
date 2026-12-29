@@ -30,6 +30,9 @@ export function ownWords(body: string): string {
     .join(" ");
 }
 
+/** Stands for a removed embed while images are read, so none closes across it. */
+const EMBED = "]\0";
+
 /**
  * How many words a Day holds, as the strip under its date says it: its own
  * words (`ownWords`), a link counted as what it shows. Embeds, list, task and
@@ -38,10 +41,15 @@ export function ownWords(body: string): string {
 export function wordCount(body: string): number {
   let text = body;
   for (const b of extractBlocks(body).reverse()) if (b.lang === "daylog") text = `${text.slice(0, b.from)}${text.slice(b.to)}`;
+  // Each closer is optional and an unclosed match is handed back as it was: a
+  // failed scan is then consumed, not retried from every opener inside it, so a
+  // line of unclosed brackets stays linear (CodeQL js/polynomial-redos).
   const shown = text
-    .replace(/!\[\[[^\]\n]*\]\]|!\[[^\]\n]*\]\([^)\n]*\)/g, " ")
-    .replace(/\[\[(?:[^\]|\n]*\|)?([^\]\n]*)\]\]/g, "$1")
-    .replace(/\[([^\]\n]*)\]\([^)\n]*\)/g, "$1")
+    .replace(/!\[\[[^\]\n]*(\]\])?/g, (m, closed) => (closed ? EMBED : m))
+    .replace(/!\[[^\]\n]*(?:\](?:\([^)\n]*(\))?)?)?/g, (m, closed) => (closed ? " " : m))
+    .replaceAll(EMBED, " ")
+    .replace(/\[\[(?:[^\]|\n]*\|)?([^\]\n]*)(\]\])?/g, (m, label, closed) => (closed ? label : m))
+    .replace(/\[([^\]\n]*)(?:\](?:\([^)\n]*(\))?)?)?/g, (m, label, closed) => (closed ? label : m))
     .replace(/^[ \t]*(?:>[ \t]*)*(?:(?:[-*+]|\d+[.)])[ \t]+)?(?:\[[ xX]\][ \t]+)?/gm, "");
   return ownWords(shown)
     .split(/\s+/)
