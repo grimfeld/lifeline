@@ -92,3 +92,18 @@ export function growWindow(rows: readonly DaysRow[], win: DaysWindow, toward: "o
   for (let days = 0; from > 0 && days < DAYS_PAGE; ) if (rows[--from]!.kind === "day") days++;
   return { from: weekStart(rows, from), to: win.to };
 }
+
+/**
+ * `opened` with the quiet run `run` closed: each range reaching into it keeps
+ * its parts outside it (none, one or two), so closing one half of an opened
+ * run the open Day split leaves the other half open.
+ */
+export function closeRange(opened: readonly DaysRange[], run: DaysRange): DaysRange[] {
+  return opened.flatMap((r) => {
+    if (r.from > run.to || r.to < run.from) return [r];
+    const kept: DaysRange[] = [];
+    if (r.from < run.from) kept.push({ from: r.from, to: addDays(run.from, -1) });
+    if (r.to > run.to) kept.push({ from: addDays(run.to, 1), to: r.to });
+    return kept;
+  });
+}

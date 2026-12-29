@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DAYS_PAGE, daysRows, daysWindow, growWindow, type DaysRow } from "./days";
+import { DAYS_PAGE, closeRange, daysRows, daysWindow, growWindow, type DaysRow } from "./days";
 import { DAILY_TEMPLATE } from "./types";
 import { writtenDates } from "./written";
 
@@ -106,5 +106,28 @@ describe("daysWindow", () => {
     expect(ends(all, newer)).toEqual(["week", "2000-02-13", "2000-01-17", 28]);
     expect(growWindow(all, older, "older").to).toBe(all.length);
     expect(growWindow(all, growWindow(all, growWindow(all, newer, "newer"), "newer"), "newer").from).toBe(0);
+  });
+});
+
+describe("closeRange", () => {
+  it("closes one half of an opened run the open Day split, and keeps the other open", () => {
+    // 2025-04-02..04-12 opened, then the open Day 04-07 splits it: closing the newer half keeps the older one.
+    const opened = [{ from: "2025-04-02", to: "2025-04-12" }];
+    expect(closeRange(opened, { from: "2025-04-08", to: "2025-04-12" })).toEqual([{ from: "2025-04-02", to: "2025-04-07" }]);
+    const rows = daysRows(new Set(["2025-04-01", "2025-04-13"]), "2025-04-07", closeRange(opened, { from: "2025-04-08", to: "2025-04-12" }));
+    expect(rows.filter((r) => r.kind === "quiet").map((r) => r.kind === "quiet" && r.opened)).toEqual([false, true]);
+  });
+
+  it("keeps both outer parts of a range wider than the run closed, and drops ranges inside it", () => {
+    const opened = [
+      { from: "2025-04-01", to: "2025-04-20" },
+      { from: "2025-04-11", to: "2025-04-12" },
+      { from: "2025-05-01", to: "2025-05-03" },
+    ];
+    expect(closeRange(opened, { from: "2025-04-10", to: "2025-04-14" })).toEqual([
+      { from: "2025-04-01", to: "2025-04-09" },
+      { from: "2025-04-15", to: "2025-04-20" },
+      { from: "2025-05-01", to: "2025-05-03" },
+    ]);
   });
 });

@@ -4,7 +4,7 @@ import { Button, EmptyState, cn } from "@lifeline/ui";
 import { formatHuman, type DateStr, type LinkIndex } from "@lifeline/core";
 import { MarkdownView } from "@lifeline/editor";
 import { BookOpen, ChevronDown, ChevronRight, PenLine } from "lucide-react";
-import { daysRows, daysWindow, growWindow, type DaysRange, type DaysRow, type DaysWindow } from "../domain/days";
+import { closeRange, daysRows, daysWindow, growWindow, type DaysRange, type DaysRow, type DaysWindow } from "../domain/days";
 import type { Distance } from "../domain/distance";
 import { ownWords } from "../domain/written";
 import { periodLabel } from "../domain/periods";
@@ -57,7 +57,7 @@ export function DaysScreen({
   const keep = (next: DaysWindow) => setAsked({ from: next.from, to: next.to, date });
 
   const toggle = (row: QuietRow) => {
-    const next = row.opened ? opened.filter((r) => r.from > row.to || r.to < row.from) : [...opened, { from: row.from, to: row.to }];
+    const next = row.opened ? closeRange(opened, row) : [...opened, { from: row.from, to: row.to }];
     setOpened(next);
     // The line stays where it is; opening it draws the first of its days at once.
     const after = daysRows(written, date, next);

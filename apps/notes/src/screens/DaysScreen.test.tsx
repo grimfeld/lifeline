@@ -144,6 +144,17 @@ describe("Days", () => {
     expect(rows(host)).toEqual(["2025-04-06", "2025-04-01"]);
   });
 
+  it("closes only the half of an opened quiet run that is clicked, once the open Day splits it", () => {
+    const { host, show } = render([note("2025-04-01", "Rain."), note("2025-04-13", "Sun.")], "2025-04-13");
+    act(() => button(host, /11 quiet days/).click());
+    show("2025-04-07");
+    const folds = () => [...host.querySelectorAll("button[aria-expanded]")];
+    expect(folds().map((b) => b.getAttribute("aria-expanded"))).toEqual(["true", "true"]);
+    act(() => (folds()[0] as HTMLButtonElement).click());
+    expect(folds().map((b) => b.getAttribute("aria-expanded"))).toEqual(["false", "true"]);
+    expect(rows(host)).toEqual(["2025-04-13", "2025-04-07", "2025-04-06", "2025-04-05", "2025-04-04", "2025-04-03", "2025-04-02", "2025-04-01"]);
+  });
+
   it("says one quiet day in the singular", () => {
     const { host } = render([note("2025-04-01", "Rain."), note("2025-04-03", "Sun.")], "2025-04-03");
     expect(button(host, /quiet/).textContent).toBe("1 quiet day");
