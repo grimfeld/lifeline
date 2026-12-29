@@ -1,13 +1,14 @@
 import { memo, useMemo } from "react";
+import { Link } from "react-router";
 import { Button, EmptyState, cn, useNarrow } from "@lifeline/ui";
 import { daysInMonth, formatHuman, useDayMarks, type DateStr, type LinkIndex, type SurfaceDayMark } from "@lifeline/core";
 import { MarkdownView } from "@lifeline/editor";
 import { BookOpen, Camera, PenLine } from "lucide-react";
 import { dayName, hasPhoto, monthWeeks } from "../domain/month";
 import type { Distance } from "../domain/distance";
-import { ownWords } from "../domain/written";
+import { isWrittenDay, ownWords } from "../domain/written";
 import { periodKey, periodLabel } from "../domain/periods";
-import type { Note } from "../domain/types";
+import { periodHref, type Note } from "../domain/types";
 
 const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
@@ -18,9 +19,10 @@ const OPENING = 200;
 const faceOf = (label: string) => label.match(/^[^\p{L}\p{N}]+/u)?.[0]?.trim() ?? "";
 
 /**
- * The Journal at Month (ADR 0146): the open Day's month as weeks from Monday
- * (each a group with `data-week`, its review's key), each day with its opening
- * words where there is room and marks alone where there isn't: its Mood (the
+ * The Journal at Month (ADR 0146): the open Day's month as weeks from Monday,
+ * each with a dot leading to its review, then the month's, quarter's and year's
+ * reviews (`reviews` holds the review Documents of all four stretches). Each day with its opening
+ * words where the month itself is wide enough (side columns narrow it) and marks alone where it isn't: its Mood (the
  * Daylog Contract's day marks, read once for the month), photos, today, the
  * picked day (the open Day) and days ahead, each told apart by more than
  * colour. The picked Day shows beside the month (below it unless the page is wide), to
@@ -30,6 +32,7 @@ const faceOf = (label: string) => label.match(/^[^\p{L}\p{N}]+/u)?.[0]?.trim() ?
  */
 export function MonthScreen({
   dailies,
+  reviews,
   written,
   date,
   today,
@@ -38,6 +41,7 @@ export function MonthScreen({
   go,
 }: {
   dailies: readonly Note[];
+  reviews: readonly Note[];
   written: ReadonlySet<string>;
   date: DateStr;
   today: DateStr;
@@ -57,6 +61,7 @@ export function MonthScreen({
     for (const n of dailies) if (n.title.startsWith(month)) out.set(n.title, n);
     return out;
   }, [dailies, month]);
+  const byPeriod = useMemo(() => new Map(reviews.map((n) => [n.title, n])), [reviews]);
   const narrow = useNarrow();
 
   if (!loaded) return <div className="min-h-0 flex-1" />;
@@ -80,16 +85,18 @@ export function MonthScreen({
   const note = byDate.get(date);
   return (
     <div className="min-h-0 flex-1 overflow-y-auto">
-      <div className="mx-auto grid w-full max-w-6xl content-start gap-4 p-3 cq-md:p-6 cq-xl:grid-cols-[minmax(0,1fr)_20rem] cq-xl:items-start">
-        <section aria-label={periodLabel(month)} className="grid min-w-0 gap-1">
-          <h2 className="text-muted-foreground text-sm font-medium">{periodLabel(month)}</h2>
-          <div aria-hidden className="text-muted-foreground text-2xs grid grid-cols-7 gap-0.5 text-center cq-md:gap-1">
+      <div className="mx-auto grid w-full max-w-6xl content-start gap-4 px-0.5 py-3 cq-md:p-6 cq-xl:grid-cols-[minmax(0,1fr)_20rem] cq-xl:items-start">
+        <section aria-label={periodLabel(month)} className="@container/month grid min-w-0 gap-1">
+          <h2 className="text-muted-foreground text-sm font-medium cq-max-md:px-2.5">{periodLabel(month)}</h2>
+          <div aria-hidden className={cn(WEEK_ROW, "text-muted-foreground text-2xs text-center")}>
+            <span />
             {WEEKDAYS.map((d) => (
               <span key={d}>{d}</span>
             ))}
           </div>
           {weeks.map((week) => (
-            <div key={week.key} role="group" aria-label={periodLabel(week.key)} data-week={week.key} className="grid grid-cols-7 gap-0.5 cq-md:gap-1">
+            <div key={week.key} role="group" aria-label={periodLabel(week.key)} data-week={week.key} className={WEEK_ROW}>
+              <WeekDot week={week.key} written={isWrittenDay(byPeriod.get(week.key))} />
               {week.days.map((d, i) =>
                 d ? (
                   <MonthDay
@@ -109,8 +116,14 @@ export function MonthScreen({
               )}
             </div>
           ))}
+          <nav aria-label={`Reviews of ${periodLabel(month)}`} className="grid gap-2 pt-2 cq-max-md:px-2.5 @lg/month:grid-cols-3">
+            {(["month", "quarter", "year"] as const).map((kind) => {
+              const key = periodKey(kind, date);
+              return <ReviewLink key={key} period={key} review={byPeriod.get(key)?.body} />;
+            })}
+          </nav>
         </section>
-        <section aria-label="Picked Day" className="bg-card grid min-w-0 gap-2 rounded-lg border p-3 cq-md:p-4">
+        <section aria-label="Picked Day" className="bg-card grid min-w-0 gap-2 rounded-lg border p-3 cq-max-md:mx-2.5 cq-md:p-4">
           {/* 44 px high to touch in the narrow layout. */}
           <button type="button" onClick={() => go("page", date)} className="hover:text-primary focus-visible:ring-ring/50 flex w-fit max-w-full items-center rounded-md text-left font-medium outline-none focus-visible:ring-3 cq-max-md:min-h-11">
             {formatHuman(date)}
@@ -129,6 +142,33 @@ export function MonthScreen({
   );
 }
 
+/** A week's row, and the weekdays over it: the review's dot, then the seven days. */
+const WEEK_ROW = "grid grid-cols-[2.75rem_repeat(7,minmax(0,1fr))] cq-md:grid-cols-[1.75rem_repeat(7,minmax(0,1fr))] cq-md:gap-1";
+
+/** A week's dot, leading to its review: filled when written, a hollow ring when not. */
+function WeekDot({ week, written }: { week: string; written: boolean }) {
+  return (
+    <Link
+      to={periodHref(week)}
+      aria-label={`${periodLabel(week)} review, ${written ? "written" : "not written"}`}
+      className="hover:bg-accent focus-visible:ring-ring/50 grid min-h-11 place-items-center rounded-md outline-none focus-visible:ring-3"
+    >
+      {written ? <span data-written className="bg-primary size-2.5 rounded-full" /> : <span className="border-muted-foreground size-2.5 rounded-full border" />}
+    </Link>
+  );
+}
+
+/** A month's, quarter's or year's review (`review` its body): its opening words cut to two lines, or Write the review. It leads to the review. */
+function ReviewLink({ period, review }: { period: string; review: string | undefined }) {
+  const words = ownWords(review ?? "").slice(0, OPENING);
+  return (
+    <Link to={periodHref(period)} className="hover:bg-accent focus-visible:ring-ring/50 grid min-h-11 min-w-0 content-start gap-1 rounded-lg border p-2 outline-none focus-visible:ring-3">
+      <span className="text-muted-foreground text-sm font-medium">{periodLabel(period)}</span>
+      {words ? <span className="line-clamp-2 text-sm">{words}</span> : <span className="text-primary text-sm">Write the review</span>}
+    </Link>
+  );
+}
+
 /** A day mark that holds a Mood (it has a colour), as its label and colour; none when the date holds nothing. */
 function moodOf(mark: SurfaceDayMark | undefined): { label: string; color: string } | undefined {
   return mark?.color ? { label: mark.label, color: mark.color } : undefined;
@@ -138,7 +178,7 @@ function moodOf(mark: SurfaceDayMark | undefined): { label: string; color: strin
  * One day's square: its number, and its marks: today's number in a filled
  * disc, the picked day ringed, a written day boxed, a day ahead dashed and
  * faded, its Mood's face on its colour, a camera for photos. Its opening words
- * show from the middle width up, cut to the lines there is room for. Drawn
+ * show once the month is wide enough, cut to the lines there is room for. Drawn
  * again only when its own props change.
  */
 const MonthDay = memo(function MonthDay({
@@ -178,7 +218,7 @@ const MonthDay = memo(function MonthDay({
         picked && "ring-primary ring-2",
       )}
     >
-      <span className="flex w-full min-w-0 items-center gap-0.5">
+      <span className="flex w-full min-w-0 flex-wrap items-center gap-0.5">
         <span className={cn("text-2xs grid size-5 shrink-0 place-items-center rounded-full tabular-nums cq-md:text-xs", today ? "bg-primary text-primary-foreground font-medium" : written ? "font-medium" : "text-muted-foreground", ahead && "faded-60")}>
           {Number(date.slice(-2))}
         </span>
@@ -189,7 +229,7 @@ const MonthDay = memo(function MonthDay({
         )}
         {photo && <Camera data-photo aria-hidden className="text-muted-foreground size-3 shrink-0" />}
       </span>
-      {words && <span className="text-muted-foreground hidden text-xs cq-md:line-clamp-2 cq-xl:line-clamp-3">{words}</span>}
+      {words && <span className="text-muted-foreground hidden text-xs @lg/month:line-clamp-2 @2xl/month:line-clamp-3">{words}</span>}
     </button>
   );
 });

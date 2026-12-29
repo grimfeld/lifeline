@@ -235,7 +235,7 @@ const TAB_LABELS: Record<MarginTab, string> = { links: "Links", calendar: "Calen
  * column: one button (in the Phone dock on a phone) opening it as a bottom
  * Sheet, a tab for each of its parts — Links (on a Day), Calendar, Reviews and
  * On this day. Following anything in it (a link, a day, a review) closes it.
- * Its badge counts the Day's names not linked. With `stats` (at Days), the
+ * Its badge counts the Day's names not linked. With `stats` (at Days and Month), the
  * Calendar tab also shows the writing streak and words (`DaysStats`).
  */
 export function MarginSheetButton({ date, doc, index, stats }: { date: DateStr; doc?: Document; index: LinkIndex; stats?: boolean }) {
