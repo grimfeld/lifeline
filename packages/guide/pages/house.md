@@ -9,7 +9,8 @@ House has five places: **Home**, **Chores**, **Pantry**, **Shopping** and **Cale
   (**Add card**) or remove Cards; **Reset to default** brings back the starting layout. Each
   Workspace keeps its own arrangement.
 - **Calendar** is the Calendar scoped to your Chores, in **Month** and **Upcoming** only (chores
-  have no hours). It keeps its own day and view, apart from the main Calendar. Tapping a chore
+  have no hours). Its Upcoming lists every chore by day, with or without an hour, unlike the main
+  Calendar's. It keeps its own day and view, apart from the main Calendar. Tapping a chore
   there opens the chore's Peek.
 
 ## Chores
