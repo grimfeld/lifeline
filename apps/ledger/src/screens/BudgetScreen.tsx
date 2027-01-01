@@ -2,7 +2,7 @@ import { useId, useLayoutEffect, useMemo, useRef, useState, type Ref } from "rea
 import { Link } from "react-router";
 import { Button, EmptyState, Page, PageHeader, PhoneDock, cn, useNarrow, usePhone } from "@lifeline/ui";
 import { todayStr } from "@lifeline/core";
-import { AmountPad } from "@lifeline/parts";
+import { AmountPad, usePadKeys } from "@lifeline/parts";
 import { ChevronLeft, ChevronRight, List, Pencil, Plus } from "lucide-react";
 import type { LedgerCategory, MonthStr } from "../domain/types";
 import { averageSpent, budgetRows, formatMonth, incomeByCategory, monthAdd, monthName, thisMonth, totalOver, uncategorizedSpent, type BudgetRow } from "../domain/derive";
@@ -36,6 +36,10 @@ export const UNCATEGORIZED_HREF = "/app/ledger?uncategorized=1";
  * a narrow one. On a phone it opens only once a Category is chosen, pinned
  * right above the Phone dock as Spend's is, everything else scrolling in its
  * own box above it with that Category kept in view; Cancel closes it.
+ * On the desk the keyboard works it once a Category is chosen (`usePadKeys`).
+ * A Target set moves focus on to the next expense Category in the page's order
+ * (New category after the last); its toast, a polite live region, tells a
+ * screen reader the result.
  */
 export function BudgetScreen() {
   const categories = useCategories();
@@ -50,6 +54,16 @@ export function BudgetScreen() {
   const phone = usePhone();
   const narrow = useNarrow();
   const bodyRef = useRef<HTMLDivElement>(null);
+  const listRef = useRef<HTMLElement>(null);
+  usePadKeys({ cents: keyed.keyedCents, keyedIn: keyed.keyedIn, press: keyed.press, clear: keyed.clear }, { enabled: !phone && !!keyed.chosen, within: amountRef });
+
+  const set = async () => {
+    const id = keyed.chosen?.id;
+    if (!(await keyed.set())) return;
+    const stops = Array.from(listRef.current?.querySelectorAll<HTMLElement>("[data-target-choose], [data-target-new]") ?? []);
+    const at = stops.findIndex((el) => el.closest("[data-category-id]")?.getAttribute("data-category-id") === id);
+    if (at >= 0) stops[at + 1]?.focus();
+  };
 
   const rows = useMemo(() => budgetRows(categories, allocations, transactions, month, keyed.live), [categories, allocations, transactions, month, keyed.live]);
   const inbox = uncategorizedSpent(transactions, month);
@@ -103,7 +117,7 @@ export function BudgetScreen() {
   };
 
   const list = (
-    <section aria-labelledby={listId} className="grid min-w-0 content-start gap-4">
+    <section ref={listRef} aria-labelledby={listId} className="grid min-w-0 content-start gap-4">
       <h2 id={listId} className="sr-only">
         Categories
       </h2>
@@ -118,7 +132,7 @@ export function BudgetScreen() {
         </div>
       ))}
       <div>
-        <Button variant="outline" size={narrow ? "touch" : "default"} onClick={() => setAddOpen(true)}>
+        <Button data-target-new variant="outline" size={narrow ? "touch" : "default"} onClick={() => setAddOpen(true)}>
           <Plus /> New category
         </Button>
       </div>
@@ -185,11 +199,11 @@ export function BudgetScreen() {
           // A wide container keeps the pad beside the Categories (18rem: a column wide enough for its keys and Set for the longest month); a narrower one puts it under them.
           <div className="grid min-w-0 gap-4 cq-lg:grid-cols-[minmax(0,1fr)_18rem] cq-lg:items-start">
             {list}
-            {!phone && <TargetPad keyed={keyed} month={month} spent={chosenSpent} average={chosenAverage} amountRef={amountRef} className="cq-lg:sticky cq-lg:top-4" />}
+            {!phone && <TargetPad keyed={keyed} onSet={() => void set()} month={month} spent={chosenSpent} average={chosenAverage} amountRef={amountRef} className="cq-lg:sticky cq-lg:top-4" />}
           </div>
         )}
       </div>
-      {pinned && <TargetPad keyed={keyed} month={month} spent={chosenSpent} average={chosenAverage} amountRef={amountRef} onCancel={cancel} dense className="shrink-0 pb-2" />}
+      {pinned && <TargetPad keyed={keyed} month={month} spent={chosenSpent} average={chosenAverage} amountRef={amountRef} onSet={() => void set()} onCancel={cancel} dense className="shrink-0 pb-2" />}
 
       <CategoryEditorDialog open={addOpen} onOpenChange={setAddOpen} />
       <CategoryEditorDialog open={!!editing} onOpenChange={(o) => !o && setEditing(undefined)} category={editing} />
@@ -204,7 +218,7 @@ export function BudgetScreen() {
  * `onCancel` (a phone, where the pad can be closed), Cancel. With no
  * Category chosen it says to choose one, and its keys do nothing.
  */
-export function TargetPad({ keyed, month, spent, average, amountRef, onCancel, dense = false, className }: { keyed: KeyedTargetState; month: MonthStr; /** The chosen Category's spending in the month shown. */ spent: number; /** Its `averageSpent`. */ average: number; amountRef?: Ref<HTMLOutputElement>; onCancel?: () => void; dense?: boolean; className?: string }) {
+export function TargetPad({ keyed, onSet, month, spent, average, amountRef, onCancel, dense = false, className }: { keyed: KeyedTargetState; /** Set for the month shown was pressed. */ onSet: () => void; month: MonthStr; /** The chosen Category's spending in the month shown. */ spent: number; /** Its `averageSpent`. */ average: number; amountRef?: Ref<HTMLOutputElement>; onCancel?: () => void; dense?: boolean; className?: string }) {
   // Thumb-sized in a narrow container, a phone's or a narrow Window's.
   const size = useNarrow() ? "touch" : "default";
   const chosen = keyed.chosen;
@@ -234,7 +248,7 @@ export function TargetPad({ keyed, month, spent, average, amountRef, onCancel, d
               </div>
             )}
             <div className="flex min-w-0 flex-wrap gap-2">
-              <Button size={size} disabled={keyed.cents === null} onClick={() => void keyed.set()} className="min-w-0 flex-1">
+              <Button size={size} disabled={keyed.cents === null} onClick={onSet} className="min-w-0 flex-1">
                 Set for {monthName(month, todayStr())}
               </Button>
               <Button size={size} variant="outline" onClick={() => void keyed.usual()}>

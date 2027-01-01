@@ -141,6 +141,13 @@ month.
 - **Usual** takes the month's own Target away, back to the Category's usual one.
 - On a phone the pad opens once you choose a Category, right above the buttons at the bottom of
   the screen, with that Category still in view above it. **Cancel** closes it and changes nothing.
+- **On the desk, the keyboard works the pad** once a Category is chosen: type the digits,
+  **Backspace** rubs out the last one and **Esc** drops what you keyed in. Then Tab to **Set for**
+  and press **Enter**, as Enter presses whichever button has focus. The keys do nothing while you
+  type in a field, with a dialog, a menu or the palette open, with Ctrl, Alt or Cmd held, or when
+  Money's Window isn't the one in front. After **Set for**, focus goes to the next expense
+  Category on the page (**New category** after the last), and a screen reader reads out what was
+  set.
 - A chosen Category offers **Edit** (name, group, usual monthly Target, and **accumulating** — a
   pot that carries over from month to month; merge or delete) and **Transactions**, its
   Transactions in the Transactions place.

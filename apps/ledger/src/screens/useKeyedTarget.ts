@@ -23,8 +23,8 @@ import { setAllocation } from "../data/repo";
  * another month, starts over; choosing none (`choose(undefined)`, a phone's
  * Cancel) does too.
  *
- * `{ cents: keyedCents, press, clear }` is the shape `usePadKeys` works, for
- * the keyboard.
+ * `{ cents: keyedCents, keyedIn, press, clear }` is the shape `usePadKeys`
+ * works, for the keyboard.
  */
 export function useKeyedTarget({ month, categories, allocations }: { month: MonthStr; categories: LedgerCategory[]; allocations: Allocation[] }) {
   const [chosenId, setChosenId] = useState<string | undefined>();
@@ -91,7 +91,7 @@ export function useKeyedTarget({ month, categories, allocations }: { month: Mont
     return save(null, `${chosen.title}: back to its usual ${formatCents(chosen.target)}`);
   };
 
-  return { chosen, target, hasOverride, cents, keyedCents: cents ?? 0, padCents: cents ?? target, live, choose, press, put, clear, set, usual };
+  return { chosen, target, hasOverride, cents, keyedCents: cents ?? 0, keyedIn: cents !== null, padCents: cents ?? target, live, choose, press, put, clear, set, usual };
 }
 
 export type KeyedTargetState = ReturnType<typeof useKeyedTarget>;
