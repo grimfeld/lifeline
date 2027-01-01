@@ -150,7 +150,7 @@ export function BudgetScreen() {
         <div className="grid min-w-0 gap-1.5">
           <h3 className="text-muted-foreground text-sm font-medium">Income</h3>
           {incomeCategories.map((c) => (
-            <button key={c.id} type="button" className="hover:bg-accent focus-visible:ring-ring/50 flex min-w-0 items-center gap-3 rounded-lg border px-3 py-2 text-left text-sm outline-none focus-visible:ring-[3px] cq-max-md:min-h-11" onClick={() => setEditing(c)}>
+            <button key={c.id} type="button" className="hover:bg-accent focus-visible:ring-ring/(--focus-share) flex min-w-0 items-center gap-3 rounded-lg border px-3 py-2 text-left text-sm outline-none focus-visible:ring-3 cq-max-md:min-h-11" onClick={() => setEditing(c)}>
               <span className="min-w-0 flex-1">{c.title}</span>
               <span className="shrink-0 whitespace-nowrap tabular-nums">{formatCents(income.get(c.id) ?? 0)}</span>
               {c.target > 0 && <span className="text-muted-foreground shrink-0 text-xs whitespace-nowrap tabular-nums">expected {formatCents(c.target)}</span>}
@@ -191,7 +191,7 @@ export function BudgetScreen() {
           <Link
             data-target-uncategorized
             to={UNCATEGORIZED_HREF}
-            className="border-warning/50 bg-warning/10 hover:bg-warning/20 focus-visible:ring-ring/50 flex min-h-11 min-w-0 flex-wrap items-center gap-x-2 rounded-lg border px-3 py-2 text-sm outline-none focus-visible:ring-[3px]"
+            className="border-warning/50 bg-warning/10 hover:bg-warning/20 focus-visible:ring-ring/(--focus-share) flex min-h-11 min-w-0 flex-wrap items-center gap-x-2 rounded-lg border px-3 py-2 text-sm outline-none focus-visible:ring-3"
           >
             <span>
               Uncategorized spending this month: <span className="font-medium whitespace-nowrap tabular-nums">{formatCents(inbox)}</span>. It counts nowhere yet.
@@ -221,6 +221,9 @@ export function BudgetScreen() {
   );
 }
 
+/** The pad's key colours, as `AmountPad`'s keys wear them. */
+const PAD_KEY = "bg-pad-key text-pad-foreground hover:bg-pad-key/80 hover:text-pad-foreground";
+
 /**
  * The pad, with the chosen Category's name and the Target it had above the
  * keys, then Spent and Average (each puts its amount on the pad, unsaved,
@@ -246,22 +249,22 @@ export function TargetPad({ keyed, onSet, month, spent, average, amountRef, onCa
             {(spent > 0 || average > 0) && (
               <div className="flex min-w-0 flex-wrap gap-2">
                 {spent > 0 && (
-                  <Button size={size} variant="outline" onClick={() => keyed.put(spent)} className="flex-1 tabular-nums">
+                  <Button size={size} variant="ghost" onClick={() => keyed.put(spent)} className={cn(PAD_KEY, "flex-1 tabular-nums")}>
                     Spent {formatCents(spent)}
                   </Button>
                 )}
                 {average > 0 && (
-                  <Button size={size} variant="outline" onClick={() => keyed.put(average)} className="flex-1 tabular-nums">
+                  <Button size={size} variant="ghost" onClick={() => keyed.put(average)} className={cn(PAD_KEY, "flex-1 tabular-nums")}>
                     Average {formatCents(average)}
                   </Button>
                 )}
               </div>
             )}
             <div className="flex min-w-0 flex-wrap gap-2">
-              <Button size={size} disabled={keyed.cents === null} onClick={onSet} className="min-w-0 flex-1">
+              <Button size={size} disabled={keyed.cents === null} onClick={onSet} className="bg-pad-button text-pad-button-foreground hover:bg-pad-button/80 min-w-0 flex-1">
                 Set for {monthName(month, todayStr())}
               </Button>
-              <Button size={size} variant="outline" onClick={() => void keyed.usual()}>
+              <Button size={size} variant="ghost" onClick={() => void keyed.usual()} className={PAD_KEY}>
                 Usual
               </Button>
               {onCancel && (
@@ -298,7 +301,7 @@ function TargetRow({ row, chosen, hasOverride, onChoose, onEdit }: { row: Budget
         data-target-choose
         aria-current={chosen || undefined}
         onClick={onChoose}
-        className="hover:bg-accent focus-visible:ring-ring/50 grid w-full min-w-0 gap-1.5 rounded-lg px-3 py-2 text-left outline-none focus-visible:ring-[3px]"
+        className="hover:bg-accent focus-visible:ring-ring/(--focus-share) grid w-full min-w-0 gap-1.5 rounded-lg px-3 py-2 text-left outline-none focus-visible:ring-3"
       >
         <span className="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-0.5 text-sm">
           {/* The name keeps at least 10rem beside the figures; short of that, they wrap under it, whole. */}
