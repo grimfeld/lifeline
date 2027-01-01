@@ -1,7 +1,9 @@
 // @vitest-environment jsdom
 import "fake-indexeddb/auto";
+import { act } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { documentsTable, putDocument, todayStr } from "@lifeline/core";
+import { DocumentTitleScope } from "@lifeline/ui";
 import { click, control, has, peekTests, showWithToasts, until } from "@lifeline/parts/testing";
 import { ledgerApp } from "../index";
 import { formatCents } from "../domain/money";
@@ -43,9 +45,14 @@ const choose = async (name: string) => click(row(name).querySelector<HTMLElement
 const toasts = () => document.querySelector("[data-sonner-toaster]")?.textContent ?? "";
 const buttonNamed = (re: RegExp) => [...document.querySelectorAll<HTMLButtonElement>("button")].find((b) => re.test(b.textContent?.replace(/\s+/g, " ").trim() ?? ""));
 
-/** Targets, once its Categories have drawn (with `empty`, once it has drawn with none). */
-async function drawn({ empty = false } = {}) {
-  await showWithToasts(<BudgetScreen />);
+/** Targets, once its Categories have drawn (with `empty`, once it has drawn with none); `inView` and `inWindow` put it in a desk Window, in front or not. */
+async function drawn({ empty = false, inView = true, inWindow = false } = {}) {
+  const screen = (
+    <DocumentTitleScope value={inView}>
+      <BudgetScreen />
+    </DocumentTitleScope>
+  );
+  await showWithToasts(inWindow ? <div data-window tabIndex={-1}>{screen}</div> : screen);
   await until(() => !!document.querySelector(empty ? "[data-slot=empty-state]" : "[data-target-row]"));
 }
 
@@ -98,7 +105,8 @@ describe("Targets", () => {
     await click(set);
     expect(await until(async () => (await allocations()).length === 1)).toBe(true);
     expect(await allocations()).toEqual([expect.objectContaining({ categoryId: food.id, month, amount: 60_000 })]);
-    expect(of("Food")).toBe(squash(`of ${formatCents(60_000)}`));
+    // The row redraws from the stored Target a moment after the write.
+    expect(await until(() => of("Food") === squash(`of ${formatCents(60_000)}`))).toBe(true);
     expect(row("Food").textContent).toContain("this month only");
     expect(squash(toasts())).toContain(squash(`Food: ${formatCents(60_000)}`));
   });
@@ -243,5 +251,176 @@ describe("Targets", () => {
     expect(document.body.textContent).toContain("No expense categories yet");
     expect(buttonNamed(/New category/)).toBeTruthy();
     expect(document.querySelector("[data-pad]")).toBeNull();
+  });
+});
+
+describe("Targets from the keyboard, on the desk", () => {
+  /** A key pressed with focus on `on` (what has it, by default); whether the page took it. */
+  const press = (k: string, { on = document.activeElement ?? document.body, ...mods }: KeyboardEventInit & { on?: Element } = {}) => {
+    const e = new KeyboardEvent("keydown", { key: k, bubbles: true, cancelable: true, ...mods });
+    act(() => void on.dispatchEvent(e));
+    return e.defaultPrevented;
+  };
+  const typeKeys = (...keys: string[]) => keys.forEach((k) => press(k));
+
+  /** Targets with one Category, "Food" at a Target of 400, chosen. */
+  async function food(options?: Parameters<typeof drawn>[0]) {
+    await putDocument(categoryDoc("Food", { target: 40_000 }));
+    await drawn(options);
+    await choose("Food");
+  }
+
+  it("keys digits in, rubs out with Backspace and clears with Escape, moving the chosen Category", async () => {
+    await food();
+    typeKeys("1", "2", "5", "0", "0");
+    expect(amount()).toBe(eur(12_500));
+    expect(left("Food")).toBe(eur(12_500));
+    expect(press("Backspace")).toBe(true);
+    expect(amount()).toBe(eur(1_250));
+    expect(press("Escape")).toBe(true);
+    expect(amount()).toBe(eur(40_000));
+    expect(await allocations()).toEqual([]);
+  });
+
+  it("clears a keyed 0 with Escape too, and leaves Escape for the Hub with nothing keyed in", async () => {
+    await food();
+    expect(press("Escape")).toBe(false);
+    typeKeys("0");
+    expect(amount()).toBe(eur(0));
+    expect(press("Escape")).toBe(true);
+    expect(amount()).toBe(eur(40_000));
+  });
+
+  it("takes no key before a Category is chosen", async () => {
+    await putDocument(categoryDoc("Food", { target: 40_000 }));
+    await drawn();
+    expect(press("7")).toBe(false);
+    expect(press("Backspace")).toBe(false);
+  });
+
+  it("does nothing while typing in a field, or with Ctrl, Alt or Cmd held", async () => {
+    await food();
+    const field = document.body.appendChild(document.createElement("input"));
+    expect(press("7", { on: field })).toBe(false);
+    expect(press("Backspace", { on: field })).toBe(false);
+    field.remove();
+    for (const mods of [{ ctrlKey: true }, { altKey: true }, { metaKey: true }]) {
+      expect(press("7", mods)).toBe(false);
+      expect(press("Backspace", mods)).toBe(false);
+    }
+    expect(amount()).toBe(eur(40_000));
+  });
+
+  it("does nothing with a dialog, a menu or the palette open", async () => {
+    await food();
+    await click(control("Edit Food", "button"));
+    expect(await until(() => !!document.querySelector('[role="dialog"]'))).toBe(true);
+    expect(press("7", { on: document.querySelector('[role="dialog"]')! })).toBe(false);
+    expect(press("7", { on: document.body })).toBe(false);
+    for (const role of ["menu", "dialog"]) {
+      const open = document.body.appendChild(document.createElement("div"));
+      open.setAttribute("role", role);
+      expect(press("7", { on: open })).toBe(false);
+      open.remove();
+    }
+    expect(amount()).toBe(eur(40_000));
+  });
+
+  it("does nothing when Money's Window is not the focused one", async () => {
+    await food({ inView: false });
+    expect(press("7", { on: document.body })).toBe(false);
+    expect(amount()).toBe(eur(40_000));
+  });
+
+  it("does nothing with focus outside Money's Window", async () => {
+    await food({ inWindow: true });
+    const outside = document.body.appendChild(document.createElement("button"));
+    expect(press("7", { on: outside })).toBe(false);
+    outside.remove();
+    expect(press("7", { on: document.querySelector("[data-window]")! })).toBe(true);
+    expect(amount()).toBe(eur(7));
+  });
+
+  it("leaves Enter to the focused button", async () => {
+    await food();
+    const seven = [...pad().querySelectorAll("button")].find((b) => b.textContent?.trim() === "7")!;
+    act(() => seven.focus());
+    expect(press("Enter")).toBe(false);
+    expect(amount()).toBe(eur(40_000));
+  });
+
+  it("is not for a phone", async () => {
+    const desk = window.matchMedia;
+    window.matchMedia = ((q: string) => ({ matches: q.includes("max-width"), media: q, addEventListener: () => {}, removeEventListener: () => {} })) as unknown as typeof window.matchMedia;
+    try {
+      await food();
+      expect(press("7")).toBe(false);
+      expect(amount()).toBe(eur(40_000));
+    } finally {
+      window.matchMedia = desk;
+    }
+  });
+});
+
+describe("after setting a Target", () => {
+  /** Two groups, and a Category with none: the page reads Fun, then Food and Rent under Home. */
+  async function three() {
+    await putDocument(categoryDoc("Rent", { target: 90_000, group: "Home" }));
+    await putDocument(categoryDoc("Fun", { target: 10_000 }));
+    await putDocument(categoryDoc("Food", { target: 40_000, group: "Home" }));
+    await drawn();
+  }
+  const names = () => [...document.querySelectorAll("[data-target-name]")].map((n) => n.textContent!);
+  const chooser = (name: string) => row(name).querySelector<HTMLElement>("button[data-target-choose]")!;
+  const setIt = async () => {
+    const set = buttonNamed(/^Set for /)!;
+    act(() => set.focus());
+    await click(set);
+  };
+
+  it("puts focus on the next expense Category in the page's order, and announces the result", async () => {
+    await three();
+    const [first, second] = names();
+    await choose(first!);
+    await key("7", "00");
+    await setIt();
+    expect(await until(() => document.activeElement === chooser(second!))).toBe(true);
+    const said = () => [...document.querySelectorAll('[aria-live="polite"]')].map((r) => squash(r.textContent)).join(" ");
+    expect(await until(() => said().includes(squash(`${first}: ${formatCents(700)}`)))).toBe(true);
+  });
+
+  it("goes on to New category after the last one", async () => {
+    await three();
+    await choose(names().at(-1)!);
+    await key("7", "00");
+    await setIt();
+    expect(await until(() => document.activeElement === buttonNamed(/New category/))).toBe(true);
+  });
+
+  it("moves on too when the Target keyed is the usual one, with nothing to write", async () => {
+    await three();
+    const [first, second] = names();
+    await choose(first!);
+    const usual = first === "Fun" ? "100" : first === "Food" ? "400" : "900";
+    await key(...usual.split(""), "00");
+    await setIt();
+    expect(await until(() => document.activeElement === chooser(second!))).toBe(true);
+    expect(await allocations()).toEqual([]);
+  });
+
+  it("leaves focus where it was when the Target can't be saved", async () => {
+    await three();
+    await choose(names()[0]!);
+    await key("7", "00");
+    const failing = vi.spyOn(IDBObjectStore.prototype, "put").mockImplementation(() => {
+      throw new DOMException("The disk is full", "QuotaExceededError");
+    });
+    try {
+      await setIt();
+      await until(() => toasts().includes("wasn't set"));
+    } finally {
+      failing.mockRestore();
+    }
+    expect(document.activeElement).toBe(buttonNamed(/^Set for /));
   });
 });
