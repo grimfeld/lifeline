@@ -149,6 +149,19 @@ export function budgetRows(
   });
 }
 
+/**
+ * Budget used in a month: everything spent (the uncategorized too) against
+ * the sum of its Targets, as the Budget's own totals read. With no Targets
+ * the target is 0, and what was spent is all there is to say.
+ */
+export function budgetUsed(categories: LedgerCategory[], allocations: Allocation[], transactions: Transaction[], month: MonthStr): { spent: number; target: number } {
+  const rows = budgetRows(categories, allocations, transactions, month);
+  return {
+    spent: rows.reduce((s, r) => s + r.spent, 0) + uncategorizedSpent(transactions, month),
+    target: rows.reduce((s, r) => s + r.target, 0),
+  };
+}
+
 /** Cents of uncategorized spending in a month — the inbox row, never hidden. */
 export function uncategorizedSpent(transactions: Transaction[], month: MonthStr): number {
   return spentByCategory(transactions, month).get("") ?? 0;

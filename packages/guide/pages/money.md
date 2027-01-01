@@ -6,6 +6,16 @@ what things cost at the shops.
 Money's places, in order: **Targets** (this month's Budget, where you set each Category's
 Target), **Overview**, **Pocket**, **Transactions**, **Reports**, **Prices** and **Settings**.
 
+On a phone, Money's places are one row of tabs above the Phone bar: **Targets** and **Look up**.
+**Look up** leads to every other place. At the top it shows your **net worth** (every open
+Account's balance added up; none until you have an Account) and **Budget used** (what you spent
+this month against the sum of your Targets, or only what you spent when no Category has a
+Target). Under those come **Overview**, **Transactions**, **Pocket**, **Accounts**,
+**Recurring**, **Rules**, **Reports** and **Prices**, each a row that opens it. Accounts,
+Recurring and Rules open those tabs of Transactions. At the bottom, **Add transaction** opens
+the form for a Transaction dated today, and **Settings** opens Money's Settings. Look up stays
+marked in the row on every place you reach from it.
+
 Money opens on its **Overview**: what Pocket says is left, this month's Budget, your balances
 and the upcoming bills, side by side. Move, resize, add or remove Cards as you like; the same
 arrangement shows however you reach it.
@@ -47,8 +57,8 @@ Commands and Cards:
 - **Add transaction** — an expense or income: amount, day, Account, Category, payee, note, **For**
   and tags. **For** is who it was for (a gift, a shared bill): type a name or an alias from People
   and pick it; the Transaction then shows on that Person's page under Transactions.
-  Where: the **+** button on Transactions, the Capture sheet, the palette (Ctrl+K), and a Card
-  you can place.
+  Where: the **+** button on Transactions, **Look up** on a phone, the Capture sheet, the palette
+  (Ctrl+K), and a Card you can place.
 - **Add transfer** — money moved between two of your Accounts (paying a credit card is one).
   Never counts as spending. Where: the palette.
 - **Name PayPal payees** — hand over a PayPal activity file and Transactions the bank filed

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Allocation, LedgerAccount, LedgerCategory, Transaction } from "./types";
-import { balanceOf, budgetRows, monthAdd, netWorth, payeeIndex, spentByCategory, targetFor, transferCounterparts, uncategorizedSpent } from "./derive";
+import { balanceOf, budgetRows, budgetUsed, monthAdd, netWorth, payeeIndex, spentByCategory, targetFor, transferCounterparts, uncategorizedSpent } from "./derive";
 
 function tx(partial: Partial<Transaction>): Transaction {
   return {
@@ -115,6 +115,25 @@ describe("budget", () => {
       ["car", 1_000, 9_000, 9_000],
       ["food", 15_000, null, 25_000],
     ]);
+  });
+});
+
+describe("budgetUsed", () => {
+  it("is the month's spending, the uncategorized included, against the sum of its Targets", () => {
+    const cats = [category("food", { target: 30_000 }), category("fun", { target: 10_000 }), category("misc")];
+    const alloc = [{ categoryId: "fun", month: "2026-03", amount: 5_000 }] as unknown as Parameters<typeof budgetUsed>[1];
+    const ts = [
+      tx({ categoryId: "food", amount: 12_000 }),
+      tx({ categoryId: "misc", amount: 1_000 }),
+      tx({ categoryId: "", amount: 500 }),
+      tx({ categoryId: "food", amount: 9_999, date: "2026-02-28" }),
+      tx({ kind: "income", categoryId: "", amount: 100_000 }),
+    ];
+    expect(budgetUsed(cats, alloc, ts, "2026-03")).toEqual({ spent: 13_500, target: 35_000 });
+  });
+
+  it("with no Targets, is what was spent against nothing", () => {
+    expect(budgetUsed([category("food")], [], [tx({ categoryId: "food", amount: 700 })], "2026-03")).toEqual({ spent: 700, target: 0 });
   });
 });
 

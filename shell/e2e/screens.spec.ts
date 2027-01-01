@@ -2113,6 +2113,7 @@ const SCREENS: ScreenCase[] = [
   { name: "Money", path: "/module/money", afterOpen: workLocally },
   { name: "Money · Overview", path: "/module/money/overview", afterOpen: workLocally },
   { name: "Money · Settings", path: "/module/money/settings", afterOpen: workLocally },
+  { name: "Money · Look up", path: "/module/money/look-up", afterOpen: workLocally },
   { name: "Progress", path: "/module/progress", afterOpen: workLocally },
   { name: "Knowledge · Today", path: "/module/languages", afterOpen: workLocally },
   { name: "Knowledge · Today · no Topics", path: "/module/languages", afterOpen: todayWithoutTopics },
