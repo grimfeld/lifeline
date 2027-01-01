@@ -58,11 +58,8 @@ export interface CalendarCtx {
   go: (d: DateStr, view?: CalendarView) => void;
   /** Open one day: in Day view where this Calendar offers it, else Upcoming from that day. */
   openDay: (d: DateStr) => void;
-  /**
-   * The Calendar's header, with whatever the view adds to its controls, and a
-   * row of its own beneath them. In the phone dock on a phone.
-   */
-  header: (extra?: ReactNode, below?: ReactNode) => ReactNode;
+  /** The Calendar's header, with whatever the view adds to its controls. The controls are in the phone dock on a phone. */
+  header: (extra?: ReactNode) => ReactNode;
 }
 
 function label(view: CalendarView, days: DateStr[], anchor: DateStr): string {
@@ -148,7 +145,7 @@ export function CalendarSurface({
     />
   );
 
-  const controls = (extra?: ReactNode, below?: ReactNode) => (
+  const controls = (extra?: ReactNode) => (
     // On a phone the controls are in the dock above the Phone bar, under the
     // thumb; on the desk they head the view. Swipes never start in them: they
     // scroll sideways on their own.
@@ -223,14 +220,13 @@ export function CalendarSurface({
           {extra}
         </div>
       </div>
-      {below}
     </PhoneDock>
   );
 
-  const header = (extra?: ReactNode, below?: ReactNode) => (
+  const header = (extra?: ReactNode) => (
     <>
       {phoneTitle}
-      {controls(extra, below)}
+      {controls(extra)}
     </>
   );
 

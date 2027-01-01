@@ -149,3 +149,27 @@ test("a phone opens the Calendar on Day, and one that remembered a view before d
   await workLocally(page);
   await expect(row.getByRole("link", { name: "Upcoming" })).toHaveAttribute("aria-current", "page");
 });
+
+test("on a phone Day's strip of seven days sits above the hours, and the dock holds two rows", { tag: "@phone" }, async ({ page }) => {
+  await page.goto("/calendar?view=day&d=2027-02-17");
+  await workLocally(page);
+  const strip = page.locator("[data-day-strip]");
+  await expect(strip.getByRole("button")).toHaveCount(7);
+
+  // Above the hours, in the page rather than the dock.
+  const dock = page.locator("[data-phone-dock-line]");
+  await expect(dock.locator("[data-day-strip]")).toHaveCount(0);
+  const stripBox = (await strip.boundingBox())!;
+  const hours = (await page.getByText("all day", { exact: true }).boundingBox())!;
+  expect(stripBox.y + stripBox.height, "the strip is above the hours").toBeLessThanOrEqual(hours.y);
+
+  // The dock's two rows: the view's controls on one line, then the places.
+  const boxes = await Promise.all((await dock.getByRole("button").all()).map(async (b) => (await b.boundingBox())!));
+  const middles = boxes.map((b) => b.y + b.height / 2);
+  expect(Math.max(...middles) - Math.min(...middles), "the view's controls share one line").toBeLessThan(8);
+  const row = (await page.getByRole("navigation", { name: "Calendar" }).boundingBox())!;
+  expect(Math.max(...boxes.map((b) => b.y + b.height))).toBeLessThanOrEqual(row.y + 1);
+
+  await strip.getByRole("button", { name: /19/ }).click();
+  await expect(page).toHaveURL(/\/calendar\?view=day&d=2027-02-19$/);
+});

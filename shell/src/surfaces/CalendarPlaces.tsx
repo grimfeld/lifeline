@@ -65,7 +65,7 @@ export function CalendarPage() {
   const [settings, views] = [links.filter((l) => l.place.id === "settings"), links.filter((l) => l.place.id !== "settings")];
 
   return (
-    <>
+    <div data-surface="calendar" className="flex min-h-0 min-w-0 flex-1">
       {!isPhone && (
         <aside className="bg-sidebar text-sidebar-foreground places-focus flex w-56 shrink-0 flex-col border-r cq-max-md:hidden">
           <nav aria-label="Calendar" className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-2">
@@ -113,7 +113,7 @@ export function CalendarPage() {
           </RouteBoundary>
         </main>
       </div>
-    </>
+    </div>
   );
 }
 
