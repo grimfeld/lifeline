@@ -16,6 +16,7 @@ import {
   useSwipe,
 } from "@lifeline/ui";
 import {
+  CALENDAR_FRESH_VIEW,
   CALENDAR_VIEWS,
   composeTagFilter,
   formatHuman,
@@ -67,13 +68,22 @@ export interface CalendarCtx {
 
 const rememberKey = (place: string) => `lifeline:calendar-view:${place}`;
 
-function remembered(place: string): CalendarView | null {
+/** The view the Calendar last showed on this device, in this place; null on a device that never showed it. */
+export function remembered(place: string): CalendarView | null {
   try {
     const v = localStorage.getItem(rememberKey(place));
     return isCalendarView(v) ? v : null;
   } catch {
     return null;
   }
+}
+
+/**
+ * The view the Calendar opens on when its address names none: the one it last
+ * showed on this device, else a fresh device's (`CALENDAR_FRESH_VIEW`).
+ */
+export function openingView(place: string, isMobile: boolean): CalendarView {
+  return remembered(place) ?? (isMobile ? CALENDAR_FRESH_VIEW.phone : CALENDAR_FRESH_VIEW.desk);
 }
 
 function remember(place: string, view: CalendarView) {
@@ -103,7 +113,9 @@ function label(view: CalendarView, days: DateStr[], anchor: DateStr): string {
 /**
  * The **Calendar** (ADR 0063): the one Surface for time, its views switched in
  * place — Upcoming · Day · 3 Day · Week · Month. Day, 3 Day and Week are the
- * Schedule; Month and Upcoming are day-granular.
+ * Schedule; Month and Upcoming are day-granular. The general Calendar's views
+ * are places of its frame (`CalendarPage`, ADR 0152), which holds its Tag
+ * filter (`tagFilter`) across them; a Module's keeps its own tabs.
  *
  * The view and the day in view live in the URL, so a link opens exactly what
  * was seen. With no view named, the Calendar opens on the one it last showed
@@ -114,7 +126,14 @@ function label(view: CalendarView, days: DateStr[], anchor: DateStr): string {
  * Embedded in a Module it is that Module's lens: the Surface scope narrows
  * what the hooks return, and `views` narrows what it offers.
  */
-export function CalendarSurface({ views = CALENDAR_VIEWS.map((v) => v.id) }: { views?: CalendarView[] }) {
+export function CalendarSurface({
+  views = CALENDAR_VIEWS.map((v) => v.id),
+  tagFilter: held,
+}: {
+  views?: CalendarView[];
+  /** The Tag filter, held by the frame around the Calendar; unset, the Calendar holds its own. */
+  tagFilter?: [string[], (tags: string[]) => void];
+}) {
   const [params, setParams] = useSearchParams();
   const isMobile = usePhone();
   const narrow = useNarrow();
@@ -122,9 +141,9 @@ export function CalendarSurface({ views = CALENDAR_VIEWS.map((v) => v.id) }: { v
   const place = scope?.moduleId ?? "general";
   const today = todayStr();
 
-  const fallback: CalendarView = isMobile ? "upcoming" : "week";
   const asked = params.get("view");
-  const view: CalendarView = [asked, remembered(place), fallback, views[0]].find(
+  const fresh = isMobile ? CALENDAR_FRESH_VIEW.phone : CALENDAR_FRESH_VIEW.desk;
+  const view: CalendarView = [asked, remembered(place), fresh, views[0]].find(
     (v): v is CalendarView => isCalendarView(v) && views.includes(v),
   )!;
   const anchor: DateStr = /^\d{4}-\d{2}-\d{2}$/.test(params.get("d") ?? "") ? params.get("d")! : today;
@@ -136,7 +155,8 @@ export function CalendarSurface({ views = CALENDAR_VIEWS.map((v) => v.id) }: { v
   const openDay = (d: DateStr) => go(d, views.includes("day") ? "day" : "upcoming");
 
   // The Tag filter holds across views, as the day does.
-  const [tagFilter, setTagFilter] = useState<string[]>([]);
+  const own = useState<string[]>([]);
+  const [tagFilter, setTagFilter] = held ?? own;
   const tags = composeTagFilter(tagFilter);
 
   const pageable = view !== "upcoming";
@@ -183,8 +203,10 @@ export function CalendarSurface({ views = CALENDAR_VIEWS.map((v) => v.id) }: { v
         {/* On a phone the controls fill what's left of the line (or the next one), Today taking the slack */}
         <div className="ml-auto flex items-center gap-1 max-md:flex-1">
           <TagFilterBar value={tagFilter} onChange={setTagFilter} className="mr-2" />
-          <TimeAppLinks />
-          {!isMobile && views.length > 1 && (
+          {/* On the desk Events is a place of the frame; a phone keeps its button until its row of places comes. */}
+          {isMobile && <TimeAppLinks />}
+          {/* A Module's Calendar switches its views here; the general one's are places of its frame. */}
+          {!isMobile && scope && views.length > 1 && (
             <div className="bg-muted/60 mr-2 flex gap-0.5 rounded-lg p-0.5" role="tablist" aria-label="View">
               {CALENDAR_VIEWS.filter((v) => views.includes(v.id)).map((v) => (
                 <button
@@ -228,9 +250,4 @@ export function CalendarSurface({ views = CALENDAR_VIEWS.map((v) => v.id) }: { v
       {view === "upcoming" ? <UpcomingView ctx={ctx} /> : view === "month" ? <MonthView ctx={ctx} /> : <ScheduleView ctx={ctx} />}
     </div>
   );
-}
-
-/** The general Calendar: every view, everything the Contracts reach. */
-export function CalendarPage() {
-  return <CalendarSurface />;
 }

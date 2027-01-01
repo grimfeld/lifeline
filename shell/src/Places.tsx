@@ -3,7 +3,7 @@ import { Navigate, Route, Routes, useParams, useSearchParams } from "react-route
 import { lazyChunk, ScreenLoading, usePhone } from "@lifeline/ui";
 import { HANDOFF_DONE_PATH, HANDOFF_PATH } from "@lifeline/handoff";
 import { MODULES, appById, frames, screenRoute, screensOf, useCurrentWorkspaceId, type AppScreenDef, type FrameDef } from "@lifeline/core";
-import { CalendarPage } from "./surfaces/CalendarSurface";
+import { CalendarPage } from "./surfaces/CalendarPlaces";
 import { UserScreenPage } from "./screens/UserScreenPage";
 import { ScreensIndex } from "./screens/ScreensIndex";
 import { BasePage } from "./bases/BasePage";
@@ -155,7 +155,8 @@ export function Places() {
           />
         );
       })}
-      <Route path="/calendar" element={<CorePage><CalendarPage /></CorePage>} />
+      {/* The Calendar's frame: its views, and its Settings at /calendar/settings (ADR 0152). */}
+      <Route path="/calendar/*" element={<CalendarPage />} />
       <Route path="/week" element={<LegacyTimeRedirect view="week" />} />
       <Route path="/schedule" element={<LegacyTimeRedirect view="schedule" />} />
       <Route path="/map" element={<CorePage><MapPage /></CorePage>} />

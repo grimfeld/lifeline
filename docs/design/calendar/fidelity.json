@@ -52,7 +52,9 @@
     },
     "templates": {},
     "blockers": {},
-    "settings": {},
+    "settings": {
+      "app": "/calendar/settings"
+    },
     "filter": {},
     "unplaced": {},
     "house-upcoming": {
