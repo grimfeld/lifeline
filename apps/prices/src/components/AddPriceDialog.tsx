@@ -130,7 +130,7 @@ export function AddPriceDialog({ open, onOpenChange, productId: presetProduct, i
                 }} inputMode="decimal" placeholder={defaultAmount(product) ? "1" : product ? amountUnit(product) : undefined} />
             </Field>
             <Field label="Price paid" error={errors.price}>
-              <Input value={price} onChange={(e) => {
+              <Input className="font-amount" value={price} onChange={(e) => {
                   setPrice(e.target.value);
                   clearError("price");
                 }} inputMode="decimal" placeholder="1,29" autoFocus onKeyDown={(e) => e.key === "Enter" && void save(false)} />
@@ -160,7 +160,7 @@ export function AddPriceDialog({ open, onOpenChange, productId: presetProduct, i
             </div>
           </div>
           {!bought && <p className="text-muted-foreground text-xs">Noticed, not bought: it counts for what things cost, never as spending.</p>}
-          {preview && <p className="text-muted-foreground text-xs tabular-nums">{preview}</p>}
+          {preview && <p className="font-amount text-muted-foreground text-xs whitespace-nowrap tabular-nums">{preview}</p>}
         </div>
         <DialogFooter className="gap-2">
           <Button variant="outline" onClick={() => void save(true)} disabled={!productId || !shopId}>

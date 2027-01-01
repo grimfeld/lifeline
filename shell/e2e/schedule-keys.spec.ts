@@ -456,11 +456,11 @@ test("another App's Timed item its App does not move, and an iCal subscription's
   await expect(item, "the focus is back on the item").toBeFocused();
 });
 
-// --- a work chip on Month and Upcoming opens its Peek; the menu stays on a right-click (#540) ---
+// --- a chip on Month and a Time block in Upcoming open the Task's Peek; the menu stays on a right-click (#540) ---
 
-test("a Task's chip in the Month and in Upcoming opens its Peek with the Time block section, on a click and on Enter; Push and Move stay on its menu", async ({ page }) => {
+test("a Task's chip on Month and its Time block in Upcoming open its Peek with the Time block section, on a click and on Enter; each keeps its menu on a right-click", async ({ page }) => {
   const title = `Chip ${Date.now()}`;
-  await addTask(page, title, { block: false });
+  const id = await addTask(page, title, { block: false });
 
   // The Month, on a click; its menu keeps Push and Move.
   await page.goto("/calendar?view=month&d=2026-11-09");
@@ -476,9 +476,16 @@ test("a Task's chip in the Month and in Upcoming opens its Peek with the Time bl
   await expect(page.getByRole("menuitem", { name: "Move to day…" })).toBeVisible();
   await page.keyboard.press("Escape");
 
-  // Upcoming, on Enter.
+  // Upcoming, on Enter: it lists the Task once it has an hour.
   await page.goto("/calendar?view=upcoming&d=2026-11-09");
   await workLocally(page);
+  await page.evaluate(
+    async ({ coreUrl, id }) => {
+      const core = await import(/* @vite-ignore */ coreUrl);
+      await core.addTimeBlock("tasks", id, "2026-11-10", { start: "14:00", end: "15:00" });
+    },
+    { coreUrl: CORE_URL, id },
+  );
   const row = page.getByRole("button", { name: title, exact: true });
   await row.focus();
   await page.keyboard.press("Enter");
@@ -486,4 +493,14 @@ test("a Task's chip in the Month and in Upcoming opens its Peek with the Time bl
   await expect(timing).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(peek).toBeHidden();
+
+  // The block's menu: Complete and Push. Moving a block is its Peek's Day, never the item's Move.
+  await row.click({ button: "right" });
+  await expect(page.getByRole("menuitem", { name: "Complete" })).toBeVisible();
+  await expect(page.getByRole("menuitem", { name: "Push" })).toBeVisible();
+  await expect(page.getByRole("menuitem", { name: "Move to day…" })).toHaveCount(0);
+  await expect(page.getByRole("menuitem", { name: "Unplace" })).toHaveCount(0);
+  await expect(peek, "a right-click opens no Peek").toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("menuitem", { name: "Push" })).toHaveCount(0);
 });

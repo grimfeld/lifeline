@@ -276,12 +276,12 @@ export function ImportDialog({ open, onOpenChange, account, onCloseAutoFocus }: 
               <table className="w-full text-sm">
                 <tbody>
                   {preview.map((r) => (
-                    <tr key={r.index} className={r.invalid ? "text-destructive/70" : r.duplicateOf ? "text-muted-foreground" : ""}>
+                    <tr key={r.index} className={r.invalid ? "text-destructive" : r.duplicateOf ? "text-muted-foreground" : ""}>
                       <td className="w-8 px-2 py-1">
                         <Checkbox disabled={r.invalid} checked={effectiveTicks.has(r.index)} onCheckedChange={() => toggle(r.index)} />
                       </td>
                       <td className="px-2 py-1 whitespace-nowrap tabular-nums">{r.date ?? "?"}</td>
-                      <td className="px-2 py-1 text-right whitespace-nowrap tabular-nums">{r.amount === null ? "?" : formatCents(r.amount)}</td>
+                      <td className="font-amount px-2 py-1 text-right whitespace-nowrap tabular-nums">{r.amount === null ? "?" : formatCents(r.amount)}</td>
                       <td className="max-w-52 px-2 py-1">
                         {paypalMatches.has(r.index) ? (
                           <div className="grid gap-0.5">

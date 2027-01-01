@@ -58,14 +58,20 @@ export interface WorkAction {
   run: () => void;
 }
 
-/** A work item's actions, as its App allows: Complete, Push, Move to day…, Unplace, Unpin. */
+/**
+ * A work item's actions, as its App allows: Complete, Push, Move to day…, Unplace, Unpin.
+ * A Time block has Complete and Push only: it is planning, never the item (ADR 0028), and
+ * moving it would only remove it — its day and hour change in its Peek.
+ */
 export function useWorkActions(item: Actionable, onMove: (item: Actionable) => void): WorkAction[] {
   const push = usePush(item);
   const done = !!item.completedOn;
   const placementId = item.placementId;
+  const block = !!(placementId && item.start);
   const out: WorkAction[] = [];
   if (!done) out.push({ id: "complete", label: "Complete", icon: <Check />, run: () => completeWork(item) });
   if (push) out.push({ id: "push", label: "Push", icon: <CalendarClock />, run: push });
+  if (block) return out;
   if (!done) out.push({ id: "move", label: "Move to day…", icon: <MapPin />, run: () => onMove(item) });
   if (!done && canUnplace(item.appId) && item.displayDate !== undefined) out.push({ id: "unplace", label: "Unplace", icon: <Inbox />, run: () => moveWork(item, null) });
   if (placementId && !item.start)
@@ -82,7 +88,7 @@ export function useWorkActions(item: Actionable, onMove: (item: Actionable) => v
 }
 
 /**
- * A work item's actions on Month and Upcoming (`useWorkActions`), on a
+ * A work item's actions on Month and Upcoming, a Time block's too (`useWorkActions`), on a
  * right-click or the menu key. Opened by its row rather than by a trigger of
  * its own — the row is also what a long press drags, and a menu that opened
  * on press would fight the drag; a touch reaches the same actions in the

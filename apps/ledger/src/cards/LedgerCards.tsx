@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { useNavigate } from "react-router";
-import { Button } from "@lifeline/ui";
+import { Amount, Button, cn } from "@lifeline/ui";
 import { todayStr, type CardProps } from "@lifeline/core";
 import { Plus } from "lucide-react";
 import { BUDGET_HREF } from "../domain/types";
@@ -34,14 +34,14 @@ export function BalancesCard(_props: CardProps) {
     <div className="grid content-start gap-1 overflow-y-auto p-3">
       <div className="mb-1 flex items-baseline justify-between border-b pb-1">
         <span className="text-sm font-medium">Net worth</span>
-        <span className={`font-semibold tabular-nums ${total < 0 ? "text-destructive" : ""}`}>{formatCents(total)}</span>
+        <span className={cn("font-amount font-semibold whitespace-nowrap tabular-nums", total < 0 && "text-destructive")}>{formatCents(total)}</span>
       </div>
       {accounts.map((a) => {
         const b = balanceOf(a, transactions);
         return (
           <div key={a.id} className="flex items-baseline justify-between text-sm">
             <span className="text-muted-foreground min-w-0 flex-1 truncate">{a.title}</span>
-            <span className={`tabular-nums ${b < 0 ? "text-destructive" : ""}`}>{formatCents(b)}</span>
+            <span className={cn("font-amount whitespace-nowrap tabular-nums", b < 0 && "text-destructive")}>{formatCents(b)}</span>
           </div>
         );
       })}
@@ -66,7 +66,7 @@ export function BudgetMonthCard(_props: CardProps) {
     <div className="grid content-start gap-1 overflow-y-auto p-2">
       {inbox > 0 && (
         <button type="button" className="rounded-sm bg-warning/10 px-2 py-1 text-left text-xs text-foreground dark:text-warning" onClick={() => navigate(BUDGET_HREF)}>
-          Uncategorized: {formatCents(inbox)}
+          Uncategorized: <Amount>{formatCents(inbox)}</Amount>
         </button>
       )}
       {rows.map((r) => {
@@ -77,7 +77,7 @@ export function BudgetMonthCard(_props: CardProps) {
           <button key={r.category.id} className="hover:bg-accent/50 grid gap-0.5 rounded-sm px-2 py-1 text-left" onClick={() => navigate(BUDGET_HREF)}>
             <div className="flex items-baseline gap-2 text-sm">
               <span className="min-w-0 flex-1 truncate">{r.category.title}</span>
-              <span className={`text-xs tabular-nums ${over ? "text-destructive" : "text-muted-foreground"}`}>{r.available === null ? `${formatCents(r.spent)} spent` : formatCents(r.available)}</span>
+              <span className={cn("text-xs whitespace-nowrap tabular-nums", over ? "text-destructive" : "text-muted-foreground")}>{r.available === null ? <><Amount>{formatCents(r.spent)}</Amount> spent</> : <Amount>{formatCents(r.available)}</Amount>}</span>
             </div>
             <div className="bg-muted h-1 overflow-hidden rounded-full">
               <div className={`h-full ${over ? "bg-destructive" : "bg-primary"}`} style={{ width: `${ratio * 100}%` }} />

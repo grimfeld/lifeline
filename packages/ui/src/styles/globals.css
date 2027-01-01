@@ -261,6 +261,25 @@
         font-size: var(--stage-title-size-wide);
     }
 }
+/*
+ * Recharts fixes these itself, so they are drawn here from tokens (spec #953): a
+ * bar's corners (a Bar's `className`, in place of its `radius` prop), the ring
+ * round the point under the pointer and the edge of the cursor there.
+ */
+@layer utilities {
+    .recharts-bar.bar-round-top path.recharts-rectangle {
+        clip-path: inset(0 round var(--chart-bar-radius) var(--chart-bar-radius) 0 0);
+    }
+    .recharts-bar.bar-round-end path.recharts-rectangle {
+        clip-path: inset(0 round 0 var(--chart-bar-radius) var(--chart-bar-radius) 0);
+    }
+    .recharts-active-dot circle {
+        stroke: var(--chart-dot-ring);
+    }
+    .recharts-tooltip-cursor {
+        stroke: var(--chart-cursor);
+    }
+}
 @layer base {
     body {
         container: content / inline-size;
@@ -286,6 +305,8 @@
 @theme {
     --font-sans: 'Geist Variable', sans-serif;
     --font-heading: var(--font-sans);
+    /* The face amounts of money are drawn in (spec #953, `font-amount`, the kit's `Amount`): the text's, unless a theme names one. */
+    --font-amount: var(--font-sans);
 }
 
 @theme inline {
@@ -367,6 +388,11 @@
     --color-pad-key: var(--pad-key);
     --color-pad-button: var(--pad-button);
     --color-pad-button-foreground: var(--pad-button-foreground);
+    /* What is ready to take an amount (an Allowance, spec #953): bg-ready, text-ready-foreground. */
+    --color-ready: var(--ready);
+    --color-ready-foreground: var(--ready-foreground);
+    /* The shade over the page behind a dialog or a sheet: bg-scrim/10. */
+    --color-scrim: var(--scrim);
     /* The deck: its body and the text on it, the platter, the record and its grooves, the tone arm (ADR 0140): deck-body, text-deck-foreground. */
     --color-deck-foreground: var(--deck-foreground);
     --color-deck-muted-foreground: var(--deck-muted-foreground);
@@ -471,6 +497,7 @@
 [data-theme] {
     --font-sans: 'Geist Variable', sans-serif;
     --font-heading: var(--font-sans);
+    --font-amount: var(--font-sans);
     --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace;
     --text-xs: 0.75rem;
     --text-xs--line-height: calc(1 / 0.75);
@@ -504,6 +531,8 @@
      * were written at; the stage's title has one size per width of its container.
      */
     --title-weight: 600;
+    /* A Card's and a dialog's own title. */
+    --card-title-weight: 500;
     --page-title-size: 1.25rem;
     --page-title-leading: calc(1.75 / 1.25);
     --page-title-lg-size: 1.5rem;
@@ -527,6 +556,23 @@
     --radius-2xl: calc(var(--radius) * 1.8);
     --radius-3xl: calc(var(--radius) * 2.2);
     --radius-4xl: calc(var(--radius) * 2.6);
+    /* A Card's corner, which a theme may set apart from the radius (spec #953): `rounded-(--radius-card)`. */
+    --radius-card: var(--radius-xl);
+    /* What is ready to take an amount wears the main button's colours, following each scope (spec #953). */
+    --ready: var(--primary);
+    --ready-foreground: var(--primary-foreground);
+    /* Behind a dialog or a sheet. */
+    --scrim: #000;
+    /*
+     * What the charts draw that their library would fix (spec #953): a bar's
+     * corner (`bar-round-top`, `bar-round-end`), the ring of the point under the
+     * pointer, and the edge of the cursor there.
+     */
+    --chart-bar-radius: 2px;
+    --chart-dot-ring: #fff;
+    --chart-cursor: #ccc;
+    /* The light on the liquid in an Allowance's jar. */
+    --jar-shine: #fff;
     /*
      * The book player's paper and ink (ADR 0140): a warm page in either theme.
      * Both inks are text-safe on the paper: ink 13:1, muted ink 6:1 (≥ 4.5:1).
@@ -624,6 +670,12 @@
     --record-groove-light: oklch(0.3 0.005 260);
     /* How strong an unchosen tab's or toggle's words are in light (Tabs, ToggleGroup): the ink's share. Dark draws them in the muted ink. */
     --idle-text-strength: 60%;
+    /* How strong a report's faint figures are in dark (no spending, no Target): the muted ink's share (spec #953). */
+    --faint-strength: 40%;
+    /* The tint under a button that deletes, under the pointer in dark: the destructive colour's share. */
+    --destructive-fill-hover: 30%;
+    /* A place's count on the current row of the list of places, for a theme whose current row is a colour of its own. */
+    --sidebar-accent-muted-foreground: var(--sidebar-muted-foreground);
     /* The hairline round a cover (cover-edge, image-edge): none in Lifeline's theme. */
     --cover-edge: transparent;
     /* How strong the fill of a Part read with no date is (PartsSection): the read fill's share. */
@@ -652,6 +704,12 @@
     --pad-key: var(--muted);
     --pad-button: var(--primary);
     --pad-button-foreground: var(--primary-foreground);
+    /* What else the pad holds (a field, the day): its muted ink, control edges and focus ring. */
+    --pad-muted-foreground: var(--muted-foreground);
+    --pad-input: var(--input);
+    --pad-ring: var(--ring);
+    /* …and of the pad's day switch, which has a track of its own. */
+    --pad-choice-ring: var(--ring);
     /*
      * A page's body, written and read: its font and line height, and its size in the
      * editor (on a phone, 16px or more, or iOS zooms) and in reading mode. A Day's
@@ -705,6 +763,8 @@
     --control-fill-disabled: 80%;
     /* How strong a focus ring is where it is drawn alone, with no edge under it, and the edge of a button that deletes. */
     --focus-share: 50%;
+    /* The same on the kit's own controls, whose edge takes the ring's colour too. */
+    --control-focus-share: 50%;
     --focus-share-danger: 40%;
     --doc-title-fill: var(--control-fill);
 }

@@ -7,12 +7,13 @@ import {
   parts,
   pieceLead,
   startOfWeek,
+  upcomingDayRows,
   upcomingRuns,
   useSurfaceItems,
+  useSurfaceScope,
   useTimedItems,
   type DateStr,
-  type SurfaceItem,
-  type SurfaceTimedItem,
+  type UpcomingDayRows,
   allDayLead,
 } from "@lifeline/core";
 import { Check, ChevronUp } from "lucide-react";
@@ -34,29 +35,6 @@ const EARLIER_DAYS = 14;
 
 const weekday = (d: DateStr) => WEEKDAYS[(new Date(d + "T12:00:00").getDay() + 6) % 7];
 const shortDay = (d: DateStr) => `${weekday(d)} ${parts(d).day}`;
-
-/** One day's rows, in Upcoming's order (CONTEXT.md — Upcoming). */
-interface DayRows {
-  allDay: SurfaceTimedItem[];
-  /** Timed items and Time blocks together, by start: blocked work is that day's work at its block's time. */
-  atTimes: ({ kind: "timed"; item: SurfaceTimedItem; start: string } | { kind: "block"; item: SurfaceItem; start: string })[];
-  work: DayWork[];
-}
-
-function rowsFor(d: DateStr, items: SurfaceItem[], timed: SurfaceTimedItem[]): DayRows {
-  const onDay = timed.filter((t) => t.date === d);
-  // All-day items first, markers (a Deadline) after them.
-  const allDay = onDay.filter((t) => !t.start).sort((a, b) => Number(!!a.marker) - Number(!!b.marker));
-  const blocks = items.filter((i) => i.displayDate === d && i.start);
-  // As the Today feed: an item's own row is left out where a block already says it.
-  const blocked = new Set(blocks.map((b) => b.key));
-  const atTimes = [
-    ...onDay.filter((t) => t.start).map((t) => ({ kind: "timed" as const, item: t, start: t.start! })),
-    ...blocks.map((b) => ({ kind: "block" as const, item: b, start: b.start! })),
-  ].sort((a, b) => a.start.localeCompare(b.start));
-  const work = items.filter((i) => i.displayDate === d && !i.start && !blocked.has(i.key)) as DayWork[];
-  return { allDay, atTimes, work };
-}
 
 function Tick({ item }: { item: DayWork }) {
   const done = !!item.completedOn;
@@ -94,7 +72,7 @@ function Row({ color, lead, tick, menu, onMenu, children, onOpen, faded, late }:
       onContextMenu={
         onMenu &&
         ((e) => {
-          // Right-click, or the menu key: Push, Move and Unplace (a touch finds them in the Peek).
+          // Right-click, or the menu key: the work actions (a touch finds them in the Peek).
           e.preventDefault();
           e.stopPropagation();
           onMenu();
@@ -117,14 +95,16 @@ function Row({ color, lead, tick, menu, onMenu, children, onOpen, faded, late }:
 /**
  * Upcoming (ADR 0063): the Calendar's list view, Google's "Schedule" view
  * under a name that does not clash with Lifeline's Schedule. It runs down the
- * days from the day in view: all-day items and markers, then timed items and
- * blocked work by start, then the day's work, tickable in place. Each day
- * reads as the Today feed reads today, so work blocked on a day is listed
- * there at its block's time, pointing on to its own day. Empty days fold into
- * one line, today and the day in view aside. Day-granular: no hours, no bands.
+ * days from the day in view, each with what is scheduled on it: all-day items
+ * and markers, then timed items and blocked work by start. Work blocked on a
+ * day is listed at its block's time, pointing on to its own day. Work with no
+ * Time block is listed, after those, only on a Module's Calendar (ADR 0151).
+ * Empty days fold into one line, today and the day in view aside.
+ * Day-granular: no hours, no bands.
  *
  * It only reads and ticks — no drag, nothing added on a tap. A row opens its
- * Peek: an Event's, or a work item's; a work item's menu is also on a right-click.
+ * Peek: an Event's, or a work item's; a work row's menu (a Time block's too)
+ * is also on a right-click.
  */
 export function UpcomingView({ ctx }: { ctx: CalendarCtx }) {
   const { anchor, today, tags, hidden, openDay } = ctx;
@@ -139,10 +119,12 @@ export function UpcomingView({ ctx }: { ctx: CalendarCtx }) {
   const items = useSurfaceItems({ start: from, end: to }, { tags, hidden });
   // Time blockers are bands on the hour-scaled Schedule, not things on a day (ADR 0027).
   const timed = useTimedItems({ start: from, end: to }, { tags, hidden }).filter((t) => !t.background);
-  const byDay = new Map<DateStr, DayRows>();
+  // A Module's Calendar lists all its work; the general one only what is scheduled (ADR 0151).
+  const moduleScoped = useSurfaceScope() !== null;
+  const byDay = new Map<DateStr, UpcomingDayRows>();
   const rows = (d: DateStr) => {
     let r = byDay.get(d);
-    if (!r) byDay.set(d, (r = rowsFor(d, items, timed)));
+    if (!r) byDay.set(d, (r = upcomingDayRows(d, items, timed, moduleScoped)));
     return r;
   };
   const busy = (d: DateStr) => {
@@ -150,6 +132,9 @@ export function UpcomingView({ ctx }: { ctx: CalendarCtx }) {
     return r.allDay.length + r.atTimes.length + r.work.length > 0;
   };
   const runs = upcomingRuns(from, to, busy, [today, anchor]);
+  // A Module's Calendar lists all its work, so a quiet day there has nothing on at all.
+  const quietRun = moduleScoped ? "nothing on" : "nothing scheduled";
+  const emptyDay = moduleScoped ? "Nothing on" : "Nothing scheduled";
 
   const [menuFor, setMenuFor] = useState<string | null>(null);
   const move = useMoveDialog(today);
@@ -215,7 +200,7 @@ export function UpcomingView({ ctx }: { ctx: CalendarCtx }) {
                 <Fragment key={`empty:${run.from}`}>
                   {headings}
                   <div className={cn("text-muted-foreground px-1 py-1.5 text-xs", run.to < today && "dark:opacity-60")}>
-                    {one ? shortDay(run.from) : `${shortDay(run.from)} – ${shortDay(run.to)}`} · nothing on
+                    {one ? shortDay(run.from) : `${shortDay(run.from)} – ${shortDay(run.to)}`} · {quietRun}
                   </div>
                 </Fragment>
               );
@@ -239,7 +224,7 @@ export function UpcomingView({ ctx }: { ctx: CalendarCtx }) {
                     </span>
                   </button>
                   <div className="flex min-w-0 flex-1 flex-col gap-1 pt-0.5">
-                    {!busy(d) && <div className={cn("py-2 text-sm", past ? "text-tinted-muted-foreground" : "text-muted-foreground")}>Nothing on</div>}
+                    {!busy(d) && <div className={cn("py-2 text-sm", past ? "text-tinted-muted-foreground" : "text-muted-foreground")}>{emptyDay}</div>}
                     {r.allDay.map((t) => (
                       <Row key={t.key} color={t.color} lead={allDayLead(t)} late={missed(t)} onOpen={(el, at) => openItem({ kind: "timed", item: t }, el, at)}>
                         <span className="truncate font-medium">{t.title}</span>
@@ -251,7 +236,16 @@ export function UpcomingView({ ctx }: { ctx: CalendarCtx }) {
                           <span className="truncate font-medium">{e.item.title}</span>
                         </Row>
                       ) : (
-                        <Row key={`${e.item.key}#${e.item.placementId}`} color={e.item.color} lead={formatTime(e.start)} faded={!!e.item.completedOn} tick={<Tick item={e.item as DayWork} />} onOpen={(el, at) => openItem({ kind: "work", item: e.item }, el, at)}>
+                        <Row
+                          key={`${e.item.key}#${e.item.placementId}`}
+                          color={e.item.color}
+                          lead={formatTime(e.start)}
+                          faded={!!e.item.completedOn}
+                          tick={<Tick item={e.item as DayWork} />}
+                          menu={<WorkMenu item={e.item as DayWork} open={menuFor === `${e.item.key}#${e.item.placementId}`} onOpenChange={(o) => setMenuFor(o ? `${e.item.key}#${e.item.placementId}` : null)} onMove={move.start} />}
+                          onOpen={(el, at) => openItem({ kind: "work", item: e.item }, el, at)}
+                          onMenu={() => setMenuFor(`${e.item.key}#${e.item.placementId}`)}
+                        >
                           <span className={cn("truncate", e.item.completedOn && "line-through")}>
                             <ItemMark mark={e.item.mark} />
                             {e.item.title}
@@ -261,7 +255,7 @@ export function UpcomingView({ ctx }: { ctx: CalendarCtx }) {
                         </Row>
                       ),
                     )}
-                    {r.work.map((w) => (
+                    {(r.work as DayWork[]).map((w) => (
                       <Row
                         key={w.key}
                         color={w.color}

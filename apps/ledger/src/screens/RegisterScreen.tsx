@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router";
-import { Badge, Button, Card, CardContent, Input, PhoneDock, PhoneFilters, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, TagChips, Tabs, TabsContent, TabsList, TabsTrigger, toast, usePhone, Tip, cn } from "@lifeline/ui";
+import { Amount, Badge, Button, Card, CardContent, Input, PageTitle, PhoneDock, PhoneFilters, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, TagChips, Tabs, TabsContent, TabsList, TabsTrigger, toast, usePhone, Tip, cn } from "@lifeline/ui";
 import { formatHuman, todayStr } from "@lifeline/core";
 import { ArrowLeftRight, Bell, BellOff, Import, Inbox, Landmark, ListChecks, Pencil, Plus, Scale, Search, Wand2 } from "lucide-react";
 import { CATEGORIZE_HREF, type LedgerAccount, type Series, type Transaction } from "../domain/types";
@@ -146,7 +146,7 @@ export function RegisterScreen() {
     <div className="mx-auto grid w-full max-w-4xl gap-4 p-4">
       <div className="flex items-center gap-2">
         <Landmark className="size-5" />
-        <h1 className="flex-1 text-lg font-semibold">Ledger</h1>
+        <PageTitle size="sm" title="Ledger" className="min-w-max flex-1" />
         <PhoneDock>
           {/* On a phone the add is an icon, so the search keeps the line's room. */}
           <Button size={phone ? "icon" : "default"} onClick={() => setAddOpen(true)} aria-label="Add transaction" title="Add transaction">
@@ -286,8 +286,8 @@ export function RegisterScreen() {
           </PhoneDock>
           <div className="text-muted-foreground text-xs">
             {filtered.length} transaction{filtered.length === 1 ? "" : "s"}
-            {" · "}−{formatCents(filtered.filter((t) => t.kind === "expense").reduce((s, t) => s + t.amount, 0))}
-            {" · "}+{formatCents(filtered.filter((t) => t.kind === "income").reduce((s, t) => s + t.amount, 0))}
+            {" · "}<Amount>−{formatCents(filtered.filter((t) => t.kind === "expense").reduce((s, t) => s + t.amount, 0))}</Amount>
+            {" · "}<Amount>+{formatCents(filtered.filter((t) => t.kind === "income").reduce((s, t) => s + t.amount, 0))}</Amount>
           </div>
           <Card className="py-1">
             <CardContent className="px-0">
@@ -312,7 +312,7 @@ export function RegisterScreen() {
                           <TagChips tags={t.tags} size="xs" className="ml-1 inline-flex" />
                         </span>
                         <span className="text-muted-foreground hidden w-28 shrink-0 truncate text-right text-xs cq-sm:block">{t.kind === "transfer" ? "" : (byAccount.get(t.accountId)?.title ?? "")}</span>
-                        <span className={cn("w-28 shrink-0 text-right tabular-nums", t.kind === "expense" ? "" : t.kind === "income" ? "text-success" : "text-muted-foreground")}>{d.sign}</span>
+                        <span className={cn("font-amount min-w-28 shrink-0 text-right whitespace-nowrap tabular-nums", t.kind === "expense" ? "" : t.kind === "income" ? "text-success" : "text-muted-foreground")}>{d.sign}</span>
                       </button>
                     </li>
                   );
@@ -351,7 +351,7 @@ export function RegisterScreen() {
                     </div>
                     <div className="text-muted-foreground text-xs">{a.flavor}</div>
                   </div>
-                  <span className={`tabular-nums ${balance < 0 ? "text-destructive" : ""}`}>{formatCents(balance)}</span>
+                  <span className={cn("font-amount whitespace-nowrap tabular-nums", balance < 0 && "text-destructive")}>{formatCents(balance)}</span>
                   <Button size="sm" variant="outline" onClick={() => setReconciling(a)}>
                     <Scale /> Reconcile
                   </Button>
@@ -443,7 +443,7 @@ function SeriesCard({ series, today, category, account, onShow }: { series: Seri
           </div>
         </div>
         <div className="shrink-0 text-right">
-          <div className="tabular-nums">{formatCents(series.amount)}</div>
+          <div className="font-amount whitespace-nowrap tabular-nums">{formatCents(series.amount)}</div>
           <div className="text-muted-foreground text-xs">{quiet ? `last ${formatHuman(series.lastDate)}` : next < today ? `overdue since ${formatHuman(next)}` : `next ${describeDueDay(next, today)}`}</div>
         </div>
         <Tip label="Show these transactions in the register">

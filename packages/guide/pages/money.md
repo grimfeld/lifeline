@@ -30,7 +30,8 @@ you look and kept up to date:
 - **Prices**: how many Products you track.
 
 A row with nothing to count says "None yet". At the bottom, **Add transaction** opens
-the form for a Transaction dated today, and **Settings** opens Money's Settings. Look up stays
+the form for a Transaction dated today, **Import statement** brings in a bank file, and
+**Settings** opens Money's Settings. Look up stays
 marked in the row on every place you reach from it.
 
 Money opens on **Spend**: every Allowance running today, each with what is left, what you gave
@@ -89,7 +90,16 @@ Spend. A phone doesn't show them on Spend: they are on **Look up**.
 **Overview** is Money's page of Cards: what Pocket says is left, this month's Budget, your
 balances and the upcoming bills, side by side. Move, resize, add or remove Cards as you like.
 
-**Settings** holds Money's raw data: a link to each kind of thing Money keeps (Transactions,
+**Settings** is where you choose how Money looks, under **Theme**: **Lifeline's theme**, the
+one Money starts with, **Pro** or **Play**. Pro is paper and a green list of places in light,
+slate and brass in dark, with a serif for titles, figures in a fixed width and square corners.
+Play is cream and violet in light, warm charcoal and amber in dark, with heavy titles and
+rounder corners. Either dresses every place of Money and what opens from them, and nothing
+else; the same things stay in the same places. Each follows Lifeline's light or dark, and the
+choice is your Workspace's, so it is the same on all your devices. If it can't be saved, the
+earlier choice stays and a message says so.
+
+**Settings** also holds Money's raw data: a link to each kind of thing Money keeps (Transactions,
 Accounts, Categories, Allowances, Products, Receipts…), which opens it as a table in the Bases.
 
 ### Renewing on Spend
@@ -138,6 +148,12 @@ Commands and Cards:
   and pick it; the Transaction then shows on that Person's page under Transactions.
   Where: the **+** button on Transactions, **Look up** on a phone, the Capture sheet, the palette
   (Ctrl+K), and a Card you can place.
+- **Import statement** — bring in a CSV or OFX/QFX file you exported from your bank. It first
+  asks which Account the statement is from (with a single Account it goes straight on; archived
+  ones aren't offered), then does what **Import** on that Account does, with the Account's own
+  saved column choices. With no Account yet, it offers **New account** first. Where: on a
+  computer, the button at the top of **Spend**, **Categorize** and **Targets**; on a phone, the
+  bottom of **Look up**; **Categorize** with nothing waiting; and the palette.
 - **Add transfer** — money moved between two of your Accounts (paying a credit card is one).
   Never counts as spending. Where: the palette.
 - **Name PayPal payees** — hand over a PayPal activity file and Transactions the bank filed
@@ -182,8 +198,8 @@ Beside its name, how many wait (the ones you skipped too).
 - At a desk, every waiting Transaction is listed beside the one shown (below it in a narrow
   Window), which is marked. Choose another to show it; after you file it, the newest waiting
   comes next. A phone has no list.
-- With nothing waiting it says so, and offers **Import** (on your Account, or the Accounts tab
-  when you have several). With no Categories yet it offers **New category**.
+- With nothing waiting it says so, and offers **Import statement**. With no Categories yet it
+  offers **New category**.
 - On a computer, the keys shown on the buttons work too, while the keyboard focus is in
   Categorize (it goes there when Categorize opens): **Enter** takes the suggestion (with
   none it does nothing), **1** to **9** pick among the other Categories in the order shown (the

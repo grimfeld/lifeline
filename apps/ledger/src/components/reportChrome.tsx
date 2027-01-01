@@ -27,6 +27,8 @@ export interface ReportData {
 }
 
 export const AXIS_TICK = { fill: "var(--chart-muted)", fontSize: 11 };
+/** The ticks of an axis that counts money, in the amounts' face (spec #953). */
+export const AMOUNT_TICK = { ...AXIS_TICK, fontFamily: "var(--font-amount)" };
 export const GRID = { stroke: "var(--chart-grid)", vertical: false };
 
 export const INCOME_COLOR = "var(--chart-green)";
@@ -70,7 +72,7 @@ export function categoryLabelById(categories: { id: string; group?: string; titl
   return c ? categoryLabel(c) : "Unknown category";
 }
 
-export function ChartCard({ title, hint, right, children }: { title: string; hint?: string; right?: ReactNode; children: ReactNode }) {
+export function ChartCard({ title, hint, right, children }: { title: string; hint?: ReactNode; right?: ReactNode; children: ReactNode }) {
   return (
     <Card>
       <CardContent className="grid gap-2 px-4 py-3">
@@ -109,13 +111,13 @@ export function Empty({ children, height = 220 }: { children: string; height?: n
 }
 
 /** One headline number over the window. */
-export function StatTile({ label, value, hint, tone = "plain" }: { label: string; value: string; hint?: string; tone?: "plain" | "good" | "bad" }) {
+export function StatTile({ label, value, hint, tone = "plain" }: { label: string; value: ReactNode; hint?: ReactNode; tone?: "plain" | "good" | "bad" }) {
   return (
     <Card className="py-0">
       <CardContent className="grid gap-0.5 px-3 py-2">
         <span className="text-muted-foreground text-xs">{label}</span>
         <span className={cn("text-lg font-semibold tabular-nums", tone === "good" && "text-success", tone === "bad" && "text-destructive")}>{value}</span>
-        {hint && <span className="text-muted-foreground truncate text-xs">{hint}</span>}
+        {hint && <span className="text-muted-foreground min-w-0 text-xs break-words">{hint}</span>}
       </CardContent>
     </Card>
   );
@@ -144,13 +146,13 @@ export function MoneyTooltip({ active, payload, label, total }: { active?: boole
         <div key={`${p.dataKey}-${i}`} className="flex items-center gap-1.5">
           <span className="size-2 shrink-0 rounded-full" style={{ background: p.color }} />
           <span className="min-w-0 flex-1 truncate">{p.name}</span>
-          <span className="font-medium tabular-nums">{formatUnits(p.value)}</span>
+          <span className="font-amount font-medium whitespace-nowrap tabular-nums">{formatUnits(p.value)}</span>
         </div>
       ))}
       {total && payload.length > 1 && (
         <div className="mt-0.5 flex items-center gap-3 border-t pt-0.5">
           <span className="text-muted-foreground min-w-0 flex-1">Total</span>
-          <span className="font-medium tabular-nums">{formatUnits(sum)}</span>
+          <span className="font-amount font-medium whitespace-nowrap tabular-nums">{formatUnits(sum)}</span>
         </div>
       )}
     </div>
@@ -179,7 +181,7 @@ export function LegendList({ items, className }: { items: { id: string; title: s
         <li key={it.id} className="flex items-center gap-2">
           <span className="size-2.5 shrink-0 rounded-sm" style={{ background: it.color }} />
           <span className="min-w-0 flex-1 truncate">{it.title}</span>
-          <span className="tabular-nums">{formatCents(it.value)}</span>
+          <span className="font-amount whitespace-nowrap tabular-nums">{formatCents(it.value)}</span>
           <span className="text-muted-foreground w-9 text-right tabular-nums">{formatPercent(it.share)}</span>
         </li>
       ))}
@@ -219,5 +221,5 @@ export function SortHeader({
 
 /** A cell that says "nothing here" quietly rather than printing €0.00 a hundred times. */
 export function MoneyCell({ cents, className }: { cents: number; className?: string }) {
-  return <td className={cn("px-2 py-1 text-right tabular-nums", cents === 0 && "text-muted-foreground dark:text-muted-foreground/40", className)}>{cents === 0 ? "·" : formatCents(cents)}</td>;
+  return <td className={cn("font-amount px-2 py-1 text-right whitespace-nowrap tabular-nums", cents === 0 && "text-muted-foreground dark:text-muted-foreground/(--faint-strength)", className)}>{cents === 0 ? "·" : formatCents(cents)}</td>;
 }

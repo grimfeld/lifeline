@@ -98,7 +98,7 @@ export function ApplyRuleDialog({ rule, onOpenChange }: { rule: CategorizeRule |
                     <div className="min-w-0 flex-1">
                       <div className="flex items-baseline justify-between gap-2">
                         <span className="min-w-0 flex-1 break-words">{t.payee}</span>
-                        <span className="shrink-0 whitespace-nowrap tabular-nums">
+                        <span className="font-amount shrink-0 whitespace-nowrap tabular-nums">
                           {t.kind === "expense" ? "−" : "+"}
                           {formatCents(t.amount)}
                         </span>

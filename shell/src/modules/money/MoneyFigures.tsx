@@ -1,5 +1,5 @@
 import type { ComponentProps, ReactNode } from "react";
-import { cn } from "@lifeline/ui";
+import { Amount, cn } from "@lifeline/ui";
 import { formatCents, type LedgerGlance } from "@lifeline/app-ledger";
 
 /**
@@ -13,19 +13,19 @@ export function MoneyFigures({ ledger: { netWorth, netWorthTrend, budget }, tren
     <dl {...props} className={cn("grid min-w-0 gap-2", className)}>
       {netWorth !== undefined && (
         <Figure label="Net worth">
-          <span className={cn(netWorth < 0 && "text-destructive")}>{formatCents(netWorth)}</span>
+          <Amount className={cn(netWorth < 0 && "text-destructive")}>{formatCents(netWorth)}</Amount>
           {trend && netWorthTrend && <NetWorthMove trend={netWorthTrend} />}
         </Figure>
       )}
       <Figure label="Budget used">
         {budget.target > 0 ? (
           <>
-            <span className={cn(budget.spent > budget.target && "text-destructive")}>{formatCents(budget.spent)}</span>{" "}
-            <span className="text-muted-foreground text-sm font-normal">of {formatCents(budget.target)}</span>
+            <Amount className={cn(budget.spent > budget.target && "text-destructive")}>{formatCents(budget.spent)}</Amount>{" "}
+            <span className="text-muted-foreground text-sm font-normal">of <Amount>{formatCents(budget.target)}</Amount></span>
           </>
         ) : (
           <>
-            <span>{formatCents(budget.spent)}</span> <span className="text-muted-foreground text-sm font-normal">spent</span>
+            <Amount>{formatCents(budget.spent)}</Amount> <span className="text-muted-foreground text-sm font-normal">spent</span>
           </>
         )}
       </Figure>
@@ -73,7 +73,7 @@ function NetWorthMove({ trend }: { trend: { date: string; cents: number }[] }) {
           <>Level over {days}</>
         ) : (
           <>
-            {move > 0 ? "Up" : "Down"} <span className="whitespace-nowrap">{formatCents(Math.abs(move))}</span> in {days}
+            {move > 0 ? "Up" : "Down"} <Amount>{formatCents(Math.abs(move))}</Amount> in {days}
           </>
         )}
       </div>

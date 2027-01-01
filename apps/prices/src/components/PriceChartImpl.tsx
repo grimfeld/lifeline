@@ -1,3 +1,4 @@
+import { Amount } from "@lifeline/ui";
 import { useMemo } from "react";
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import type { Measure, Shop } from "../domain/types";
@@ -31,7 +32,9 @@ function ChartTooltip({ active, payload, shops, measure }: { active?: boolean; p
           return (
             <div key={id} className="flex items-center gap-1.5 font-medium">
               <span className="size-2 rounded-full" style={{ background: shopColor(id, shops) }} />
-              {shops.find((s) => s.id === id)?.title ?? "?"} · {formatUnitPrice(Number(p.payload?.[`${id}__base`] ?? 0), measure)}
+              <span>
+                {shops.find((s) => s.id === id)?.title ?? "?"} · <Amount>{formatUnitPrice(Number(p.payload?.[`${id}__base`] ?? 0), measure)}</Amount>
+              </span>
               {promo && <span className="text-muted-foreground font-normal">promo</span>}
             </div>
           );
@@ -72,7 +75,7 @@ export function PriceChart({ history, shops, measure, height = 240, compact }: {
         <LineChart data={data} margin={compact ? { top: 4, right: 4, bottom: 2, left: 4 } : undefined}>
           {!compact && <CartesianGrid {...GRID} />}
           <XAxis dataKey="ts" type="number" scale="time" domain={["dataMin", "dataMax"]} hide={compact} tick={AXIS_TICK} tickFormatter={(t: number) => new Date(t).toLocaleDateString(undefined, { month: "short", day: "numeric" })} axisLine={{ stroke: "var(--chart-baseline)" }} tickLine={false} />
-          <YAxis hide={compact} tick={AXIS_TICK} domain={["auto", "auto"]} axisLine={false} tickLine={false} width={44} tickFormatter={(v: number) => (v < 0.1 ? String(Number(v.toPrecision(2))) : v.toFixed(2))} />
+          <YAxis hide={compact} tick={{ ...AXIS_TICK, fontFamily: "var(--font-amount)" }} domain={["auto", "auto"]} axisLine={false} tickLine={false} width={44} tickFormatter={(v: number) => (v < 0.1 ? String(Number(v.toPrecision(2))) : v.toFixed(2))} />
           <Tooltip content={<ChartTooltip shops={shops} measure={measure} />} />
           {series.map((id) => {
             const color = shopColor(id, shops);

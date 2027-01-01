@@ -45,7 +45,7 @@ export function Jar({ level, over, color, size = "lg", className }: { level: num
       {/* liquid: a full-height rect scaled up from the bottom, so every level change glides */}
       <g clipPath={`url(#${clip})`}>
         <rect x="7" y="13" width="34" height="48" style={{ fill: color, transform: `scaleY(${shown})`, transformOrigin: "24px 61px" }} className={glide} />
-        <rect x="7" y="13" width="34" height="3" style={{ fill: "white", opacity: shown > 0.02 ? 0.35 : 0, transform: `translateY(${(1 - shown) * 48}px)` }} className={glide} />
+        <rect x="7" y="13" width="34" height="3" style={{ fill: "var(--jar-shine)", opacity: shown > 0.02 ? 0.35 : 0, transform: `translateY(${(1 - shown) * 48}px)` }} className={glide} />
       </g>
       {/* crack */}
       {over && <path d="M20 26 l5 7 l-4 6 l6 9" fill="none" className="stroke-destructive" strokeWidth={size === "lg" ? 2 : 3.5} strokeLinecap="round" strokeLinejoin="round" />}

@@ -174,7 +174,7 @@ export function SidebarPlaces({ items, className }: { items: PlaceItem[]; classN
       {items.map((item) => (
         <Link key={item.key} to={item.href} aria-current={item.current ? "page" : undefined} className={navRowClass({ isActive: item.current })}>
           <item.icon className="size-4 shrink-0" /> {item.title}
-          {item.useCount && <PlaceCount use={item.useCount} className="text-sidebar-muted-foreground ml-auto text-xs" />}
+          {item.useCount && <PlaceCount use={item.useCount} className="text-sidebar-muted-foreground in-aria-[current=page]:text-(--sidebar-accent-muted-foreground) ml-auto text-xs" />}
         </Link>
       ))}
     </div>
