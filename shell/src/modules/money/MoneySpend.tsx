@@ -5,6 +5,7 @@ import { addDays, allCommands, formatHuman, todayStr } from "@lifeline/core";
 import { AmountPad, usePadAmount, usePadKeys } from "@lifeline/parts";
 import { formatCents } from "@lifeline/app-ledger";
 import { WithDeskFigures } from "./MoneyDeskFigures";
+import { RenewCard, useRenewCard } from "./RenewCard";
 import { addSpend, AllowanceEditorDialog, deleteSpend, faceColor, faceOf, SpendDialog, useRunningAllowances, type Allowance, type RunningAllowance, type Spend } from "@lifeline/app-pocket";
 
 /** What the page has open over it: one of Pocket's own dialogs. */
@@ -39,6 +40,7 @@ export function MoneySpend() {
   const listId = useId();
   const keyed = useKeyedSpend();
   const amountRef = useRef<HTMLOutputElement>(null);
+  const renewal = useRenewCard();
   usePadKeys(keyed, { enabled: !phone && running.length > 0, within: amountRef });
   const take = async (r: RunningAllowance) => {
     if (await keyed.take(r)) amountRef.current?.focus();
@@ -59,24 +61,28 @@ export function MoneySpend() {
         onSpendOn={(r) => setOpen({ kind: "spend", allowanceId: r.allowance.id })}
         onEditSpend={(spend) => setOpen({ kind: "edit-spend", spend })}
       />
+      <RenewCard renewal={renewal} as="h3" />
     </section>
   );
 
   return (
     // On a phone the page is exactly the height above the Phone dock, a column: the Allowances take what the pad leaves and scroll there. Shorter than the pad and two rows, it overflows and the whole page scrolls, the pad with it.
-    <Page width="wide" className={cn(phone && running.length > 0 && "flex h-full flex-col gap-3 pb-0")}>
+    <Page data-spend-page width="wide" className={cn(phone && running.length > 0 && "flex h-full flex-col gap-3 pb-0")}>
       <PageHeader title="Spend" />
       <WithDeskFigures shown={!phone}>
         {running.length === 0 ? (
-          <EmptyState
-            action={
-              <Button onClick={() => setOpen({ kind: "new" })}>
-                <Plus /> New allowance
-              </Button>
-            }
-          >
-            No allowance is running today.
-          </EmptyState>
+          <>
+            <EmptyState
+              action={
+                <Button onClick={() => setOpen({ kind: "new" })}>
+                  <Plus /> New allowance
+                </Button>
+              }
+            >
+              No allowance is running today.
+            </EmptyState>
+            <RenewCard renewal={renewal} />
+          </>
         ) : phone ? (
           <>
             {list}

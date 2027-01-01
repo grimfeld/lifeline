@@ -2167,6 +2167,37 @@ async function todayAtItsLongest(page: Page) {
   await expect(page.getByText(/^\d{3} due · \d{4} new$/)).toBeVisible({ timeout: 60_000 });
 }
 
+/**
+ * Money's Spend with ended Allowances to renew (spec #949, ADR 0065): the longest
+ * name and amount, with an Allowance running or none. Names wrap; amounts stay on
+ * one line.
+ */
+function spendEnded(running: boolean) {
+  return async (page: Page) => {
+    await workLocally(page);
+    await inCore(
+      page,
+      async (core, { name, running }) => {
+        for (const a of await core.documentsOf("pocket_allowance")) await core.removeDocument(a.id);
+        const from = `${core.todayStr().slice(0, 7)}-01`;
+        const before = `${core.addDays(from, -1).slice(0, 7)}-01`;
+        const add = (name: string, start: string, amount: number) => core.putDocument({ type: "pocket_allowance", title: "", name, period: "month", from: start, to: "", amount, emoji: "", color: "" });
+        await add(name, before, 99_999_999_999);
+        await add("Fun", before, 5_000);
+        if (running) await add("Running", from, 30_000);
+      },
+      { name: longText("Ended allowance"), running },
+    );
+    const card = page.locator("main [data-spend-renew]");
+    await expect(card.locator("[data-renew]")).toHaveCount(2);
+    for (const amount of await card.locator("[data-renew-amount]").all()) {
+      const box = (await amount.boundingBox())!;
+      const line = await amount.evaluate((el) => parseFloat(getComputedStyle(el).lineHeight));
+      expect(box.height, `"${await amount.textContent()}" stays on one line`).toBeLessThan(line * 1.5);
+    }
+  };
+}
+
 /** A work's correctable days (ADR 0142), each a September day: the widest a month is written. */
 const HISTORY_DAYS = { acquiredOn: "2026-09-30", finishedOn: "2026-09-30" };
 
@@ -2249,6 +2280,8 @@ const SCREENS: ScreenCase[] = [
   { name: "Money · Spend at its longest", path: "/module/money", afterOpen: spendLongest },
   { name: "Money · Spend keyed in", path: "/module/money", afterOpen: spendKeyed },
   { name: "Money · Spend in a 320px Window", path: "/calendar", afterOpen: spendInNarrowWindow },
+  { name: "Money · Spend with ended allowances", path: "/module/money", afterOpen: spendEnded(true) },
+  { name: "Money · Spend with ended allowances, none running", path: "/module/money", afterOpen: spendEnded(false) },
   { name: "Money · Overview", path: "/module/money/overview", afterOpen: workLocally },
   { name: "Money · Settings", path: "/module/money/settings", afterOpen: workLocally },
   { name: "Money · Look up", path: "/module/money/look-up", afterOpen: lookUpLongest },
