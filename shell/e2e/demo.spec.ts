@@ -360,6 +360,26 @@ for (const w of WIDTHS) {
   });
 }
 
+// The month's figures beside Spend, on the desk (spec #949): in view on opening, in a Window-sized screen and a full one.
+for (const viewport of [
+  { width: 1000, height: 680 },
+  { width: 1440, height: 900 },
+]) {
+  test.describe(`Demo Spend at ${viewport.width} x ${viewport.height}`, () => {
+    test.use({ viewport, isMobile: false, hasTouch: false });
+
+    test("opens with net worth, Budget used, Upcoming bills and Budget this month beside Spend", async ({ page }) => {
+      await open(page, "/module/money");
+      const figures = page.locator("main [data-spend-figures]");
+      for (const label of ["Net worth", "Budget used"]) await expect(figures.getByText(label, { exact: true }), label).toBeInViewport({ ratio: 1 });
+      for (const title of ["Upcoming bills", "Budget this month"]) await expect(figures.locator("[data-spend-card-title]").filter({ hasText: title }), title).toBeInViewport({ ratio: 1 });
+      // Spend is still there beside them: the running Allowances and the pad.
+      await expect(page.locator("main [data-spend-allowance]").first()).toBeInViewport();
+      await expect(page.locator("[data-pad]")).toBeAttached();
+    });
+  });
+}
+
 /* ---- Demo life: time and work (#109) ---------------------------------- */
 
 const TALK = "Injury-prevention talk for the running club";

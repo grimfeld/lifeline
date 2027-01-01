@@ -4,6 +4,9 @@ import { Amount, Button, cn, EmptyState, Input, Page, PageHeader, toast, toastWi
 import { addDays, allCommands, formatHuman, todayStr } from "@lifeline/core";
 import { AmountPad, usePadAmount, usePadKeys } from "@lifeline/parts";
 import { formatCents } from "@lifeline/app-ledger";
+import { WithDeskFigures } from "./MoneyDeskFigures";
+import { RenewCard, useRenewCard } from "./RenewCard";
+import { SpendAgain } from "./SpendAgain";
 import { addSpend, AllowanceEditorDialog, deleteSpend, faceColor, faceOf, SpendDialog, useRunningAllowances, type Allowance, type RunningAllowance, type Spend } from "@lifeline/app-pocket";
 
 /** What the page has open over it: one of Pocket's own dialogs. */
@@ -38,6 +41,7 @@ export function MoneySpend() {
   const listId = useId();
   const keyed = useKeyedSpend();
   const amountRef = useRef<HTMLOutputElement>(null);
+  const renewal = useRenewCard();
   usePadKeys(keyed, { enabled: !phone && running.length > 0, within: amountRef });
   const take = async (r: RunningAllowance) => {
     if (await keyed.take(r)) amountRef.current?.focus();
@@ -58,35 +62,42 @@ export function MoneySpend() {
         onSpendOn={(r) => setOpen({ kind: "spend", allowanceId: r.allowance.id })}
         onEditSpend={(spend) => setOpen({ kind: "edit-spend", spend })}
       />
+      <RenewCard renewal={renewal} as="h3" />
     </section>
   );
 
   return (
     // On a phone the page is exactly the height above the Phone dock, a column: the Allowances take what the pad leaves and scroll there. Shorter than the pad and two rows, it overflows and the whole page scrolls, the pad with it.
-    <Page width="wide" className={cn(phone && running.length > 0 && "flex h-full flex-col gap-3 pb-0")}>
+    <Page data-spend-page width="wide" className={cn(phone && running.length > 0 && "flex h-full flex-col gap-3 pb-0")}>
       <PageHeader title="Spend" />
-      {running.length === 0 ? (
-        <EmptyState
-          action={
-            <Button onClick={() => setOpen({ kind: "new" })}>
-              <Plus /> New allowance
-            </Button>
-          }
-        >
-          No allowance is running today.
-        </EmptyState>
-      ) : phone ? (
-        <>
-          {list}
-          <SpendPad keyed={keyed} amountRef={amountRef} dense className="shrink-0 pb-2" />
-        </>
-      ) : (
-        // A wide container keeps the pad beside the Allowances (18rem: a column wide enough for its keys and Yesterday); a narrower one puts it under them.
-        <div className="grid min-w-0 gap-4 cq-lg:grid-cols-[minmax(0,1fr)_18rem] cq-lg:items-start">
-          {list}
-          <SpendPad keyed={keyed} amountRef={amountRef} className="cq-lg:sticky cq-lg:top-4" />
-        </div>
-      )}
+      {/* Spend again heads Spend's column, level with the month's figures on the desk. */}
+      <WithDeskFigures shown={!phone} top={running.length > 0 && <SpendAgain fallbackFocus={amountRef} className={cn(phone && "shrink-0")} />}>
+        {running.length === 0 ? (
+          <>
+            <EmptyState
+              action={
+                <Button onClick={() => setOpen({ kind: "new" })}>
+                  <Plus /> New allowance
+                </Button>
+              }
+            >
+              No allowance is running today.
+            </EmptyState>
+            <RenewCard renewal={renewal} />
+          </>
+        ) : phone ? (
+          <>
+            {list}
+            <SpendPad keyed={keyed} amountRef={amountRef} dense className="shrink-0 pb-2" />
+          </>
+        ) : (
+          // A wide column keeps the pad beside the Allowances (18rem: a column wide enough for its keys and Yesterday); a narrower one puts it under them. The column is its own container, beside the month's figures (`WithDeskFigures`).
+          <div className="grid min-w-0 gap-4 cq-sm:grid-cols-[minmax(0,1fr)_18rem] cq-sm:items-start">
+            {list}
+            <SpendPad keyed={keyed} amountRef={amountRef} className="cq-sm:sticky cq-sm:top-4" />
+          </div>
+        )}
+      </WithDeskFigures>
       {!phone && <NotPocket />}
       <SpendDialog open={open?.kind === "spend" || open?.kind === "edit-spend"} onOpenChange={close} allowanceId={open?.kind === "spend" ? open.allowanceId : undefined} spend={open?.kind === "edit-spend" ? open.spend : undefined} />
       <AllowanceEditorDialog open={open?.kind === "edit" || open?.kind === "new"} onOpenChange={close} allowance={open?.kind === "edit" ? open.allowance : undefined} spendCount={open?.kind === "edit" ? open.spendCount : 0} />

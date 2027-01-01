@@ -78,13 +78,14 @@ async function drawn(path: string, { inView = true, inWindow = false, narrow = f
 }
 
 describe("Money's places", () => {
-  it("are Spend, Targets, Overview, Pocket, Transactions, Reports, Prices and Settings, in that order", () => {
-    expect(MONEY_PLACES.map((p) => p.title)).toEqual(["Spend", "Targets", "Overview", "Pocket", "Transactions", "Reports", "Prices", "Settings"]);
+  it("are Spend, Categorize, Targets, Overview, Pocket, Transactions, Reports, Prices and Settings, in that order", () => {
+    expect(MONEY_PLACES.map((p) => p.title)).toEqual(["Spend", "Categorize", "Targets", "Overview", "Pocket", "Transactions", "Reports", "Prices", "Settings"]);
   });
 
   it("open Money's own Spend page, the Budget's screen as Targets, the same screens as before, and Money's own Overview and Settings pages", () => {
     expect(MONEY_PLACES.map((p) => p.screen ?? `page:${p.page}`)).toEqual([
       "page:",
+      "ledger.categorize",
       "ledger.budget",
       "page:overview",
       "pocket.home",
@@ -109,7 +110,7 @@ describe("Money's places", () => {
 
   it("leave the raw data links out of the list of places", async () => {
     const d = await drawn("/module/money");
-    expect(d.desk).toEqual(["Spend", "Targets", "Overview", "Pocket", "Transactions", "Reports", "Prices", "Settings"]);
+    expect(d.desk).toEqual(["Spend", "Categorize", "Targets", "Overview", "Pocket", "Transactions", "Reports", "Prices", "Settings"]);
     expect(d.aside.textContent).not.toContain("Raw data");
     expect(d.aside.querySelector('a[href^="/base/"]')).toBeNull();
   });
@@ -127,9 +128,9 @@ describe("Money's Settings", () => {
 });
 
 describe("Money's places on a phone", () => {
-  it("are one row of equal tabs, Spend, Targets then Look up, apart from the desk's", async () => {
+  it("are one row of equal tabs, Spend, Categorize, Targets then Look up, apart from the desk's", async () => {
     const d = await drawn("/module/money/overview");
-    expect(d.tabs).toEqual(["Spend", "Targets", "Look up"]);
+    expect(d.tabs).toEqual(["Spend", "Categorize", "Targets", "Look up"]);
     expect(d.desk).not.toContain("Look up");
   });
 
@@ -154,6 +155,23 @@ describe("Money's places on a phone", () => {
 
   it("mark Spend, not Look up, as current at /module/money", async () => {
     expect((await drawn("/module/money")).tabCurrent).toEqual(["Spend"]);
+  });
+
+  it("mark Categorize, not Look up, as current on its screen", async () => {
+    expect((await drawn("/app/ledger/categorize")).tabCurrent).toEqual(["Categorize"]);
+  });
+});
+
+describe("Categorize's count", () => {
+  it("is how many Transactions wait for a Category, on the desk and the phone, and none when nothing waits", async () => {
+    const empty = await drawn("/module/money/overview");
+    expect(empty.desk[1]).toBe("Categorize");
+    expect(empty.tabs[1]).toBe("Categorize");
+    act(() => root?.unmount());
+    for (const d of [category("food", 0), spend(700, "food"), spend(500), spend(300), { ...spend(900), kind: "income" }]) await putDocument(d);
+    const d = await drawn("/module/money/overview");
+    expect(d.desk[1]).toBe("Categorize 3");
+    expect(d.tabs[1]).toBe("Categorize 3");
   });
 });
 
@@ -679,8 +697,115 @@ describe("Spend", () => {
     try {
       await putDocument(allowanceDoc("Eating out", 30_000));
       const d = await drawn("/module/money");
+      // The rows come from a live read of the store, which answers later on a busy machine: wait for the Allowance before reading the page.
+      for (let i = 0; i < 40 && rowsOf(d.main).length === 0; i++) await wait(50);
       expect(rowsOf(d.main)).toHaveLength(1);
       expect(d.main.querySelector("[data-spend-not-pocket]")).toBeNull();
+    } finally {
+      window.matchMedia = desk;
+    }
+  });
+});
+
+describe("Spend's figures on the desk", () => {
+  const figures = (main: Element) => main.querySelector("[data-spend-figures]");
+  const rowsOf = (main: Element) => [...main.querySelectorAll("[data-spend-allowance]")];
+  const cardTitles = (main: Element) => [...(figures(main)?.querySelectorAll("[data-spend-card]") ?? [])].map((c) => c.querySelector("[data-spend-card-title]")?.textContent);
+  /** Waits until the figures have read what was put (the store answers later on a busy machine). */
+  const settled = async (main: Element, text: string) => {
+    for (let i = 0; i < 40 && !squash(figures(main)?.textContent ?? "").includes(squash(text)); i++) await wait(50);
+  };
+  /** A salary paid three months running: a Recurring series, so one is due (income, so this month's spending is only the food). */
+  const salary = (accountId: string) => [-88, -58, -28].map((n) => ({ ...spend(250_000, "", accountId), kind: "income", date: addDays(todayStr(), n), payee: "Employer" }));
+
+  it("beside Spend: net worth and how it moved over 30 days, Budget used, Upcoming bills and Budget this month, as their Cards show them", async () => {
+    await putDocument(allowanceDoc("Eating out", 30_000));
+    const current = await putDocument(account("Current", 400_000));
+    for (const d of [category("food", 30_000), spend(12_000, "food", current.id), ...salary(current.id)]) await putDocument(d);
+    const d = await drawn("/module/money");
+    await settled(d.main, "Employer");
+    const box = figures(d.main)!;
+    const text = squash(box.textContent!);
+    expect(text).toContain(squash(`Net worth${eur(400_000 - 12_000 + 750_000)}`));
+    // Thirty days ago the last salary and the food were still to come.
+    expect(squash(box.querySelector("[data-net-worth-move]")!.textContent!)).toBe(squash(`Up ${eur(238_000)} in 30 days`));
+    expect(box.querySelector("[data-net-worth-trend] polyline")).not.toBeNull();
+    expect(text).toContain(squash(`Budget used${eur(12_000)} of ${eur(30_000)}`));
+    expect(cardTitles(d.main)).toEqual(["Upcoming bills", "Budget this month"]);
+    expect(box.textContent).toContain("Employer");
+    expect(box.textContent).toContain("food");
+    // The Allowances and the pad are still there, beside them.
+    expect(rowsOf(d.main)).toHaveLength(1);
+    expect(d.main.querySelector("[data-pad]")).not.toBeNull();
+  });
+
+  it("heads each Card one level under the section's heading", async () => {
+    await putDocument(account("Current", 100));
+    const d = await drawn("/module/money");
+    await settled(d.main, "Net worth");
+    const box = figures(d.main)!;
+    expect(box.querySelector("h2")?.textContent).toBe("This month");
+    expect([...box.querySelectorAll("[data-spend-card] h3")].map((h) => h.textContent)).toEqual(["Upcoming bills", "Budget this month"]);
+  });
+
+  it("a Card that throws breaks only itself: Spend, its pad and the other Card stay", async () => {
+    await putDocument(allowanceDoc("Eating out", 30_000));
+    await putDocument(account("Current", 100));
+    const broken = apps.map((a) => ({
+      ...a,
+      cards: a.cards?.map((c) =>
+        c.id === "ledger.dues"
+          ? {
+              ...c,
+              component: () => {
+                throw new Error("broken Card");
+              },
+            }
+          : c,
+      ),
+    }));
+    initApps(broken);
+    const quiet = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      const d = await drawn("/module/money");
+      await settled(d.main, "load");
+      expect(figures(d.main)!.querySelector("[role=alert]")?.textContent).toContain("This card couldn't load.");
+      expect(cardTitles(d.main)).toEqual(["Upcoming bills", "Budget this month"]);
+      expect(rowsOf(d.main)).toHaveLength(1);
+      expect(d.main.querySelector("[data-pad]")).not.toBeNull();
+    } finally {
+      quiet.mockRestore();
+      initApps(apps);
+    }
+  });
+
+  it("with no Accounts yet has no net worth and no bills, and with no Targets Budget used shows what was spent", async () => {
+    await putDocument(allowanceDoc("Eating out", 30_000));
+    for (const d of [category("food", 0), spend(700, "food")]) await putDocument(d);
+    const d = await drawn("/module/money");
+    await settled(d.main, `${eur(700)} spent`);
+    const text = squash(figures(d.main)!.textContent!);
+    expect(text).not.toContain("Networth");
+    expect(text).toContain(squash(`Budget used${eur(700)} spent`));
+    expect(cardTitles(d.main)).toEqual(["Budget this month"]);
+  });
+
+  it("are there with no Allowance running too", async () => {
+    await putDocument(account("Current", 100));
+    const d = await drawn("/module/money");
+    await settled(d.main, "Net worth");
+    expect(squash(figures(d.main)!.textContent!)).toContain(squash(`Net worth${eur(100)}`));
+  });
+
+  it("on a phone, are not on Spend: they are on Look up", async () => {
+    const desk = window.matchMedia;
+    window.matchMedia = ((q: string) => ({ matches: q.includes("max-width"), media: q, addEventListener: () => {}, removeEventListener: () => {} })) as unknown as typeof window.matchMedia;
+    try {
+      await putDocument(allowanceDoc("Eating out", 30_000));
+      await putDocument(account("Current", 100));
+      const d = await drawn("/module/money");
+      expect(rowsOf(d.main)).toHaveLength(1);
+      expect(figures(d.main)).toBeNull();
     } finally {
       window.matchMedia = desk;
     }

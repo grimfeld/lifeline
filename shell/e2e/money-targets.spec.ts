@@ -66,7 +66,7 @@ test("a chosen Category's Transactions are one tap away", async ({ page }) => {
   await expect(page.locator("main").getByRole("combobox").filter({ hasText: "Groceries" })).toBeVisible();
 });
 
-test("uncategorized spending leads to the Uncategorized Transactions, filtered", async ({ page }) => {
+test("uncategorized spending leads to Categorize", async ({ page }) => {
   await page.goto("/app/ledger/budget");
   await workLocally(page);
   await groceries(page);
@@ -79,7 +79,13 @@ test("uncategorized spending leads to the Uncategorized Transactions, filtered",
   );
   const main = page.locator("main");
   await main.getByRole("link", { name: /Uncategorized spending/ }).click();
-  await expect(page).toHaveURL(/\/app\/ledger\?uncategorized=1/);
+  await expect(page).toHaveURL(/\/app\/ledger\/categorize$/);
+  // In the waiting list, not the one shown: the store may hold another of today's.
+  await expect(main.locator("[data-categorize-list]")).toContainText("Market stall");
+
+  // The Transactions place still opens filtered at its own address.
+  await page.goto("/app/ledger?uncategorized=1");
+  await workLocally(page);
   await expect(main.getByText("Market stall")).toBeVisible();
   await expect(main.getByText("Corner shop")).toBeHidden();
   await expect(main.getByRole("button", { name: /^Uncategorized/ })).toHaveAttribute("aria-pressed", "true");
