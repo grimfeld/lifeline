@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router";
-import { Button, Card, CardContent, cn, EmptyState, Page, PageHeader, useNarrow, usePhone } from "@lifeline/ui";
+import { Button, Card, CardContent, cn, EmptyState, KeyHint, Page, PageHeader, useNarrow, usePageKeys, usePhone } from "@lifeline/ui";
 import { formatHuman } from "@lifeline/core";
 import { Import, ListChecks, Pencil, Plus, SkipForward, Wand2 } from "lucide-react";
 import { afterPick, afterSkip, afterUndo, choicesFor, FRESH, leftAfter, showing, suggestionFor, waitingOf, type CategorizeState, type CategorizeSuggestion } from "../domain/categorize";
@@ -56,7 +56,10 @@ export function CategorizeScreen() {
   const [namingPaypal, setNamingPaypal] = useState(false);
   /** The Transaction a dialog was opened over, so focus isn't lost when what it changed takes it, or its button, away. */
   const openedOver = useRef<string | null>(null);
-  /** Where the keyboard focus goes once the next draw is in: the first Category of whatever is shown ("next"), or of this Transaction once it is back (an Undo). */
+  /**
+   * Where the keyboard focus goes once the next draw is in: to whatever is shown ("next"), or to this Transaction once it is back (an Undo).
+   * That is its suggested Category; with none, the Categories as a group, so that Enter presses none of them.
+   */
   const focusAfter = useRef<string | null>(null);
   const root = useRef<HTMLDivElement>(null);
 
@@ -70,6 +73,8 @@ export function CategorizeScreen() {
   /** The suggested Category, when it is one this Transaction can take (a deleted one, or one of the other kind, is no suggestion). */
   const suggested = suggestion && suggestion.why !== "never" && categories.some((c) => c.id === suggestion.categoryId && c.kind === shown?.kind) ? suggestion.categoryId : undefined;
   const choices = useMemo(() => (shown ? choicesFor(categories, shown, suggested) : []), [categories, shown, suggested]);
+  /** What 1 to 9 pick from, in order: the choices after the suggestion, which is Enter's. */
+  const others = suggested ? choices.slice(1) : choices;
   const left = useMemo(() => (shown ? leftAfter(categories, allocations, transactions, shown) : new Map<string, number | null>()), [categories, allocations, transactions, shown]);
 
   useEffect(() => {
@@ -92,7 +97,8 @@ export function CategorizeScreen() {
   }, [editing, namingPaypal, shown, waiting.length]);
 
   function focusNext() {
-    root.current?.querySelector<HTMLElement>("[data-categorize-choices] button, [data-categorize-empty]")?.focus();
+    const next = ["[data-categorize-suggested]", "[data-categorize-choices]", "[data-categorize-empty]"];
+    next.map((s) => root.current?.querySelector<HTMLElement>(s)).find(Boolean)?.focus();
   }
 
   /** Before a dialog over the shown Transaction: it stays the one shown for as long as it waits, whatever the dialog changes about it. */
@@ -146,6 +152,18 @@ export function CategorizeScreen() {
     setResult({ text: `Skipped ${nameOf(t)}. It comes round again once the rest are done.` });
   }
 
+  usePageKeys(root, (e) => {
+    if (!shown) return false;
+    if (e.key.toLowerCase() === "s") {
+      skip(shown);
+      return true;
+    }
+    const c = e.key === "Enter" ? choices.find((x) => x.id === suggested) : others[digitOf(e) - 1];
+    if (!c) return false;
+    void pick(shown, c);
+    return true;
+  });
+
   const openAccounts = accounts.filter((a) => !a.archived);
   // Import statement (part 6 of #946) isn't here yet: today's Import on an Account, opened directly when there is only one.
   const importAction =
@@ -190,13 +208,17 @@ export function CategorizeScreen() {
               </Card>
 
               {choices.length > 0 ? (
-                <div data-categorize-choices role="group" aria-label="Categories" className="grid gap-2 cq-sm:grid-cols-2">
+                <div data-categorize-choices role="group" aria-label="Categories" tabIndex={-1} className="focus-visible:ring-ring/50 grid gap-2 rounded-lg outline-none focus-visible:ring-[3px] cq-sm:grid-cols-2">
                   {choices.map((c) => {
                     const first = c.id === suggested;
+                    const at = others.indexOf(c);
+                    const key = phone ? undefined : first ? "Enter" : at < 9 ? String(at + 1) : undefined;
                     return (
                       <button
                         key={c.id}
                         type="button"
+                        data-categorize-suggested={first || undefined}
+                        aria-keyshortcuts={key}
                         disabled={saving}
                         onClick={() => void pick(shown, c)}
                         className={cn(
@@ -209,6 +231,7 @@ export function CategorizeScreen() {
                           {first && <span className="block text-xs">Suggested</span>}
                         </span>
                         <LeftFigure left={left.get(c.id)} kind={shown.kind} onPrimary={first} />
+                        {key && <KeyHint className={first ? undefined : "text-muted-foreground"}>{key}</KeyHint>}
                       </button>
                     );
                   })}
@@ -226,8 +249,9 @@ export function CategorizeScreen() {
               )}
 
               <div className="flex flex-wrap gap-2">
-                <Button variant="outline" size={narrow ? "touch" : "default"} className={cn(narrow && "flex-1")} onClick={() => skip(shown)}>
+                <Button variant="outline" size={narrow ? "touch" : "default"} className={cn(narrow && "flex-1")} aria-keyshortcuts={phone ? undefined : "S"} onClick={() => skip(shown)}>
                   <SkipForward /> Skip
+                  {!phone && <KeyHint className="text-muted-foreground">S</KeyHint>}
                 </Button>
                 <Button
                   variant="outline"
@@ -329,6 +353,12 @@ function WaitingList({ waiting, shown, onChoose }: { waiting: Transaction[]; sho
       </ul>
     </section>
   );
+}
+
+/** The digit 1 to 9 a key stands for, or 0: read off the key's place too, for a layout that types something else there unshifted (AZERTY). */
+function digitOf(e: KeyboardEvent): number {
+  if (/^[1-9]$/.test(e.key)) return Number(e.key);
+  return e.shiftKey ? 0 : Number(/^Digit([1-9])$/.exec(e.code)?.[1] ?? 0);
 }
 
 /** Why a Category is suggested, or that the payee is set to never, in a sentence. */

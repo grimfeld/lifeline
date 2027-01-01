@@ -3,6 +3,7 @@ export * from "./lib/useDocumentTitle";
 export { useSwipe } from "./lib/useSwipe";
 export { usePageScheme } from "./lib/pageScheme";
 export { useCommitDraft } from "./lib/useCommitDraft";
+export { KeyHint, usePageKeys } from "./lib/pageKeys";
 export { lazyChunk, preloadLater, preloadLazyChunks } from "./lib/lazyChunk";
 export * from "./components/ui/alert-dialog";
 export * from "./components/ui/badge";
