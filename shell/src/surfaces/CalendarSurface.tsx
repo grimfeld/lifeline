@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useSearchParams } from "react-router";
 import {
   Button,
@@ -34,8 +34,9 @@ import {
 } from "@lifeline/core";
 import { ChevronDown, ChevronLeft, ChevronRight } from "lucide-react";
 import { calendarView, remember } from "./calendarOpening";
-import { useHiddenKinds } from "./calendarHiddenKinds";
-import { CalendarFilter, useHeldKinds, useShownHidden } from "./CalendarFilter";
+import { setHiddenKinds } from "./calendarHiddenKinds";
+import { CalendarFilter, useHiddenHeldKinds } from "./CalendarFilter";
+import { TagFilterBar } from "../components/TagFilterBar";
 import { ScheduleView } from "./ScheduleView";
 import { MonthView } from "./MonthView";
 import { UpcomingView } from "./UpcomingView";
@@ -133,11 +134,10 @@ export function CalendarSurface({
   const [tagFilter, setTagFilter] = held ?? own;
   const tags = composeTagFilter(tagFilter);
   // Kinds switched off in Filter, kept on this device; a Module's Calendar has no switches.
-  const shownHidden = useShownHidden();
-  const hidden = scope ? NO_KINDS : shownHidden;
-  const heldKinds = useHeldKinds();
-  const [, setHidden] = useHiddenKinds();
-  const hidingAll = !scope && heldKinds.length > 0 && heldKinds.every((k) => hidden.includes(k));
+  const hiddenHeld = useHiddenHeldKinds();
+  const hidden = scope ? NO_KINDS : hiddenHeld.hidden;
+  const hidingAll = !scope && hiddenHeld.all;
+  const filterButton = useRef<HTMLButtonElement>(null);
 
   const pageable = view !== "upcoming";
   // A quick horizontal flick pages the view on a phone; only the dock's
@@ -203,7 +203,7 @@ export function CalendarSurface({
         )}
         {/* On a phone the controls fill what's left of the line (or the next one), Today taking the slack */}
         <div className="ml-auto flex items-center gap-1 max-md:flex-1">
-          <CalendarFilter tags={tagFilter} onTags={setTagFilter} kinds={!scope} />
+          {scope && <TagFilterBar value={tagFilter} onChange={setTagFilter} className="mr-2" />}
           {/* A Module's Calendar switches its views here; the general one's are its places. */}
           {!isMobile && scope && views.length > 1 && (
             <div className="bg-muted/60 mr-2 flex gap-0.5 rounded-lg p-0.5" role="tablist" aria-label="View">
@@ -235,6 +235,7 @@ export function CalendarSurface({
             </Button>
           )}
           <DatePickerButton aria-label="Jump to date" size="icon" value={anchor} onPick={(d) => go(d)} />
+          {!scope && <CalendarFilter tags={tagFilter} onTags={setTagFilter} triggerRef={filterButton} />}
           {extra}
         </div>
       </div>
@@ -245,12 +246,25 @@ export function CalendarSurface({
     <>
       {phoneTitle}
       {controls(extra)}
-      {hidingAll && (
-        <div role="status" className="text-muted-foreground flex flex-wrap items-center gap-2 rounded-lg border px-3 py-2 text-sm">
-          <span className="min-w-0 flex-1">Filter is hiding everything: every kind of item is switched off.</span>
-          <Button size="sm" variant="outline" onClick={() => setHidden([])}>
-            Show everything
-          </Button>
+      {/* The status region stays mounted, out of sight while empty, so the message is announced when it comes. */}
+      {!scope && (
+        <div className={cn(hidingAll ? "text-muted-foreground flex flex-wrap items-center gap-2 rounded-lg border px-3 py-2 text-sm" : "sr-only")}>
+          <span role="status" className="min-w-0 flex-1">
+            {hidingAll && "Filter is hiding everything: every kind of item is switched off."}
+          </span>
+          {hidingAll && (
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => {
+                // The button leaves with the message: Filter, which did the hiding, takes the focus.
+                filterButton.current?.focus();
+                setHiddenKinds([]);
+              }}
+            >
+              Show everything
+            </Button>
+          )}
         </div>
       )}
     </>

@@ -30,11 +30,11 @@ remembers the view you last used on each device; on first open a phone shows Day
 Week. A link that names a view opens that view.
 
 **Filter** — in the row of controls, it opens beside the page (a sheet on a phone), with **Done**
-and **Clear** at its foot:
+and **Clear** at its foot (on the desk, **Close** at its head too):
 
 - **Only these Tags** narrows every view to things with the Tags you pick. It holds as you move
   between the places, until you leave the Calendar.
-- **Show** has a switch for each kind of item the Workspace can hold: Events, Tasks, Chores,
+- Below them is a switch for each kind of item the Workspace can hold: Events, Tasks, Chores,
   Deadlines and Milestones, Occasions, Workout Sessions and Subscriptions. A kind switched off
   leaves every view, on this device, and stays off after a reload. It is hidden, not gone:
   **Push** still counts its hours as taken. With every kind off, the view says Filter is hiding
@@ -42,12 +42,12 @@ and **Clear** at its foot:
 
 Time blocker bands are never hidden, so you never plan over them. While anything is filtered,
 **Filter** is highlighted (and names the Tags it counts, "Filter: 2"). **Clear** turns
-everything back on. House's Calendar has the Tags only.
+everything back on. House's Calendar has no **Filter**: its **Tags** button narrows it by Tag.
 
 **Events** — the Calendar App's Events, templates and blockers (below), opened inside the
 Calendar. **Back** from it returns to the view you opened it from.
 
-**Settings** — say what the Calendar opens on, on this device, and have Filter's **Show**
+**Settings** — say what the Calendar opens on, on this device, and have Filter's
 switches under **Shown on the Calendar**: a kind switched off in one is off in the other.
 **Back** from them returns to the view you opened them from, on the same day.
 
