@@ -70,8 +70,8 @@ export function MoneySpend() {
     // On a phone the page is exactly the height above the Phone dock, a column: the Allowances take what the pad leaves and scroll there. Shorter than the pad and two rows, it overflows and the whole page scrolls, the pad with it.
     <Page data-spend-page width="wide" className={cn(phone && running.length > 0 && "flex h-full flex-col gap-3 pb-0")}>
       <PageHeader title="Spend" />
-      {running.length > 0 && <SpendAgain fallbackFocus={amountRef} className={cn(phone && "shrink-0")} />}
-      <WithDeskFigures shown={!phone}>
+      {/* Spend again heads Spend's column, level with the month's figures on the desk. */}
+      <WithDeskFigures shown={!phone} top={running.length > 0 && <SpendAgain fallbackFocus={amountRef} className={cn(phone && "shrink-0")} />}>
         {running.length === 0 ? (
           <>
             <EmptyState

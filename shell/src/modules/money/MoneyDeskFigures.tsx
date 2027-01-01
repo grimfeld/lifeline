@@ -8,14 +8,26 @@ import { MoneyFigures } from "./MoneyFigures";
  * Spend's content with the month's figures beside it (`shown`, on the desk):
  * a column of their own on the right in a container of 48rem or more (16rem,
  * wide enough for an amount in the billions), under Spend in a narrower one.
- * Spend's column is a container of its own. Without them, the content alone.
+ * Spend's column is a container of its own. `top` (Spend again) heads that
+ * column, outside its container, so the figures start level with it and
+ * its `cq-` classes still measure the Window. Without the figures, `top`
+ * then the content.
  */
-export function WithDeskFigures({ shown, children }: { shown: boolean; children: ReactNode }) {
-  if (!shown) return <>{children}</>;
+export function WithDeskFigures({ shown, top, children }: { shown: boolean; top?: ReactNode; children: ReactNode }) {
+  if (!shown)
+    return (
+      <>
+        {top}
+        {children}
+      </>
+    );
   return (
     <div className="grid min-w-0 gap-4 cq-md:grid-cols-[minmax(0,1fr)_16rem] cq-md:items-start">
-      {/* Spend's own column is the container its `cq-` classes measure, so the pad goes beside the Allowances only when the column, not the Window, has room; `useNarrow()` still answers for the Window. */}
-      <div className="content-container grid min-w-0 content-start gap-4">{children}</div>
+      <div className="grid min-w-0 content-start gap-4">
+        {top}
+        {/* Spend's own column is the container its `cq-` classes measure, so the pad goes beside the Allowances only when the column, not the Window, has room; `useNarrow()` still answers for the Window. */}
+        <div className="content-container grid min-w-0 content-start gap-4">{children}</div>
+      </div>
       <MoneyDeskFigures />
     </div>
   );
