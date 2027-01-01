@@ -25,8 +25,7 @@ All views share one **day in view**: switching keeps it. Page with **‹** / **�
 **Today**, or pick a date with **Jump to date**. On a phone, swipe sideways to page (not from the
 controls in the dock); in Day, the strip of seven days above the hours picks a day. The Calendar
 remembers the view you last used on each device; on first open a phone shows Day and the desk
-Week. A phone that remembered a view before phones opened on Day opens on Day once, then
-remembers as before. A link that names a view opens that view.
+Week. A link that names a view opens that view.
 
 **Tag filter** — narrows every view to things with the Tags you pick. It never hides Time
 blocker bands. It holds as you move between the places.

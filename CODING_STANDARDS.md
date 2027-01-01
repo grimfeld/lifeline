@@ -231,8 +231,10 @@ narrow Window), every page you touch:
   excepted), so pass controls, not wrapper divs; a grouping div gets `max-md:contents`.
 - **Selectors, not tabs.** `TabsList` and `ToggleGroup` become a select on a phone by
   themselves in a narrow container (§ Components); any other single-choice switch renders
-  a `Select` when `useNarrow()`. **(check)** One exception (ADR 0147): the Journal margin's
-  Sheet keeps its parts as tabs with `TabsList keepTabs`, marked `ui-allow: keep-tabs`.
+  a `Select` when `useNarrow()`. **(check)** Two exceptions: the Journal margin's Sheet
+  keeps its parts as tabs with `TabsList keepTabs`, marked `ui-allow: keep-tabs` (ADR 0147);
+  the general Calendar's places are one row of equal tabs in the Phone dock's module slot
+  (ADR 0152).
 - `order={1}` for tabs and view switches (nearest the thumb); actions, search and Filters
   at the default 0.
 
