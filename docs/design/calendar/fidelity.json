@@ -69,12 +69,11 @@
     }
   },
   "app": {
-    "serve": "pnpm --filter @lifeline/shell exec vite build --outDir /tmp/lifeline-fidelity-dist --emptyOutDir --logLevel warn && pnpm --filter @lifeline/shell exec vite preview --outDir /tmp/lifeline-fidelity-dist --port 4317 --strictPort",
-    "cwd": ".",
+    "serve": "VITE_DEMO=1 pnpm exec vite build --outDir dist/fidelity --emptyOutDir --logLevel warn && pnpm exec vite preview --outDir dist/fidelity --port 4317 --strictPort",
+    "cwd": "shell",
     "url": "http://localhost:4317",
-    "timeout": 240,
-    "storage_state": "shell/e2e/.auth/demo.json",
-    "init": "localStorage.setItem(\"lifeline:scheme:first\", \"{theme}\")",
-    "scope": "[data-surface=calendar]"
+    "timeout": 300,
+    "init": "(() => { const t = '{theme}'; try { localStorage.setItem('lifeline:scheme:' + (localStorage.getItem('lifeline.workspace.current') || 'first'), t); } catch (e) { /* storage refused: the first paint stays dark */ } for (const m of ['put', 'add']) { const f = IDBObjectStore.prototype[m]; IDBObjectStore.prototype[m] = function (v, ...r) { if (this.name === 'workspaces' && v && typeof v === 'object') v = { ...v, appearance: { ...v.appearance, scheme: t } }; return f.call(this, v, ...r); }; } })()",
+    "scope": "[data-surface=calendar], main"
   }
 }

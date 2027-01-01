@@ -1,3 +1,4 @@
+import { Amount } from "@lifeline/ui";
 import { useMemo, useState } from "react";
 import { useNavigate } from "react-router";
 import { todayStr } from "@lifeline/core";
@@ -38,7 +39,7 @@ export function PricesOverview({ products, shops, receipts, lines }: { products:
 
       <div className="grid gap-3 cq-md:grid-cols-2">
         <Section title="Spend">
-          <Figure label="Bought" value={formatCents(o.spend.total)} hint="every line bought, unmatched included" />
+          <Figure label="Bought" value={<Amount>{formatCents(o.spend.total)}</Amount>} hint="every line bought, unmatched included" />
           {o.spend.top.length === 0 ? (
             <p className="text-muted-foreground text-sm">Nothing bought in this span.</p>
           ) : (
@@ -47,7 +48,7 @@ export function PricesOverview({ products, shops, receipts, lines }: { products:
                 <li key={t.productId} className="flex items-baseline gap-2 text-sm">
                   {productButton(t.productId)}
                   <span className="text-muted-foreground shrink-0 text-xs tabular-nums">{pct(t.share)}</span>
-                  <span className="w-20 shrink-0 text-right font-medium tabular-nums">{formatCents(t.spent)}</span>
+                  <span className="font-amount min-w-20 shrink-0 text-right font-medium whitespace-nowrap tabular-nums">{formatCents(t.spent)}</span>
                 </li>
               ))}
             </ul>
@@ -64,11 +65,16 @@ export function PricesOverview({ products, shops, receipts, lines }: { products:
                   <div className="flex items-baseline gap-2 text-sm">
                     <Dot shopId={s.shopId} shops={shops} />
                     <span className="min-w-0 flex-1 truncate">{shopName(s.shopId)}</span>
-                    <span className="shrink-0 font-medium tabular-nums">{formatCents(s.spent)}</span>
+                    <span className="font-amount shrink-0 font-medium whitespace-nowrap tabular-nums">{formatCents(s.spent)}</span>
                   </div>
                   <span className="text-muted-foreground text-xs tabular-nums">
                     {s.visits} visit{s.visits === 1 ? "" : "s"}
-                    {s.basket !== null && ` · ${formatCents(Math.round(s.basket))} a basket`}
+                    {s.basket !== null && (
+                      <>
+                        {" · "}
+                        <Amount>{formatCents(Math.round(s.basket))}</Amount> a basket
+                      </>
+                    )}
                     {` · cheapest for ${s.cheapestFor} product${s.cheapestFor === 1 ? "" : "s"}`}
                   </span>
                 </li>
@@ -78,7 +84,7 @@ export function PricesOverview({ products, shops, receipts, lines }: { products:
         </Section>
 
         <Section title="Overpaid">
-          <Figure label="Overpaid" value={formatCents(o.overpaid.total)} hint="against other shops' usual price" />
+          <Figure label="Overpaid" value={<Amount>{formatCents(o.overpaid.total)}</Amount>} hint="against other shops' usual price" />
           {o.overpaid.top.length === 0 ? (
             <p className="text-muted-foreground text-sm">Never overpaid in this span.</p>
           ) : (
@@ -89,14 +95,16 @@ export function PricesOverview({ products, shops, receipts, lines }: { products:
                   <li key={t.productId} className="grid gap-0.5">
                     <div className="flex items-baseline gap-2 text-sm">
                       {productButton(t.productId)}
-                      <span className="shrink-0 font-medium tabular-nums">{formatCents(t.total)}</span>
+                      <span className="font-amount shrink-0 font-medium whitespace-nowrap tabular-nums">{formatCents(t.total)}</span>
                     </div>
                     <span className="text-muted-foreground flex min-w-0 items-center gap-1.5 text-xs">
                       <span className="shrink-0">cheapest at</span>
                       <Dot shopId={t.cheapest.shopId} shops={shops} />
                       <span className="min-w-0 truncate">{shopName(t.cheapest.shopId)}</span>
                       {/* The baseline is per unit of the compared-by dimension; with compare-by (#166) read it in that Measure. */}
-                      {p && <span className="shrink-0 tabular-nums">· {formatUnitPrice(t.cheapest.unit, measureOf(p))}</span>}
+                      {p && <span className="shrink-0 tabular-nums">
+                          · <Amount>{formatUnitPrice(t.cheapest.unit, measureOf(p))}</Amount>
+                        </span>}
                     </span>
                   </li>
                 );
@@ -106,7 +114,7 @@ export function PricesOverview({ products, shops, receipts, lines }: { products:
         </Section>
 
         <Section title="Promo saved">
-          <Figure label="Saved" value={formatCents(o.promoSaved)} hint="on promos bought, against each shop's usual price" />
+          <Figure label="Saved" value={<Amount>{formatCents(o.promoSaved)}</Amount>} hint="on promos bought, against each shop's usual price" />
         </Section>
       </div>
     </div>

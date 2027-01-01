@@ -99,6 +99,9 @@ nearest existing pattern and don't hand-roll a new one.
   `border-tick-edge`, a divider's `border-border` (a faint
   line); a focus ring is `ring-ring`, whole or at 50%. A new token set, or a theme's,
   proves its pairs with the kit's contrast helper (`packages/ui/src/styles/contrast.ts`).
+- An amount of money is set in the amounts' face, whole (spec #953): `font-amount
+  whitespace-nowrap` on the element that holds it alone, `<Amount>` for one inside other
+  text, `AMOUNT_TICK` on a chart axis that counts money (`moneyAmounts.test.tsx`).
 
 ### Themes
 
@@ -108,11 +111,16 @@ whatever draws with a token inside follows it.
 - A theme may set, as tokens only: colours (every token of the light and dark sets in
   `globals.css`, slots and charts included), fonts (`font-sans`, `font-heading`,
   `font-mono`; the heading font follows `font-sans` unless named), `radius`, titles'
-  weight and sizes (`title-weight`, `page-title-*`, `stage-title-*`), the type scale's
+  weight and sizes (`title-weight`, `card-title-weight` for a Card's or a dialog's, `page-title-*`, `stage-title-*`), the type scale's
   `text-*` tokens, the Marks' colours (`love*`, `star*`), the shading of drawn objects (`paper*`, `deck-*`,
   `book-*`, `plank*`, `poster-*`, `case*`, `record-*`, `handheld*`…), a read Part
   and a plank's button (`part-read*`, `plank-button*`), Money's pad (`pad`, `pad-foreground`, `pad-key`,
-  `pad-button`, `pad-button-foreground`), the stage's (`stage-layer-strength`,
+  `pad-button`, `pad-button-foreground`, and for what else it holds `pad-muted-foreground`, `pad-input`,
+  `pad-ring`, and `pad-choice-ring` for its switch), a count on the current place (`sidebar-accent-muted-foreground`), a report's faint figures
+  (`faint-strength`), a deleting button's tint under the pointer (`destructive-fill-hover`), the amounts' face (`font-amount`), the Card's corner apart
+  from the radius (`radius-card`), what is ready to take an amount (`ready`, `ready-foreground`), the
+  shade behind a dialog (`scrim`), what the charts would fix (`chart-bar-radius`, `chart-dot-ring`,
+  `chart-cursor`), the light in a jar (`jar-shine`), the stage's (`stage-layer-strength`,
   `stage-pale-dim`, `stage-control`), a written page's (`page`, `page-surround`,
   `page-foreground`, `page-muted-foreground`, `page-shadow`; links in text and their tint,
   `link`; its body's `font-reading`, `reading-size`, `reading-size-phone`, `reading-size-read`,
@@ -123,7 +131,7 @@ whatever draws with a token inside follows it.
   titles of a page's parts (`part-title-*`, drawn by `title-part`, `title-part-sm`, `title-part-day`) and of a
   page a person names in a field (`doc-title-*`, `review-title-*`), how much of its edge fills a field in dark
   (`control-fill`, `control-fill-hover`, `control-fill-disabled`), how strong a focus ring drawn alone is
-  (`focus-share`, `focus-share-danger`), the strength of a shelf tab's count (`count-opacity`)
+  (`focus-share`, `focus-share-danger`) and on the kit's controls (`control-focus-share`), the strength of a shelf tab's count (`count-opacity`)
   and the least opacity of what is faded (`fade-floor`). It never sets layout:
   spacing, widths, breakpoints, positions or which component is used.
 - A page written on is `page-sheet` inside `bg-page-surround`, and a link in text is drawn

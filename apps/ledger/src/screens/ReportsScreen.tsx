@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { useSearchParams } from "react-router";
-import { PhoneDock, PhoneFilters, Tabs, TabsContent, TabsList, TabsTrigger } from "@lifeline/ui";
+import { PageTitle, PhoneDock, PhoneFilters, Tabs, TabsContent, TabsList, TabsTrigger } from "@lifeline/ui";
 import { todayStr } from "@lifeline/core";
 import { ChartLine } from "lucide-react";
 import type { MonthStr } from "../domain/types";
@@ -77,7 +77,7 @@ export function ReportsScreen() {
     <div className="mx-auto grid w-full max-w-6xl gap-4 p-4">
       <div className="flex items-center gap-2">
         <ChartLine className="size-5" />
-        <h1 className="text-lg font-semibold">Money reports</h1>
+        <PageTitle size="sm" title="Money reports" />
       </div>
 
       <PhoneDock>

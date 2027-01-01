@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router";
-import { Badge, Button, Card, CardContent, TagChips, cn, Tip } from "@lifeline/ui";
+import { Amount, Badge, Button, Card, CardContent, PageTitle, TagChips, cn, Tip } from "@lifeline/ui";
 import { formatHuman, todayStr } from "@lifeline/core";
 import { ArrowLeft, Pencil, Plus } from "lucide-react";
 import { PRICES_HREF, type Basis, type Observation, type Receipt } from "../domain/types";
@@ -74,7 +74,7 @@ export function ProductScreen() {
           </Button>
         </Tip>
         <div className="min-w-0 flex-1">
-          <h1 className="truncate text-lg font-semibold">{product.title}</h1>
+          <PageTitle size="sm" title={product.title} className="truncate" />
           <div className="text-muted-foreground flex flex-wrap items-center gap-2 text-xs">
             <span>
               {measureLabel(product)}
@@ -111,8 +111,8 @@ export function ProductScreen() {
                     )}
                   </div>
                   <div className="flex flex-wrap items-baseline gap-x-2">
-                    <span className="text-xl font-semibold tabular-nums">{usual ? formatUnitPrice(usual.unit, measure) : "—"}</span>
-                    {otherMeasure && otherUsual && <span className="text-muted-foreground text-sm tabular-nums">{formatUnitPrice(otherUsual.unit, otherMeasure)}</span>}
+                    <span className="font-amount text-xl font-semibold whitespace-nowrap tabular-nums">{usual ? formatUnitPrice(usual.unit, measure) : "—"}</span>
+                    {otherMeasure && otherUsual && <span className="font-amount text-muted-foreground text-sm whitespace-nowrap tabular-nums">{formatUnitPrice(otherUsual.unit, otherMeasure)}</span>}
                   </div>
                   <div className="text-muted-foreground text-xs">{usual ? `usual · ${formatHuman(usual.date)}` : "promo prices only"} · {n} point{n === 1 ? "" : "s"}</div>
                 </CardContent>
@@ -152,10 +152,10 @@ export function ProductScreen() {
                   </span>
                   <span className="text-muted-foreground tabular-nums">
                     {o.line.needsAmount ? <span className="text-warning">needs amount</span> : formatAmount(o.line.amount, product)}
-                    {second && (o.line.secondAmount ?? 0) > 0 && ` · ${formatAmount(o.line.secondAmount!, second)}`} · {formatCents(o.line.price)}
+                    {second && (o.line.secondAmount ?? 0) > 0 && ` · ${formatAmount(o.line.secondAmount!, second)}`} · <Amount>{formatCents(o.line.price)}</Amount>
                   </span>
                   {/* A Line awaiting its amount, or without the compared-by one, says nothing per unit (ADR 0084). */}
-                  <span className="grid w-24 shrink-0 text-right tabular-nums">
+                  <span className="font-amount grid min-w-24 shrink-0 text-right whitespace-nowrap tabular-nums">
                     <span className="font-medium">{priceOn(o, leading) ?? "—"}</span>
                     {other && priceOn(o, other) && <span className="text-muted-foreground text-xs">{priceOn(o, other)}</span>}
                   </span>

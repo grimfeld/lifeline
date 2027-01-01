@@ -82,7 +82,7 @@ export function AllowanceEditorDialog({ open, onOpenChange, allowance, spendCoun
           <div className="grid grid-cols-2 gap-3">
             <div className="grid gap-2">
               <Label htmlFor="al-amount">Amount</Label>
-              <Input id="al-amount" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="300" inputMode="decimal" onKeyDown={(e) => e.key === "Enter" && void save()} />
+              <Input id="al-amount" className="font-amount" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="300" inputMode="decimal" onKeyDown={(e) => e.key === "Enter" && void save()} />
             </div>
             <div className="grid gap-2">
               <Label>Period</Label>

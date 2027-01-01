@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { CALENDAR_PLACES, calendarPlaceHref, calendarPlaceOf, stepView, upcomingRuns, viewDays } from "./calendarViews";
+import { CALENDAR_PLACES, calendarPlaceHref, calendarPlaceOf, stepView, upcomingDayRows, upcomingRuns, viewDays } from "./calendarViews";
+import type { SurfaceItem } from "./contracts/surface";
+import type { SurfaceTimedItem } from "./contracts/timed";
 
 // 2026-10-15 is a Thursday.
 const THU = "2026-10-15";
@@ -100,5 +102,33 @@ describe("the Calendar's places", () => {
     expect(calendarPlaceHref("month")).toBe("/calendar?view=month");
     expect(calendarPlaceHref("settings", "2026-10-15")).toBe("/calendar/settings");
     expect(calendarPlaceHref("events", "2026-10-15")).toBe("/calendar/events");
+  });
+});
+
+describe("the rows an Upcoming day gets", () => {
+  const work = (key: string, more: Partial<SurfaceItem> = {}): SurfaceItem => ({ key, appId: "tasks", itemId: key, title: key, date: THU, displayDate: THU, urgency: "upcoming", tags: [], start: null, ...more });
+  const timed = (key: string, more: Partial<SurfaceTimedItem> = {}): SurfaceTimedItem => ({ key, appId: "calendar", itemId: key, title: key, date: THU, tags: [], start: null, end: null, ...more });
+  const items = [
+    work("unblocked"),
+    // A blocked Task: its own row and two blocks, one on its own day and one earlier.
+    work("blocked"),
+    work("blocked", { placementId: "late", start: "15:00" }),
+    work("ahead", { date: "2026-10-18", displayDate: "2026-10-18" }),
+    work("ahead", { date: "2026-10-18", placementId: "early", start: "08:00" }),
+    work("elsewhere", { displayDate: "2026-10-16", start: "09:00" }),
+  ];
+  const events = [timed("deadline", { marker: true }), timed("holiday"), timed("dentist", { start: "10:00" }), timed("tomorrow", { date: "2026-10-16" })];
+  const keys = (r: ReturnType<typeof upcomingDayRows>) => ({ allDay: r.allDay.map((t) => t.key), atTimes: r.atTimes.map((e) => e.item.key), work: r.work.map((w) => w.key) });
+
+  it("lists only what is scheduled: all-day items and markers, then timed items and Time blocks by start", () => {
+    expect(keys(upcomingDayRows(THU, items, events, false))).toEqual({ allDay: ["holiday", "deadline"], atTimes: ["ahead", "dentist", "blocked"], work: [] });
+  });
+
+  it("is empty for a day holding only work with no hour", () => {
+    expect(keys(upcomingDayRows(THU, [work("unblocked")], [], false))).toEqual({ allDay: [], atTimes: [], work: [] });
+  });
+
+  it("also lists, on a Module's Calendar, the day's work that no block already says", () => {
+    expect(keys(upcomingDayRows(THU, items, events, true))).toEqual({ allDay: ["holiday", "deadline"], atTimes: ["ahead", "dentist", "blocked"], work: ["unblocked"] });
   });
 });

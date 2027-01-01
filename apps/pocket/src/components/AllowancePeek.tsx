@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Button, CommitField, cn } from "@lifeline/ui";
+import { Amount, Button, CommitField, cn } from "@lifeline/ui";
 import { todayStr, type Document } from "@lifeline/core";
 import { Pencil, Plus } from "lucide-react";
 import { faceColor, type Allowance } from "../domain/types";
@@ -40,10 +40,10 @@ export function AllowancePeek({ doc }: { doc: Document }) {
         <Jar level={jarLevel({ left, allowance: a })} over={left < 0} color={faceColor(a)} size="sm" />
         <div className="flex flex-col">
           <span className={cn("text-2xl font-semibold tabular-nums", left < 0 && "text-destructive")}>
-            {left < 0 ? `${formatCents(-left)} over` : `${formatCents(left)} left`}
+            <Amount>{formatCents(Math.abs(left))}</Amount> {left < 0 ? "over" : "left"}
           </span>
           <span className="text-muted-foreground text-sm">
-            of {formatCents(a.amount)} · {periodLabel(a)}
+            of <Amount>{formatCents(a.amount)}</Amount> · {periodLabel(a)}
             {days > 0 && ` · ${days} day${days === 1 ? "" : "s"} to go`}
           </span>
         </div>
@@ -51,6 +51,7 @@ export function AllowancePeek({ doc }: { doc: Document }) {
       <div className="grid grid-cols-2 gap-3">
         <CommitField label="Name" value={a.name} onCommit={(name) => save(a, { name })} />
         <CommitField
+          className="[&_input]:font-amount"
           label="Amount"
           inputMode="decimal"
           value={editAmount(a.amount)}
@@ -79,7 +80,7 @@ export function AllowancePeek({ doc }: { doc: Document }) {
               <li key={s.id} className="flex justify-between gap-3 border-b py-1 last:border-0">
                 <span className="text-muted-foreground w-20 shrink-0 tabular-nums">{s.date}</span>
                 <span className="min-w-0 flex-1 truncate">{s.label || "—"}</span>
-                <span className="tabular-nums">{formatCents(s.amount)}</span>
+                <span className="font-amount whitespace-nowrap tabular-nums">{formatCents(s.amount)}</span>
               </li>
             ))}
           </ul>

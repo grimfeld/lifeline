@@ -11,10 +11,12 @@ are a row above the view instead. On a phone they are one row of seven tabs in t
 right above the Phone bar, with the view's controls (paging, **Today**, **Jump to date**) on the
 line above them; the title at the top names the view and its dates.
 
-- **Upcoming** — a list running down the days from the day in view: all-day items and
-  Deadlines, then timed things by start, then the day's work, tickable in place. Empty days fold
-  into one "Nothing on" line. **Earlier** reaches back. It only reads and ticks — nothing is
-  dragged here.
+- **Upcoming** — what is scheduled, running down the days from the day in view: all-day items and
+  Deadlines, then Events, Workout Sessions and Time blocks by start. A Task or Chore shows here only
+  through a Time block, at its time: give it an hour and it appears. Work with a day but no hour
+  stays in Day, Week and Month. Days with nothing scheduled fold into one "nothing scheduled"
+  line; today and the day in view always show. **Earlier** reaches back, **Show more** reads
+  further ahead. It only reads and ticks — nothing is dragged here.
 - **Day**, **3 Day** and **Week** — the **Schedule**: hours laid out, where you plan work into
   time. See below.
 - **Month** — a six-week grid, each item on its own day. Drag an item to another day; tap a day
@@ -96,16 +98,19 @@ after it. With no Estimate, it asks "How long will … take?" first and remember
 Nothing free: nothing changes. Undoable.
 
 Where: the Push icon on a chip or block on the Schedule, **Push** in the **Time block** section of an
-item's Peek opened from the hours (and in its right-click menu on Month and Upcoming), and on Tasks
+item's Peek opened from the hours (and in its right-click menu on Month and Upcoming, Time blocks included), and on Tasks
 (their menu, form and Peek). Offered on work with an Estimate — Tasks today.
 
 ## Work on Month and Upcoming
 
-Tap a work item to open its Peek (Enter does too): its **Time block** section has **Complete** and
-the actions below, on a phone and a desk alike. On a desk, right-click it (or press the menu key) for
-the same actions in a menu, without opening the Peek:
+Month shows work on its day; Upcoming shows it only through its Time blocks, each with its tick (a
+Module's Calendar, such as House's, lists all its work by day). Tap a work item to open its Peek
+(Enter does too): its **Time block** section has **Complete** and the actions below, on a phone and a
+desk alike. On a desk, right-click work on Month or Upcoming, a Time block in Upcoming included (or
+press the menu key), for the same actions in a menu, without opening the Peek:
 
-- **Complete**, **Push**, **Move to day…**.
+- **Complete**, **Push**, **Move to day…** (a Time block's menu has **Complete** and **Push**: move
+  the block from its Peek).
 - **Unplace** — back to the Unplaced pool (Tasks).
 - **Unpin** — for an item that cannot really move (a Chore) and was pinned to a day by a drag:
   back to its own day.
@@ -239,7 +244,8 @@ so that it goes wherever the Event goes.
   small card, with nothing to edit.
 - **In a Module** — House shows a Calendar of its Chores only, in Month and Upcoming. A Module's
   Calendar keeps its own view and day, and switches them from tabs in its header (on a phone, the
-  menu under its title).
+  menu under its title). Its Upcoming lists all its work by day, hour or not; its empty days read
+  "nothing on".
 
 ## Capture
 

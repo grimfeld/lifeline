@@ -15,7 +15,7 @@ export function DuesList({ dues, today, compact }: { dues: Due[]; today: string;
             {due.series.payee}
             <span className={cn("ml-2 text-xs", isOverdue(due, today) ? "text-destructive" : "text-muted-foreground")}>{describeDueDay(due.date, today)}</span>
           </span>
-          <span className="text-muted-foreground shrink-0 tabular-nums">{formatCents(due.series.amount)}</span>
+          <span className="font-amount text-muted-foreground shrink-0 whitespace-nowrap tabular-nums">{formatCents(due.series.amount)}</span>
           <Button size="sm" variant="ghost" title="Wave this one day off — the bank's import is what clears a Due" onClick={() => void dismissDue(due)}>
             Skip
           </Button>
