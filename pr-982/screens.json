@@ -1,0 +1,48 @@
+[
+  {
+    "url": "https://github.com/grimfeld/lifeline/raw/ship-media/pr-982/01.png",
+    "caption": "On the desk, Spend has Import statement at the top."
+  },
+  {
+    "url": "https://github.com/grimfeld/lifeline/raw/ship-media/pr-982/02.png",
+    "caption": "With no Account, Import statement offers to add one."
+  },
+  {
+    "url": "https://github.com/grimfeld/lifeline/raw/ship-media/pr-982/03.png",
+    "caption": "With two Accounts, Import statement asks which Account first."
+  },
+  {
+    "url": "https://github.com/grimfeld/lifeline/raw/ship-media/pr-982/04.png",
+    "caption": "Choosing one opens Import on that Account."
+  },
+  {
+    "url": "https://github.com/grimfeld/lifeline/raw/ship-media/pr-982/05.png",
+    "caption": "Categorize has Import statement at the top."
+  },
+  {
+    "url": "https://github.com/grimfeld/lifeline/raw/ship-media/pr-982/06.png",
+    "caption": "Targets has Import statement at the top."
+  },
+  {
+    "url": "https://github.com/grimfeld/lifeline/raw/ship-media/pr-982/07.png",
+    "caption": "Transactions → Accounts: Import on an Account's row stays."
+  },
+  {
+    "url": "https://github.com/grimfeld/lifeline/raw/ship-media/pr-982/08.png",
+    "caption": "On a phone, Look up has Import statement at the bottom, with Add transaction and Settings."
+  },
+  {
+    "url": "https://github.com/grimfeld/lifeline/raw/ship-media/pr-982/09.png",
+    "caption": "On a phone, Spend has no Import statement at the top."
+  },
+  {
+    "url": "https://github.com/grimfeld/lifeline/raw/ship-media/pr-982/demo.gif",
+    "caption": "Try it steps 1–9 in one run",
+    "kind": "gif"
+  },
+  {
+    "url": "https://github.com/grimfeld/lifeline/raw/ship-media/pr-982/demo.mp4",
+    "caption": "Try it steps 1–9 in one run",
+    "kind": "video"
+  }
+]
