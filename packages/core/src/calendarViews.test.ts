@@ -90,8 +90,8 @@ describe("the Calendar's places", () => {
     expect(calendarPlaceOf("/calendar/settings", "?view=day", "week")).toBe("settings");
   });
 
-  it("marks Events on its own address, and on the old one that redirects there", () => {
-    expect(calendarPlaceOf("/app/events", "?tab=templates", "week")).toBe("events");
+  it("marks Events on its own address, whatever its tab", () => {
+    expect(calendarPlaceOf("/calendar/events", "?tab=templates", "week")).toBe("events");
     expect(calendarPlaceOf("/calendar/events", "", "week")).toBe("events");
   });
 

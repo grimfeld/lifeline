@@ -126,7 +126,8 @@ function moduleOfFrame(frame: FrameDef): string | undefined {
  * destinations with no chrome of their own. On the desk each Window renders
  * these routes under its own router (ADR 0133); on a phone, the page does. An App screen is shown
  * inside its App's Module; one whose App names no Module is shown bare, reached
- * from the palette, but for the Calendar App's Events: a place of the Calendar's (ADR 0152).
+ * from the palette. One with a `route` of its own is the place's at that route
+ * to show (the Calendar App's Events, in the Calendar's places: ADR 0152).
  */
 export function Places() {
   return (
@@ -146,7 +147,7 @@ export function Places() {
       <Route path="/vault/journal" element={<LegacyJournalRedirect />} />
       <Route path="/module/:id/*" element={<RouteBoundary><ModulePage /></RouteBoundary>} />
       <Route path={LEGACY_EVENTS_PATH} element={<LegacyEventsRedirect />} />
-      {screensOf().filter((s) => screenRoute(s) !== LEGACY_EVENTS_PATH).map((s) => {
+      {screensOf().filter((s) => !s.route).map((s) => {
         const moduleId = appById(s.appId)?.module;
         const known = moduleId && MODULES.some((m) => m.id === moduleId);
         return (
@@ -161,7 +162,7 @@ export function Places() {
           />
         );
       })}
-      {/* The Calendar's frame: its views, Events at /calendar/events and its Settings at /calendar/settings (ADR 0152). */}
+      {/* The Calendar's places: its views, Events at /calendar/events and its Settings at /calendar/settings (ADR 0152). */}
       <Route path="/calendar/*" element={<CalendarPage />} />
       <Route path="/week" element={<LegacyTimeRedirect view="week" />} />
       <Route path="/schedule" element={<LegacyTimeRedirect view="schedule" />} />

@@ -194,6 +194,12 @@ export interface AppScreenDef {
   path: string;
   /** Frame the screen lives in; default "dashboard". */
   frame?: string;
+  /**
+   * Or: its whole address, taken as it is, for a screen shown as a place of
+   * Core's rather than on a page of its own: the Calendar App's Events, at
+   * `/calendar/events` (ADR 0152). The place routes it; the shell doesn't.
+   */
+  route?: string;
   icon?: React.ComponentType<{ className?: string }>;
   component: React.ComponentType;
   /** Routed but not listed in the sidebar/palette (detail pages such as "stats/:id"). */

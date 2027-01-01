@@ -3017,7 +3017,6 @@ test("every screen has a row in this file", async ({ page }) => {
   }, CORE_URL);
   const covered = new Set(SCREENS.map((s) => s.path));
   // A Module whose home is a frame lands on that frame's home screen, covered above.
-  // The Calendar App's Events is registered at /app/events, which redirects to its Calendar place, covered above (ADR 0152).
-  const missing = registered.filter((r) => !covered.has(r) && r !== "/vault" && r !== "/calendar" && r !== "/app/events");
+  const missing = registered.filter((r) => !covered.has(r) && r !== "/vault" && r !== "/calendar");
   expect(missing, "screens without a long-content layout test — add them to SCREENS in e2e/screens.spec.ts").toEqual([]);
 });

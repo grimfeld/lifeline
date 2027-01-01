@@ -7,13 +7,19 @@ import { addDays, clampedDate, daysInMonth, fromParts, parts, startOfWeek, type 
  */
 export type CalendarView = "upcoming" | "day" | "3day" | "week" | "month";
 
-export const CALENDAR_VIEWS: { id: CalendarView; title: string }[] = [
-  { id: "upcoming", title: "Upcoming" },
-  { id: "day", title: "Day" },
-  { id: "3day", title: "3 Day" },
-  { id: "week", title: "Week" },
-  { id: "month", title: "Month" },
-];
+/** Each view's name. */
+export const CALENDAR_VIEW_TITLES: Record<CalendarView, string> = {
+  upcoming: "Upcoming",
+  day: "Day",
+  "3day": "3 Day",
+  week: "Week",
+  month: "Month",
+};
+
+export const CALENDAR_VIEWS: { id: CalendarView; title: string }[] = (["upcoming", "day", "3day", "week", "month"] as const).map((id) => ({
+  id,
+  title: CALENDAR_VIEW_TITLES[id],
+}));
 
 export function isCalendarView(v: unknown): v is CalendarView {
   return CALENDAR_VIEWS.some((x) => x.id === v);
@@ -39,6 +45,9 @@ export const CALENDAR_FRESH_VIEW: { phone: CalendarView; desk: CalendarView } = 
 /** Events, the Calendar App's screen, shown as a place of the Calendar (ADR 0152). */
 export const EVENTS_PATH = "/calendar/events";
 
+/** The Calendar's Settings, the place at the foot of its places (ADR 0152). */
+export const CALENDAR_SETTINGS_PATH = "/calendar/settings";
+
 /** Where Events stood before, a full-screen page of its own: it redirects to `EVENTS_PATH`, its `?tab=` kept. */
 export const LEGACY_EVENTS_PATH = "/app/events";
 
@@ -49,15 +58,15 @@ export const LEGACY_EVENTS_PATH = "/app/events";
  */
 export function calendarPlaceOf(pathname: string, search: string, opening: CalendarView): CalendarPlace {
   const path = pathname.length > 1 && pathname.endsWith("/") ? pathname.slice(0, -1) : pathname;
-  if (path === "/calendar/settings") return "settings";
-  if (path === EVENTS_PATH || path === LEGACY_EVENTS_PATH) return "events";
+  if (path === CALENDAR_SETTINGS_PATH) return "settings";
+  if (path === EVENTS_PATH) return "events";
   const asked = new URLSearchParams(search).get("view");
   return isCalendarView(asked) ? asked : opening;
 }
 
 /** A place's address; a view's keeps the day in view (`d`), left out when it is today. */
 export function calendarPlaceHref(place: CalendarPlace, d?: DateStr): string {
-  if (place === "settings") return "/calendar/settings";
+  if (place === "settings") return CALENDAR_SETTINGS_PATH;
   if (place === "events") return EVENTS_PATH;
   return `/calendar?view=${place}${d ? `&d=${d}` : ""}`;
 }
