@@ -258,12 +258,12 @@ describe("Targets", () => {
     expect(buttonNamed(/^Average /)).toBeUndefined();
   });
 
-  it("leads uncategorized spending to the Uncategorized Transactions", async () => {
+  it("leads uncategorized spending to Categorize", async () => {
     await putDocument(categoryDoc("Food", { target: 40_000 }));
     await spent("", 700);
     await drawn();
     const link = document.querySelector("a[data-target-uncategorized]")!;
-    expect(link.getAttribute("href")).toBe("/app/ledger?uncategorized=1");
+    expect(link.getAttribute("href")).toBe("/app/ledger/categorize");
     expect(squash(link.textContent)).toContain(eur(700));
   });
 

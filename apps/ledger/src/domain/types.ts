@@ -12,13 +12,9 @@ export const REGISTER_HREF = "/app/ledger";
 export const RULES_HREF = `${REGISTER_HREF}?tab=rules`;
 /** A Category's Transactions: the Transactions place, filtered to it (the Register reads `?category=`). */
 export const categoryTransactionsHref = (categoryId: string) => `${REGISTER_HREF}?category=${encodeURIComponent(categoryId)}`;
-/**
- * Where uncategorized spending gets categorized: the Uncategorized
- * Transactions, the filter on (the Register reads `?uncategorized=1`). Point
- * this at Categorize (#950) once that place exists.
- */
-export const UNCATEGORIZED_HREF = `${REGISTER_HREF}?uncategorized=1`;
 export const BUDGET_HREF = "/app/ledger/budget";
+/** Categorize (spec #950): the uncategorized Transactions one at a time. */
+export const CATEGORIZE_HREF = "/app/ledger/categorize";
 export const REPORTS_HREF = "/app/ledger/reports";
 
 /** "YYYY-MM" — the Budget's unit of time. */

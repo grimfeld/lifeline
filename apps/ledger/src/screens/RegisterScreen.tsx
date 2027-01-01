@@ -1,16 +1,18 @@
 import { useMemo, useState } from "react";
-import { useSearchParams } from "react-router";
+import { Link, useSearchParams } from "react-router";
 import { Badge, Button, Card, CardContent, Input, PhoneDock, PhoneFilters, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, TagChips, Tabs, TabsContent, TabsList, TabsTrigger, toast, usePhone, Tip, cn } from "@lifeline/ui";
 import { formatHuman, todayStr } from "@lifeline/core";
 import { ArrowLeftRight, Bell, BellOff, Import, Inbox, Landmark, ListChecks, Pencil, Plus, Scale, Search, Wand2 } from "lucide-react";
-import type { LedgerAccount, Series, Transaction } from "../domain/types";
+import { CATEGORIZE_HREF, type LedgerAccount, type Series, type Transaction } from "../domain/types";
 import { balanceOf, formatMonth, isUncategorized, monthOf } from "../domain/derive";
 import { formatCents, formatSigned, parseAmount } from "../domain/money";
 import { describeDueDay, isOverdue, openDues } from "../domain/recur";
 import { coveredDate, describeCadence, nextOccurrence } from "../domain/series";
-import { matchRule, payeeCategoryIndex, suggestCategory } from "../domain/suggest";
+import { sweepOf } from "../domain/categorize";
+import { payeeCategoryIndex } from "../domain/suggest";
 import { looksLikePaypal } from "../domain/paypal";
-import { categorizeTransaction, setSeriesMuted, useAccounts, useCategories, useCategorizeRules, useSeries, useTransactions } from "../data/repo";
+import { setSeriesMuted, useAccounts, useCategories, useCategorizeRules, useSeries, useTransactions } from "../data/repo";
+import { autoCategorize } from "../data/autoCategorize";
 import { TransactionEditorDialog } from "../components/TransactionEditorDialog";
 import { AccountEditorDialog } from "../components/AccountEditorDialog";
 import { ReconcileDialog } from "../components/ReconcileDialog";
@@ -78,7 +80,7 @@ export function RegisterScreen() {
   const [categoryFilter, setCategoryFilter] = useState(() => searchParams.get("category") || "all");
   const [monthFilter, setMonthFilter] = useState("all");
   const [kindFilter, setKindFilter] = useState("all");
-  /** The quick filter: the import inbox alone, composing with every other filter. Opened at `?uncategorized=1` (from Targets), on. */
+  /** The quick filter: the import inbox alone, composing with every other filter. On when opened at `?uncategorized=1`. */
   const [onlyUncategorized, setOnlyUncategorized] = useState(() => searchParams.get("uncategorized") === "1");
   const [sort, setSort] = useState<SortKey>("date-desc");
   const [search, setSearch] = useState("");
@@ -107,33 +109,10 @@ export function RegisterScreen() {
   /** Every month the ledger touches, newest first — the month filter's options. */
   const months = useMemo(() => Array.from(new Set(transactions.map((t) => monthOf(t.date)))).sort().reverse(), [transactions]);
 
-  /**
-   * The sweep behind the Auto-categorize button: run the suggester — rules
-   * first, then the ledger's own history (ADR 0040) — over the inbox and
-   * apply what it knows; the rest stay loud, never-ruled payees included.
-   */
-  async function autoCategorize() {
-    const index = payeeCategoryIndex(transactions);
-    let n = 0;
-    let vetoed = 0;
-    try {
-      for (const t of uncategorized) {
-        const kind = t.kind as "expense" | "income";
-        if (matchRule(t.payee, kind, rules)?.never) {
-          vetoed++;
-          continue;
-        }
-        const s = suggestCategory(t.payee, kind, index, rules);
-        if (!s) continue;
-        await categorizeTransaction(t.id, s.categoryId);
-        n++;
-      }
-    } catch (e) {
-      return void toast.error(`Auto-categorize stopped after ${n} of ${uncategorized.length}: ${e instanceof Error ? e.message : String(e)}`);
-    }
-    const left = vetoed > 0 ? ` — ${vetoed} left alone by a never rule` : n < uncategorized.length ? " — the rest need a hand" : "";
-    if (n === 0) toast.info(`Nothing to go on for these payees${vetoed > 0 ? `, and ${vetoed} are never auto-categorized` : " — categorize a few by hand first"}`);
-    else toast.success(`Categorized ${n} of ${uncategorized.length}${left}`);
+  /** The banner's Auto-categorize: the same sweep Categorize runs, said in a toast. */
+  async function sweepInbox() {
+    const { text, tone } = await autoCategorize(sweepOf(uncategorized, payeeCategoryIndex(transactions), rules));
+    toast[tone](text);
   }
 
   const filtered = useMemo(() => {
@@ -203,10 +182,11 @@ export function RegisterScreen() {
         <TabsContent value="transactions" className="grid gap-3">
           {uncategorized.length > 0 && (
             <div className="flex items-center gap-2 rounded-md border border-warning/50 bg-warning/10 px-3 py-1.5 text-sm">
-              <button className="min-w-0 flex-1 text-left" onClick={() => setOnlyUncategorized(true)}>
-                {uncategorized.length} uncategorized transaction{uncategorized.length === 1 ? "" : "s"} — the import inbox. Click to clear it.
-              </button>
-              <Button size="sm" variant="outline" onClick={() => void autoCategorize()}>
+              {/* The inbox is cleared in Categorize, one at a time (spec #950); the Uncategorized filter stays in the filters. */}
+              <Link to={CATEGORIZE_HREF} className="focus-visible:ring-ring/(--focus-share) min-w-0 flex-1 rounded-sm outline-none hover:underline focus-visible:ring-3">
+                {uncategorized.length} uncategorized transaction{uncategorized.length === 1 ? "" : "s"} — the import inbox. Categorize them one at a time.
+              </Link>
+              <Button size="sm" variant="outline" onClick={() => void sweepInbox()}>
                 <Wand2 /> Auto-categorize
               </Button>
             </div>

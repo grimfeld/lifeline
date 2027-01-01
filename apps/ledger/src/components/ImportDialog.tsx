@@ -25,7 +25,8 @@ const DEFAULT_MAPPING: ImportMapping = { dateCol: 0, amountCol: 1, payeeCol: 2, 
  * purpose. Imported rows may land uncategorized: the inbox is loud in
  * Register and Budget, never hidden.
  */
-export function ImportDialog({ open, onOpenChange, account }: { open: boolean; onOpenChange: (open: boolean) => void; account: LedgerAccount }) {
+/** `onCloseAutoFocus`: where focus goes once it closes, for an opener that may be gone by then. */
+export function ImportDialog({ open, onOpenChange, account, onCloseAutoFocus }: { open: boolean; onOpenChange: (open: boolean) => void; account: LedgerAccount; onCloseAutoFocus?: (e: Event) => void }) {
   const transactions = useTransactions();
   const categories = useCategories();
   const rules = useCategorizeRules();
@@ -192,7 +193,7 @@ export function ImportDialog({ open, onOpenChange, account }: { open: boolean; o
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-3xl">
+      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-3xl" onCloseAutoFocus={onCloseAutoFocus}>
         <DialogHeader>
           <DialogTitle>Import into {account.title}</DialogTitle>
         </DialogHeader>

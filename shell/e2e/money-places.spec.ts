@@ -18,7 +18,7 @@ test("on a phone, Look up opens a place of Money's and stays marked there", { ta
   await page.goto("/module/money/overview");
   await workLocally(page);
   const row = page.locator("[data-module-tabs]");
-  await expect(row.getByRole("link")).toHaveText(["Spend", "Targets", "Look up"]);
+  await expect(row.getByRole("link")).toHaveText(["Spend", /^Categorize/, "Targets", "Look up"]);
 
   await row.getByRole("link", { name: "Look up" }).click();
   await expect(page).toHaveURL(/\/module\/money\/look-up$/);

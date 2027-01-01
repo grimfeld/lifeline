@@ -1,5 +1,6 @@
-import { ChartLine, HandCoins, Landmark, LayoutGrid, PiggyBank, Search, Settings, Tag, Wallet } from "lucide-react";
+import { ChartLine, HandCoins, Inbox, Landmark, LayoutGrid, PiggyBank, Search, Settings, Tag, Wallet } from "lucide-react";
 import { appsOfModule, screenRoute, screensOf } from "@lifeline/core";
+import { useWaitingCount } from "@lifeline/app-ledger";
 import { overviewPage } from "../Overview";
 import { handModule, pathsUnder, type ModulePlace } from "../handModule";
 import { MoneyLookUp } from "./MoneyLookUp";
@@ -28,22 +29,38 @@ const MoneyOverview = overviewPage({
 /** Spend, the page Money opens on (spec #948): first at the desk and on a phone. */
 const SPEND: ModulePlace = { key: "spend", title: "Spend", icon: Wallet, page: "" };
 
+/**
+ * Categorize, the Ledger's screen for the uncategorized Transactions one at a
+ * time (spec #950), with how many wait beside it (none shown when nothing
+ * does): after Spend at the desk, and a tab on a phone.
+ */
+const CATEGORIZE: ModulePlace = {
+  key: "categorize",
+  title: "Categorize",
+  icon: Inbox,
+  screen: "ledger.categorize",
+  useCount: () => {
+    const n = useWaitingCount();
+    return n > 0 ? n : undefined;
+  },
+};
+
 /** Targets, the Budget's screen under Till's name: at the desk, and a tab on a phone. */
 const TARGETS: ModulePlace = { key: "targets", title: "Targets", icon: PiggyBank, screen: "ledger.budget" };
 
 /**
  * Money's places at the desk (ADR 0057, 0150), what Till needs: Spend first,
- * the page Money opens on, then Targets (the Budget's screen and Commands,
- * under Till's name; "Budget" stays the word for the whole month), then
- * Overview at its own address (as the Journal's), then the places to read,
- * and Money's Settings, which holds its raw data links. Categorize joins
- * after Spend in a later part of #946. Pocket,
+ * the page Money opens on, then Categorize, then Targets (the Budget's screen
+ * and Commands, under Till's name; "Budget" stays the word for the whole
+ * month), then Overview at its own address (as the Journal's), then the
+ * places to read, and Money's Settings, which holds its raw data links. Pocket,
  * Ledger and Prices keep their screens and their ownership; Money decides the
  * arrangement and the names ("Transactions", not "Ledger": the Module is the
  * ledger's context). A phone has a row of its own (`MONEY_PHONE_PLACES`).
  */
 export const MONEY_PLACES: ModulePlace[] = [
   SPEND,
+  CATEGORIZE,
   TARGETS,
   { key: "overview", title: "Overview", icon: LayoutGrid, page: "overview" },
   { key: "pocket", title: "Pocket", icon: HandCoins, screen: "pocket.home" },
@@ -80,11 +97,11 @@ export function lookUpStandsFor(pathname: string): boolean {
 /**
  * Money's places on a phone (ADR 0150): one row of equal tabs that doesn't
  * scroll, above Core's Phone bar, ending with Look up, which leads to every
- * other place. Spend and Targets before it for now; Categorize joins them in
- * a later part of #946, for four.
+ * other place: Spend, Categorize and Targets before it.
  */
 export const MONEY_PHONE_PLACES: ModulePlace[] = [
   SPEND,
+  CATEGORIZE,
   TARGETS,
   { key: "look-up", title: "Look up", icon: Search, page: "look-up", standsFor: lookUpStandsFor },
 ];

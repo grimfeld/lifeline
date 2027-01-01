@@ -75,6 +75,53 @@ async function lookUpLongest(page: Page) {
 }
 
 /**
+ * Categorize with the longest content: a payee, note, Account and Category
+ * named at length with unbroken words, and amounts in the billions, newest so
+ * it is the one shown. Names wrap; every amount stays whole on one line
+ * (ADR 0065).
+ */
+async function categorizeLongest(page: Page) {
+  await workLocally(page);
+  await page.evaluate(
+    async ({ coreUrl, longWord }) => {
+      const core = await import(/* @vite-ignore */ coreUrl);
+      const long = (label: string) => `${label} with an exceptionally long name that keeps on going well past any sensible width ${longWord}`;
+      const huge = 99_999_999_999;
+      const account = await core.putDocument({ type: "ledger_account", title: long("Longest account"), flavor: "checking", openingBalance: 0, archived: false, importMapping: null });
+      const category = await core.putDocument({ type: "ledger_category", title: long("Longest category"), kind: "expense", group: "", target: 1, accumulating: false });
+      await core.putDocument({ type: "ledger_transaction", title: "", kind: "expense", date: "2099-12-31", amount: huge, categoryId: category.id, accountId: account.id, payee: long("Longest payee"), note: "" });
+      await core.putDocument({ type: "ledger_transaction", title: "", kind: "expense", date: "2099-12-31", amount: huge, categoryId: "", accountId: account.id, payee: long("Longest payee"), note: long("Longest note") });
+    },
+    { coreUrl: CORE_URL, longWord: LONG_WORD },
+  );
+  const card = page.locator("main [data-categorize-card]");
+  await expect(card).toContainText("Longest payee");
+  const amounts = page.locator("main [data-categorize-card] .tabular-nums, main [data-categorize-choices] .tabular-nums, main [data-categorize-list] .tabular-nums");
+  for (const amount of await amounts.all()) {
+    const box = (await amount.boundingBox())!;
+    const line = await amount.evaluate((el) => parseFloat(getComputedStyle(el).lineHeight));
+    expect(box.height, `"${await amount.textContent()}" stays on one line`).toBeLessThan(line * 1.5);
+  }
+}
+
+/** Categorize with every Transaction filed: it says nothing waits, and offers a way to import. */
+async function categorizeNothingWaiting(page: Page) {
+  await workLocally(page);
+  await inCore(
+    page,
+    async (core) => {
+      const category = await core.putDocument({ type: "ledger_category", title: "Filed", kind: "expense", group: "", target: 0, accumulating: false } as never);
+      const income = await core.putDocument({ type: "ledger_category", title: "Filed income", kind: "income", group: "", target: 0, accumulating: false } as never);
+      for (const t of (await core.documentsOf("ledger_transaction")) as unknown as { id: string; kind: string; categoryId?: string }[]) {
+        if ((t.kind === "expense" || t.kind === "income") && !t.categoryId) await core.patchDocument(t.id, { categoryId: t.kind === "income" ? income.id : category.id });
+      }
+    },
+    undefined,
+  );
+  await expect(page.locator("main").getByText("Nothing waiting")).toBeVisible();
+}
+
+/**
  * Money's Spend at its longest (ADR 0065): an Allowance with the longest name, one far
  * overspent and one with the most left, opened on its Spends, and Spend again with the
  * longest label. Names wrap; amounts and each fact stay on one line.
@@ -2771,6 +2818,8 @@ const SCREENS: ScreenCase[] = [
   { name: "Workout", path: "/app/workout" },
   { name: "Workout timer", path: "/app/workout/run/:id", type: "workout" },
   { name: "Ledger", path: "/app/ledger" },
+  { name: "Categorize", path: "/app/ledger/categorize", afterOpen: categorizeLongest },
+  { name: "Categorize · nothing waiting", path: "/app/ledger/categorize", afterOpen: categorizeNothingWaiting },
   { name: "Targets", path: "/app/ledger/budget" },
   { name: "Targets · keyed in", path: "/app/ledger/budget", afterOpen: targetsKeyed },
   { name: "Money reports", path: "/app/ledger/reports" },
