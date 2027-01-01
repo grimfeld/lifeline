@@ -15,6 +15,8 @@ import { setAllocation } from "../data/repo";
  * Target the Category has. A digit starts a fresh amount; rubbing out with
  * nothing keyed in edits the Target shown.
  *
+ * `put` keys a whole amount in at once (Spent, Average), unsaved like the rest.
+ *
  * `set` writes the month's Allocation override, `usual` removes it (back to
  * the standing Target); each says so in a toast and resolves true, or says
  * it failed and keeps what was keyed in. Choosing another Category, or
@@ -46,6 +48,10 @@ export function useKeyedTarget({ month, categories, allocations }: { month: Mont
     if (!chosen) return;
     const from = cents ?? (key === "back" ? target : 0);
     setDraft({ categoryId: chosen.id, month, cents: pressPad(from, key) });
+  };
+
+  const put = (amount: number) => {
+    if (chosen) setDraft({ categoryId: chosen.id, month, cents: amount });
   };
 
   async function save(amount: number | null, done: string): Promise<boolean> {
@@ -84,7 +90,7 @@ export function useKeyedTarget({ month, categories, allocations }: { month: Mont
     return save(null, `${chosen.title}: back to its usual ${formatCents(chosen.target)}`);
   };
 
-  return { chosen, target, hasOverride, cents, keyedCents: cents ?? 0, padCents: cents ?? target, live, choose, press, clear, set, usual };
+  return { chosen, target, hasOverride, cents, keyedCents: cents ?? 0, padCents: cents ?? target, live, choose, press, put, clear, set, usual };
 }
 
 export type KeyedTargetState = ReturnType<typeof useKeyedTarget>;

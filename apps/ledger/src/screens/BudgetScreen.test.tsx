@@ -179,6 +179,65 @@ describe("Targets", () => {
     expect((document.querySelector<HTMLInputElement>('[role="dialog"] input')!).value).toBe("Salary");
   });
 
+  const figure = (name: string) => squash([...document.querySelectorAll("[data-target-totals] > div")].find((d) => d.querySelector("dt")?.textContent === name)?.querySelector("dd")?.textContent);
+
+  it("gives the month's income, spending, Targets and what is over at the top, moving with what is keyed in", async () => {
+    const food = await putDocument(categoryDoc("Food", { target: 40_000 }));
+    await putDocument(categoryDoc("Fun", { target: 10_000 }));
+    await spent(food.id, 30_000);
+    await spent("", 700);
+    await putDocument({ type: "ledger_transaction", title: "", kind: "income", date: todayStr(), amount: 250_000, accountId: "", fromAccountId: "", toAccountId: "", categoryId: "", payee: "", note: "", importId: "" } as never);
+    await drawn();
+    expect(figure("Income")).toBe(eur(250_000));
+    expect(figure("Spent")).toBe(eur(30_700));
+    expect(figure("Targets")).toBe(eur(50_000));
+    expect(figure("Over")).toBe(eur(0));
+    await choose("Food");
+    await key("2", "00", "00");
+    expect(figure("Targets")).toBe(eur(30_000));
+    expect(figure("Over")).toBe(eur(10_000));
+
+    await click(control("Next month", "button"));
+    expect(figure("Spent")).toBe(eur(0));
+    expect(figure("Income")).toBe(eur(0));
+  });
+
+  it("Spent and Average put their amount on the pad and move the bar, saving nothing until Set", async () => {
+    const food = await putDocument(categoryDoc("Food", { target: 40_000 }));
+    await spent(food.id, 30_050);
+    await spent(food.id, 10_000, `${monthAdd(month, -1)}-10`);
+    await drawn();
+    await choose("Food");
+    await click(buttonNamed(/^Spent /)!);
+    expect(amount()).toBe(eur(30_050));
+    expect(bar("Food")).toBe("100%");
+    expect(left("Food")).toBe(eur(0));
+    await click(buttonNamed(/^Average /)!);
+    expect(amount()).toBe(eur(10_000));
+    expect(left("Food")).toBe(eur(20_050));
+    expect(await allocations()).toEqual([]);
+    await click(buttonNamed(/^Set for /)!);
+    expect(await until(async () => (await allocations()).length === 1)).toBe(true);
+    expect(await allocations()).toEqual([expect.objectContaining({ categoryId: food.id, month, amount: 10_000 })]);
+  });
+
+  it("leaves Spent and Average out when they are zero", async () => {
+    await putDocument(categoryDoc("Food", { target: 40_000 }));
+    await drawn();
+    await choose("Food");
+    expect(buttonNamed(/^Spent /)).toBeUndefined();
+    expect(buttonNamed(/^Average /)).toBeUndefined();
+  });
+
+  it("leads uncategorized spending to the Uncategorized Transactions", async () => {
+    await putDocument(categoryDoc("Food", { target: 40_000 }));
+    await spent("", 700);
+    await drawn();
+    const link = document.querySelector("a[data-target-uncategorized]")!;
+    expect(link.getAttribute("href")).toBe("/app/ledger?uncategorized=1");
+    expect(squash(link.textContent)).toContain(eur(700));
+  });
+
   it("with no expense Categories, says so and offers New category, with no pad", async () => {
     await drawn({ empty: true });
     expect(document.body.textContent).toContain("No expense categories yet");

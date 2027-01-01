@@ -5,7 +5,7 @@ import { todayStr } from "@lifeline/core";
 import { AmountPad } from "@lifeline/parts";
 import { ChevronLeft, ChevronRight, List, Pencil, Plus } from "lucide-react";
 import type { LedgerCategory, MonthStr } from "../domain/types";
-import { budgetRows, formatMonth, incomeByCategory, monthAdd, monthName, thisMonth, uncategorizedSpent, type BudgetRow } from "../domain/derive";
+import { averageSpent, budgetRows, formatMonth, incomeByCategory, monthAdd, monthName, thisMonth, totalOver, uncategorizedSpent, type BudgetRow } from "../domain/derive";
 import { formatCents } from "../domain/money";
 import { useAllocations, useCategories, useTransactions } from "../data/repo";
 import { CategoryEditorDialog } from "../components/CategoryEditorDialog";
@@ -15,10 +15,18 @@ import { useKeyedTarget, type KeyedTargetState } from "./useKeyedTarget";
 export const categoryTransactionsHref = (categoryId: string) => `/app/ledger?category=${encodeURIComponent(categoryId)}`;
 
 /**
+ * Where uncategorized spending gets categorized: the Uncategorized
+ * Transactions, the filter on (the Register reads `?uncategorized=1`). Point
+ * this at Categorize (#950) once that place exists.
+ */
+export const UNCATEGORIZED_HREF = "/app/ledger?uncategorized=1";
+
+/**
  * Targets (spec #951), the Budget with a pad (ADR 0033): one month of policy
- * over the fact ledger — Target / spent / what is left per expense Category,
- * accumulating pots with their balance, the uncategorized inbox loud, income
- * below. Choose a Category, key its Target in on the pad and its bar and
+ * over the fact ledger — the month's income, spending, Targets and what is
+ * over at the top, then Target / spent / what is left per expense Category,
+ * accumulating pots with their balance, the uncategorized inbox loud (it
+ * links to `UNCATEGORIZED_HREF`), income below. Choose a Category, key its Target in on the pad and its bar and
  * what is left move at once (`useKeyedTarget`, read by `budgetRows` as a
  * live Target); nothing is saved until Set for the month shown, which writes
  * that month's Allocation override only. Usual removes it. An income
@@ -55,6 +63,17 @@ export function BudgetScreen() {
   const totalTarget = rows.reduce((s, r) => s + r.target, 0);
   const totalSpent = rows.reduce((s, r) => s + r.spent, 0) + inbox;
   const totalIncome = Array.from(income.values()).reduce((s, v) => s + v, 0);
+  const over = totalOver(rows);
+  const figures = [
+    ["Income", totalIncome],
+    ["Spent", totalSpent],
+    ["Targets", totalTarget],
+    ["Over", over],
+  ] as const;
+
+  const chosenId = keyed.chosen?.id;
+  const chosenSpent = rows.find((r) => r.category.id === chosenId)?.spent ?? 0;
+  const chosenAverage = useMemo(() => (chosenId ? averageSpent(transactions, chosenId, month, todayStr()) : 0), [transactions, chosenId, month]);
 
   const list = (
     <section aria-labelledby={listId} className="grid min-w-0 content-start gap-4">
@@ -105,22 +124,26 @@ export function BudgetScreen() {
         </PhoneDock>
       </PageHeader>
 
-      <div className="text-muted-foreground flex flex-wrap gap-x-6 gap-y-1 text-sm">
-        <span className="whitespace-nowrap">
-          Income <span className="text-foreground font-medium tabular-nums">{formatCents(totalIncome)}</span>
-        </span>
-        <span className="whitespace-nowrap">
-          Spent <span className="text-foreground font-medium tabular-nums">{formatCents(totalSpent)}</span>
-        </span>
-        <span className="whitespace-nowrap">
-          Targets <span className="text-foreground font-medium tabular-nums">{formatCents(totalTarget)}</span>
-        </span>
-      </div>
+      <dl data-target-totals className="flex min-w-0 flex-wrap gap-x-6 gap-y-1 text-sm">
+        {figures.map(([name, cents]) => (
+          <div key={name} className="flex items-baseline gap-1 whitespace-nowrap">
+            <dt className="text-muted-foreground">{name}</dt>
+            <dd className={cn("font-medium tabular-nums", name === "Over" && cents > 0 && "text-destructive")}>{formatCents(cents)}</dd>
+          </div>
+        ))}
+      </dl>
 
       {inbox > 0 && (
-        <div className="rounded-lg border border-warning/50 bg-warning/10 px-3 py-2 text-sm">
-          Uncategorized spending this month: <span className="font-medium whitespace-nowrap tabular-nums">{formatCents(inbox)}</span> — categorize it in the Register, it counts nowhere yet.
-        </div>
+        <Link
+          data-target-uncategorized
+          to={UNCATEGORIZED_HREF}
+          className="border-warning/50 bg-warning/10 hover:bg-warning/20 focus-visible:ring-ring/50 flex min-h-11 min-w-0 flex-wrap items-center gap-x-2 rounded-lg border px-3 py-2 text-sm outline-none focus-visible:ring-[3px]"
+        >
+          <span>
+            Uncategorized spending this month: <span className="font-medium whitespace-nowrap tabular-nums">{formatCents(inbox)}</span>. It counts nowhere yet.
+          </span>
+          <span className="font-medium underline">Categorize it</span>
+        </Link>
       )}
 
       {rows.length === 0 ? (
@@ -132,7 +155,7 @@ export function BudgetScreen() {
         // A wide container keeps the pad beside the Categories (18rem: a column wide enough for its keys and Set for the longest month); a narrower one puts it under them.
         <div className="grid min-w-0 gap-4 cq-lg:grid-cols-[minmax(0,1fr)_18rem] cq-lg:items-start">
           {list}
-          <TargetPad keyed={keyed} month={month} amountRef={amountRef} className="cq-lg:sticky cq-lg:top-4" />
+          <TargetPad keyed={keyed} month={month} spent={chosenSpent} average={chosenAverage} amountRef={amountRef} className="cq-lg:sticky cq-lg:top-4" />
         </div>
       )}
 
@@ -144,10 +167,12 @@ export function BudgetScreen() {
 
 /**
  * The pad, with the chosen Category's name and the Target it had above the
- * keys, then Set for the month shown and Usual. With no Category chosen it
+ * keys, then Spent and Average (each puts its amount on the pad, unsaved,
+ * and is left out when zero), Set for the month shown and Usual. With no
+ * Category chosen it
  * says to choose one, and its keys do nothing.
  */
-export function TargetPad({ keyed, month, amountRef, dense = false, className }: { keyed: KeyedTargetState; month: MonthStr; amountRef?: Ref<HTMLOutputElement>; dense?: boolean; className?: string }) {
+export function TargetPad({ keyed, month, spent, average, amountRef, dense = false, className }: { keyed: KeyedTargetState; month: MonthStr; /** The chosen Category's spending in the month shown. */ spent: number; /** Its `averageSpent`. */ average: number; amountRef?: Ref<HTMLOutputElement>; dense?: boolean; className?: string }) {
   // Thumb-sized in a narrow container, a phone's or a narrow Window's.
   const size = useNarrow() ? "touch" : "default";
   const chosen = keyed.chosen;
@@ -162,6 +187,20 @@ export function TargetPad({ keyed, month, amountRef, dense = false, className }:
               </span>
               <span className="text-pad-foreground/80 whitespace-nowrap tabular-nums">{keyed.cents === null ? `Target for ${formatMonth(month)}` : `Was ${formatCents(keyed.target)}`}</span>
             </p>
+            {(spent > 0 || average > 0) && (
+              <div className="flex min-w-0 flex-wrap gap-2">
+                {spent > 0 && (
+                  <Button size={size} variant="outline" onClick={() => keyed.put(spent)} className="flex-1 tabular-nums">
+                    Spent {formatCents(spent)}
+                  </Button>
+                )}
+                {average > 0 && (
+                  <Button size={size} variant="outline" onClick={() => keyed.put(average)} className="flex-1 tabular-nums">
+                    Average {formatCents(average)}
+                  </Button>
+                )}
+              </div>
+            )}
             <div className="flex min-w-0 flex-wrap gap-2">
               <Button size={size} disabled={keyed.cents === null} onClick={() => void keyed.set()} className="min-w-0 flex-1">
                 Set for {monthName(month, todayStr())}

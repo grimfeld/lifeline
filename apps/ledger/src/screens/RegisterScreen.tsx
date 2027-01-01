@@ -78,8 +78,8 @@ export function RegisterScreen() {
   const [categoryFilter, setCategoryFilter] = useState(() => searchParams.get("category") || "all");
   const [monthFilter, setMonthFilter] = useState("all");
   const [kindFilter, setKindFilter] = useState("all");
-  /** The quick filter: the import inbox alone, composing with every other filter. */
-  const [onlyUncategorized, setOnlyUncategorized] = useState(false);
+  /** The quick filter: the import inbox alone, composing with every other filter. Opened at `?uncategorized=1` (from Targets), on. */
+  const [onlyUncategorized, setOnlyUncategorized] = useState(() => searchParams.get("uncategorized") === "1");
   const [sort, setSort] = useState<SortKey>("date-desc");
   const [search, setSearch] = useState("");
   const [limit, setLimit] = useState(PAGE);
