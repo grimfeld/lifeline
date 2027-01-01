@@ -212,7 +212,7 @@ function AllowanceItem({ row, keyed, open, onTap, onEdit, onSpendOn, onEditSpend
         aria-controls={ready ? undefined : spendsId}
         onClick={onTap}
         className={cn(
-          "focus-visible:ring-ring/50 flex min-h-11 w-full min-w-0 items-center gap-3 rounded-lg px-3 py-2 text-left cq-max-md:py-1.5 outline-none focus-visible:ring-[3px]",
+          "focus-visible:ring-ring/(--focus-share) flex min-h-11 w-full min-w-0 items-center gap-3 rounded-lg px-3 py-2 text-left cq-max-md:py-1.5 outline-none focus-visible:ring-[3px]",
           ready ? "bg-ready text-ready-foreground hover:bg-ready/90" : "hover:bg-accent",
         )}
       >
@@ -292,7 +292,7 @@ function SpendList({ spends, onEditSpend }: { spends: Spend[]; onEditSpend: (s: 
           <button
             type="button"
             onClick={() => onEditSpend(s)}
-            className="hover:bg-accent focus-visible:ring-ring/50 flex min-h-9 w-full min-w-0 items-center gap-3 rounded-md px-2 py-1 text-left text-sm outline-none focus-visible:ring-[3px] cq-max-md:min-h-11"
+            className="hover:bg-accent focus-visible:ring-ring/(--focus-share) flex min-h-9 w-full min-w-0 items-center gap-3 rounded-md px-2 py-1 text-left text-sm outline-none focus-visible:ring-[3px] cq-max-md:min-h-11"
           >
             <span className="text-muted-foreground shrink-0 whitespace-nowrap">{formatHuman(s.date)}</span>
             <span className="min-w-0 flex-1">{s.label || <span className="text-muted-foreground">No label</span>}</span>

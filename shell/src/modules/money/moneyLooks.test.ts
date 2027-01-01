@@ -222,6 +222,12 @@ describe.each(versions)("%s in %s", (_name, scheme, theme) => {
     expect(at(value("foreground"), tint("accent", 0.5, "card")), "a row").toBeGreaterThanOrEqual(4.5);
   });
 
+  // Categorize's Categories and waiting list, and Spend again's entries: rows on the page, the chosen one or the one under the pointer on `accent`.
+  it("keeps Categorize's and Spend again's words at 4.5:1 or more, resting, chosen and under the pointer", () => {
+    for (const text of ["foreground", "muted-foreground", "destructive", "success"]) for (const fill of ["background", "accent"]) expect(at(value(text), colour(fill)), `${text} on ${fill}`).toBeGreaterThanOrEqual(4.5);
+    expect(at(value("primary-foreground"), tint("primary", 0.9, "background")), "the suggested Category").toBeGreaterThanOrEqual(4.5);
+  });
+
   // What the pad holds beside its keys: a field with its placeholder, and the day.
   it("keeps the pad's muted words at 4.5:1 or more, and its control edges and focus ring at 3:1", () => {
     const fields = dark ? [colour("pad"), tint("pad-input", share("control-fill"), "pad")] : [colour("pad")];

@@ -1,6 +1,6 @@
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { Link } from "react-router";
-import { Button, Card, CardContent, Checkbox, cn, EmptyState, KeyHint, Label, Page, PageHeader, pageMayTakeFocus, useNarrow, usePageKeys, usePhone } from "@lifeline/ui";
+import { Amount, Button, Card, CardContent, Checkbox, cn, EmptyState, KeyHint, Label, Page, PageHeader, pageMayTakeFocus, useNarrow, usePageKeys, usePhone } from "@lifeline/ui";
 import { formatHuman } from "@lifeline/core";
 import { Import, ListChecks, Pencil, Plus, SkipForward, Wand2 } from "lucide-react";
 import { afterPick, afterSkip, afterUndo, choicesFor, FRESH, leftAfter, showing, suggestionFor, sweepOf, waitingOf, type CategorizeState, type CategorizeSuggestion } from "../domain/categorize";
@@ -300,7 +300,7 @@ export function CategorizeScreen() {
                       <p data-categorize-payee className="min-w-0 flex-1 text-lg font-medium">
                         {nameOf(shown)}
                       </p>
-                      <Amount t={shown} className="text-lg" />
+                      <SignedAmount t={shown} className="text-lg" />
                     </div>
                     <p className="text-muted-foreground text-sm">
                       {formatHuman(shown.date)}
@@ -433,9 +433,9 @@ export function CategorizeScreen() {
 }
 
 /** The amount as Categorize writes it: signed by its kind, whole on one line, income in its colour. */
-function Amount({ t, className }: { t: Transaction; className?: string }) {
+function SignedAmount({ t, className }: { t: Transaction; className?: string }) {
   return (
-    <span className={cn("shrink-0 font-medium whitespace-nowrap tabular-nums", t.kind === "income" && "text-success", className)}>
+    <span className={cn("font-amount shrink-0 font-medium whitespace-nowrap tabular-nums", t.kind === "income" && "text-success", className)}>
       {t.kind === "income" ? "+" : "−"}
       {formatCents(t.amount)}
     </span>
@@ -465,7 +465,7 @@ function WaitingList({ waiting, shown, onChoose }: { waiting: Transaction[]; sho
                 <span className="block font-medium">{nameOf(t)}</span>
                 <span className="block text-xs">{formatHuman(t.date)}</span>
               </span>
-              <Amount t={t} />
+              <SignedAmount t={t} />
             </button>
           </li>
         ))}
@@ -494,6 +494,6 @@ function LeftFigure({ left, kind, onPrimary }: { left: number | null | undefined
   if (kind !== "expense" || left === undefined) return null;
   const quiet = onPrimary ? "" : "text-muted-foreground";
   if (left === null) return <span className={cn("shrink-0 text-xs whitespace-nowrap", quiet)}>No Target</span>;
-  if (left < 0) return <span className={cn("shrink-0 text-xs font-medium whitespace-nowrap tabular-nums", !onPrimary && "text-destructive")}>{formatCents(-left)} over</span>;
-  return <span className={cn("shrink-0 text-xs whitespace-nowrap tabular-nums", quiet)}>{formatCents(left)} left</span>;
+  if (left < 0) return <span className={cn("shrink-0 text-xs font-medium whitespace-nowrap tabular-nums", !onPrimary && "text-destructive")}><Amount>{formatCents(-left)}</Amount> over</span>;
+  return <span className={cn("shrink-0 text-xs whitespace-nowrap tabular-nums", quiet)}><Amount>{formatCents(left)}</Amount> left</span>;
 }

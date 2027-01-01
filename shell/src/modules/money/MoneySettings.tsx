@@ -57,7 +57,7 @@ export function MoneySettings() {
             <li key={id} className="min-w-0">
               <Link
                 to={href}
-                className="hover:bg-accent focus-visible:ring-ring/50 flex min-h-9 items-center gap-2 rounded-md px-2 text-sm outline-none focus-visible:ring-[3px] cq-max-md:min-h-11"
+                className="hover:bg-accent focus-visible:ring-ring/(--focus-share) flex min-h-9 items-center gap-2 rounded-md px-2 text-sm outline-none focus-visible:ring-[3px] cq-max-md:min-h-11"
               >
                 <Icon className="size-4 shrink-0" />
                 <span className="min-w-0 truncate">{label}</span>

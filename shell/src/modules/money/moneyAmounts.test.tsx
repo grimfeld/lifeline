@@ -42,8 +42,12 @@ const DOCS = [
   ...[0, 30, 60, 90].map((ago, i) => ({ id: `rent${i}`, type: "ledger_transaction", title: "", kind: "expense", date: addDays(today, -ago - 1), amount: 90_000, categoryId: "food", accountId: "acc", payee: "Landlord" })),
   { id: "salary", type: "ledger_transaction", title: "", kind: "income", date: today, amount: 210_000, categoryId: "pay", accountId: "acc", payee: "Employer" },
   { id: "loose", type: "ledger_transaction", title: "", kind: "expense", date: today, amount: 1_250, categoryId: "", accountId: "acc", payee: "Shop" },
+  // The same payee, filed once: Categorize suggests its Category.
+  { id: "filed", type: "ledger_transaction", title: "", kind: "expense", date: addDays(today, -40), amount: 100, categoryId: "fun", accountId: "acc", payee: "Shop" },
   { id: "now", type: "pocket_allowance", title: "Eating out", name: "Eating out", period: "month", from: `${month}-01`, to: "", amount: 5_000 },
   { id: "old", type: "pocket_allowance", title: "Books", name: "Books", period: "custom", from: addDays(today, -40), to: addDays(today, -33), amount: 2_000 },
+  // Ended and not renewed yet: Spend's Card offers it.
+  { id: "ended", type: "pocket_allowance", title: "Gym", name: "Gym", period: "month", from: `${addDays(`${month}-01`, -1).slice(0, 7)}-01`, to: "", amount: 4_000 },
   { id: "sp", type: "pocket_spend", title: "", allowanceId: "now", amount: 1_200, date: today, label: "lunch" },
   { id: "milk", type: "price_product", title: "Oat milk", dimension: "volume", unit: "l" },
   { id: "shop", type: "price_shop", title: "Lidl" },
@@ -78,6 +82,11 @@ async function draw(node: ReactNode, at = "/") {
     ),
   );
   await wait(150);
+}
+
+/** Waits, up to two seconds, for what the live queries bring: a busy runner is slow to. */
+async function shown(selector: string) {
+  for (let i = 0; i < 40 && !document.querySelector(selector); i++) await wait(50);
 }
 
 /** An App's screen at an address, its lazy chunk loaded. */
@@ -117,6 +126,30 @@ describe("amounts on Money's places are in the amounts' face", () => {
     await press(document.querySelector("[data-spend-allowance] > button"));
     check();
     await press(button("5"));
+    check();
+  });
+
+  it("what Spend again, Renew and the month's figures beside Spend show", async () => {
+    const Page = moneyShell.pages.find((p) => p.path === "")!.component;
+    await draw(<Page />);
+    await shown("[data-spend-again-entry]");
+    for (const at of ["[data-spend-again-entry]", "[data-spend-renew]", "[data-net-worth-move]", "[data-spend-figures] dl", "[data-spend-card]"]) {
+      const part = document.querySelector(at)!;
+      expect(part, at).toBeTruthy();
+      expect(amountCount(part), at).toBeGreaterThan(0);
+      expect(amountsOutsideFace(part), at).toEqual([]);
+    }
+  });
+
+  it("Categorize: the Transaction shown, each Category's figure and the waiting list", async () => {
+    await screen("ledger.categorize");
+    await shown("[data-categorize-suggested]");
+    for (const at of ["[data-categorize-card]", "[data-categorize-suggested]", "[data-categorize-choices]", "[data-categorize-list]"]) {
+      const part = document.querySelector(at)!;
+      expect(part, at).toBeTruthy();
+      expect(amountCount(part), at).toBeGreaterThan(0);
+      expect(amountsOutsideFace(part), at).toEqual([]);
+    }
     check();
   });
 
