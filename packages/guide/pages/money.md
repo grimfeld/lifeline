@@ -3,9 +3,15 @@
 Your money in one place: what you believe is left this month, what the bank says happened, and
 what things cost at the shops.
 
+Money's places, in order: **Targets** (this month's Budget, where you set each Category's
+Target), **Overview**, **Pocket**, **Transactions**, **Reports**, **Prices** and **Settings**.
+
 Money opens on its **Overview**: what Pocket says is left, this month's Budget, your balances
-and the upcoming bills, side by side. Move, resize, add or remove Cards as you like. Beside it:
-**Pocket**, **Transactions**, **Budget**, **Reports** and **Prices**.
+and the upcoming bills, side by side. Move, resize, add or remove Cards as you like; the same
+arrangement shows however you reach it.
+
+**Settings** holds Money's raw data: a link to each kind of thing Money keeps (Transactions,
+Accounts, Categories, Allowances, Products, Receipts…), which opens it as a table in the Bases.
 
 ## Ledger
 
@@ -48,7 +54,7 @@ Commands and Cards:
 - **Name PayPal payees** — hand over a PayPal activity file and Transactions the bank filed
   under "PayPal" take the real merchant's name. Where: the palette, or the banner on Transactions.
 - **Go to Ledger** — opens Transactions. Where: the palette.
-- **Go to Budget** — opens the Budget. Where: the palette.
+- **Go to Budget** — opens the Budget (the **Targets** place). Where: the palette.
 - **Go to Categorize rules** — opens the Rules tab. Where: the palette.
 - **Go to Money reports** — opens Reports. Where: the palette.
 - **Balances** — Card: every Account's balance, with net worth on top.
@@ -57,7 +63,7 @@ Commands and Cards:
 
 ### Budget
 
-One month at a time; page with the arrows.
+The **Targets** place. One month at a time; page with the arrows.
 
 - Each expense Category shows spent, its Target and what's available. Red means over.
 - Tap the Target to change it **for this month only**; clear it to go back to the usual Target.
@@ -173,7 +179,8 @@ Through the Lifeline connector, Claude can:
 
 - [Capture](capture.md) — the **+** sheet and the palette.
 - [Screens and Cards](screens.md) — placing Money's Cards elsewhere.
-- [Bases](bases.md) — every Transaction, Account or Product as a table, for bulk edits.
+- [Bases](bases.md) — every Transaction, Account or Product as a table, for bulk edits; Money's
+  **Settings** links to each.
 - [Peek](peek.md) — opening a Transaction, Category or Product without leaving the page.
 - [House](house.md) — the Pantry and the Shopping list.
 - [Claude](connector.md) — the Lifeline connector.
