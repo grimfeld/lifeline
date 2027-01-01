@@ -32,7 +32,6 @@ import {
 } from "@lifeline/core";
 import { ChevronDown, ChevronLeft, ChevronRight } from "lucide-react";
 import { TagFilterBar } from "../components/TagFilterBar";
-import { TimeAppLinks } from "./TimeAppLinks";
 import { ScheduleView } from "./ScheduleView";
 import { MonthView } from "./MonthView";
 import { UpcomingView } from "./UpcomingView";
@@ -203,8 +202,6 @@ export function CalendarSurface({
         {/* On a phone the controls fill what's left of the line (or the next one), Today taking the slack */}
         <div className="ml-auto flex items-center gap-1 max-md:flex-1">
           <TagFilterBar value={tagFilter} onChange={setTagFilter} className="mr-2" />
-          {/* On the desk Events is a place of the frame; a phone keeps its button until its row of places comes. */}
-          {isMobile && <TimeAppLinks />}
           {/* A Module's Calendar switches its views here; the general one's are places of its frame. */}
           {!isMobile && scope && views.length > 1 && (
             <div className="bg-muted/60 mr-2 flex gap-0.5 rounded-lg p-0.5" role="tablist" aria-label="View">

@@ -2604,12 +2604,12 @@ const SCREENS: ScreenCase[] = [
   { name: "Project · finished, its days", path: "/app/projects/p/:id", type: "project", afterOpen: finishedProject() },
   { name: "Project · finished, its days in the Peek", path: "/app/projects/p/:id", type: "project", afterOpen: finishedProject(true) },
   { name: "Project · reached Milestone's dialog", path: "/app/projects/p/:id", type: "project", afterOpen: reachedMilestoneDialog },
-  { name: "Events", path: "/app/events", afterOpen: workLocally },
-  { name: "Events · Time blocker · time list open", path: "/app/events?tab=blockers", afterOpen: timeListOpen },
+  { name: "Events", path: "/calendar/events", afterOpen: workLocally },
+  { name: "Events · Time blocker · time list open", path: "/calendar/events?tab=blockers", afterOpen: timeListOpen },
   {
     // The Event dialog saved without a title: the Field's error under the title, not a toast.
     name: "Events · Event dialog error",
-    path: "/app/events",
+    path: "/calendar/events",
     afterOpen: async (page) => {
       await workLocally(page);
       await page.getByRole("button", { name: "New event" }).click();
@@ -2625,7 +2625,7 @@ const SCREENS: ScreenCase[] = [
   {
     // The Event dialog with the seeded long-named Event templates listed above the Form, one picked: the long title and notes in the Fields; "Or place here" below.
     name: "Events · Event dialog · templates",
-    path: "/app/events",
+    path: "/calendar/events",
     afterOpen: async (page) => {
       await workLocally(page);
       await page.getByRole("button", { name: "New event" }).click();
@@ -2640,7 +2640,7 @@ const SCREENS: ScreenCase[] = [
   {
     // The Event template dialog: the kit Length picker, holding a custom length of days.
     name: "Events · Event template dialog",
-    path: "/app/events?tab=templates",
+    path: "/calendar/events?tab=templates",
     afterOpen: async (page) => {
       await workLocally(page);
       await page.getByRole("button", { name: "New event template" }).click();
@@ -3017,6 +3017,7 @@ test("every screen has a row in this file", async ({ page }) => {
   }, CORE_URL);
   const covered = new Set(SCREENS.map((s) => s.path));
   // A Module whose home is a frame lands on that frame's home screen, covered above.
-  const missing = registered.filter((r) => !covered.has(r) && r !== "/vault" && r !== "/calendar");
+  // The Calendar App's Events is registered at /app/events, which redirects to its Calendar place, covered above (ADR 0152).
+  const missing = registered.filter((r) => !covered.has(r) && r !== "/vault" && r !== "/calendar" && r !== "/app/events");
   expect(missing, "screens without a long-content layout test — add them to SCREENS in e2e/screens.spec.ts").toEqual([]);
 });

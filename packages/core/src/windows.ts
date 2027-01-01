@@ -1,5 +1,6 @@
 import { SURFACES } from "./manifest";
 import { moduleOfPath } from "./registry";
+import { LEGACY_EVENTS_PATH } from "./calendarViews";
 
 /**
  * The **window layout** (ADR 0133): which Windows are open on the Hub's stage,
@@ -310,13 +311,15 @@ export function saveWindowLayout(workspaceId: string, layout: WindowLayout): voi
 /**
  * Where a route opens on the desk: in the Window of a Module or Surface, or as
  * a full-screen page over the Hub (Bases, the Vault, Settings, the Guide, a
- * Module-less App screen, and any other route: #663), keyed by its first path
+ * Module-less App screen but the Calendar App's Events, and any other route: #663), keyed by its first path
  * segment. A user Screen (`/screen/:id`) is the Screens Surface's. Built on
  * `moduleOfPath`.
  */
 export type RouteTarget = { kind: "window"; target: string } | { kind: "page"; target: string };
 
 export function routeTarget(pathname: string): RouteTarget {
+  // Events moved into the Calendar's Window (ADR 0152): its old address opens there and redirects.
+  if (pathname === LEGACY_EVENTS_PATH) return { kind: "window", target: "calendar" };
   const mod = moduleOfPath(pathname);
   if (mod) return { kind: "window", target: mod };
   const under = (root: string) => pathname === root || pathname.startsWith(root + "/");

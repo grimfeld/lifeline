@@ -29,7 +29,7 @@ export interface Event extends Document {
 export const EVENT_TYPE = "event";
 /** @deprecated old collection name; kept as the type id alias for callers. */
 export const EVENTS = EVENT_TYPE;
-export const EVENTS_HREF = "/app/events";
+export const EVENTS_HREF = "/calendar/events";
 
 /**
  * A named shape for an Event the user adds again and again — "Standup",

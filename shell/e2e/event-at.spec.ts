@@ -9,6 +9,9 @@ import { openPalette } from "./support/palette";
  * Place. Prior art: event-with.spec.ts.
  */
 
+/** Events, a place in the Calendar's Window: what it shows, not the places beside it. */
+const eventsPlace = (page: Page) => page.getByRole("region", { name: "Calendar", exact: true }).getByRole("main");
+
 async function workLocally(page: Page) {
   const local = page.getByRole("button", { name: "Work locally" });
   await local.waitFor({ timeout: 3000 }).then(() => local.click(), () => {});
@@ -36,7 +39,7 @@ test("an Event At a Place, found by its alias, shows where it is and is on the P
   const stamp = Date.now();
   const title = `Dinner ${stamp}`;
   const placeName = `Chez Janou ${stamp}`;
-  await page.goto("/app/events");
+  await page.goto("/calendar/events");
   await workLocally(page);
   const place = await make(page, "atlas_place", placeName, "Places", [`Janou${stamp}`]);
 
@@ -49,8 +52,8 @@ test("an Event At a Place, found by its alias, shows where it is and is on the P
   await dialog.getByRole("button", { name: "Add event" }).click();
   await expect(dialog).toBeHidden();
   expect(await storedAt(page, title)).toBe(place);
-  // The Events page opens full screen over the Hub, whose Calendar shows the Event too.
-  await expect(page.locator("[data-full-page]").getByText(title).locator("..")).toContainText(`At ${placeName}`);
+  // Events opens in the Calendar's Window (ADR 0152): the Event's row in its list.
+  await expect(eventsPlace(page).getByText(title).locator("..")).toContainText(`At ${placeName}`);
 
   await page.goto(`/app/places/place/${place}`);
   await workLocally(page);
@@ -60,7 +63,7 @@ test("an Event At a Place, found by its alias, shows where it is and is on the P
 test("an Event At a Person holds one At, which can be changed to a new Place by name and cleared", async ({ page }) => {
   const stamp = Date.now();
   const title = `Feed the cat ${stamp}`;
-  await page.goto("/app/events");
+  await page.goto("/calendar/events");
   await workLocally(page);
   const marc = await make(page, "contacts_person", `Marc Lefèvre ${stamp}`, "People", [`Marco${stamp}`]);
 
@@ -84,7 +87,7 @@ test("an Event At a Person holds one At, which can be changed to a new Place by 
   await dialog.getByRole("button", { name: "Add event" }).click();
   await expect(dialog).toBeHidden();
   expect(await storedAt(page, title)).toBe(marc);
-  await expect(page.locator("[data-full-page]").getByText(title).locator("..")).toContainText(`At Marc Lefèvre ${stamp}`);
+  await expect(eventsPlace(page).getByText(title).locator("..")).toContainText(`At Marc Lefèvre ${stamp}`);
 
   // Cleared from the Event's Peek (Edit opens it, #540), saved at once.
   const row = page.locator("[data-slot=card]").filter({ hasText: title });

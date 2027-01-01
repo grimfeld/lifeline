@@ -27,8 +27,8 @@ shows Upcoming and the desk Week. A link that names a view opens that view.
 **Tag filter** — narrows every view to things with the Tags you pick. It never hides Time
 blocker bands. It holds as you move between the places.
 
-**Events** — the place (the button in the dock, on a phone) that opens the Calendar App's page
-(below).
+**Events** — the Calendar App's Events, templates and blockers (below), opened inside the
+Calendar. **Back** from it returns to the view you opened it from.
 
 **Settings** — say what the Calendar opens on, on this device. **Back** from them returns to
 the view you opened them from, on the same day.
@@ -114,9 +114,9 @@ from it onto a day (Month) or an hour (Schedule).
 
 The Calendar App owns **Events** (things at a fixed time, or all day — not work, nothing to
 tick), **Event templates**, **Time blockers** and **Blocker templates**. It has no Module: its
-page is reached from **Events** on the Calendar.
+page is **Events**, one of the Calendar's places, also found from the palette.
 
-The **Events** page has three tabs:
+**Events** has three tabs:
 
 - **Events** — Today, Upcoming and the past 30 days. **New event** adds one: title, day, start
   and end, or **All day** (with an optional last day for several days), notes, **With**, **At**

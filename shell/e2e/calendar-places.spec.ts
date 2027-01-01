@@ -42,8 +42,27 @@ test("the Calendar's places take it from view to view, to its Settings and back,
   await expect(page).toHaveURL(/\/calendar\?view=day&d=2027-02-17$/);
   await expect(nav.getByRole("link", { name: "Day", exact: true })).toHaveAttribute("aria-current", "page");
 
+  // Events opens inside the Calendar's Window, marked current, and Back returns to the view.
   await nav.getByRole("link", { name: "Events" }).click();
-  await expect(page).toHaveURL(/\/app\/events/);
+  await expect(page).toHaveURL(/\/calendar\/events$/);
+  await expect(nav.getByRole("link", { name: "Events" })).toHaveAttribute("aria-current", "page");
+  await expect(nav.locator("[aria-current=page]")).toHaveCount(1);
+  await expect(win(page).getByRole("heading", { name: "Events", level: 1 })).toBeVisible();
+  await expect(win(page).getByRole("tab")).toHaveText(["Events", "Templates", "Blockers"]);
+  await page.goBack();
+  await expect(page).toHaveURL(/\/calendar\?view=day&d=2027-02-17$/);
+  await expect(nav.getByRole("link", { name: "Day", exact: true })).toHaveAttribute("aria-current", "page");
+});
+
+test("Events' old address lands inside the Calendar's Window on the tab it names", async ({ page }) => {
+  await page.goto("/app/events?tab=templates");
+  await workLocally(page);
+  await expect(page).toHaveURL(/\/calendar\/events\?tab=templates$/);
+  await expect(places(page).getByRole("link", { name: "Events" })).toHaveAttribute("aria-current", "page");
+  await expect(win(page).getByRole("tab", { name: "Templates" })).toHaveAttribute("aria-selected", "true");
+
+  await win(page).getByRole("tab", { name: "Blockers" }).click();
+  await expect(page).toHaveURL(/\/calendar\/events\?tab=blockers$/);
 });
 
 test("in a narrow Window the Calendar's places are a row above the view", async ({ page }) => {
