@@ -4,7 +4,7 @@ import { afterEach, beforeAll, describe, expect, it } from "vitest";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { MemoryRouter, Route, Routes } from "react-router";
-import { initApps, type AppManifest } from "@lifeline/core";
+import { documentsTable, initApps, putDocument, todayStr, type AppManifest } from "@lifeline/core";
 
 /**
  * Money's places at the desk (spec #947): Targets (the Budget's screen, under
@@ -28,6 +28,7 @@ afterEach(async () => {
   act(() => root?.unmount());
   root = null;
   document.body.innerHTML = "";
+  await documentsTable().clear();
 });
 const wait = (ms: number) => act(() => new Promise<void>((r) => setTimeout(r, ms)));
 
@@ -50,7 +51,15 @@ async function drawn(path: string) {
   await wait(100);
   const aside = document.querySelector("aside")!;
   const names = (links: Iterable<Element>) => [...links].map((a) => a.textContent!.replace(/\s+/g, " ").trim());
-  return { aside, main: document.querySelector("main")!, desk: names(aside.querySelectorAll("a")), current: names(aside.querySelectorAll("a[aria-current=page]")) };
+  const row = document.querySelector("[data-module-tabs]");
+  return {
+    aside,
+    main: document.querySelector("main")!,
+    desk: names(aside.querySelectorAll("a")),
+    current: names(aside.querySelectorAll("a[aria-current=page]")),
+    tabs: names(row?.querySelectorAll("a") ?? []),
+    tabCurrent: names(row?.querySelectorAll("a[aria-current=page]") ?? []),
+  };
 }
 
 describe("Money's places", () => {
@@ -98,5 +107,86 @@ describe("Money's Settings", () => {
     expect(types.length).toBeGreaterThan(0);
     const hrefs = [...d.main.querySelectorAll('a[href^="/base/"]')].map((a) => a.getAttribute("href"));
     expect(hrefs.sort()).toEqual(types.map((t) => `/base/${t.id}`).sort());
+  });
+});
+
+describe("Money's places on a phone", () => {
+  it("are one row of equal tabs, Targets then Look up, apart from the desk's", async () => {
+    const d = await drawn("/module/money/overview");
+    expect(d.tabs).toEqual(["Targets", "Look up"]);
+    expect(d.desk).not.toContain("Look up");
+  });
+
+  it.each([
+    "/module/money",
+    "/module/money/overview",
+    "/module/money/look-up",
+    "/module/money/settings",
+    "/app/ledger",
+    "/app/ledger/reports",
+    "/app/pocket",
+    "/app/prices",
+    "/app/prices/p/some-product",
+    "/base/ledger_transaction",
+    "/base/pocket_allowance",
+  ])("mark Look up as current at %s", async (path) => {
+    expect((await drawn(path)).tabCurrent).toEqual(["Look up"]);
+  });
+
+  it("mark Targets, not Look up, as current on the Budget's screen", async () => {
+    expect((await drawn("/app/ledger/budget")).tabCurrent).toEqual(["Targets"]);
+  });
+});
+
+/** The Ledger's documents, as its repo stores them. */
+const account = (title: string, openingBalance: number) => ({ type: "ledger_account", title, flavor: "checking", openingBalance, archived: false });
+const category = (id: string, target: number) => ({ id, type: "ledger_category", title: id, kind: "expense", group: "", target, accumulating: false });
+const spend = (amount: number, categoryId = "", accountId = "") => ({ type: "ledger_transaction", title: "", kind: "expense", date: todayStr(), amount, categoryId, accountId, payee: "Shop" });
+
+describe("Look up", () => {
+  const rows = (main: Element) => [...main.querySelectorAll("[data-look-up-places] a")].map((a) => [a.textContent!.replace(/\s+/g, " ").trim(), a.getAttribute("href")]);
+
+  it("lists the eight places in order, each opening what it names, with Accounts, Recurring and Rules opening those tabs of Transactions", async () => {
+    const d = await drawn("/module/money/look-up");
+    expect(rows(d.main)).toEqual([
+      ["Overview", "/module/money/overview"],
+      ["Transactions", "/app/ledger"],
+      ["Pocket", "/app/pocket"],
+      ["Accounts", "/app/ledger?tab=accounts"],
+      ["Recurring", "/app/ledger?tab=recurring"],
+      ["Rules", "/app/ledger?tab=rules"],
+      ["Reports", "/app/ledger/reports"],
+      ["Prices", "/app/prices"],
+    ]);
+  });
+
+  it("ends with Add transaction, which opens today's form, and Settings", async () => {
+    const d = await drawn("/module/money/look-up");
+    const foot = d.main.querySelector("[data-look-up-foot]")!;
+    expect(foot.querySelector('a[href="/module/money/settings"]')?.textContent).toContain("Settings");
+    const add = [...foot.querySelectorAll("button")].find((b) => b.textContent?.includes("Add transaction"))!;
+    act(() => add.click());
+    await wait(50);
+    const dialog = document.querySelector('[role="dialog"]')!;
+    expect(dialog.textContent).toContain("Add transaction");
+    // Today's form: its Day is today.
+    const today = new Intl.DateTimeFormat(undefined, { weekday: "short", day: "numeric", month: "short", year: "numeric" }).format(new Date()).replace(/,/g, "");
+    expect(dialog.querySelector("#tx-date")?.textContent).toBe(today);
+  });
+
+  it("shows net worth and Budget used against the month's Targets", async () => {
+    for (const d of [account("Current", 100_000), account("Savings", 50_000), category("food", 30_000), category("fun", 5_000), spend(12_000, "food"), spend(500)]) await putDocument(d);
+    const d = await drawn("/module/money/look-up");
+    const figures = d.main.querySelector("[data-look-up-figures]")!.textContent!.replace(/\s+/g, " ");
+    expect(figures).toMatch(/Net worth\s*€1,500\.00/);
+    expect(figures).toMatch(/Budget used\s*€125\.00 of €350\.00/);
+  });
+
+  it("with no Accounts has no net worth, and with no Targets shows what was spent", async () => {
+    for (const d of [category("food", 0), spend(700, "food")]) await putDocument(d);
+    const d = await drawn("/module/money/look-up");
+    const figures = d.main.querySelector("[data-look-up-figures]")!.textContent!.replace(/\s+/g, " ");
+    expect(figures).not.toContain("Net worth");
+    expect(figures).toMatch(/Budget used\s*€7\.00 spent/);
   });
 });
