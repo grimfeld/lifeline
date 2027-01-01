@@ -693,11 +693,11 @@ describe("Spend's figures on the desk", () => {
   const figures = (main: Element) => main.querySelector("[data-spend-figures]");
   const rowsOf = (main: Element) => [...main.querySelectorAll("[data-spend-allowance]")];
   const cardTitles = (main: Element) => [...(figures(main)?.querySelectorAll("[data-spend-card]") ?? [])].map((c) => c.querySelector("[data-spend-card-title]")?.textContent);
-  /** A salary paid three months running: a Recurring series, so one is due (income, so this month's spending is only the food). */
   /** Waits until the figures have read what was put (the store answers later on a busy machine). */
   const settled = async (main: Element, text: string) => {
     for (let i = 0; i < 40 && !squash(figures(main)?.textContent ?? "").includes(squash(text)); i++) await wait(50);
   };
+  /** A salary paid three months running: a Recurring series, so one is due (income, so this month's spending is only the food). */
   const salary = (accountId: string) => [-88, -58, -28].map((n) => ({ ...spend(250_000, "", accountId), kind: "income", date: addDays(todayStr(), n), payee: "Employer" }));
 
   it("beside Spend: net worth and how it moved over 30 days, Budget used, Upcoming bills and Budget this month, as their Cards show them", async () => {
@@ -719,6 +719,46 @@ describe("Spend's figures on the desk", () => {
     // The Allowances and the pad are still there, beside them.
     expect(rowsOf(d.main)).toHaveLength(1);
     expect(d.main.querySelector("[data-pad]")).not.toBeNull();
+  });
+
+  it("heads each Card one level under the section's heading", async () => {
+    await putDocument(account("Current", 100));
+    const d = await drawn("/module/money");
+    await settled(d.main, "Net worth");
+    const box = figures(d.main)!;
+    expect(box.querySelector("h2")?.textContent).toBe("This month");
+    expect([...box.querySelectorAll("[data-spend-card] h3")].map((h) => h.textContent)).toEqual(["Upcoming bills", "Budget this month"]);
+  });
+
+  it("a Card that throws breaks only itself: Spend, its pad and the other Card stay", async () => {
+    await putDocument(allowanceDoc("Eating out", 30_000));
+    await putDocument(account("Current", 100));
+    const broken = apps.map((a) => ({
+      ...a,
+      cards: a.cards?.map((c) =>
+        c.id === "ledger.dues"
+          ? {
+              ...c,
+              component: () => {
+                throw new Error("broken Card");
+              },
+            }
+          : c,
+      ),
+    }));
+    initApps(broken);
+    const quiet = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      const d = await drawn("/module/money");
+      await settled(d.main, "load");
+      expect(figures(d.main)!.querySelector("[role=alert]")?.textContent).toContain("This card couldn't load.");
+      expect(cardTitles(d.main)).toEqual(["Upcoming bills", "Budget this month"]);
+      expect(rowsOf(d.main)).toHaveLength(1);
+      expect(d.main.querySelector("[data-pad]")).not.toBeNull();
+    } finally {
+      quiet.mockRestore();
+      initApps(apps);
+    }
   });
 
   it("with no Accounts yet has no net worth and no bills, and with no Targets Budget used shows what was spent", async () => {

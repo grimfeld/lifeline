@@ -2,10 +2,6 @@ import { useMemo, useState, type ComponentProps, type CSSProperties, type ReactN
 import GridLayout, { WidthProvider, type Layout } from "react-grid-layout";
 import {
   Button,
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
   Dialog,
   DialogContent,
   DialogFooter,
@@ -13,14 +9,13 @@ import {
   DialogTitle,
   Input,
   Label,
-  cn,
   useNarrow,
 } from "@lifeline/ui";
-import { appById, cardById, cardSchema, isConfigured, moveStacked, newId, normalizeLayout, resolveSettings, settingsTags, stackOrder, TagFilterProvider, useCardInstanceTitle, type CardDef, type CardSettings, type ScreenLayoutItem } from "@lifeline/core";
+import { cardById, cardSchema, isConfigured, moveStacked, newId, normalizeLayout, resolveSettings, stackOrder, useCardInstanceTitle, type CardDef, type CardSettings, type ScreenLayoutItem } from "@lifeline/core";
 import { ChevronDown, ChevronUp, Minus, Plus, Settings2, Trash2 } from "lucide-react";
 import { CardPicker } from "../components/CardPicker";
 import { CardSettingsForm } from "../components/CardSettingsForm";
-import { CardBoundary } from "../components/ErrorBoundary";
+import { CardContentOf, CardFrame } from "../components/CardFrame";
 
 const Grid = WidthProvider(GridLayout);
 
@@ -41,21 +36,6 @@ function rowsToPx(h: number): number {
 function InstanceTitle({ def, item }: { def: CardDef; item: ScreenLayoutItem }) {
   const t = useCardInstanceTitle(def, item.settings ?? {});
   return <>{item.title || t}</>;
-}
-
-function CardBody({ item, configure }: { item: ScreenLayoutItem; configure: () => void }) {
-  const def = cardById(item.cardId);
-  if (!def) {
-    return (
-      <div className="text-muted-foreground flex h-full items-center justify-center text-xs">
-        Unknown card: {item.cardId}
-      </div>
-    );
-  }
-  const Component = def.component;
-  const body = <Component settings={item.settings ?? {}} configure={configure} />;
-  // Page filter ∧ this instance's own `tags` setting (ADR 0014); non-filterable Cards ignore both.
-  return def.tagFilterable ? <TagFilterProvider tags={settingsTags(item.settings)}>{body}</TagFilterProvider> : body;
 }
 
 /**
@@ -82,34 +62,28 @@ function PlacedCard({
   const settings = item.settings ?? {};
   const unconfigured = def ? !isConfigured(cardSchema(def), settings) : false;
   return (
-    <Card className={cn("gap-2 overflow-hidden py-3", className)} style={style}>
-      <CardHeader className="flex items-center gap-2 px-3">
-        <CardTitle className="flex min-w-0 flex-1 items-center gap-2 text-sm">
-          <span
-            className="size-2 shrink-0 rounded-full"
-            style={{ background: def ? (appById(def.appId)?.color ?? "var(--muted-foreground)") : "var(--muted-foreground)" }}
-          />
-          <span className="truncate">{def ? <InstanceTitle def={def} item={item} /> : item.cardId}</span>
-        </CardTitle>
-        {actions}
-      </CardHeader>
-      {toolbar}
-      <CardContent className="min-h-0 flex-1 overflow-hidden px-3">
-        {unconfigured ? (
-          <div className="text-muted-foreground flex h-full flex-col items-center justify-center gap-2 text-sm">
-            Not configured yet.
-            <Button size="sm" variant="outline" onClick={onConfigure}>
-              <Settings2 /> Configure…
-            </Button>
-          </div>
-        ) : (
-          // A Card that throws breaks only itself (#301); new settings try it again.
-          <CardBoundary resetKey={JSON.stringify(settings)}>
-            <CardBody item={item} configure={onConfigure} />
-          </CardBoundary>
-        )}
-      </CardContent>
-    </Card>
+    <CardFrame
+      appId={def?.appId}
+      title={<span className="truncate">{def ? <InstanceTitle def={def} item={item} /> : item.cardId}</span>}
+      actions={actions}
+      toolbar={toolbar}
+      className={className}
+      contentClassName="flex-1 overflow-hidden"
+      style={style}
+    >
+      {unconfigured ? (
+        <div className="text-muted-foreground flex h-full flex-col items-center justify-center gap-2 text-sm">
+          Not configured yet.
+          <Button size="sm" variant="outline" onClick={onConfigure}>
+            <Settings2 /> Configure…
+          </Button>
+        </div>
+      ) : def ? (
+        <CardContentOf def={def} settings={settings} configure={onConfigure} />
+      ) : (
+        <div className="text-muted-foreground flex h-full items-center justify-center text-xs">Unknown card: {item.cardId}</div>
+      )}
+    </CardFrame>
   );
 }
 

@@ -1,7 +1,7 @@
 import { useId, type ReactNode } from "react";
-import { Card, CardContent, CardHeader, CardTitle, cn } from "@lifeline/ui";
-import { appById, cardById } from "@lifeline/core";
+import { cardById } from "@lifeline/core";
 import { useLedgerGlance } from "@lifeline/app-ledger";
+import { CardContentOf, CardFrame } from "../../components/CardFrame";
 import { MoneyFigures } from "./MoneyFigures";
 
 /**
@@ -41,12 +41,12 @@ export function WithDeskFigures({ shown, top, children }: { shown: boolean; top?
  * Module brings the Ledger in without reaching into it (ADR 0100). With no
  * open Account yet there is no net worth and no bills.
  */
-function MoneyDeskFigures({ className }: { className?: string }) {
+function MoneyDeskFigures() {
   const headingId = useId();
   const ledger = useLedgerGlance();
   const accounts = ledger.netWorth !== undefined;
   return (
-    <section data-spend-figures aria-labelledby={headingId} className={cn("grid min-w-0 content-start gap-3", className)}>
+    <section data-spend-figures aria-labelledby={headingId} className="grid min-w-0 content-start gap-3">
       <h2 id={headingId} className="sr-only">
         This month
       </h2>
@@ -65,19 +65,10 @@ function MoneyDeskFigures({ className }: { className?: string }) {
 function DeskCard({ cardId }: { cardId: string }) {
   const def = cardById(cardId);
   if (!def) return null;
-  const Body = def.component;
   return (
-    <Card data-spend-card className="min-w-0 gap-2 overflow-hidden py-3">
-      <CardHeader className="flex items-center gap-2 px-3">
-        <CardTitle className="flex min-w-0 flex-1 items-center gap-2 text-sm">
-          <span aria-hidden className="size-2 shrink-0 rounded-full" style={{ background: appById(def.appId)?.color ?? "var(--muted-foreground)" }} />
-          <span data-spend-card-title>{def.title}</span>
-        </CardTitle>
-      </CardHeader>
-      {/* 9rem: two or three rows of a Card, so both Cards start in view beside Spend in a 680 px high Window. */}
-      <CardContent className="max-h-36 min-h-0 overflow-y-auto px-3">
-        <Body settings={{}} configure={() => {}} />
-      </CardContent>
-    </Card>
+    // 9rem: two or three rows of a Card, so both Cards start in view beside Spend in a 680 px high Window.
+    <CardFrame data-spend-card appId={def.appId} title={<span data-spend-card-title>{def.title}</span>} titleAs="h3" className="min-w-0" contentClassName="max-h-36 overflow-y-auto">
+      <CardContentOf def={def} settings={{}} configure={() => {}} />
+    </CardFrame>
   );
 }
