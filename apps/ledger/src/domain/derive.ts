@@ -23,16 +23,20 @@ export function thisMonth(today: DateStr): MonthStr {
   return monthOf(today);
 }
 
-export function formatMonth(m: MonthStr): string {
+/** A month's name, with its year or without. */
+function monthLabel(m: MonthStr, withYear: boolean): string {
   const [y = 0, mo = 1] = m.split("-").map(Number);
-  return new Date(Date.UTC(y, mo - 1, 1)).toLocaleDateString(undefined, { month: "long", year: "numeric", timeZone: "UTC" });
+  const year = withYear ? { year: "numeric" as const } : {};
+  return new Date(Date.UTC(y, mo - 1, 1)).toLocaleDateString(undefined, { month: "long", ...year, timeZone: "UTC" });
+}
+
+export function formatMonth(m: MonthStr): string {
+  return monthLabel(m, true);
 }
 
 /** A month as a button names it ("Set for December"): its name alone in `today`'s year, with the year in another. */
 export function monthName(m: MonthStr, today: DateStr): string {
-  const [y = 0, mo = 1] = m.split("-").map(Number);
-  const year = m.slice(0, 4) === today.slice(0, 4) ? {} : { year: "numeric" as const };
-  return new Date(Date.UTC(y, mo - 1, 1)).toLocaleDateString(undefined, { month: "long", ...year, timeZone: "UTC" });
+  return monthLabel(m, m.slice(0, 4) !== today.slice(0, 4));
 }
 
 /** Signed effect of one Transaction on one Account (transfers read from both sides). */
@@ -94,8 +98,16 @@ export function incomeByCategory(transactions: Transaction[], month: MonthStr): 
   return out;
 }
 
+/** What an Allocation says about Targets; a keyed, unsaved one says no more. */
+type MonthTarget = Pick<Allocation, "categoryId" | "month" | "amount">;
+
+/** Does this month have its own Target for the Category, over its standing one? */
+export function hasOwnTarget(allocations: MonthTarget[], categoryId: string, month: MonthStr): boolean {
+  return allocations.some((a) => a.categoryId === categoryId && a.month === month);
+}
+
 /** The month's Target for a Category: the Allocation override when one exists, else the standing target. */
-export function targetFor(category: LedgerCategory, allocations: Allocation[], month: MonthStr): number {
+export function targetFor(category: LedgerCategory, allocations: MonthTarget[], month: MonthStr): number {
   const override = allocations.find((a) => a.categoryId === category.id && a.month === month);
   return override ? override.amount : category.target;
 }
@@ -144,12 +156,9 @@ export function budgetRows(
   month: MonthStr,
   keyed?: KeyedTarget,
 ): BudgetRow[] {
-  if (keyed) {
-    allocations = [
-      { categoryId: keyed.categoryId, month, amount: keyed.amount } as Allocation,
-      ...allocations.filter((a) => !(a.categoryId === keyed.categoryId && a.month === month)),
-    ];
-  }
+  const targets: MonthTarget[] = keyed
+    ? [{ categoryId: keyed.categoryId, month, amount: keyed.amount }, ...allocations.filter((a) => !(a.categoryId === keyed.categoryId && a.month === month))]
+    : allocations;
   const expense = categories.filter((c) => c.kind === "expense");
   // One pass over the ledger for every Category, not one per Category.
   const spentIn = spentByCategory(transactions, month);
@@ -158,14 +167,14 @@ export function budgetRows(
     if (t.kind === "expense" && monthOf(t.date) <= month) spentThrough.set(t.categoryId, (spentThrough.get(t.categoryId) ?? 0) + t.amount);
   }
   return expense.map((category) => {
-    const target = targetFor(category, allocations, month);
+    const target = targetFor(category, targets, month);
     const spent = spentIn.get(category.id) ?? 0;
     let pot: number | null = null;
     if (category.accumulating) {
       const start = monthOf(category.createdAt);
       let sum = 0;
       // Allocations accrue from the Category's first month through the shown month…
-      for (let m = start; m <= month; m = monthAdd(m, 1)) sum += targetFor(category, allocations, m);
+      for (let m = start; m <= month; m = monthAdd(m, 1)) sum += targetFor(category, targets, m);
       // …and every cent ever spent on it through the shown month comes out.
       pot = sum - (spentThrough.get(category.id) ?? 0);
     }

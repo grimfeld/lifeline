@@ -4,22 +4,12 @@ import { Button, EmptyState, Page, PageHeader, PhoneDock, cn, useNarrow, usePhon
 import { todayStr } from "@lifeline/core";
 import { AmountPad, usePadKeys } from "@lifeline/parts";
 import { ChevronLeft, ChevronRight, List, Pencil, Plus } from "lucide-react";
-import type { LedgerCategory, MonthStr } from "../domain/types";
-import { averageSpent, budgetRows, formatMonth, incomeByCategory, monthAdd, monthName, thisMonth, totalOver, uncategorizedSpent, type BudgetRow } from "../domain/derive";
+import { UNCATEGORIZED_HREF, categoryTransactionsHref, type LedgerCategory, type MonthStr } from "../domain/types";
+import { averageSpent, budgetRows, formatMonth, hasOwnTarget, incomeByCategory, monthAdd, monthName, thisMonth, totalOver, uncategorizedSpent, type BudgetRow } from "../domain/derive";
 import { formatCents } from "../domain/money";
 import { useAllocations, useCategories, useTransactions } from "../data/repo";
 import { CategoryEditorDialog } from "../components/CategoryEditorDialog";
 import { useKeyedTarget, type KeyedTargetState } from "./useKeyedTarget";
-
-/** A Category's Transactions: the Transactions place, filtered to it (the Register reads `?category=`). */
-export const categoryTransactionsHref = (categoryId: string) => `/app/ledger?category=${encodeURIComponent(categoryId)}`;
-
-/**
- * Where uncategorized spending gets categorized: the Uncategorized
- * Transactions, the filter on (the Register reads `?uncategorized=1`). Point
- * this at Categorize (#950) once that place exists.
- */
-export const UNCATEGORIZED_HREF = "/app/ledger?uncategorized=1";
 
 /**
  * Targets (spec #951), the Budget with a pad (ADR 0033): one month of policy
@@ -126,6 +116,9 @@ export function BudgetScreen() {
     keyed.choose(undefined);
   };
 
+  // What the pad gets wherever it sits.
+  const padProps = { keyed, month, spent: chosenSpent, average: chosenAverage, amountRef, onSet: () => void set() };
+
   const list = (
     <section ref={listRef} aria-labelledby={listId} className="grid min-w-0 content-start gap-4">
       <h2 id={listId} className="sr-only">
@@ -136,7 +129,7 @@ export function BudgetScreen() {
           {group && <h3 className="text-muted-foreground text-sm font-medium">{group}</h3>}
           <ul className="grid min-w-0 gap-1.5">
             {groupRows.map((row) => (
-              <TargetRow key={row.category.id} row={row} chosen={keyed.chosen?.id === row.category.id} hasOverride={allocations.some((a) => a.categoryId === row.category.id && a.month === month)} onChoose={() => keyed.choose(row.category.id)} onEdit={() => setEditing(row.category)} />
+              <TargetRow key={row.category.id} row={row} chosen={keyed.chosen?.id === row.category.id} hasOverride={hasOwnTarget(allocations, row.category.id, month)} onChoose={() => keyed.choose(row.category.id)} onEdit={() => setEditing(row.category)} />
             ))}
           </ul>
         </div>
@@ -209,11 +202,11 @@ export function BudgetScreen() {
           // A wide container keeps the pad beside the Categories (18rem: a column wide enough for its keys and Set for the longest month); a narrower one puts it under them.
           <div className="grid min-w-0 gap-4 cq-lg:grid-cols-[minmax(0,1fr)_18rem] cq-lg:items-start">
             {list}
-            {!phone && <TargetPad keyed={keyed} onSet={() => void set()} month={month} spent={chosenSpent} average={chosenAverage} amountRef={amountRef} className="cq-lg:sticky cq-lg:top-4" />}
+            {!phone && <TargetPad {...padProps} className="cq-lg:sticky cq-lg:top-4" />}
           </div>
         )}
       </div>
-      {pinned && <TargetPad keyed={keyed} month={month} spent={chosenSpent} average={chosenAverage} amountRef={amountRef} onSet={() => void set()} onCancel={cancel} dense className="shrink-0 pb-2" />}
+      {pinned && <TargetPad {...padProps} onCancel={cancel} dense className="shrink-0 pb-2" />}
 
       <CategoryEditorDialog open={addOpen} onOpenChange={setAddOpen} />
       <CategoryEditorDialog open={!!editing} onOpenChange={(o) => !o && setEditing(undefined)} category={editing} />
@@ -231,7 +224,31 @@ const PAD_KEY = "bg-pad-key text-pad-foreground hover:bg-pad-key/80 hover:text-p
  * `onCancel` (a phone, where the pad can be closed), Cancel. With no
  * Category chosen it says to choose one, and its keys do nothing.
  */
-export function TargetPad({ keyed, onSet, month, spent, average, amountRef, onCancel, dense = false, className }: { keyed: KeyedTargetState; /** Set for the month shown was pressed. */ onSet: () => void; month: MonthStr; /** The chosen Category's spending in the month shown. */ spent: number; /** Its `averageSpent`. */ average: number; amountRef?: Ref<HTMLOutputElement>; onCancel?: () => void; dense?: boolean; className?: string }) {
+function TargetPad({
+  keyed,
+  onSet,
+  month,
+  spent,
+  average,
+  amountRef,
+  onCancel,
+  dense = false,
+  className,
+}: {
+  keyed: KeyedTargetState;
+  /** Set for the month shown was pressed. */
+  onSet: () => void;
+  month: MonthStr;
+  /** The chosen Category's spending in the month shown. */
+  spent: number;
+  /** Its `averageSpent`. */
+  average: number;
+  amountRef?: Ref<HTMLOutputElement>;
+  /** Given, the pad can be closed (a phone). */
+  onCancel?: () => void;
+  dense?: boolean;
+  className?: string;
+}) {
   // Thumb-sized in a narrow container, a phone's or a narrow Window's.
   const size = useNarrow() ? "touch" : "default";
   const chosen = keyed.chosen;

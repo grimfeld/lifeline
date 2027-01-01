@@ -2,7 +2,7 @@ import { useCallback, useMemo, useRef, useState } from "react";
 import { toast } from "@lifeline/ui";
 import { pressPad, type PadKey } from "@lifeline/parts";
 import type { Allocation, LedgerCategory, MonthStr } from "../domain/types";
-import { formatMonth, targetFor, type KeyedTarget } from "../domain/derive";
+import { formatMonth, hasOwnTarget, targetFor, type KeyedTarget } from "../domain/derive";
 import { formatCents } from "../domain/money";
 import { setAllocation } from "../data/repo";
 
@@ -38,7 +38,7 @@ export function useKeyedTarget({ month, categories, allocations }: { month: Mont
   const chosenKey = chosen?.id;
   // One object while the amount stands, so what reads it (the rows' sums) works once per key pressed.
   const live = useMemo<KeyedTarget | undefined>(() => (chosenKey && cents !== null ? { categoryId: chosenKey, amount: cents } : undefined), [chosenKey, cents]);
-  const hasOverride = !!chosen && allocations.some((a) => a.categoryId === chosen.id && a.month === month);
+  const hasOverride = !!chosen && hasOwnTarget(allocations, chosen.id, month);
 
   const choose = useCallback(
     (id: string | undefined) => {
@@ -95,7 +95,7 @@ export function useKeyedTarget({ month, categories, allocations }: { month: Mont
     return save(null, `${chosen.title}: back to its usual ${formatCents(chosen.target)}`);
   };
 
-  return { chosen, target, hasOverride, cents, keyedCents: cents ?? 0, keyedIn: cents !== null, padCents: cents ?? target, live, choose, press, put, clear, set, usual };
+  return { chosen, target, cents, keyedCents: cents ?? 0, keyedIn: cents !== null, padCents: cents ?? target, live, choose, press, put, clear, set, usual };
 }
 
 export type KeyedTargetState = ReturnType<typeof useKeyedTarget>;
