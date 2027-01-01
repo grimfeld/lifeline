@@ -47,7 +47,8 @@ test("a kind switched off in Filter leaves every view, and stays off after a rel
   await expect(win(page).getByText(task, { exact: true })).toBeVisible();
   await expect(win(page).getByText(event, { exact: true })).toHaveCount(0);
   // Another view, the same switches.
-  await page.goto("/calendar?view=upcoming&d=2027-02-17");
+  // (Day, not Upcoming: Upcoming lists only what is scheduled, ADR 0151.)
+  await page.goto("/calendar?view=day&d=2027-02-17");
   await workLocally(page);
   await expect(win(page).getByText(task, { exact: true })).toBeVisible();
   await expect(win(page).getByText(event, { exact: true })).toHaveCount(0);
