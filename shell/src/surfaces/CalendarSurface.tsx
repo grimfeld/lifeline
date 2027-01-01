@@ -16,7 +16,6 @@ import {
   useSwipe,
 } from "@lifeline/ui";
 import {
-  CALENDAR_FRESH_VIEW,
   CALENDAR_VIEWS,
   composeTagFilter,
   formatHuman,
@@ -32,6 +31,7 @@ import {
 } from "@lifeline/core";
 import { ChevronDown, ChevronLeft, ChevronRight } from "lucide-react";
 import { TagFilterBar } from "../components/TagFilterBar";
+import { calendarView, remember } from "./calendarOpening";
 import { TimeAppLinks } from "./TimeAppLinks";
 import { ScheduleView } from "./ScheduleView";
 import { MonthView } from "./MonthView";
@@ -64,34 +64,6 @@ export interface CalendarCtx {
    * row of its own beneath them. In the phone dock on a phone.
    */
   header: (extra?: ReactNode, below?: ReactNode) => ReactNode;
-}
-
-const rememberKey = (place: string) => `lifeline:calendar-view:${place}`;
-
-/** The view the Calendar last showed on this device, in this place; null on a device that never showed it. */
-export function remembered(place: string): CalendarView | null {
-  try {
-    const v = localStorage.getItem(rememberKey(place));
-    return isCalendarView(v) ? v : null;
-  } catch {
-    return null;
-  }
-}
-
-/**
- * The view the Calendar opens on when its address names none: the one it last
- * showed on this device, else a fresh device's (`CALENDAR_FRESH_VIEW`).
- */
-export function openingView(place: string, isMobile: boolean): CalendarView {
-  return remembered(place) ?? (isMobile ? CALENDAR_FRESH_VIEW.phone : CALENDAR_FRESH_VIEW.desk);
-}
-
-function remember(place: string, view: CalendarView) {
-  try {
-    localStorage.setItem(rememberKey(place), view);
-  } catch {
-    // Private mode or blocked storage: the Calendar just opens on its default next time.
-  }
 }
 
 function label(view: CalendarView, days: DateStr[], anchor: DateStr): string {
@@ -142,14 +114,11 @@ export function CalendarSurface({
   const today = todayStr();
 
   const asked = params.get("view");
-  const fresh = isMobile ? CALENDAR_FRESH_VIEW.phone : CALENDAR_FRESH_VIEW.desk;
-  const view: CalendarView = [asked, remembered(place), fresh, views[0]].find(
-    (v): v is CalendarView => isCalendarView(v) && views.includes(v),
-  )!;
+  const view = calendarView(asked, place, isMobile, views);
   const anchor: DateStr = /^\d{4}-\d{2}-\d{2}$/.test(params.get("d") ?? "") ? params.get("d")! : today;
   const days = viewDays(view, anchor);
 
-  useEffect(() => remember(place, view), [place, view]);
+  useEffect(() => remember(place, view, isMobile), [place, view, isMobile]);
 
   const go = (d: DateStr, v: CalendarView = view) => setParams({ view: v, ...(d === today ? {} : { d }) });
   const openDay = (d: DateStr) => go(d, views.includes("day") ? "day" : "upcoming");
@@ -164,36 +133,54 @@ export function CalendarSurface({
   // controls (`data-no-swipe`) stop one.
   const swipe = useSwipe((by) => go(stepView(view, anchor, by)), isMobile && pageable, { exclude: "marked" });
 
-  const header = (extra?: ReactNode, below?: ReactNode) => (
-    // On a phone the header is the controls in the dock above the Phone bar,
-    // under the thumb; on the desk it heads the view. Swipes never start in it:
-    // its controls scroll sideways on their own.
+  const viewTitle = CALENDAR_VIEWS.find((v) => v.id === view)!.title;
+  // On a phone the title stays on top, for reading; the general Calendar's
+  // views are places, a row of tabs in the dock (ADR 0152), so it only names
+  // the one shown.
+  const phoneTitle = isMobile && !scope && (
+    <PageHeader
+      documentTitle="Calendar"
+      title={
+        <span className="flex flex-wrap items-baseline gap-x-1.5">
+          <span>{viewTitle}</span>
+          <span className="text-muted-foreground text-sm font-normal">{label(view, days, anchor)}</span>
+        </span>
+      }
+    />
+  );
+
+  const controls = (extra?: ReactNode, below?: ReactNode) => (
+    // On a phone the controls are in the dock above the Phone bar, under the
+    // thumb; on the desk they head the view. Swipes never start in them: they
+    // scroll sideways on their own.
     <PhoneDock>
       <div className="flex flex-wrap items-center gap-2" data-no-swipe>
         {isMobile ? (
-          // A phone has no width for five segments: the views are a menu under the title, as in Google's.
-          <PageHeader
-            title={
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <button type="button" className="flex items-baseline gap-1.5 text-left" aria-label="Change view">
-                    <span>{CALENDAR_VIEWS.find((v) => v.id === view)!.title}</span>
-                    <span className="text-muted-foreground text-sm font-normal">{label(view, days, anchor)}</span>
-                    <ChevronDown className="text-muted-foreground size-4 self-center" />
-                  </button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="start">
-                  <DropdownMenuRadioGroup value={view} onValueChange={(v) => isCalendarView(v) && go(anchor, v)}>
-                    {CALENDAR_VIEWS.filter((v) => views.includes(v.id)).map((v) => (
-                      <DropdownMenuRadioItem key={v.id} value={v.id}>
-                        {v.title}
-                      </DropdownMenuRadioItem>
-                    ))}
-                  </DropdownMenuRadioGroup>
-                </DropdownMenuContent>
-              </DropdownMenu>
-            }
-          />
+          // A Module's Calendar on a phone switches its views from a menu under the title, as in Google's.
+          scope && (
+            <PageHeader
+              title={
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <button type="button" className="flex items-baseline gap-1.5 text-left" aria-label="Change view">
+                      <span>{viewTitle}</span>
+                      <span className="text-muted-foreground text-sm font-normal">{label(view, days, anchor)}</span>
+                      <ChevronDown className="text-muted-foreground size-4 self-center" />
+                    </button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="start">
+                    <DropdownMenuRadioGroup value={view} onValueChange={(v) => isCalendarView(v) && go(anchor, v)}>
+                      {CALENDAR_VIEWS.filter((v) => views.includes(v.id)).map((v) => (
+                        <DropdownMenuRadioItem key={v.id} value={v.id}>
+                          {v.title}
+                        </DropdownMenuRadioItem>
+                      ))}
+                    </DropdownMenuRadioGroup>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              }
+            />
+          )
         ) : (
           <>
             <PageHeader title="Calendar" />
@@ -241,6 +228,13 @@ export function CalendarSurface({
       </div>
       {below}
     </PhoneDock>
+  );
+
+  const header = (extra?: ReactNode, below?: ReactNode) => (
+    <>
+      {phoneTitle}
+      {controls(extra, below)}
+    </>
   );
 
   const ctx: CalendarCtx = { view, anchor, today, days, tags, isMobile, narrow, go, openDay, header };

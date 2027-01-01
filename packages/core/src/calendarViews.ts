@@ -34,7 +34,7 @@ export const CALENDAR_PLACES: { id: CalendarPlace; title: string }[] = [
 ];
 
 /** The view a device that has never shown the general Calendar opens on (ADR 0063, 0152). */
-export const CALENDAR_FRESH_VIEW: { phone: CalendarView; desk: CalendarView } = { phone: "upcoming", desk: "week" };
+export const CALENDAR_FRESH_VIEW: { phone: CalendarView; desk: CalendarView } = { phone: "day", desk: "week" };
 
 /** The Events screen: the Calendar App's own page, until it moves inside the Calendar. */
 const EVENTS_PATH = "/app/events";

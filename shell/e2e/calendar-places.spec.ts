@@ -2,10 +2,11 @@ import { expect, type Page } from "@playwright/test";
 import { test } from "./support/test";
 
 /**
- * The Calendar's places on the desk (ADR 0152): its views, Events and its
+ * The Calendar's places (ADR 0152): on the desk its views, Events and its
  * Settings down the left of its Window, one marked current, the day in view
- * kept from one to the next. Which place each address marks is
- * `calendarViews.test.ts`'s.
+ * kept from one to the next; on a phone one row of seven equal tabs in the
+ * Phone dock, and a phone opens on Day. Which place each address marks is
+ * `calendarViews.test.ts`'s; which view opens, `calendarOpening.test.ts`'s.
  */
 
 async function workLocally(page: Page) {
@@ -72,4 +73,60 @@ test("in a narrow Window the Calendar's places are a row above the view", async 
   await expect(row.getByRole("link", { name: "Month" })).toHaveAttribute("aria-current", "page");
   await row.getByRole("link", { name: "Settings" }).click();
   await expect(page).toHaveURL(/\/calendar\/settings$/);
+});
+
+test("on a phone the Calendar's places are one row of seven equal tabs above the Phone bar", { tag: "@phone" }, async ({ page }) => {
+  await page.goto("/calendar?view=week&d=2027-02-17");
+  await workLocally(page);
+  const row = page.getByRole("navigation", { name: "Calendar" });
+  const tabs = row.getByRole("link");
+  await expect(tabs).toHaveText(["Upcoming", "Day", "3 Day", "Week", "Month", "Events", "Settings"]);
+  await expect(row.getByRole("link", { name: "Week" })).toHaveAttribute("aria-current", "page");
+  // No view menu under the title: the tabs switch the view.
+  await expect(page.getByRole("button", { name: "Change view" })).toHaveCount(0);
+
+  // The row doesn't scroll, each tab is a thumb's 44 px, and every name is whole.
+  expect(await row.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+  for (const tab of await tabs.all()) {
+    const box = (await tab.boundingBox())!;
+    expect(box.width, await tab.innerText()).toBeGreaterThanOrEqual(44);
+    expect(box.height, await tab.innerText()).toBeGreaterThanOrEqual(44);
+    expect(await tab.locator("span").evaluate((el) => el.scrollWidth <= el.clientWidth), await tab.innerText()).toBe(true);
+  }
+  // Right above the Phone bar, with the view's controls (Jump to date among them) on the line above.
+  const rowBox = (await row.boundingBox())!;
+  const bar = (await page.getByRole("button", { name: "Calendar", exact: true }).boundingBox())!;
+  expect(rowBox.y + rowBox.height, "the row sits on the Phone bar").toBeLessThanOrEqual(bar.y + 1);
+  expect(rowBox.y + rowBox.height, "the row sits on the Phone bar").toBeGreaterThan(bar.y - 8);
+  const jump = (await page.getByRole("button", { name: "Jump to date" }).boundingBox())!;
+  expect(jump.y).toBeLessThan(rowBox.y);
+  expect(jump.y).toBeGreaterThan(rowBox.y - 80);
+
+  await row.getByRole("link", { name: "Month" }).click();
+  await expect(page).toHaveURL(/\/calendar\?view=month&d=2027-02-17$/);
+  await expect(row.getByRole("link", { name: "Month" })).toHaveAttribute("aria-current", "page");
+});
+
+test("a phone opens the Calendar on Day, and one that remembered a view before does too, once", { tag: "@phone" }, async ({ page }) => {
+  // A fresh phone.
+  await page.goto("/calendar");
+  await workLocally(page);
+  const row = page.getByRole("navigation", { name: "Calendar" });
+  await expect(row.getByRole("link", { name: "Day", exact: true })).toHaveAttribute("aria-current", "page");
+
+  // A phone that remembered Upcoming before phones opened on Day.
+  await page.evaluate(() => {
+    localStorage.setItem("lifeline:calendar-view:general", "upcoming");
+    localStorage.removeItem("lifeline:calendar-view:general:phone-opens-on-day");
+  });
+  await page.goto("/calendar");
+  await workLocally(page);
+  await expect(row.getByRole("link", { name: "Day", exact: true })).toHaveAttribute("aria-current", "page");
+
+  // Then it remembers as before.
+  await row.getByRole("link", { name: "Upcoming" }).click();
+  await expect(row.getByRole("link", { name: "Upcoming" })).toHaveAttribute("aria-current", "page");
+  await page.goto("/calendar");
+  await workLocally(page);
+  await expect(row.getByRole("link", { name: "Upcoming" })).toHaveAttribute("aria-current", "page");
 });
