@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { formatCents } from "@lifeline/app-ledger";
 import { lookUpFigure, type LookUpGlance } from "./lookUpFigure";
 
 /** A Workspace with a bit of everything; each case changes what it is about. */
@@ -11,10 +12,12 @@ function glance(over: { ledger?: Partial<LookUpGlance["ledger"]>; pocket?: Parti
   };
 }
 const text = (key: string, g: LookUpGlance) => lookUpFigure(key, g)?.text;
+/** March, as the runner's locale names it: CI runs these tests on a French desk too. */
+const march = new Date(Date.UTC(2026, 2, 1)).toLocaleDateString(undefined, { month: "long", timeZone: "UTC" });
 
 describe("Look up's figures", () => {
   it("Overview: this month's name", () => {
-    expect(text("overview", glance())).toBe("March");
+    expect(text("overview", glance())).toBe(march);
   });
 
   it("Transactions: how many are uncategorized, or the total when none are, and says so when there are none", () => {
@@ -24,8 +27,8 @@ describe("Look up's figures", () => {
   });
 
   it("Pocket: what is left across the running Allowances, loud when overspent, and no amount with none running", () => {
-    expect(lookUpFigure("pocket", glance())).toEqual({ text: "€42.50 left" });
-    expect(lookUpFigure("pocket", glance({ pocket: { left: -500 } }))).toEqual({ text: "-€5.00 left", tone: "destructive" });
+    expect(lookUpFigure("pocket", glance())).toEqual({ text: `${formatCents(4_250)} left` });
+    expect(lookUpFigure("pocket", glance({ pocket: { left: -500 } }))).toEqual({ text: `${formatCents(-500)} left`, tone: "destructive" });
     expect(lookUpFigure("pocket", glance({ pocket: { left: undefined } }))).toEqual({ text: "None running", tone: "muted" });
   });
 
@@ -46,7 +49,7 @@ describe("Look up's figures", () => {
   });
 
   it("Reports: this month's spending, and no zero amount when nothing was spent", () => {
-    expect(text("reports", glance())).toBe("€123.45 spent");
+    expect(text("reports", glance())).toBe(`${formatCents(12_345)} spent`);
     expect(lookUpFigure("reports", glance({ ledger: { spent: 0 } }))).toEqual({ text: "Nothing spent", tone: "muted" });
   });
 

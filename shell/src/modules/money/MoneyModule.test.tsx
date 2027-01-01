@@ -14,13 +14,18 @@ import { documentsTable, initApps, putDocument, todayStr, type AppManifest } fro
 let MONEY_PLACES: typeof import("./MoneyModule").MONEY_PLACES;
 let moneyShell: typeof import("./MoneyModule").moneyShell;
 let apps: AppManifest[] = [];
+/** Amounts as the runner's locale writes them: CI runs these tests on a French desk too. */
+let eur: (cents: number) => string;
+/** Text with its whitespace removed, so a locale's (narrow) no-break spaces don't matter. */
+const squash = (s: string) => s.replace(/\s+/g, "");
 
 let root: Root | null = null;
 beforeAll(async () => {
   (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   window.matchMedia = ((q: string) => ({ matches: false, media: q, addEventListener: () => {}, removeEventListener: () => {} })) as unknown as typeof window.matchMedia;
-  const [{ ledgerApp }, { pocketApp }, { pricesApp }] = await Promise.all([import("@lifeline/app-ledger"), import("@lifeline/app-pocket"), import("@lifeline/app-prices")]);
+  const [{ ledgerApp, formatCents }, { pocketApp }, { pricesApp }] = await Promise.all([import("@lifeline/app-ledger"), import("@lifeline/app-pocket"), import("@lifeline/app-prices")]);
   apps = [ledgerApp, pocketApp, pricesApp];
+  eur = formatCents;
   initApps(apps);
   ({ MONEY_PLACES, moneyShell } = await import("./MoneyModule"));
 }, 180_000);
@@ -178,17 +183,17 @@ describe("Look up", () => {
   it("shows net worth and Budget used against the month's Targets", async () => {
     for (const d of [account("Current", 100_000), account("Savings", 50_000), category("food", 30_000), category("fun", 5_000), spend(12_000, "food"), spend(500)]) await putDocument(d);
     const d = await drawn("/module/money/look-up");
-    const figures = d.main.querySelector("[data-look-up-figures]")!.textContent!.replace(/\s+/g, " ");
-    expect(figures).toMatch(/Net worth\s*€1,500\.00/);
-    expect(figures).toMatch(/Budget used\s*€125\.00 of €350\.00/);
+    const figures = squash(d.main.querySelector("[data-look-up-figures]")!.textContent!);
+    expect(figures).toContain(squash(`Net worth${eur(150_000)}`));
+    expect(figures).toContain(squash(`Budget used${eur(12_500)} of ${eur(35_000)}`));
   });
 
   it("with no Accounts has no net worth, and with no Targets shows what was spent", async () => {
     for (const d of [category("food", 0), spend(700, "food")]) await putDocument(d);
     const d = await drawn("/module/money/look-up");
-    const figures = d.main.querySelector("[data-look-up-figures]")!.textContent!.replace(/\s+/g, " ");
-    expect(figures).not.toContain("Net worth");
-    expect(figures).toMatch(/Budget used\s*€7\.00 spent/);
+    const figures = squash(d.main.querySelector("[data-look-up-figures]")!.textContent!);
+    expect(figures).not.toContain("Networth");
+    expect(figures).toContain(squash(`Budget used${eur(700)} spent`));
   });
 
   it("shows one figure beside each place, read off the Workspace's data, and keeps it live", async () => {
@@ -208,11 +213,11 @@ describe("Look up", () => {
     expect(figures(d.main)).toEqual({
       Overview: month,
       Transactions: "1 uncategorized",
-      Pocket: "€50.00 left",
+      Pocket: `${eur(5_000)} left`,
       Accounts: "1",
       Recurring: "Nothing due",
       Rules: "1",
-      Reports: "€125.00 spent",
+      Reports: `${eur(12_500)} spent`,
       Prices: "1",
     });
     await putDocument(account("Savings", 0));
