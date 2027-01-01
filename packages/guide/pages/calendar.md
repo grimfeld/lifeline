@@ -89,7 +89,7 @@ after it. With no Estimate, it asks "How long will … take?" first and remember
 Nothing free: nothing changes. Undoable.
 
 Where: the Push icon on a chip or block on the Schedule, **Push** in the **Time block** section of an
-item's Peek opened from the hours (and in its right-click menu on Month and a Module's Upcoming), and on Tasks
+item's Peek opened from the hours (and in its right-click menu on Month and Upcoming, Time blocks included), and on Tasks
 (their menu, form and Peek). Offered on work with an Estimate — Tasks today.
 
 ## Work on Month and Upcoming
@@ -97,10 +97,11 @@ item's Peek opened from the hours (and in its right-click menu on Month and a Mo
 Month shows work on its day; Upcoming shows it only through its Time blocks, each with its tick (a
 Module's Calendar, such as House's, lists all its work by day). Tap a work item to open its Peek
 (Enter does too): its **Time block** section has **Complete** and the actions below, on a phone and a
-desk alike. On a desk, right-click work on Month or on a Module's Upcoming (or press the menu key) for
-the same actions in a menu, without opening the Peek; a Time block in Upcoming has no menu:
+desk alike. On a desk, right-click work on Month or Upcoming, a Time block in Upcoming included (or
+press the menu key), for the same actions in a menu, without opening the Peek:
 
-- **Complete**, **Push**, **Move to day…**.
+- **Complete**, **Push**, **Move to day…** (a Time block's menu has **Complete** and **Push**: move
+  the block from its Peek).
 - **Unplace** — back to the Unplaced pool (Tasks).
 - **Unpin** — for an item that cannot really move (a Chore) and was pinned to a day by a drag:
   back to its own day.

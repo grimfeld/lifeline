@@ -72,7 +72,7 @@ function Row({ color, lead, tick, menu, onMenu, children, onOpen, faded, late }:
       onContextMenu={
         onMenu &&
         ((e) => {
-          // Right-click, or the menu key: Push, Move and Unplace (a touch finds them in the Peek).
+          // Right-click, or the menu key: the work actions (a touch finds them in the Peek).
           e.preventDefault();
           e.stopPropagation();
           onMenu();
@@ -103,8 +103,8 @@ function Row({ color, lead, tick, menu, onMenu, children, onOpen, faded, late }:
  * Day-granular: no hours, no bands.
  *
  * It only reads and ticks — no drag, nothing added on a tap. A row opens its
- * Peek: an Event's, or a work item's; on a Module's Calendar, the menu of work
- * with no block is also on a right-click.
+ * Peek: an Event's, or a work item's; a work row's menu (a Time block's too)
+ * is also on a right-click.
  */
 export function UpcomingView({ ctx }: { ctx: CalendarCtx }) {
   const { anchor, today, tags, openDay } = ctx;
@@ -235,7 +235,16 @@ export function UpcomingView({ ctx }: { ctx: CalendarCtx }) {
                           <span className="truncate font-medium">{e.item.title}</span>
                         </Row>
                       ) : (
-                        <Row key={`${e.item.key}#${e.item.placementId}`} color={e.item.color} lead={formatTime(e.start)} faded={!!e.item.completedOn} tick={<Tick item={e.item as DayWork} />} onOpen={(el, at) => openItem({ kind: "work", item: e.item }, el, at)}>
+                        <Row
+                          key={`${e.item.key}#${e.item.placementId}`}
+                          color={e.item.color}
+                          lead={formatTime(e.start)}
+                          faded={!!e.item.completedOn}
+                          tick={<Tick item={e.item as DayWork} />}
+                          menu={<WorkMenu item={e.item as DayWork} open={menuFor === `${e.item.key}#${e.item.placementId}`} onOpenChange={(o) => setMenuFor(o ? `${e.item.key}#${e.item.placementId}` : null)} onMove={move.start} />}
+                          onOpen={(el, at) => openItem({ kind: "work", item: e.item }, el, at)}
+                          onMenu={() => setMenuFor(`${e.item.key}#${e.item.placementId}`)}
+                        >
                           <span className={cn("truncate", e.item.completedOn && "line-through")}>
                             <ItemMark mark={e.item.mark} />
                             {e.item.title}
