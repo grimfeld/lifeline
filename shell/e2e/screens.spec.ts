@@ -4,7 +4,7 @@ import { test } from "./support/test";
 import AxeBuilder from "@axe-core/playwright";
 import { encodeHandoff } from "@lifeline/handoff";
 import { CORE_URL, LONG_WORD, longText } from "./support/seed";
-import { inCore } from "./support/core";
+import { inCore, type Core } from "./support/core";
 import { breakDocumentWrites } from "./support/saves";
 import { openPalette } from "./support/palette";
 import { expectNoBrokenLayout, layoutProblems } from "./support/layout";
@@ -123,8 +123,8 @@ async function categorizeNothingWaiting(page: Page) {
 
 /**
  * Money's Spend at its longest (ADR 0065): an Allowance with the longest name, one far
- * overspent and one with the most left, opened on its Spends. Names wrap; amounts and
- * each fact stay on one line.
+ * overspent and one with the most left, opened on its Spends, and Spend again with the
+ * longest label. Names wrap; amounts and each fact stay on one line.
  */
 async function spendLongest(page: Page) {
   await workLocally(page);
@@ -136,18 +136,72 @@ async function spendLongest(page: Page) {
       const huge = 99_999_999_999;
       const over = await core.putDocument({ type: "pocket_allowance", title: "", name, period: "month", from, to: "", amount: 1, emoji: "", color: "" });
       await core.putDocument({ type: "pocket_spend", title: "", allowanceId: over.id, date: today, amount: huge, label: name });
-      await core.putDocument({ type: "pocket_allowance", title: "", name: "Most left", period: "month", from, to: "", amount: huge, emoji: "", color: "" });
+      // Twice the most, spent once with the longest label: Spend again offers it, and the most is still left.
+      const most = await core.putDocument({ type: "pocket_allowance", title: "", name: "Most left", period: "month", from, to: "", amount: 2 * huge, emoji: "", color: "" });
+      await core.putDocument({ type: "pocket_spend", title: "", allowanceId: most.id, date: today, amount: huge, label: name });
     },
     longText("Allowance"),
   );
+  await inCore(page, longestLedger, longText("Account"));
   const main = page.locator("main");
+  await expect(main.locator("[data-spend-again-entry]")).toHaveCount(1);
+  await expectFiguresOnOneLine(page);
   await main.locator("[data-spend-allowance]").filter({ hasText: "-€" }).locator("button[aria-expanded]").click();
   await expect(main.locator("[data-spend-spends]")).toBeVisible();
-  for (const one of await main.locator("[data-spend-left], [data-spend-facts] > span").all()) {
+  for (const one of await main.locator("[data-spend-left], [data-spend-facts] > span, [data-spend-again-amount]").all()) {
     const box = (await one.boundingBox())!;
     const line = await one.evaluate((el) => parseFloat(getComputedStyle(el).lineHeight));
     expect(box.height, `"${await one.textContent()}" stays on one line`).toBeLessThan(line * 1.5);
   }
+}
+
+/**
+ * The Ledger at its longest, for the month's figures beside Spend (spec #949): an
+ * Account and a Category named at length, a net worth and a month's spending in the
+ * billions, against a Target as large.
+ */
+async function longestLedger(core: Core, name: string) {
+  const today = core.todayStr();
+  const huge = 99_999_999_999;
+  const account = await core.putDocument({ type: "ledger_account", title: name, flavor: "checking", openingBalance: -huge, archived: false });
+  const category = await core.putDocument({ type: "ledger_category", title: name, kind: "expense", group: "", target: huge, accumulating: false });
+  await core.putDocument({ type: "ledger_transaction", title: "", kind: "expense", date: today, amount: huge, categoryId: category.id, accountId: account.id, payee: name });
+}
+
+/** On the desk, each of the month's figures beside Spend, and how net worth moved, stays whole on one line (ADR 0065). */
+async function expectFiguresOnOneLine(page: Page) {
+  if ((page.viewportSize()?.width ?? 0) < 768) return;
+  const figures = page.locator("main [data-spend-figures]");
+  await expect(figures.getByText("Net worth", { exact: true })).toBeVisible();
+  for (const one of await figures.locator("dd > span, [data-net-worth-move] > span").all()) {
+    const box = (await one.boundingBox())!;
+    const line = await one.evaluate((el) => parseFloat(getComputedStyle(el).lineHeight));
+    expect(box.height, `"${await one.textContent()}" stays on one line`).toBeLessThan(line * 1.5);
+  }
+}
+
+/**
+ * Money's Spend at its longest in a 320 px Window on the desk (spec #949, ADR 0065):
+ * the month's figures go under Spend, and nothing scrolls sideways.
+ */
+async function spendInNarrowWindow(page: Page) {
+  if ((page.viewportSize()?.width ?? 0) < 768) return;
+  await workLocally(page);
+  // A second Module from the Hub's index opens at 60% of the stage, in front; then it is sized down to the least a Window takes.
+  await page.getByRole("navigation", { name: "Hub" }).getByRole("link", { name: "Money" }).click();
+  const win = page.getByRole("region", { name: "Money", exact: true });
+  await expect(win).toBeVisible();
+  const c = (await win.locator("[data-window-corner]").boundingBox())!;
+  await page.mouse.move(c.x + 4, c.y + 4);
+  await page.mouse.down();
+  await page.mouse.move(c.x - 2000, c.y + 4, { steps: 5 });
+  await page.mouse.up();
+  await expect.poll(async () => Math.round((await win.boundingBox())!.width)).toBe(320);
+  await spendLongest(page);
+  const main = win.locator("main");
+  await expect(main.locator("[data-spend-figures]")).toBeVisible();
+  expect(await main.evaluate((el) => el.scrollWidth - el.clientWidth), "Spend scrolls sideways").toBeLessThanOrEqual(0);
+  await expectFiguresOnOneLine(page);
 }
 
 /**
@@ -2202,6 +2256,37 @@ async function todayAtItsLongest(page: Page) {
   await expect(page.getByText(/^\d{3} due · \d{4} new$/)).toBeVisible({ timeout: 60_000 });
 }
 
+/**
+ * Money's Spend with ended Allowances to renew (spec #949, ADR 0065): the longest
+ * name and amount, with an Allowance running or none. Names wrap; amounts stay on
+ * one line.
+ */
+function spendEnded(running: boolean) {
+  return async (page: Page) => {
+    await workLocally(page);
+    await inCore(
+      page,
+      async (core, { name, running }) => {
+        for (const a of await core.documentsOf("pocket_allowance")) await core.removeDocument(a.id);
+        const from = `${core.todayStr().slice(0, 7)}-01`;
+        const before = `${core.addDays(from, -1).slice(0, 7)}-01`;
+        const add = (name: string, start: string, amount: number) => core.putDocument({ type: "pocket_allowance", title: "", name, period: "month", from: start, to: "", amount, emoji: "", color: "" });
+        await add(name, before, 99_999_999_999);
+        await add("Fun", before, 5_000);
+        if (running) await add("Running", from, 30_000);
+      },
+      { name: longText("Ended allowance"), running },
+    );
+    const card = page.locator("main [data-spend-renew]");
+    await expect(card.locator("[data-renew]")).toHaveCount(2);
+    for (const amount of await card.locator("[data-renew-amount]").all()) {
+      const box = (await amount.boundingBox())!;
+      const line = await amount.evaluate((el) => parseFloat(getComputedStyle(el).lineHeight));
+      expect(box.height, `"${await amount.textContent()}" stays on one line`).toBeLessThan(line * 1.5);
+    }
+  };
+}
+
 /** A work's correctable days (ADR 0142), each a September day: the widest a month is written. */
 const HISTORY_DAYS = { acquiredOn: "2026-09-30", finishedOn: "2026-09-30" };
 
@@ -2283,6 +2368,9 @@ const SCREENS: ScreenCase[] = [
   { name: "Money", path: "/module/money", afterOpen: workLocally },
   { name: "Money · Spend at its longest", path: "/module/money", afterOpen: spendLongest },
   { name: "Money · Spend keyed in", path: "/module/money", afterOpen: spendKeyed },
+  { name: "Money · Spend in a 320px Window", path: "/calendar", afterOpen: spendInNarrowWindow },
+  { name: "Money · Spend with ended allowances", path: "/module/money", afterOpen: spendEnded(true) },
+  { name: "Money · Spend with ended allowances, none running", path: "/module/money", afterOpen: spendEnded(false) },
   { name: "Money · Overview", path: "/module/money/overview", afterOpen: workLocally },
   { name: "Money · Settings", path: "/module/money/settings", afterOpen: workLocally },
   { name: "Money · Look up", path: "/module/money/look-up", afterOpen: lookUpLongest },

@@ -1,16 +1,17 @@
 import { useMemo, useState } from "react";
-import { Button, Card, CardContent, PhoneDock, cn, toast } from "@lifeline/ui";
+import { Button, Card, CardContent, PhoneDock, cn } from "@lifeline/ui";
 import { formatHuman, todayStr } from "@lifeline/core";
 import { ChevronDown, ChevronRight, Pencil, Plus, RefreshCw, Wallet } from "lucide-react";
 import { faceColor, faceOf, type Allowance, type Bucket, type Spend } from "../domain/types";
-import { allowanceRows, renewable, sortRows, canRenew, jarLevel, type AllowanceRow } from "../domain/derive";
+import { allowanceRows, sortRows, canRenew, jarLevel, type AllowanceRow } from "../domain/derive";
 import { daysLeft, periodLabel } from "../domain/period";
 import { formatCents } from "../domain/money";
-import { renewAllowance, useAllowances, useSpends } from "../data/repo";
+import { useAllowances, useSpends } from "../data/repo";
 import { AllowanceEditorDialog } from "../components/AllowanceEditorDialog";
 import { SpendDialog } from "../components/SpendDialog";
 import { AllowanceSheet } from "../components/AllowanceSheet";
 import { Jar } from "../components/Jar";
+import { useRenewals } from "../renewals";
 
 const BUCKETS: { key: Bucket; title: string; empty: string }[] = [
   { key: "current", title: "Now", empty: "Nothing running today — make an allowance or renew an ended one." },
@@ -31,7 +32,7 @@ export function PocketScreen() {
   const spends = useSpends();
   const today = todayStr();
   const rows = useMemo(() => sortRows(allowanceRows(allowances, spends, today)), [allowances, spends, today]);
-  const ended = useMemo(() => renewable(allowances, today), [allowances, today]);
+  const { ended, renew, renewAll } = useRenewals();
 
   const [newOpen, setNewOpen] = useState(false);
   const [editing, setEditing] = useState<Allowance | undefined>();
@@ -46,19 +47,6 @@ export function PocketScreen() {
   const totalGranted = current.reduce((s, r) => s + r.allowance.amount, 0);
   const sheetRow = sheetId ? rows.find((r) => r.allowance.id === sheetId) : undefined;
 
-  async function renewAll() {
-    let n = 0;
-    for (const a of ended) {
-      try {
-        await renewAllowance(a, allowances);
-        n++;
-      } catch (err) {
-        toast.error((err as Error).message);
-      }
-    }
-    if (n > 0) toast.success(`Renewed ${n} allowance${n === 1 ? "" : "s"}`);
-  }
-
   function openSpend(allowanceId?: string) {
     setSpendFor(allowanceId);
     setEditingSpend(undefined);
@@ -69,15 +57,6 @@ export function PocketScreen() {
     setEditingSpend(s);
     setSpendFor(undefined);
     setSpendOpen(true);
-  }
-
-  async function renew(a: Allowance) {
-    try {
-      await renewAllowance(a, allowances);
-      toast.success(`${a.name} renewed`);
-    } catch (err) {
-      toast.error((err as Error).message);
-    }
   }
 
   return (

@@ -1,6 +1,6 @@
 import { useMemo } from "react";
-import { todayStr, type DateStr } from "@lifeline/core";
-import { budgetUsed, isUncategorized, netWorth, thisMonth } from "./domain/derive";
+import { addDays, todayStr, type DateStr } from "@lifeline/core";
+import { budgetUsed, isUncategorized, netWorth, netWorthOver, thisMonth } from "./domain/derive";
 import { openDues } from "./domain/recur";
 import { monthlyTotals } from "./domain/report";
 import type { Allocation, CategorizeRule, LedgerAccount, LedgerCategory, Series, Transaction } from "./domain/types";
@@ -8,8 +8,10 @@ import { useAccounts, useAllocations, useCategories, useCategorizeRules, useSeri
 
 /** What the Ledger says at a glance, in cents, for a Module to show (ADR 0100: the shell reads it, no App imports another). */
 export interface LedgerGlance {
-  /** Every open Account's balance, summed (the Balances Card's figure); undefined with no open Account yet. */
+  /** Every open Account's balance up to today, summed (the trend's last point); undefined with no open Account yet. */
   netWorth: number | undefined;
+  /** Net worth at the end of each of the last `TREND_DAYS` days, today last; undefined with no open Account yet. */
+  netWorthTrend: { date: DateStr; cents: number }[] | undefined;
   /** This month's spending, the uncategorized too, against the sum of its Targets (0 with none), as the Budget totals it. */
   budget: { spent: number; target: number };
   /** Every Transaction, and how many of them the user has not classified yet (the Register's quick filter). */
@@ -34,13 +36,18 @@ export interface LedgerGlanceInput {
   series: Series[];
 }
 
+/** How many days net worth's trend covers, today included. */
+export const TREND_DAYS = 30;
+
 /** The glance, worked out from the Ledger's own derivations; nothing is stored. */
 export function ledgerGlanceOf(input: LedgerGlanceInput, today: DateStr): LedgerGlance {
   const { accounts, categories, allocations, transactions, rules, series } = input;
   const month = thisMonth(today);
   const open = accounts.filter((a) => !a.archived);
+  const days = Array.from({ length: TREND_DAYS }, (_, i) => addDays(today, i - TREND_DAYS + 1));
   return {
-    netWorth: open.length ? netWorth(open, transactions) : undefined,
+    netWorth: open.length ? netWorth(open, transactions, today) : undefined,
+    netWorthTrend: open.length ? netWorthOver(open, transactions, days).map((cents, i) => ({ date: days[i]!, cents })) : undefined,
     budget: budgetUsed(categories, allocations, transactions, month),
     transactions: { count: transactions.length, uncategorized: transactions.filter(isUncategorized).length },
     accounts: open.length,

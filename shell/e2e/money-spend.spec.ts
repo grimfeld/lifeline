@@ -132,3 +132,67 @@ test("on a short phone screen the pad is not pinned, and an Allowance can be tap
   await last.click();
   await expect(rows.last().locator("[data-spend-spends]")).toBeVisible();
 });
+
+/** Labelled Spends on the named Allowance, `times` each, dated days ago. */
+async function labelledSpends(page: Page, allowance: string, spends: { label: string; amount: number; times: number }[]) {
+  await inCore(
+    page,
+    async (core, { allowance, spends }) => {
+      const a = (await core.documentsOf("pocket_allowance")).find((d) => (d as unknown as { name: string }).name === allowance)!;
+      for (const { label, amount, times } of spends)
+        for (let i = 0; i < times; i++) await core.putDocument({ type: "pocket_spend", title: "", allowanceId: a.id, amount, date: core.addDays(core.todayStr(), -1 - i), label });
+    },
+    { allowance, spends },
+  );
+}
+
+test("Spend again: one tap records the Spend, Undo removes it; a Window shows three, full screen five", async ({ page }) => {
+  await page.setViewportSize({ width: 1000, height: 680 });
+  await page.goto("/module/money");
+  await workLocally(page);
+  await allowances(page, ["Eating out"]);
+  await labelledSpends(page, "Eating out", [
+    { label: "Lunch", amount: 1250, times: 6 },
+    { label: "Coffee", amount: 350, times: 5 },
+    { label: "Cinema", amount: 900, times: 4 },
+    { label: "Pizza", amount: 1500, times: 3 },
+    { label: "Books", amount: 2000, times: 2 },
+    { label: "Taxi", amount: 1800, times: 1 },
+  ]);
+  const main = page.locator("main");
+  const entries = main.locator("[data-spend-again-entry]");
+  const left = main.locator("[data-spend-allowance]").filter({ hasText: "Eating out" }).locator("[data-spend-left]");
+  await expect(left).toHaveText("€68.50");
+  await expect(entries.filter({ visible: true })).toHaveCount(3);
+  await expect(entries.first()).toHaveText(/Lunch.*€12\.50/);
+
+  await entries.first().click();
+  const toast = page.locator("[data-sonner-toast]").filter({ hasText: "Lunch, Eating out: €56.00 left" });
+  await expect(toast).toBeVisible();
+  await expect(left).toHaveText("€56.00");
+  await expect(entries.first()).toBeFocused();
+  await toast.getByRole("button", { name: "Undo" }).click();
+  await expect(left).toHaveText("€68.50");
+
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await expect(entries.filter({ visible: true })).toHaveCount(5);
+});
+
+test("Spend again: two on a phone, and the pad stays right above the Phone dock", { tag: "@phone" }, async ({ page }) => {
+  await page.setViewportSize({ width: 400, height: 800 });
+  await page.goto("/module/money");
+  await workLocally(page);
+  await allowances(page, ["Eating out"]);
+  await labelledSpends(page, "Eating out", [
+    { label: "Lunch", amount: 1250, times: 3 },
+    { label: "Coffee", amount: 350, times: 2 },
+    { label: "Cinema", amount: 900, times: 1 },
+  ]);
+  const entries = page.locator("main [data-spend-again-entry]");
+  await expect(entries.filter({ visible: true })).toHaveCount(2);
+  for (const e of await entries.filter({ visible: true }).all()) expect((await e.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  const pad = (await page.locator("[data-pad]").boundingBox())!;
+  const dock = (await page.locator("[data-module-tabs]").boundingBox())!;
+  expect(dock.y - (pad.y + pad.height)).toBeLessThan(24);
+  expect(pad.y + pad.height).toBeLessThanOrEqual(dock.y + 1);
+});
