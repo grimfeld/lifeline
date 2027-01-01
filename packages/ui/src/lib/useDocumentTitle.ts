@@ -36,6 +36,16 @@ const InView = createContext(true);
 export const DocumentTitleScope = InView.Provider;
 
 /**
+ * Whether the caller is in the place the user stands in: the front Window on
+ * the desk, not one behind it or behind a full-screen page (ADR 0133). True
+ * outside any `DocumentTitleScope` (a phone, where every place is full screen).
+ * A page's own keys listen only while it is.
+ */
+export function useInView(): boolean {
+  return useContext(InView);
+}
+
+/**
  * Sets the tab's title to "<title> · Lifeline" while the caller is mounted
  * (WCAG 2.4.2). `PageHeader` calls it with its title; the shell calls it with
  * `fallback` for the place the user stands in, which shows when the page has
