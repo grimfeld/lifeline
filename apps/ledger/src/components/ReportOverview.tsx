@@ -1,11 +1,12 @@
 import { useMemo, useState } from "react";
 import { Area, AreaChart, Bar, BarChart, CartesianGrid, ComposedChart, Line, LineChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@lifeline/ui";
+import { Amount, Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@lifeline/ui";
 import { formatMonth } from "../domain/derive";
 import { formatCents, formatSigned } from "../domain/money";
 import { PAYEE_SORT_LABEL, balanceTrend, monthlyTotals, payeeReport, summarize, type PayeeSortKey } from "../domain/report";
 import type { CategoryKind } from "../domain/types";
 import {
+  AMOUNT_TICK,
   AXIS_TICK,
   ChartCard,
   ChartKey,
@@ -54,13 +55,13 @@ export function ReportOverview({ data }: { data: ReportData }) {
   return (
     <div className="grid gap-4">
       <div className="grid grid-cols-2 gap-2 cq-sm:grid-cols-3 cq-lg:grid-cols-5">
-        <StatTile label="Income" value={formatCents(summary.income)} hint={`${formatCents(summary.averageIncome)} / month`} />
-        <StatTile label="Spending" value={formatCents(summary.spent)} hint={`${formatCents(summary.averageSpent)} / month`} />
-        <StatTile label="Net" value={formatSigned(summary.net)} tone={summary.net < 0 ? "bad" : "good"} hint={`over ${months.length} month${months.length === 1 ? "" : "s"}`} />
+        <StatTile label="Income" value={<Amount>{formatCents(summary.income)}</Amount>} hint={<><Amount>{formatCents(summary.averageIncome)}</Amount> / month</>} />
+        <StatTile label="Spending" value={<Amount>{formatCents(summary.spent)}</Amount>} hint={<><Amount>{formatCents(summary.averageSpent)}</Amount> / month</>} />
+        <StatTile label="Net" value={<Amount>{formatSigned(summary.net)}</Amount>} tone={summary.net < 0 ? "bad" : "good"} hint={`over ${months.length} month${months.length === 1 ? "" : "s"}`} />
         <StatTile label="Savings rate" value={formatPercent(summary.savingsRate)} tone={summary.savingsRate < 0 ? "bad" : "plain"} hint={summary.income === 0 ? "no income in the window" : "of the income that came in"} />
         <StatTile
           label="Best month"
-          value={summary.best ? formatSigned(summary.best.net) : "—"}
+          value={summary.best ? <Amount>{formatSigned(summary.best.net)}</Amount> : "—"}
           hint={summary.best ? `${formatMonth(summary.best.month)} · worst ${summary.worst ? formatMonth(summary.worst.month) : "—"}` : undefined}
         />
       </div>
@@ -88,18 +89,18 @@ export function ReportOverview({ data }: { data: ReportData }) {
               <ComposedChart data={flowData} margin={{ top: 4, right: 8, bottom: 0, left: 8 }}>
                 <CartesianGrid {...GRID} />
                 <XAxis dataKey="label" tick={AXIS_TICK} tickLine={false} axisLine={false} />
-                <YAxis tick={AXIS_TICK} tickLine={false} axisLine={false} width={56} tickFormatter={formatAxis} />
+                <YAxis tick={AMOUNT_TICK} tickLine={false} axisLine={false} width={56} tickFormatter={formatAxis} />
                 <Tooltip content={<MoneyTooltip />} cursor={{ fill: "var(--chart-grid)", opacity: 0.3 }} />
                 <ReferenceLine y={0} stroke="var(--chart-baseline)" />
-                <Bar dataKey="income" name="Income" fill={INCOME_COLOR} radius={[2, 2, 0, 0]} />
-                <Bar dataKey="spent" name="Spending" fill={SPENT_COLOR} radius={[2, 2, 0, 0]} />
+                <Bar dataKey="income" name="Income" fill={INCOME_COLOR} className="bar-round-top" />
+                <Bar dataKey="spent" name="Spending" fill={SPENT_COLOR} className="bar-round-top" />
                 <Line type="monotone" dataKey="net" name="Net" stroke={NET_COLOR} dot={false} strokeWidth={2} />
               </ComposedChart>
             ) : flow === "lines" ? (
               <LineChart data={flowData} margin={{ top: 4, right: 8, bottom: 0, left: 8 }}>
                 <CartesianGrid {...GRID} />
                 <XAxis dataKey="label" tick={AXIS_TICK} tickLine={false} axisLine={false} />
-                <YAxis tick={AXIS_TICK} tickLine={false} axisLine={false} width={56} tickFormatter={formatAxis} />
+                <YAxis tick={AMOUNT_TICK} tickLine={false} axisLine={false} width={56} tickFormatter={formatAxis} />
                 <Tooltip content={<MoneyTooltip />} />
                 <Line type="monotone" dataKey="income" name="Income" stroke={INCOME_COLOR} dot={false} strokeWidth={2} />
                 <Line type="monotone" dataKey="spent" name="Spending" stroke={SPENT_COLOR} dot={false} strokeWidth={2} />
@@ -108,7 +109,7 @@ export function ReportOverview({ data }: { data: ReportData }) {
               <AreaChart data={flowData} margin={{ top: 4, right: 8, bottom: 0, left: 8 }}>
                 <CartesianGrid {...GRID} />
                 <XAxis dataKey="label" tick={AXIS_TICK} tickLine={false} axisLine={false} />
-                <YAxis tick={AXIS_TICK} tickLine={false} axisLine={false} width={56} tickFormatter={formatAxis} />
+                <YAxis tick={AMOUNT_TICK} tickLine={false} axisLine={false} width={56} tickFormatter={formatAxis} />
                 <Tooltip content={<MoneyTooltip />} />
                 <ReferenceLine y={0} stroke="var(--chart-baseline)" />
                 <Area type="monotone" dataKey="cumulative" name="Net, running" stroke={NET_COLOR} fill={NET_COLOR} fillOpacity={0.15} strokeWidth={2} />
@@ -139,7 +140,7 @@ export function ReportOverview({ data }: { data: ReportData }) {
             <AreaChart data={balanceData} margin={{ top: 4, right: 8, bottom: 0, left: 8 }}>
               <CartesianGrid {...GRID} />
               <XAxis dataKey="label" tick={AXIS_TICK} tickLine={false} axisLine={false} />
-              <YAxis tick={AXIS_TICK} tickLine={false} axisLine={false} width={64} domain={["auto", "auto"]} tickFormatter={formatAxis} />
+              <YAxis tick={AMOUNT_TICK} tickLine={false} axisLine={false} width={64} domain={["auto", "auto"]} tickFormatter={formatAxis} />
               <Tooltip content={<MoneyTooltip />} />
               <ReferenceLine y={0} stroke="var(--chart-baseline)" />
               <Area type="monotone" dataKey="balance" name={balanceTitle} stroke={NET_COLOR} fill={NET_COLOR} fillOpacity={0.12} strokeWidth={2} />
@@ -182,10 +183,10 @@ export function ReportOverview({ data }: { data: ReportData }) {
           <ResponsiveContainer width="100%" height={Math.max(160, payeeData.length * 28)}>
             <BarChart data={payeeData} layout="vertical" margin={{ top: 0, right: 16, bottom: 0, left: 8 }}>
               <CartesianGrid stroke="var(--chart-grid)" horizontal={false} />
-              <XAxis type="number" tick={AXIS_TICK} tickLine={false} axisLine={false} tickFormatter={formatAxis} />
+              <XAxis type="number" tick={AMOUNT_TICK} tickLine={false} axisLine={false} tickFormatter={formatAxis} />
               <YAxis type="category" dataKey="payee" tick={AXIS_TICK} tickLine={false} axisLine={false} width={140} />
               <Tooltip content={<MoneyTooltip />} cursor={{ fill: "var(--chart-grid)", opacity: 0.3 }} />
-              <Bar dataKey="value" name={payeeKind === "expense" ? "Spent" : "Received"} fill={payeeKind === "expense" ? SPENT_COLOR : INCOME_COLOR} radius={[0, 2, 2, 0]} />
+              <Bar dataKey="value" name={payeeKind === "expense" ? "Spent" : "Received"} fill={payeeKind === "expense" ? SPENT_COLOR : INCOME_COLOR} className="bar-round-end" />
             </BarChart>
           </ResponsiveContainer>
         )}

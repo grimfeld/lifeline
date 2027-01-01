@@ -78,7 +78,7 @@ export function usePageKeys(page: RefObject<Element | null>, onKey: (e: Keyboard
 /** The key that does what a control does, shown inside it: on a desk only, and the control says it itself (`aria-keyshortcuts`). */
 export function KeyHint({ children, className }: { children: string; className?: string }) {
   return (
-    <kbd aria-hidden className={cn("shrink-0 rounded border border-current px-1.5 py-0.5 font-mono text-xs", className)}>
+    <kbd aria-hidden className={cn("shrink-0 rounded-[calc(var(--radius)*0.4)] border border-current px-1.5 py-0.5 font-mono text-xs", className)}>
       {children}
     </kbd>
   );

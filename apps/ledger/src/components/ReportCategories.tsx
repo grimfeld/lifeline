@@ -1,10 +1,10 @@
 import { useMemo, useState } from "react";
-import { cn } from "@lifeline/ui";
+import { Amount, cn } from "@lifeline/ui";
 import { Bar, BarChart, CartesianGrid, Cell, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { formatCents } from "../domain/money";
 import { CATEGORY_SORTS, categoryReport, groupReport, sortByMonth, stackedByMonth, topSlices, type CategoryReportRow } from "../domain/report";
 import type { CategoryKind } from "../domain/types";
-import { AXIS_TICK, ChartCard, ChartKey, Empty, GRID, LegendList, MoneyCell, MoneyTooltip, Segmented, SortHeader, formatAxis, formatPercent, sliceColor, type ReportData } from "./reportChrome";
+import { AMOUNT_TICK, AXIS_TICK, ChartCard, ChartKey, Empty, GRID, LegendList, MoneyCell, MoneyTooltip, Segmented, SortHeader, formatAxis, formatPercent, sliceColor, type ReportData } from "./reportChrome";
 
 /** How many bands the stack and the pie keep before the tail becomes "Other". */
 const TOP_SLICES = 7;
@@ -72,7 +72,7 @@ export function ReportCategories({ data }: { data: ReportData }) {
     <div className="grid gap-4">
       <ChartCard
         title={`${kind === "expense" ? "Spending" : "Income"} by ${breakdown}`}
-        hint={grand > 0 ? `${formatCents(grand)} over ${months.length} month${months.length === 1 ? "" : "s"}` : undefined}
+        hint={grand > 0 ? <><Amount>{formatCents(grand)}</Amount> over {months.length} month{months.length === 1 ? "" : "s"}</> : undefined}
         right={
           <div className="flex flex-wrap items-center gap-2">
             {kindToggle}
@@ -128,10 +128,10 @@ export function ReportCategories({ data }: { data: ReportData }) {
               <BarChart data={stack.data} stackOffset={stackMode === "share" ? "expand" : "none"} margin={{ top: 4, right: 8, bottom: 0, left: 8 }}>
                 <CartesianGrid {...GRID} />
                 <XAxis dataKey="label" tick={AXIS_TICK} tickLine={false} axisLine={false} />
-                <YAxis tick={AXIS_TICK} tickLine={false} axisLine={false} width={56} tickFormatter={stackMode === "share" ? (v: number) => formatPercent(v) : formatAxis} />
+                <YAxis tick={stackMode === "share" ? AXIS_TICK : AMOUNT_TICK} tickLine={false} axisLine={false} width={56} tickFormatter={stackMode === "share" ? (v: number) => formatPercent(v) : formatAxis} />
                 <Tooltip content={<MoneyTooltip total />} cursor={{ fill: "var(--chart-grid)", opacity: 0.3 }} />
                 {stack.keys.map((k, i) => (
-                  <Bar key={k.id} dataKey={k.id} name={k.title} stackId="a" fill={sliceColor(i)} radius={i === stack.keys.length - 1 ? [2, 2, 0, 0] : undefined} />
+                  <Bar key={k.id} dataKey={k.id} name={k.title} stackId="a" fill={sliceColor(i)} className={i === stack.keys.length - 1 ? "bar-round-top" : undefined} />
                 ))}
               </BarChart>
             </ResponsiveContainer>
@@ -185,8 +185,8 @@ export function ReportCategories({ data }: { data: ReportData }) {
                   {monthTotals.map((v, i) => (
                     <MoneyCell key={months[i]} cents={v} />
                   ))}
-                  <td className="px-2 py-1 text-right tabular-nums">{formatCents(grand)}</td>
-                  <td className="px-2 py-1 text-right tabular-nums">{formatCents(Math.round(grand / Math.max(1, months.length)))}</td>
+                  <td className="px-2 py-1 text-right font-amount whitespace-nowrap tabular-nums">{formatCents(grand)}</td>
+                  <td className="px-2 py-1 text-right font-amount whitespace-nowrap tabular-nums">{formatCents(Math.round(grand / Math.max(1, months.length)))}</td>
                   <td className="px-2 py-1 text-right tabular-nums">100%</td>
                   <td />
                 </tr>
@@ -214,15 +214,15 @@ function CategoryRow({ row, months, monthTotals, mode }: { row: CategoryReportRo
         const total = monthTotals[i] ?? 0;
         const share = total > 0 ? v / total : 0;
         return (
-          <td key={m} className={cn("px-2 py-1 text-right tabular-nums", v === 0 && "text-muted-foreground dark:text-muted-foreground/40")}>
+          <td key={m} className={cn("px-2 py-1 text-right tabular-nums", v === 0 && "text-muted-foreground dark:text-muted-foreground/(--faint-strength)")}>
             {v === 0 ? "·" : formatPercent(share)}
           </td>
         );
       })}
-      <td className="px-2 py-1 text-right font-medium tabular-nums">{formatCents(row.total)}</td>
-      <td className="text-muted-foreground px-2 py-1 text-right tabular-nums">{formatCents(row.average)}</td>
+      <td className="px-2 py-1 text-right font-medium font-amount whitespace-nowrap tabular-nums">{formatCents(row.total)}</td>
+      <td className="text-muted-foreground px-2 py-1 text-right font-amount whitespace-nowrap tabular-nums">{formatCents(row.average)}</td>
       <td className="text-muted-foreground px-2 py-1 text-right tabular-nums">{formatPercent(row.share)}</td>
-      <td className={cn("px-2 py-1 text-right tabular-nums", row.change > 0 ? "text-destructive" : row.change < 0 ? "text-success" : "text-muted-foreground dark:text-muted-foreground/40")}>
+      <td className={cn("font-amount px-2 py-1 text-right whitespace-nowrap tabular-nums", row.change > 0 ? "text-destructive" : row.change < 0 ? "text-success" : "text-muted-foreground dark:text-muted-foreground/(--faint-strength)")}>
         {row.change === 0 ? "·" : `${row.change > 0 ? "▲" : "▼"} ${formatCents(Math.abs(row.change))}`}
       </td>
     </tr>

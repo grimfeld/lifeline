@@ -13,6 +13,8 @@ export interface LookUpGlance {
 
 /** One row's figure: a few words that never wrap; `muted` when it says there is nothing, `destructive` when it needs you. */
 export interface LookUpFigure {
+  /** The amount it opens with, if it is about money, drawn in the amounts' face; `text` follows it. */
+  amount?: string;
   text: string;
   tone?: "muted" | "destructive";
 }
@@ -40,7 +42,7 @@ export function lookUpFigure(key: string, { today, ledger, pocket, prices }: Loo
     }
     case "pocket":
       if (pocket.left === undefined) return none("None running");
-      return pocket.left < 0 ? { text: `${formatCents(pocket.left)} left`, tone: "destructive" } : { text: `${formatCents(pocket.left)} left` };
+      return pocket.left < 0 ? { amount: formatCents(pocket.left), text: "left", tone: "destructive" } : { amount: formatCents(pocket.left), text: "left" };
     case "accounts":
       return count(ledger.accounts);
     case "recurring":
@@ -49,7 +51,7 @@ export function lookUpFigure(key: string, { today, ledger, pocket, prices }: Loo
     case "rules":
       return count(ledger.rules);
     case "reports":
-      return ledger.spent > 0 ? { text: `${formatCents(ledger.spent)} spent` } : none("Nothing spent");
+      return ledger.spent > 0 ? { amount: formatCents(ledger.spent), text: "spent" } : none("Nothing spent");
     case "prices":
       return count(prices.products);
     default:

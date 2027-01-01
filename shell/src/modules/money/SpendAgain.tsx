@@ -83,11 +83,11 @@ export function SpendAgain({ fallbackFocus, className }: { fallbackFocus: RefObj
                 else buttons.current.delete(e.key);
               }}
               onClick={() => void spendAgain(e, i)}
-              className="hover:bg-accent focus-visible:ring-ring/50 grid min-h-11 w-full content-center gap-0.5 rounded-lg border px-3 py-1.5 text-left outline-none focus-visible:ring-[3px]"
+              className="hover:bg-accent focus-visible:ring-ring/(--focus-share) grid min-h-11 w-full content-center gap-0.5 rounded-lg border px-3 py-1.5 text-left outline-none focus-visible:ring-[3px]"
             >
               <span className="flex min-w-0 flex-wrap items-baseline gap-x-2">
                 <span className="min-w-0 grow font-medium">{e.label}</span>
-                <span data-spend-again-amount className="font-semibold whitespace-nowrap tabular-nums">{formatCents(e.amount)}</span>
+                <span data-spend-again-amount className="font-amount font-semibold whitespace-nowrap tabular-nums">{formatCents(e.amount)}</span>
               </span>
               <span className="text-muted-foreground min-w-0 text-sm">{e.allowance.name}</span>
             </button>

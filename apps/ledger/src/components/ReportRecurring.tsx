@@ -1,12 +1,12 @@
 import { useMemo, useState } from "react";
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { Badge, cn } from "@lifeline/ui";
+import { Amount, Badge, cn } from "@lifeline/ui";
 import { formatHuman } from "@lifeline/core";
 import { formatCents } from "../domain/money";
 import { describeCadence } from "../domain/series";
 import { fixedSplit, seriesReport, type SeriesReportRow } from "../domain/recurring-report";
 import type { Series } from "../domain/types";
-import { AXIS_TICK, ChartCard, ChartKey, Empty, GRID, MoneyTooltip, SPENT_COLOR, SortHeader, StatTile, TARGET_COLOR, formatAxis, formatPercent, type ReportData } from "./reportChrome";
+import { AMOUNT_TICK, AXIS_TICK, ChartCard, ChartKey, Empty, GRID, MoneyTooltip, SPENT_COLOR, SortHeader, StatTile, TARGET_COLOR, formatAxis, formatPercent, type ReportData } from "./reportChrome";
 
 type RecurringSort = "name" | "cadence" | "amount" | "annual" | "total" | "last";
 
@@ -55,8 +55,8 @@ export function ReportRecurring({ data, series }: { data: ReportData; series: Se
   return (
     <div className="grid gap-4">
       <div className="grid grid-cols-2 gap-2 cq-sm:grid-cols-4">
-        <StatTile label="Fixed spend" value={formatCents(fixedTotal)} hint={`${formatCents(Math.round(fixedTotal / Math.max(1, months.length)))} a month on the window's bills`} />
-        <StatTile label="Variable spend" value={formatCents(variableTotal)} hint="everything that is not a series" />
+        <StatTile label="Fixed spend" value={<Amount>{formatCents(fixedTotal)}</Amount>} hint={<><Amount>{formatCents(Math.round(fixedTotal / Math.max(1, months.length)))}</Amount> a month on the window's bills</>} />
+        <StatTile label="Variable spend" value={<Amount>{formatCents(variableTotal)}</Amount>} hint="everything that is not a series" />
         <StatTile label="Fixed share" value={spendTotal > 0 ? formatPercent(fixedTotal / spendTotal) : "–"} hint="of the window's spending" />
         <StatTile label="Series" value={String(rows.length)} hint={[dormant > 0 ? `${dormant} over` : "", muted > 0 ? `${muted} muted` : ""].filter(Boolean).join(" · ") || "all still running"} />
       </div>
@@ -66,10 +66,10 @@ export function ReportRecurring({ data, series }: { data: ReportData; series: Se
           <BarChart data={split.map((p) => ({ label: p.label, fixed: p.fixed / 100, variable: p.variable / 100 }))} margin={{ top: 4, right: 8, bottom: 0, left: 8 }}>
             <CartesianGrid {...GRID} />
             <XAxis dataKey="label" tick={AXIS_TICK} tickLine={false} axisLine={false} />
-            <YAxis tick={AXIS_TICK} tickLine={false} axisLine={false} width={56} tickFormatter={formatAxis} />
+            <YAxis tick={AMOUNT_TICK} tickLine={false} axisLine={false} width={56} tickFormatter={formatAxis} />
             <Tooltip content={<MoneyTooltip total />} cursor={{ fill: "var(--chart-grid)", opacity: 0.3 }} />
             <Bar dataKey="fixed" name="Fixed" stackId="split" fill={TARGET_COLOR} />
-            <Bar dataKey="variable" name="Variable" stackId="split" fill={SPENT_COLOR} radius={[2, 2, 0, 0]} />
+            <Bar dataKey="variable" name="Variable" stackId="split" fill={SPENT_COLOR} className="bar-round-top" />
           </BarChart>
         </ResponsiveContainer>
         <ChartKey
@@ -128,9 +128,9 @@ function SeriesTableRow({ row }: { row: SeriesReportRow }) {
         )}
       </td>
       <td className="text-muted-foreground px-2 py-1 whitespace-nowrap">{describeCadence(s)}</td>
-      <td className="px-2 py-1 text-right tabular-nums">{formatCents(s.amount)}</td>
-      <td className="px-2 py-1 text-right tabular-nums">{formatCents(row.annual)}</td>
-      <td className="px-2 py-1 text-right tabular-nums" title={`${row.count} row${row.count === 1 ? "" : "s"} in the window`}>
+      <td className="px-2 py-1 text-right font-amount whitespace-nowrap tabular-nums">{formatCents(s.amount)}</td>
+      <td className="px-2 py-1 text-right font-amount whitespace-nowrap tabular-nums">{formatCents(row.annual)}</td>
+      <td className="font-amount px-2 py-1 text-right whitespace-nowrap tabular-nums" title={`${row.count} row${row.count === 1 ? "" : "s"} in the window`}>
         {formatCents(row.total)}
       </td>
       <td className="text-muted-foreground px-2 py-1 text-right whitespace-nowrap">{formatHuman(s.lastDate)}</td>

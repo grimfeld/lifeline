@@ -33,6 +33,8 @@ interface ScreenCase {
   cultureTheme?: boolean;
   /** Check the page in the Journal's theme: set on the rows generated for the Journal's pages (`JOURNAL_PAGE`). */
   journalTheme?: boolean;
+  /** Check the page in one of Money's looks (its theme id), and its text contrast; at the desk in a Window and on a full screen: set on the rows generated for Money's pages (`MONEY_PAGE`). */
+  moneyLook?: string;
   /** Check the page in Lifeline's light (#850), and its text contrast: set on the rows generated with `SCREENS_LIGHT=1`, and on Culture's in its theme in light. */
   light?: boolean;
 }
@@ -194,12 +196,8 @@ async function expectFiguresOnOneLine(page: Page) {
   }
 }
 
-/**
- * Money's Spend at its longest in a 320 px Window on the desk (spec #949, ADR 0065):
- * the month's figures go under Spend, and nothing scrolls sideways.
- */
-async function spendInNarrowWindow(page: Page) {
-  if ((page.viewportSize()?.width ?? 0) < 768) return;
+/** Money's Window on the desk, sized down to the least a Window takes. */
+async function moneyInNarrowWindow(page: Page) {
   await workLocally(page);
   // A second Module from the Hub's index opens at 60% of the stage, in front; then it is sized down to the least a Window takes.
   await page.getByRole("navigation", { name: "Hub" }).getByRole("link", { name: "Money" }).click();
@@ -211,6 +209,28 @@ async function spendInNarrowWindow(page: Page) {
   await page.mouse.move(c.x - 2000, c.y + 4, { steps: 5 });
   await page.mouse.up();
   await expect.poll(async () => Math.round((await win.boundingBox())!.width)).toBe(320);
+  return win;
+}
+
+/** Pocket in a 320 px Window on the desk: its buttons wrap under the title, which stays on one line. */
+async function pocketInNarrowWindow(page: Page) {
+  if ((page.viewportSize()?.width ?? 0) < 768) return;
+  const win = await moneyInNarrowWindow(page);
+  await win.getByRole("link", { name: "Look up", exact: true }).click();
+  await win.locator("[data-look-up-places]").getByRole("link", { name: "Pocket" }).click();
+  const title = win.getByRole("heading", { level: 1, name: "Pocket" });
+  await expect(title).toBeVisible();
+  const line = await title.evaluate((el) => parseFloat(getComputedStyle(el).lineHeight));
+  expect((await title.boundingBox())!.height, "the title stays on one line").toBeLessThan(line * 1.5);
+}
+
+/**
+ * Money's Spend at its longest in a 320 px Window on the desk (spec #949, ADR 0065):
+ * the month's figures go under Spend, and nothing scrolls sideways.
+ */
+async function spendInNarrowWindow(page: Page) {
+  if ((page.viewportSize()?.width ?? 0) < 768) return;
+  const win = await moneyInNarrowWindow(page);
   await spendLongest(page);
   const main = win.locator("main");
   await expect(main.locator("[data-spend-figures]")).toBeVisible();
@@ -2132,6 +2152,36 @@ async function journalInItsTheme(page: Page) {
   await expect.poll(() => page.evaluate(async () => (await document.fonts.load("16px 'Literata Variable'")).length)).toBeGreaterThan(0);
 }
 
+/** The pages Money's looks dress (spec #953): its Module and the three Apps in it. */
+const MONEY_PAGE = /^\/(module\/money|app\/(ledger|pocket|prices))\b/;
+
+/** Money's looks beside Lifeline's theme (`MONEY_LOOKS`), each with a face of its own to wait for. */
+const MONEY_LOOK_ROWS = [
+  { id: "money-pro", name: "Pro", face: "IBM Plex Mono" },
+  { id: "money-play", name: "Play", face: "Bricolage Grotesque Variable" },
+] as const;
+
+/** Money in one of its looks, saved as its Settings saves it, its amounts' face loaded; after `workLocally`, as Culture's. */
+async function moneyInItsLook(page: Page, id: string) {
+  await workLocally(page);
+  await page.evaluate(
+    async ([coreUrl, look]) => {
+      const core = await import(/* @vite-ignore */ coreUrl!);
+      await core.saveModuleTheme("money", look);
+    },
+    [CORE_URL, id],
+  );
+  await expect(page.locator(`[data-theme='${id}']`).first()).toBeAttached();
+  const face = MONEY_LOOK_ROWS.find((l) => l.id === id)!.face;
+  await expect.poll(() => page.evaluate(async (name) => (await document.fonts.load(`16px '${name}'`)).length, face)).toBeGreaterThan(0);
+}
+
+/** The desk's two sizes a look is checked at: Money's Window, and a full screen. A phone keeps its own. */
+const DESK_SIZES = [
+  { width: 1000, height: 680 },
+  { width: 1440, height: 900 },
+] as const;
+
 /**
  * Lifeline in light (#850): chosen as Settings' Theme chooses it, and worn by
  * the page before it is checked. After `workLocally`, as Culture's theme.
@@ -2292,6 +2342,8 @@ function spendEnded(running: boolean) {
       { name: longText("Ended allowance"), running },
     );
     const card = page.locator("main [data-spend-renew]");
+    // The Card moves under the running ones once they show: measure it only then.
+    await expect(page.locator("main [data-spend-allowance]")).toHaveCount(running ? 1 : 0);
     await expect(card.locator("[data-renew]")).toHaveCount(2);
     for (const amount of await card.locator("[data-renew-amount]").all()) {
       const box = (await amount.boundingBox())!;
@@ -2383,6 +2435,7 @@ const SCREENS: ScreenCase[] = [
   { name: "Money · Spend at its longest", path: "/module/money", afterOpen: spendLongest },
   { name: "Money · Spend keyed in", path: "/module/money", afterOpen: spendKeyed },
   { name: "Money · Spend in a 320px Window", path: "/calendar", afterOpen: spendInNarrowWindow },
+  { name: "Money · Pocket in a 320px Window", path: "/calendar", afterOpen: pocketInNarrowWindow },
   { name: "Money · Spend with ended allowances", path: "/module/money", afterOpen: spendEnded(true) },
   { name: "Money · Spend with ended allowances, none running", path: "/module/money", afterOpen: spendEnded(false) },
   { name: "Money · Overview", path: "/module/money/overview", afterOpen: workLocally },
@@ -2929,7 +2982,7 @@ async function open(page: Page, path: string): Promise<void> {
 async function expectReadableText(page: Page, screen: string) {
   const { violations } = await new AxeBuilder({ page }).withRules(["color-contrast"]).analyze();
   const found = violations.flatMap((v) => v.nodes.map((n) => `${n.target.join(" ")} — ${n.failureSummary?.split("\n").slice(1).join(" ").trim()}`));
-  expect(found, `${screen}: text below its contrast in light:\n  ${found.join("\n  ")}`).toEqual([]);
+  expect(found, `${screen}: text below its contrast:\n  ${found.join("\n  ")}`).toEqual([]);
 }
 
 /**
@@ -2956,7 +3009,8 @@ const IN_LIGHT = !!process.env.SCREENS_LIGHT;
 /**
  * Every screen in Lifeline's theme, each of Culture's pages once more in Culture's
  * and each of the Journal's in the Journal's, in dark and in its light version
- * (#851: a colour change there checks its contrast too), and with `SCREENS_LIGHT=1` every screen again in light.
+ * (#851: a colour change there checks its contrast too), each of Money's pages in each of Money's looks,
+ * dark and light (spec #953), and with `SCREENS_LIGHT=1` every screen again in light.
  */
 const CASES: ScreenCase[] = [
   ...SCREENS,
@@ -2964,6 +3018,12 @@ const CASES: ScreenCase[] = [
   ...SCREENS.filter((s) => CULTURE_PAGE.test(s.path)).map((s) => ({ ...s, name: `${s.name}, in Culture's theme in light`, cultureTheme: true, light: true })),
   ...SCREENS.filter((s) => JOURNAL_PAGE.test(s.path)).map((s) => ({ ...s, name: `${s.name}, in the Journal's theme`, journalTheme: true })),
   ...SCREENS.filter((s) => JOURNAL_PAGE.test(s.path)).map((s) => ({ ...s, name: `${s.name}, in the Journal's theme in light`, journalTheme: true, light: true })),
+  ...MONEY_LOOK_ROWS.flatMap((look) =>
+    SCREENS.filter((s) => MONEY_PAGE.test(s.path)).flatMap((s) => [
+      { ...s, name: `${s.name}, in ${look.name}`, moneyLook: look.id },
+      { ...s, name: `${s.name}, in ${look.name} in light`, moneyLook: look.id, light: true },
+    ]),
+  ),
   ...(IN_LIGHT ? SCREENS.map((s) => ({ ...s, name: `${s.name}, in light`, light: true })) : []),
 ];
 
@@ -2979,14 +3039,22 @@ for (const screen of CASES) {
       path = path.replace(":id", id);
     }
     for (const [k, v] of Object.entries(screen.params ?? {})) path = path.replace(`:${k}`, v);
+    const desk = !!screen.moneyLook && (page.viewportSize()?.width ?? 0) >= 768;
+    if (desk) await page.setViewportSize(DESK_SIZES[0]);
     await open(page, path);
+    if (screen.moneyLook) await moneyInItsLook(page, screen.moneyLook);
     if (screen.cultureTheme) await cultureInItsTheme(page);
     if (screen.journalTheme) await journalInItsTheme(page);
     if (screen.light) await lifelineInLight(page);
     await screen.afterOpen?.(page);
     await expectNoBrokenLayout(page, screen.name);
     await expectNamedControls(page, screen.name);
-    if (screen.light) await expectReadableText(page, screen.name);
+    if (screen.light || screen.moneyLook) await expectReadableText(page, screen.name);
+    if (desk) {
+      await page.setViewportSize(DESK_SIZES[1]);
+      await expectNoBrokenLayout(page, `${screen.name} on a full screen`);
+      await expectReadableText(page, `${screen.name} on a full screen`);
+    }
     expect(errors, `no uncaught errors:\n  ${errors.join("\n  ")}`).toEqual([]);
   });
 }
