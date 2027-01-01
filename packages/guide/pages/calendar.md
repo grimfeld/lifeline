@@ -5,7 +5,11 @@ more — on one calendar, in five views. Reach it from the Hub's index, or the f
 
 ## Views
 
-Switch views in place: tabs at the top on the desk, a menu under the title on a phone.
+On the desk the Calendar lists its places down the left of its Window: the five views, then
+**Events**, and **Settings** at the foot. The one you are on is marked. In a narrow Window they
+are a row above the view instead. On a phone they are one row of seven tabs in the Phone dock,
+right above the Phone bar, with the view's controls (paging, **Today**, **Jump to date**) on the
+line above them; the title at the top names the view and its dates.
 
 - **Upcoming** — what is scheduled, running down the days from the day in view: all-day items and
   Deadlines, then Events, Workout Sessions and Time blocks by start. A Task or Chore shows here only
@@ -20,14 +24,19 @@ Switch views in place: tabs at the top on the desk, a menu under the title on a 
   it a day and **↑** / **↓** a week.
 
 All views share one **day in view**: switching keeps it. Page with **‹** / **›**, jump back with
-**Today**, or pick a date (desk). On a phone, swipe sideways to page (not from the controls in
-the dock). The Calendar remembers the view you last used on each device; on first open a phone
-shows Upcoming and the desk Week.
+**Today**, or pick a date with **Jump to date**. On a phone, swipe sideways to page (not from the
+controls in the dock); in Day, the strip of seven days above the hours picks a day. The Calendar
+remembers the view you last used on each device; on first open a phone shows Day and the desk
+Week. A link that names a view opens that view.
 
 **Tag filter** — narrows every view to things with the Tags you pick. It never hides Time
-blocker bands.
+blocker bands. It holds as you move between the places.
 
-**Events** — the button beside the views opens the Calendar App's page (below).
+**Events** — the Calendar App's Events, templates and blockers (below), opened inside the
+Calendar. **Back** from it returns to the view you opened it from.
+
+**Settings** — say what the Calendar opens on, on this device. **Back** from them returns to
+the view you opened them from, on the same day.
 
 ## The Schedule (Day, 3 Day, Week)
 
@@ -113,9 +122,9 @@ from it onto a day (Month) or an hour (Schedule).
 
 The Calendar App owns **Events** (things at a fixed time, or all day — not work, nothing to
 tick), **Event templates**, **Time blockers** and **Blocker templates**. It has no Module: its
-page is reached from **Events** on the Calendar.
+page is **Events**, one of the Calendar's places, also found from the palette.
 
-The **Events** page has three tabs:
+**Events** has three tabs:
 
 - **Events** — Today, Upcoming and the past 30 days. **New event** adds one: title, day, start
   and end, or **All day** (with an optional last day for several days), notes, **With**, **At**
@@ -234,8 +243,9 @@ so that it goes wherever the Event goes.
 - **Calendar subscriptions** — events from an iCal link, in its colour, read-only: a tap shows a
   small card, with nothing to edit.
 - **In a Module** — House shows a Calendar of its Chores only, in Month and Upcoming. A Module's
-  Calendar keeps its own view and day, and its Upcoming lists all its work by day, hour or not;
-  its empty days read "nothing on".
+  Calendar keeps its own view and day, and switches them from tabs in its header (on a phone, the
+  menu under its title). Its Upcoming lists all its work by day, hour or not; its empty days read
+  "nothing on".
 
 ## Capture
 
@@ -263,7 +273,7 @@ Through the Lifeline connector, Claude can:
 
 ## Tips
 
-- Use Upcoming on the phone for "what's next?", and Week at the desk for planning.
+- Use Day on the phone for "what's next?", and Week at the desk for planning.
 - A blocker is a guide, not a wall: you can still drop work over a band.
 - Done work keeps its blocks as a record of where the time went; they can be removed, not
   retimed.

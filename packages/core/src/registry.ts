@@ -199,8 +199,9 @@ export function navSectionsOf(frame: string = DASHBOARD_FRAME, modules?: string[
   return loose.length > 0 ? [{ screens: loose }, ...groups] : groups;
 }
 
-/** Absolute route of a screen: /app/<path> in the dashboard, <frame.path>/<path> elsewhere. */
+/** Absolute route of a screen: its own `route` when it has one, else /app/<path> in the dashboard, <frame.path>/<path> elsewhere. */
 export function screenRoute(s: AppScreenDef): string {
+  if (s.route) return s.route;
   const ws = s.frame ?? DASHBOARD_FRAME;
   if (ws === DASHBOARD_FRAME) return `/app/${s.path}`;
   const w = frameById(ws);

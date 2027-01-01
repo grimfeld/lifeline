@@ -9,16 +9,68 @@ import { addDays, clampedDate, daysInMonth, fromParts, parts, startOfWeek, type 
  */
 export type CalendarView = "upcoming" | "day" | "3day" | "week" | "month";
 
-export const CALENDAR_VIEWS: { id: CalendarView; title: string }[] = [
-  { id: "upcoming", title: "Upcoming" },
-  { id: "day", title: "Day" },
-  { id: "3day", title: "3 Day" },
-  { id: "week", title: "Week" },
-  { id: "month", title: "Month" },
-];
+/** Each view's name. */
+export const CALENDAR_VIEW_TITLES: Record<CalendarView, string> = {
+  upcoming: "Upcoming",
+  day: "Day",
+  "3day": "3 Day",
+  week: "Week",
+  month: "Month",
+};
+
+export const CALENDAR_VIEWS: { id: CalendarView; title: string }[] = (["upcoming", "day", "3day", "week", "month"] as const).map((id) => ({
+  id,
+  title: CALENDAR_VIEW_TITLES[id],
+}));
 
 export function isCalendarView(v: unknown): v is CalendarView {
   return CALENDAR_VIEWS.some((x) => x.id === v);
+}
+
+/**
+ * The general Calendar's places (ADR 0152): its five views, then Events, the
+ * Calendar App's manager of Events, templates and Time blockers, then its
+ * Settings, at the foot. The views differ only by `?view=`; Events and
+ * Settings are paths of their own.
+ */
+export type CalendarPlace = CalendarView | "events" | "settings";
+
+export const CALENDAR_PLACES: { id: CalendarPlace; title: string }[] = [
+  ...CALENDAR_VIEWS,
+  { id: "events", title: "Events" },
+  { id: "settings", title: "Settings" },
+];
+
+/** The view a device that has never shown the general Calendar opens on (ADR 0063, 0152). */
+export const CALENDAR_FRESH_VIEW: { phone: CalendarView; desk: CalendarView } = { phone: "day", desk: "week" };
+
+/** Events, the Calendar App's screen, shown as a place of the Calendar (ADR 0152). */
+export const EVENTS_PATH = "/calendar/events";
+
+/** The Calendar's Settings, the place at the foot of its places (ADR 0152). */
+export const CALENDAR_SETTINGS_PATH = "/calendar/settings";
+
+/** Where Events stood before, a full-screen page of its own: it redirects to `EVENTS_PATH`, its `?tab=` kept. */
+export const LEGACY_EVENTS_PATH = "/app/events";
+
+/**
+ * The place current at an address: the view `?view=` names, else `opening`,
+ * the view the Calendar opens on when none is named (so a bare `/calendar`
+ * marks the view it shows); Settings and Events on their own paths.
+ */
+export function calendarPlaceOf(pathname: string, search: string, opening: CalendarView): CalendarPlace {
+  const path = pathname.length > 1 && pathname.endsWith("/") ? pathname.slice(0, -1) : pathname;
+  if (path === CALENDAR_SETTINGS_PATH) return "settings";
+  if (path === EVENTS_PATH) return "events";
+  const asked = new URLSearchParams(search).get("view");
+  return isCalendarView(asked) ? asked : opening;
+}
+
+/** A place's address; a view's keeps the day in view (`d`), left out when it is today. */
+export function calendarPlaceHref(place: CalendarPlace, d?: DateStr): string {
+  if (place === "settings") return CALENDAR_SETTINGS_PATH;
+  if (place === "events") return EVENTS_PATH;
+  return `/calendar?view=${place}${d ? `&d=${d}` : ""}`;
 }
 
 /** The views that lay a day out by the hour — together, the Schedule. */

@@ -1,9 +1,9 @@
 import { Suspense, type ReactNode } from "react";
-import { Navigate, Route, Routes, useParams, useSearchParams } from "react-router";
+import { Navigate, Route, Routes, useLocation, useParams, useSearchParams } from "react-router";
 import { lazyChunk, ScreenLoading, usePhone } from "@lifeline/ui";
 import { HANDOFF_DONE_PATH, HANDOFF_PATH } from "@lifeline/handoff";
-import { MODULES, appById, frames, screenRoute, screensOf, useCurrentWorkspaceId, type AppScreenDef, type FrameDef } from "@lifeline/core";
-import { CalendarPage } from "./surfaces/CalendarSurface";
+import { EVENTS_PATH, LEGACY_EVENTS_PATH, MODULES, appById, frames, screenRoute, screensOf, useCurrentWorkspaceId, type AppScreenDef, type FrameDef } from "@lifeline/core";
+import { CalendarPage } from "./surfaces/CalendarPlaces";
 import { UserScreenPage } from "./screens/UserScreenPage";
 import { ScreensIndex } from "./screens/ScreensIndex";
 import { BasePage } from "./bases/BasePage";
@@ -59,6 +59,12 @@ function LegacyTimeRedirect({ view }: { view: "week" | "schedule" }) {
   return <Navigate to={`/calendar?view=${to}${d ? `&d=${d}` : ""}`} replace />;
 }
 
+/** Events is a place of the Calendar now (ADR 0152): an old link lands there, on the tab it named. */
+function LegacyEventsRedirect() {
+  const { search } = useLocation();
+  return <Navigate to={`${EVENTS_PATH}${search}`} replace />;
+}
+
 /** The phone's Hub grid (#664). The desk's Hub is the page itself: there, `/hub` is the desk as it was. */
 function HubPlace() {
   return usePhone() ? <CorePage><PhoneHub /></CorePage> : <Navigate to="/" replace />;
@@ -87,8 +93,7 @@ function AppScreen({ screen }: { screen: AppScreenDef }) {
 
 /**
  * An App's own page (`/app/…`) wears the App's theme, else its Module's, else
- * Lifeline's (ADR 0143), painted over the Window's: the Calendar App's, which
- * has no Module, its own else Lifeline's.
+ * Lifeline's (ADR 0143), painted over the Window's.
  */
 function AppPage({ appId, moduleId, children }: { appId: string; moduleId?: string; children: ReactNode }) {
   return (
@@ -120,8 +125,9 @@ function moduleOfFrame(frame: FrameDef): string | undefined {
  * Every place (ADR 0057): Modules, each in its own layout, and Core's
  * destinations with no chrome of their own. On the desk each Window renders
  * these routes under its own router (ADR 0133); on a phone, the page does. An App screen is shown
- * inside its App's Module; one whose App names no Module (the Calendar App's
- * Events) is shown bare, reached from the palette.
+ * inside its App's Module; one whose App names no Module is shown bare, reached
+ * from the palette. One with a `route` of its own is the place's at that route
+ * to show (the Calendar App's Events, in the Calendar's places: ADR 0152).
  */
 export function Places() {
   return (
@@ -140,7 +146,8 @@ export function Places() {
       })}
       <Route path="/vault/journal" element={<LegacyJournalRedirect />} />
       <Route path="/module/:id/*" element={<RouteBoundary><ModulePage /></RouteBoundary>} />
-      {screensOf().map((s) => {
+      <Route path={LEGACY_EVENTS_PATH} element={<LegacyEventsRedirect />} />
+      {screensOf().filter((s) => !s.route).map((s) => {
         const moduleId = appById(s.appId)?.module;
         const known = moduleId && MODULES.some((m) => m.id === moduleId);
         return (
@@ -155,7 +162,8 @@ export function Places() {
           />
         );
       })}
-      <Route path="/calendar" element={<CorePage><CalendarPage /></CorePage>} />
+      {/* The Calendar's places: its views, Events at /calendar/events and its Settings at /calendar/settings (ADR 0152). */}
+      <Route path="/calendar/*" element={<CalendarPage />} />
       <Route path="/week" element={<LegacyTimeRedirect view="week" />} />
       <Route path="/schedule" element={<LegacyTimeRedirect view="schedule" />} />
       <Route path="/map" element={<CorePage><MapPage /></CorePage>} />

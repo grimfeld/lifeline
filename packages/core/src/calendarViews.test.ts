@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { stepView, upcomingDayRows, upcomingRuns, viewDays } from "./calendarViews";
+import { CALENDAR_PLACES, calendarPlaceHref, calendarPlaceOf, stepView, upcomingDayRows, upcomingRuns, viewDays } from "./calendarViews";
 import type { SurfaceItem } from "./contracts/surface";
 import type { SurfaceTimedItem } from "./contracts/timed";
 
@@ -67,6 +67,41 @@ describe("Upcoming's runs of days", () => {
       { kind: "empty", from: "2026-10-30", to: "2026-10-31" },
       { kind: "empty", from: "2026-11-01", to: "2026-11-02" },
     ]);
+  });
+});
+
+describe("the Calendar's places", () => {
+  it("lists the five views, then Events, then Settings", () => {
+    expect(CALENDAR_PLACES.map((p) => p.title)).toEqual(["Upcoming", "Day", "3 Day", "Week", "Month", "Events", "Settings"]);
+  });
+
+  it("marks the view an address names as current", () => {
+    expect(calendarPlaceOf("/calendar", "?view=day", "week")).toBe("day");
+    expect(calendarPlaceOf("/calendar", "?view=3day&d=2026-10-15", "week")).toBe("3day");
+    expect(calendarPlaceOf("/calendar", "?d=2026-10-15&view=month", "week")).toBe("month");
+  });
+
+  it("marks the view the Calendar opens on when the address names none, or one it doesn't know", () => {
+    expect(calendarPlaceOf("/calendar", "", "week")).toBe("week");
+    expect(calendarPlaceOf("/calendar/", "?d=2026-10-15", "upcoming")).toBe("upcoming");
+    expect(calendarPlaceOf("/calendar", "?view=fortnight", "day")).toBe("day");
+  });
+
+  it("marks Settings on its own address, whatever the view before it", () => {
+    expect(calendarPlaceOf("/calendar/settings", "", "week")).toBe("settings");
+    expect(calendarPlaceOf("/calendar/settings", "?view=day", "week")).toBe("settings");
+  });
+
+  it("marks Events on its own address, whatever its tab", () => {
+    expect(calendarPlaceOf("/calendar/events", "?tab=templates", "week")).toBe("events");
+    expect(calendarPlaceOf("/calendar/events", "", "week")).toBe("events");
+  });
+
+  it("gives each view its address, keeping the day in view unless it is today", () => {
+    expect(calendarPlaceHref("day", "2026-10-15")).toBe("/calendar?view=day&d=2026-10-15");
+    expect(calendarPlaceHref("month")).toBe("/calendar?view=month");
+    expect(calendarPlaceHref("settings", "2026-10-15")).toBe("/calendar/settings");
+    expect(calendarPlaceHref("events", "2026-10-15")).toBe("/calendar/events");
   });
 });
 

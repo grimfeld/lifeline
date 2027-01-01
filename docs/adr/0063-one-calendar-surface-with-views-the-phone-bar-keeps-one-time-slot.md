@@ -2,7 +2,7 @@
 status: accepted
 supersedes: ADR 0053 (in part — the two pinned time slots)
 superseded-by: ADR 0133 (in part — the cell left of capture left empty, and the slots' stored order)
-amended-by: ADR 0151 (in part — Upcoming shows only what is scheduled, and Month has no pool)
+amended-by: ADR 0151 (in part — Upcoming shows only what is scheduled, and Month has no pool), ADR 0152 (in part — the views are places of the Calendar, and a phone opens on Day)
 ---
 
 # One Calendar Surface with views; the Phone bar keeps one time slot

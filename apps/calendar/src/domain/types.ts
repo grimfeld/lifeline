@@ -1,4 +1,4 @@
-import type { DateStr, Document, TimeStr, Weekday } from "@lifeline/core";
+import { EVENTS_PATH, type DateStr, type Document, type TimeStr, type Weekday } from "@lifeline/core";
 
 /**
  * A thing that happens at a fixed time (CONTEXT.md): not work, not
@@ -29,7 +29,8 @@ export interface Event extends Document {
 export const EVENT_TYPE = "event";
 /** @deprecated old collection name; kept as the type id alias for callers. */
 export const EVENTS = EVENT_TYPE;
-export const EVENTS_HREF = "/app/events";
+/** Events, a place of the Calendar's (ADR 0152). */
+export const EVENTS_HREF = EVENTS_PATH;
 
 /**
  * A named shape for an Event the user adds again and again — "Standup",

@@ -1,4 +1,4 @@
-import { EVENT_AT_FIELD, formatHuman, PERSON_TYPE, PLACE_TYPE, type AppManifest, type DocumentTypeDef } from "@lifeline/core";
+import { EVENT_AT_FIELD, EVENTS_PATH, formatHuman, PERSON_TYPE, PLACE_TYPE, type AppManifest, type DocumentTypeDef } from "@lifeline/core";
 import { lazyChunk } from "@lifeline/ui";
 import { Ban, CalendarClock, LayoutTemplate } from "lucide-react";
 import { EventDialog } from "./components/EventDialog";
@@ -147,6 +147,8 @@ export const calendarApp: AppManifest = {
       id: "calendar.events",
       title: "Events",
       path: "events",
+      // A place of the Calendar's (ADR 0152), not a page of its own under /app/.
+      route: EVENTS_PATH,
       icon: CalendarClock,
       component: EventsScreen,
     },

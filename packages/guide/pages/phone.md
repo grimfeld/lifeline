@@ -14,7 +14,8 @@ tapped: going places is the bar's.
 
 Five slots at the foot of every page:
 
-- **Calendar** — far left, always. It opens on the view you last used on this phone.
+- **Calendar** — far left, always. It opens on the view you last used on this phone; the first
+  time, on Day. Its places (the five views, Events, Settings) are one row of tabs in the dock.
 - **A slot of yours** — left of the middle.
 - **Capture** (**+**) — the middle, always. See [Capture](capture.md).
 - **A slot of yours** — right of the middle.
@@ -56,7 +57,8 @@ In [Settings](settings.md) › **Phone bar**:
 
 The strip right above the bar, where a page's controls sit, under your thumb:
 
-- The Module's own tabs, against the bar.
+- The Module's own tabs, against the bar. The Calendar's places are one row of seven equal tabs
+  there too, none hidden and nothing to scroll.
 - Above them, one line of the page's controls: its view switch (as a drop-down), date paging,
   search, its main **add** button.
 - Any other filters fold behind one **Filters** button, which opens them in a sheet.

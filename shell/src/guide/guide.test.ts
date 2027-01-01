@@ -99,6 +99,8 @@ describe("the Guide", () => {
     expect(guideSlugForPath("/module/money/budget")).toBe("money");
     expect(guideSlugForPath("/module/tasks")).toBe("projects");
     expect(guideSlugForPath("/calendar")).toBe("calendar");
+    expect(guideSlugForPath("/calendar/settings")).toBe("calendar");
+    expect(guideSlugForPath("/calendar/events")).toBe("calendar");
     expect(guideSlugForPath("/base/task")).toBe("bases");
     expect(guideSlugForPath("/settings")).toBe("settings");
     expect(guideSlugForPath("/settings/macros")).toBe("macros");

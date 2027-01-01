@@ -123,9 +123,9 @@ test.describe("The Hub", () => {
     await page.goto("/calendar?view=week");
     await workLocally(page);
     const calendar = win(page, "Calendar");
-    await calendar.getByRole("tab", { name: "Day", exact: true }).click();
+    await calendar.getByRole("navigation", { name: "Calendar" }).getByRole("link", { name: "Day", exact: true }).click();
     await expect(page).toHaveURL(/view=day/);
-    await calendar.getByRole("tab", { name: "Month", exact: true }).click();
+    await calendar.getByRole("navigation", { name: "Calendar" }).getByRole("link", { name: "Month", exact: true }).click();
     await expect(page).toHaveURL(/view=month/);
     await hub(page).getByRole("link", { name: "Map" }).click();
     await expect(page).toHaveURL(/\/map/);
@@ -401,7 +401,7 @@ test.describe("The Hub", () => {
       await page.goto("/calendar?view=week");
       await workLocally(page);
       const calendar = win(page, "Calendar");
-      await calendar.getByRole("tab", { name: "Day", exact: true }).click();
+      await calendar.getByRole("navigation", { name: "Calendar" }).getByRole("link", { name: "Day", exact: true }).click();
       await expect(page).toHaveURL(/view=day/);
       await hub(page).getByRole("link", { name: "Settings" }).click();
       await expect(page.locator("[data-full-page]")).toBeVisible();

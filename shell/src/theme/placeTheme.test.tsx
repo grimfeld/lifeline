@@ -35,8 +35,8 @@ describe("placeOfPath", () => {
     expect(placeOfPath("/app/ledger")).toEqual({ moduleId: "money", appId: "ledger" });
   });
 
-  it("names the App alone on the Calendar App's page: it has no Module", () => {
-    expect(placeOfPath("/app/events")).toEqual({ appId: "calendar" });
+  it("names nothing on Events, the Calendar App's screen: it is a place of the Calendar Surface (ADR 0152)", () => {
+    expect(placeOfPath("/calendar/events")).toEqual({});
   });
 
   it("names the Module alone on a Module's own pages, Knowledge's built from an App's parts included", () => {
@@ -141,17 +141,18 @@ describe("PlaceTheme", () => {
     expect(document.querySelector("[data-hub]")!.closest("[data-theme]")).toBeNull();
   });
 
-  it("puts an App's own page in the App's choice, else its Module's; the Calendar App's in its own", async () => {
+  it("puts an App's own page in the App's choice, else its Module's; Events, a Calendar place, in the Calendar's", async () => {
     await render(
       <>
         <Area name="books" place={placeOfPath("/app/books")} />
-        <Area name="events" place={placeOfPath("/app/events")} />
+        <Area name="events" place={placeOfPath("/calendar/events")} />
         <Area name="ledger" place={placeOfPath("/app/ledger")} />
       </>,
     );
     expect(wears(area("books")).theme).toBe("paper");
-    expect(wears(area("events")).theme).toBe("ink");
-    expect(wears(opened("events")).theme).toBe("ink");
+    // The Calendar App chose Ink, but Events stands in the Calendar Surface's Window, which wears Lifeline's.
+    expect(wears(area("events")).theme).toBe("lifeline");
+    expect(wears(opened("events")).theme).toBe("lifeline");
     expect(wears(area("ledger")).theme).toBe("lifeline");
   });
 
