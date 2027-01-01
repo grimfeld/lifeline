@@ -233,9 +233,9 @@ function BudgetTableRow({ row }: { row: CategoryReportRow }) {
         {row.title}
         {row.accumulating && <span className="text-muted-foreground ml-1.5 text-xs">(pot)</span>}
       </td>
-      <td className="px-2 py-1 text-right tabular-nums">{row.target === 0 ? <span className="text-muted-foreground dark:text-muted-foreground/40">no target</span> : <Amount>{formatCents(row.target)}</Amount>}</td>
+      <td className="px-2 py-1 text-right tabular-nums">{row.target === 0 ? <span className="text-muted-foreground dark:text-muted-foreground/(--faint-strength)">no target</span> : <Amount>{formatCents(row.target)}</Amount>}</td>
       <td className="px-2 py-1 text-right font-amount whitespace-nowrap tabular-nums">{formatCents(row.total)}</td>
-      <td className={cn("px-2 py-1 text-right tabular-nums", row.budgetRatio === null ? "text-muted-foreground dark:text-muted-foreground/40" : over ? "text-destructive" : "text-success")}>
+      <td className={cn("px-2 py-1 text-right tabular-nums", row.budgetRatio === null ? "text-muted-foreground dark:text-muted-foreground/(--faint-strength)" : over ? "text-destructive" : "text-success")}>
         {row.budgetRatio === null ? "·" : <Amount>{formatSigned(row.budgetDelta)}</Amount>}
       </td>
       <td className="text-muted-foreground px-2 py-1 text-right tabular-nums">{row.budgetRatio === null ? "·" : formatPercent(ratio)}</td>

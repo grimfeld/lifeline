@@ -668,6 +668,12 @@
     --record-groove-light: oklch(0.3 0.005 260);
     /* How strong an unchosen tab's or toggle's words are in light (Tabs, ToggleGroup): the ink's share. Dark draws them in the muted ink. */
     --idle-text-strength: 60%;
+    /* How strong a report's faint figures are in dark (no spending, no Target): the muted ink's share (spec #953). */
+    --faint-strength: 40%;
+    /* The tint under a button that deletes, under the pointer in dark: the destructive colour's share. */
+    --destructive-fill-hover: 30%;
+    /* A place's count on the current row of the list of places, for a theme whose current row is a colour of its own. */
+    --sidebar-accent-muted-foreground: var(--sidebar-muted-foreground);
     /* The hairline round a cover (cover-edge, image-edge): none in Lifeline's theme. */
     --cover-edge: transparent;
     /* How strong the fill of a Part read with no date is (PartsSection): the read fill's share. */
@@ -696,6 +702,10 @@
     --pad-key: var(--muted);
     --pad-button: var(--primary);
     --pad-button-foreground: var(--primary-foreground);
+    /* What else the pad holds (a field, the day): its muted ink, control edges and focus ring. */
+    --pad-muted-foreground: var(--muted-foreground);
+    --pad-input: var(--input);
+    --pad-ring: var(--ring);
     /*
      * A page's body, written and read: its font and line height, and its size in the
      * editor (on a phone, 16px or more, or iOS zooms) and in reading mode. A Day's

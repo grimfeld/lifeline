@@ -23,7 +23,7 @@ const buttonVariants = cva(
         ghost:
           "hover:bg-accent hover:text-foreground aria-expanded:bg-accent aria-expanded:text-foreground dark:hover:bg-accent/50",
         destructive:
-          "bg-destructive/10 text-destructive hover:bg-destructive/20 focus-visible:border-destructive/(--focus-share-danger) focus-visible:ring-destructive/20 dark:bg-destructive/20 dark:hover:bg-destructive/30 dark:focus-visible:ring-destructive/40",
+          "bg-destructive/10 text-destructive hover:bg-destructive/20 focus-visible:border-destructive/(--focus-share-danger) focus-visible:ring-destructive/20 dark:bg-destructive/20 dark:hover:bg-destructive/(--destructive-fill-hover) dark:focus-visible:ring-destructive/40",
         link: linkStyle,
       },
       size: {

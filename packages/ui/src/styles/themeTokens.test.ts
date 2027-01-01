@@ -106,6 +106,12 @@ const LOOK_TOKENS = {
   "chart-dot-ring": "#fff",
   "chart-cursor": "#ccc",
   "jar-shine": "#fff",
+  "faint-strength": "40%",
+  "destructive-fill-hover": "30%",
+  "pad-muted-foreground": "var(--muted-foreground)",
+  "pad-input": "var(--input)",
+  "pad-ring": "var(--ring)",
+  "sidebar-accent-muted-foreground": "var(--sidebar-muted-foreground)",
 };
 
 describe("a look's tokens (spec #953)", () => {

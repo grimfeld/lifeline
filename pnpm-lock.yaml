@@ -1654,7 +1654,16 @@ importers:
       '@fontsource-variable/instrument-sans':
         specifier: ^6.0.0
         version: 6.0.0
+      '@fontsource-variable/inter':
+        specifier: ^6.0.3
+        version: 6.0.3
       '@fontsource-variable/literata':
+        specifier: ^6.0.2
+        version: 6.0.2
+      '@fontsource/ibm-plex-mono':
+        specifier: ^6.0.2
+        version: 6.0.2
+      '@fontsource/ibm-plex-serif':
         specifier: ^6.0.2
         version: 6.0.2
       '@lifeline/app-arcade':
@@ -2326,8 +2335,17 @@ packages:
   '@fontsource-variable/instrument-sans@6.0.0':
     resolution: {integrity: sha512-UJWJYFz3JCywONO20dGkJZKIUUgQqQ0RmjMrI57pbz+YbujPUWU1bwyvLo+/mNy/e0Hi6H7qJwVdtkD0zrQn2A==}
 
+  '@fontsource-variable/inter@6.0.3':
+    resolution: {integrity: sha512-QzlUocp2GxMmIfps17LnUZytDXffgL7UM+1t2h36j0am6bKF1WMsyaBspS5/J3vTF6me+IIyvO0xzKwE82dkDw==}
+
   '@fontsource-variable/literata@6.0.2':
     resolution: {integrity: sha512-rKauGgAFYiDh+6QVd1tsgCCiWJJWBtUpB60Etuh+CkHChJeHwmCxSjZV+pfXD8OjS6qz7B1nI+EvyNYc5OeOOQ==}
+
+  '@fontsource/ibm-plex-mono@6.0.2':
+    resolution: {integrity: sha512-V/9XUpu/iwziyfqqoXkUIaj5ZtlEqXOazKImPg9WSL2vlx4GK1zUhSgnquJuv8S4f+FGAl9YdQCBsa16OR0sig==}
+
+  '@fontsource/ibm-plex-serif@6.0.2':
+    resolution: {integrity: sha512-TO/+P3hZlgLtqGQvyUfKZYUxZ2/6Okbz+gH8CRYQF2iNbDGrmqvaMLlag/fzXA0XDgJCODgTU/VHK/lVaiW/2Q==}
 
   '@hono/node-server@2.1.13':
     resolution: {integrity: sha512-/GunSCimhJKMmv3jREzs5qk1DlWxjETtyxlqsQBSEsG7LUUeVpD2VEwrDsCqU4jdedRodnhJpOHW/64iugnQiw==}
@@ -6772,7 +6790,13 @@ snapshots:
 
   '@fontsource-variable/instrument-sans@6.0.0': {}
 
+  '@fontsource-variable/inter@6.0.3': {}
+
   '@fontsource-variable/literata@6.0.2': {}
+
+  '@fontsource/ibm-plex-mono@6.0.2': {}
+
+  '@fontsource/ibm-plex-serif@6.0.2': {}
 
   '@hono/node-server@2.1.13(hono@4.13.27)':
     dependencies:
