@@ -138,6 +138,10 @@ Commands and Cards:
   and pick it; the Transaction then shows on that Person's page under Transactions.
   Where: the **+** button on Transactions, **Look up** on a phone, the Capture sheet, the palette
   (Ctrl+K), and a Card you can place.
+- **Import statement** — bring in a CSV or OFX/QFX file you exported from your bank. It first
+  asks which Account the statement is from (with a single Account it goes straight on; archived
+  ones aren't offered), then does what **Import** on that Account does, with the Account's own
+  saved column choices. With no Account yet, it offers **New account** first. Where: the palette.
 - **Add transfer** — money moved between two of your Accounts (paying a credit card is one).
   Never counts as spending. Where: the palette.
 - **Name PayPal payees** — hand over a PayPal activity file and Transactions the bank filed
