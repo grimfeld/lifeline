@@ -1,0 +1,22 @@
+[
+  {
+    "url": "https://github.com/grimfeld/lifeline/raw/ship-media/pr-1001/01.png",
+    "caption": "1. Upcoming lists Events; a Task with a day and no hour (Fri 1 and Mon 4) and a Chore aren't there; quiet days fold into \"nothing scheduled\"."
+  },
+  {
+    "url": "https://github.com/grimfeld/lifeline/raw/ship-media/pr-1001/02.png",
+    "caption": "2. The Task on Fri 1 is given a 14:00 Time block: it appears at 14:00, with its tick, without a reload."
+  },
+  {
+    "url": "https://github.com/grimfeld/lifeline/raw/ship-media/pr-1001/03.png",
+    "caption": "3. A block on Sat 2 for a Task whose day is Mon 4 says \"→ Mon 4\"."
+  },
+  {
+    "url": "https://github.com/grimfeld/lifeline/raw/ship-media/pr-1001/04.png",
+    "caption": "4. Days with nothing scheduled fold into one \"… · nothing scheduled\" line."
+  },
+  {
+    "url": "https://github.com/grimfeld/lifeline/raw/ship-media/pr-1001/05.png",
+    "caption": "5. House's Calendar: its Chore with no hour is listed on its day; empty days read \"nothing on\"."
+  }
+]
