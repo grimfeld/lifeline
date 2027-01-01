@@ -102,6 +102,14 @@ Beside its name, how many wait (the ones you skipped too).
   uncategorized and shows it again.
 - **Skip** leaves it waiting and shows the next. Skipped ones come round again once the rest
   are filed.
+- **Edit** opens the Transaction shown in the Transaction dialog. One you give a Category or
+  delete there leaves Categorize, and the next one shows.
+- **Rules** goes to your Categorize rules, on **Transactions**.
+- For a payee the bank filed under PayPal, **Name PayPal payees** reads your PayPal activity
+  file and gives each such Transaction its merchant's name.
+- At a desk, every waiting Transaction is listed beside the one shown (below it in a narrow
+  Window), which is marked. Choose another to show it; after you file it, the newest waiting
+  comes next. A phone has no list.
 - With nothing waiting it says so, and offers **Import** (on your Account, or the Accounts tab
   when you have several). With no Categories yet it offers **New category**.
 
