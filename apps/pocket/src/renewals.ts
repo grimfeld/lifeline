@@ -1,8 +1,7 @@
 import { useMemo, useRef } from "react";
 import { todayStr } from "@lifeline/core";
 import { toast } from "@lifeline/ui";
-import { renewable } from "./domain/derive";
-import { spanOf } from "./domain/period";
+import { recentlyEndedFirst, renewable } from "./domain/derive";
 import type { Allowance } from "./domain/types";
 import { allAllowances, renewAllowance, useAllowances } from "./data/repo";
 
@@ -16,7 +15,7 @@ import { allAllowances, renewAllowance, useAllowances } from "./data/repo";
 export function useRenewals() {
   const allowances = useAllowances();
   const today = todayStr();
-  const ended = useMemo(() => renewable(allowances, today).sort((a, b) => spanOf(b).to.localeCompare(spanOf(a).to) || a.name.localeCompare(b.name)), [allowances, today]);
+  const ended = useMemo(() => renewable(allowances, today).sort(recentlyEndedFirst), [allowances, today]);
   // A second press while the first is being saved does nothing.
   const busy = useRef(false);
 
@@ -26,12 +25,19 @@ export function useRenewals() {
     busy.current = true;
     const made: string[] = [];
     try {
-      const stored = await allAllowances();
+      let stored: Allowance[];
+      try {
+        stored = await allAllowances();
+      } catch (err) {
+        const [only, ...more] = which;
+        toast.error(`${only && more.length === 0 ? `${only.name} wasn't renewed` : "Nothing was renewed"}: ${(err as Error).message}`);
+        return made;
+      }
       for (const a of which) {
         try {
           made.push(await renewAllowance(a, stored));
         } catch (err) {
-          toast.error((err as Error).message);
+          toast.error(`${a.name} wasn't renewed: ${(err as Error).message}`);
         }
       }
     } finally {

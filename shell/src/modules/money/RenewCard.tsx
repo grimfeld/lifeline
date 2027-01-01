@@ -17,26 +17,28 @@ export function useRenewCard() {
   const page = useRef<Element | null>(null);
 
   // What was made shows once the Documents are read again: look after each render until it does, once.
-  const focused = useRef<string[]>(made);
+  const handled = useRef<string[]>(made);
   useEffect(() => {
-    if (focused.current === made) return;
+    if (handled.current === made) return;
     const find = (selector: (id: string) => string) => made.map((id) => page.current?.querySelector<HTMLElement>(selector(id))).find(Boolean);
     const next = find((id) => `[data-spend-allowance][data-allowance-id="${id}"] > button`) ?? find((id) => `[data-renew="${id}"]`);
     if (!next) return;
-    focused.current = made;
+    handled.current = made;
     next.focus();
   });
 
-  const from = (button: Element) => (page.current = button.closest("[data-spend-page]"));
+  const rememberPage = (button: Element) => {
+    page.current = button.closest("[data-spend-page]");
+  };
   return {
     ended,
     renew: async (a: Allowance, button: Element) => {
-      from(button);
+      rememberPage(button);
       const id = await renew(a);
       if (id) setMade([id]);
     },
     renewAll: async (button: Element) => {
-      from(button);
+      rememberPage(button);
       setMade(await renewAll());
     },
   };

@@ -167,8 +167,28 @@ describe("Renew on Spend", () => {
     } finally {
       failing.mockRestore();
     }
+    expect(toasts()).toContain("Coffee wasn't renewed: ");
     expect(toasts()).toContain("The disk is full");
     expect(listed()).toEqual(["Coffee"]);
     expect(document.activeElement).toBe(button("Renew Coffee"));
+  });
+
+  it("says so when the stored Allowances can't be read, and renews nothing", async () => {
+    await allowance("Coffee");
+    await allowance("Fun");
+    await drawn(MoneySpend);
+    for (const [name, said] of [["Renew Coffee", "Coffee wasn't renewed: "], ["Renew all", "Nothing was renewed: "]] as const) {
+      const failing = vi.spyOn(IDBIndex.prototype, "getAll").mockImplementation(() => {
+        throw new DOMException("The store is closed", "InvalidStateError");
+      });
+      try {
+        await press(name);
+      } finally {
+        failing.mockRestore();
+      }
+      expect(toasts()).toContain(said);
+    }
+    expect(await thisMonths()).toEqual([]);
+    expect(listed()).toEqual(["Coffee", "Fun"]);
   });
 });
