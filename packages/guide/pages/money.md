@@ -104,6 +104,12 @@ Beside its name, how many wait (the ones you skipped too).
   are filed.
 - With nothing waiting it says so, and offers **Import** (on your Account, or the Accounts tab
   when you have several). With no Categories yet it offers **New category**.
+- On a computer, the keys shown on the buttons work too: **Enter** takes the suggestion (with
+  none it does nothing), **1** to **9** pick among the other Categories in the order shown (the
+  first nine; click the rest, or reach them with Tab) and **S** skips. They do nothing while you
+  type in a field, with a dialog, a menu or the command palette open, with Ctrl, Alt or Cmd
+  held, or when another Window is in front. Enter on a button you have reached with Tab presses
+  that button.
 
 ### Budget
 
