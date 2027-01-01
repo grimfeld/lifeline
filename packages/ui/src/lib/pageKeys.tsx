@@ -28,8 +28,28 @@ function pageMayTakeKey(e: KeyboardEvent, page: Element): boolean {
   const target = e.target instanceof Element ? e.target : null;
   if (!target || !page.contains(target)) return false;
   if (target.closest(TYPING) || page.ownerDocument.querySelector(OVERLAY)) return false;
-  if (page.closest("[inert]") || page.closest("[data-window]:not([data-front])")) return false;
+  if (outOfReach(page)) return false;
   return !(e.key === "Enter" && target.closest(PRESSABLE));
+}
+
+/** Whether `page`'s Window is not the front one, is covered or is under a full-screen page (ADR 0133). */
+function outOfReach(page: Element): boolean {
+  return !!(page.closest("[inert]") || page.closest("[data-window]:not([data-front])"));
+}
+
+/**
+ * Whether `page` may take the keyboard focus by itself, as a page with keys
+ * does when what they act on shows up: only when nothing else holds it. So
+ * when focus is on the page body, or elsewhere in the page's own Window (its
+ * places) but not in a field; never when a dialog, a menu or the palette is
+ * open, or the page's Window is out of reach (`pageMayTakeKey`'s rules).
+ */
+export function pageMayTakeFocus(page: Element): boolean {
+  const doc = page.ownerDocument;
+  if (outOfReach(page) || doc.querySelector(OVERLAY)) return false;
+  const held = doc.activeElement;
+  if (!held || held === doc.body) return true;
+  return !!page.closest("[data-window]")?.contains(held) && !held.closest(TYPING);
 }
 
 /**

@@ -1,6 +1,6 @@
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { Link } from "react-router";
-import { Button, Card, CardContent, Checkbox, cn, EmptyState, KeyHint, Label, Page, PageHeader, useNarrow, usePageKeys, usePhone } from "@lifeline/ui";
+import { Button, Card, CardContent, Checkbox, cn, EmptyState, KeyHint, Label, Page, PageHeader, pageMayTakeFocus, useNarrow, usePageKeys, usePhone } from "@lifeline/ui";
 import { formatHuman } from "@lifeline/core";
 import { Import, ListChecks, Pencil, Plus, SkipForward, Wand2 } from "lucide-react";
 import { afterPick, afterSkip, afterUndo, choicesFor, FRESH, leftAfter, showing, suggestionFor, sweepOf, waitingOf, type CategorizeState, type CategorizeSuggestion } from "../domain/categorize";
@@ -97,12 +97,17 @@ export function CategorizeScreen() {
 
   const dialogOpen = newCategory || !!importing || !!editing || namingPaypal;
 
-  /** Whether Categorize has shown a Transaction yet: the first one takes the keyboard focus, as its keys act only while focus is inside the page; one that arrives under a dialog waits for it to close. */
+  /**
+   * Whether Categorize has shown a Transaction yet: the first one takes the keyboard focus, as its keys act only while focus is inside the page;
+   * one that arrives under a dialog waits for it to close. One arriving late (an import, a sync, Claude) takes it only when nothing else holds it,
+   * so a field in another Window keeps it and that Window stays in front (`pageMayTakeFocus`).
+   */
   const arrived = useRef(false);
   useEffect(() => {
     if (arrived.current || !shown || dialogOpen) return;
     arrived.current = true;
-    if (!root.current?.contains(document.activeElement)) focusNext();
+    const page = root.current;
+    if (page && !page.contains(document.activeElement) && pageMayTakeFocus(page)) focusNext();
   }, [shown, dialogOpen]);
 
   /**

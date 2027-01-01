@@ -672,3 +672,64 @@ describe("from the keyboard", () => {
     }
   });
 });
+
+describe("a Transaction arriving late, from an import, a sync or Claude", () => {
+  /** Categorize with nothing waiting, in `wrap`; then a Transaction lands. */
+  async function empty(wrap = (screen: ReactElement) => screen) {
+    await seed(account, expense("Food"));
+    await showWithToasts(wrap(<CategorizeScreen />));
+    await until(() => /Nothing imported yet/.test(document.body.textContent!));
+  }
+  async function arrives() {
+    const [accountId] = (await documentsOf("ledger_account")).map((d) => d.id);
+    await act(async () => void (await putDocument({ title: "", body: "", ...spend("Bakery", "2026-03-20", 1_250), accountId } as never)));
+    await until(() => shownPayee() === "Bakery");
+    await settle(50);
+  }
+  const inWindow = (front: boolean) => (screen: ReactElement) => (
+    <section data-window="module:money" data-front={front ? "" : undefined}>
+      <nav>
+        <button>Places</button>
+      </nav>
+      {screen}
+    </section>
+  );
+
+  it("takes focus when nothing else holds it", async () => {
+    await empty();
+    (document.activeElement as HTMLElement | null)?.blur();
+    await arrives();
+    expect(document.activeElement).toBe(categoriesGroup());
+  });
+
+  it("takes focus from its own Window's places", async () => {
+    await empty(inWindow(true));
+    control("Places", "button").focus();
+    await arrives();
+    expect(document.activeElement).toBe(categoriesGroup());
+  });
+
+  it("leaves focus in a field outside the page where it is", async () => {
+    await empty(inWindow(true));
+    const field = document.body.appendChild(document.createElement("input"));
+    field.focus();
+    await arrives();
+    expect(document.activeElement).toBe(field);
+  });
+
+  it("leaves focus alone when its Window is not the front one", async () => {
+    await empty(inWindow(false));
+    (document.activeElement as HTMLElement | null)?.blur();
+    await arrives();
+    expect(document.querySelector("[data-window]")!.contains(document.activeElement)).toBe(false);
+  });
+
+  it("leaves focus alone under a dialog, a menu or the palette opened elsewhere", async () => {
+    await empty();
+    const menu = document.body.appendChild(document.createElement("div"));
+    menu.setAttribute("role", "menu");
+    (document.activeElement as HTMLElement | null)?.blur();
+    await arrives();
+    expect(document.activeElement).not.toBe(categoriesGroup());
+  });
+});
