@@ -1,5 +1,6 @@
 import { useMemo } from "react";
 import {
+  Amount,
   Badge,
   Button,
   DropdownMenu,
@@ -182,7 +183,7 @@ export function ReportFilterBar({
           <SelectContent>
             {MIN_AMOUNTS.map((cents) => (
               <SelectItem key={cents} value={String(cents)}>
-                {cents === 0 ? "Any amount" : `From ${formatCents(cents)}`}
+                {cents === 0 ? "Any amount" : <span>From <Amount>{formatCents(cents)}</Amount></span>}
               </SelectItem>
             ))}
           </SelectContent>

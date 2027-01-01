@@ -125,7 +125,7 @@ export function PaypalSweepDialog({ open, onOpenChange }: { open: boolean; onOpe
                           <Checkbox checked={effectiveTicks.has(t.id)} disabled={!resolutionOf(t)} onCheckedChange={() => toggle(t.id)} />
                         </td>
                         <td className="text-muted-foreground w-24 px-2 py-1 text-xs whitespace-nowrap">{formatHuman(t.date)}</td>
-                        <td className="w-24 px-2 py-1 text-right whitespace-nowrap tabular-nums">
+                        <td className="font-amount w-24 px-2 py-1 text-right whitespace-nowrap tabular-nums">
                           {t.kind === "expense" ? "−" : "+"}
                           {formatCents(t.amount)}
                         </td>

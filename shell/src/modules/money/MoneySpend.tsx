@@ -1,6 +1,6 @@
 import { useId, useRef, useState, type ReactNode, type Ref } from "react";
 import { CalendarPlus, ChevronDown, ChevronRight, Pencil, Plus, ReceiptText, Tag, Landmark } from "lucide-react";
-import { Button, cn, EmptyState, Input, Page, PageHeader, toast, toastWithUndo, ToggleGroup, ToggleGroupItem, useNarrow, usePhone } from "@lifeline/ui";
+import { Amount, Button, cn, EmptyState, Input, Page, PageHeader, toast, toastWithUndo, ToggleGroup, ToggleGroupItem, useNarrow, usePhone } from "@lifeline/ui";
 import { addDays, allCommands, formatHuman, todayStr } from "@lifeline/core";
 import { AmountPad, usePadAmount, usePadKeys } from "@lifeline/parts";
 import { formatCents } from "@lifeline/app-ledger";
@@ -202,7 +202,7 @@ function AllowanceItem({ row, keyed, open, onTap, onEdit, onSpendOn, onEditSpend
         onClick={onTap}
         className={cn(
           "focus-visible:ring-ring/50 flex min-h-11 w-full min-w-0 items-center gap-3 rounded-lg px-3 py-2 text-left cq-max-md:py-1.5 outline-none focus-visible:ring-[3px]",
-          ready ? "bg-primary text-primary-foreground hover:bg-primary/90" : "hover:bg-accent",
+          ready ? "bg-ready text-ready-foreground hover:bg-ready/90" : "hover:bg-accent",
         )}
       >
         <Face allowance={a} />
@@ -214,7 +214,7 @@ function AllowanceItem({ row, keyed, open, onTap, onEdit, onSpendOn, onEditSpend
               {a.name}
             </span>
             {ready && <span className="sr-only">leaves</span>}
-            <span data-spend-left className={cn("ml-auto shrink-0 text-lg font-semibold whitespace-nowrap tabular-nums", !ready && row.over && "text-destructive")}>
+            <span data-spend-left className={cn("ml-auto shrink-0 font-amount text-lg font-semibold whitespace-nowrap tabular-nums", !ready && row.over && "text-destructive")}>
               {formatCents(left)}
             </span>
           </span>
@@ -256,12 +256,12 @@ function Face({ allowance }: { allowance: Allowance }) {
 function Facts({ row, ready = false, goesOver = false }: { row: RunningAllowance; ready?: boolean; goesOver?: boolean }) {
   // On the main button's colours, its own text says it (the destructive colour would not read there): the words carry it.
   const warn = ready ? "font-medium" : "text-destructive";
-  const facts: ReactNode[] = [`of ${formatCents(row.given)}`, row.lastDay ? "Last day" : `${row.daysLeft} days left`];
+  const facts: ReactNode[] = [<>of <Amount>{formatCents(row.given)}</Amount></>, row.lastDay ? "Last day" : `${row.daysLeft} days left`];
   if (goesOver) facts.push(<span className={warn}>Goes over</span>);
   else if (row.over) facts.push(<span className={warn}>Ran out</span>);
-  else if (row.daily !== undefined) facts.push(row.lastDay ? `${formatCents(row.daily)} today` : `${formatCents(row.daily)} a day`);
+  else if (row.daily !== undefined) facts.push(<><Amount>{formatCents(row.daily)}</Amount> {row.lastDay ? "today" : "a day"}</>);
   return (
-    <span data-spend-facts className={cn("flex min-w-0 flex-wrap gap-x-2 text-sm tabular-nums", ready ? "text-primary-foreground" : "text-muted-foreground")}>
+    <span data-spend-facts className={cn("flex min-w-0 flex-wrap gap-x-2 text-sm tabular-nums", ready ? "text-ready-foreground" : "text-muted-foreground")}>
       {facts.map((f, i) => (
         <span key={i} className="whitespace-nowrap">
           {f}
@@ -285,7 +285,7 @@ function SpendList({ spends, onEditSpend }: { spends: Spend[]; onEditSpend: (s: 
           >
             <span className="text-muted-foreground shrink-0 whitespace-nowrap">{formatHuman(s.date)}</span>
             <span className="min-w-0 flex-1">{s.label || <span className="text-muted-foreground">No label</span>}</span>
-            <span className="shrink-0 whitespace-nowrap tabular-nums">{formatCents(s.amount)}</span>
+            <span className="font-amount shrink-0 whitespace-nowrap tabular-nums">{formatCents(s.amount)}</span>
           </button>
         </li>
       ))}

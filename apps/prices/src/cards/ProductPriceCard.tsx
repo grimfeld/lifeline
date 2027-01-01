@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import { Link } from "react-router";
-import { CardUnavailable } from "@lifeline/ui";
+import { Amount, CardUnavailable } from "@lifeline/ui";
 import type { CardOption, CardProps, CardSettings } from "@lifeline/core";
 import { productHref } from "../domain/types";
 import { cheapest, comparedBy, historyOf, latestUsual, observe } from "../domain/derive";
@@ -40,7 +40,7 @@ export function ProductPriceCard({ settings, configure }: CardProps) {
       <span className="sr-only">{product.title}</span>
       {best ? (
         <div className="flex flex-wrap items-baseline gap-x-1.5">
-          <span className="text-2xl font-semibold tabular-nums">{formatUnitPrice(best.point.unit, measure)}</span>
+          <span className="font-amount text-2xl font-semibold whitespace-nowrap tabular-nums">{formatUnitPrice(best.point.unit, measure)}</span>
           <span className="flex items-center gap-1 text-xs">
             <span className="size-2 rounded-full" style={{ background: shopColor(best.shopId, shops) }} />
             {shops.find((s) => s.id === best.shopId)?.title ?? "?"}
@@ -54,7 +54,7 @@ export function ProductPriceCard({ settings, configure }: CardProps) {
           {others.map((o) => (
             <span key={o.sid} className="flex items-center gap-1">
               <span className="size-1.5 rounded-full" style={{ background: shopColor(o.sid, shops) }} />
-              {formatUnitPrice(o.usual!.unit, measure)}
+              <Amount>{formatUnitPrice(o.usual!.unit, measure)}</Amount>
             </span>
           ))}
         </div>

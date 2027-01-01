@@ -1,5 +1,5 @@
 import { useMemo, type ReactNode } from "react";
-import { Card, CardContent } from "@lifeline/ui";
+import { Amount, Card, CardContent } from "@lifeline/ui";
 import { formatHuman } from "@lifeline/core";
 import type { Observation, Product, Shop } from "../domain/types";
 import { comparedBy } from "../domain/derive";
@@ -53,16 +53,22 @@ export function ProductStats({ product, shops, all, obs, span }: { product: Prod
   const promo = useMemo(() => promoOf(product.id, compared, span), [product.id, compared, span]);
   const overpaid = useMemo(() => overpaidOf(product.id, compared, span), [product.id, compared, span]);
   const measure = measureOf(product);
-  const unit = (cents: number) => formatUnitPrice(cents, measure);
+  const unit = (cents: number) => <Amount>{formatUnitPrice(cents, measure)}</Amount>;
   const shopName = (id: string) => shops.find((s) => s.id === id)?.title ?? "?";
-  const range = (s: PriceStats) => (s.n === 1 ? `${s.n} price` : `low ${unit(s.min)} · avg ${unit(s.avg)} · high ${unit(s.max)} · ${s.n} prices`);
+  const range = (s: PriceStats) => (s.n === 1 ? (
+    `${s.n} price`
+  ) : (
+    <>
+      low {unit(s.min)} · avg {unit(s.avg)} · high {unit(s.max)} · {s.n} prices
+    </>
+  ));
 
   return (
     <div className="grid gap-3 cq-md:grid-cols-2">
       <Section title="Spend">
         <div className="grid grid-cols-2 gap-3">
-          <Figure label="Spent" value={formatCents(spend.spent)} />
-          <Figure label="Share" value={spend.share === null ? "—" : pct(spend.share)} hint={spend.total > 0 ? `of ${formatCents(spend.total)} bought` : "nothing bought"} />
+          <Figure label="Spent" value={<Amount>{formatCents(spend.spent)}</Amount>} />
+          <Figure label="Share" value={spend.share === null ? "—" : pct(spend.share)} hint={spend.total > 0 ? <>of <Amount>{formatCents(spend.total)}</Amount> bought</> : "nothing bought"} />
         </div>
       </Section>
 
@@ -105,13 +111,13 @@ export function ProductStats({ product, shops, all, obs, span }: { product: Prod
         <div className="grid grid-cols-2 gap-3">
           <Figure label="On promo" value={promo.frequency === null ? "—" : pct(promo.frequency)} hint={`${promo.promos} of ${promo.n} prices`} />
           <Figure label="Average discount" value={promo.avgDiscount === null ? "—" : pct(promo.avgDiscount)} hint="off the usual price" />
-          <Figure label="Promo saving" value={formatCents(promo.saving)} hint="on what I bought" />
+          <Figure label="Promo saving" value={<Amount>{formatCents(promo.saving)}</Amount>} hint="on what I bought" />
         </div>
       </Section>
 
       <Section title="Overpaid">
         <div className="grid grid-cols-2 gap-3">
-          <Figure label="Overpaid" value={formatCents(overpaid.total)} hint="against other shops' usual price" />
+          <Figure label="Overpaid" value={<Amount>{formatCents(overpaid.total)}</Amount>} hint="against other shops' usual price" />
           {overpaid.cheapest ? (
             <Figure
               label="Cheapest at"
@@ -121,7 +127,7 @@ export function ProductStats({ product, shops, all, obs, span }: { product: Prod
                   <span className="min-w-0 truncate">{shopName(overpaid.cheapest.shopId)}</span>
                 </span>
               }
-              hint={`${unit(overpaid.cheapest.unit)} · ${formatHuman(overpaid.cheapest.date)}`}
+              hint={<>{unit(overpaid.cheapest.unit)} · {formatHuman(overpaid.cheapest.date)}</>}
             />
           ) : (
             <Figure label="Cheapest at" value="—" hint="never overpaid in this span" />

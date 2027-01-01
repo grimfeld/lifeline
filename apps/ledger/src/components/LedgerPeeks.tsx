@@ -1,5 +1,5 @@
 import { useId, useMemo, useState } from "react";
-import { Badge, Button, Checkbox, CommitField, Label, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, cn, toast } from "@lifeline/ui";
+import { Amount, Badge, Button, Checkbox, CommitField, Label, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, cn, toast } from "@lifeline/ui";
 import { todayStr, type Document } from "@lifeline/core";
 import { ACCOUNT_FLAVORS, KIND_LABEL, type AccountFlavor, type LedgerAccount, type LedgerCategory, type Transaction } from "../domain/types";
 import { balanceOf, formatMonth, spentByCategory, targetFor, thisMonth } from "../domain/derive";
@@ -71,14 +71,14 @@ export function TransactionPeek({ doc }: { doc: Document }) {
   return (
     <div className="flex flex-col gap-4">
       <div className="flex items-baseline gap-2">
-        <span className={cn("text-2xl font-semibold tabular-nums", t.kind === "income" && "text-success")}>
+        <span className={cn("font-amount text-2xl font-semibold whitespace-nowrap tabular-nums", t.kind === "income" && "text-success")}>
           {t.kind === "expense" ? "−" : t.kind === "income" ? "+" : ""}
           {amount}
         </span>
         <Badge variant="secondary">{KIND_LABEL[t.kind]}</Badge>
       </div>
       <div className="grid grid-cols-2 gap-3">
-        <CommitField label="Amount" inputMode="decimal" value={editAmount(Number(t.amount) || 0)} onCommit={(text) => editTransaction(t, { amount: cents(text, { signed: t.kind === "adjustment" }) })} />
+        <CommitField className="[&_input]:font-amount" label="Amount" inputMode="decimal" value={editAmount(Number(t.amount) || 0)} onCommit={(text) => editTransaction(t, { amount: cents(text, { signed: t.kind === "adjustment" }) })} />
         <CommitField label="Day" type="date" required value={t.date ?? ""} onCommit={(date) => editTransaction(t, { date })} />
       </div>
       {t.kind !== "transfer" && <CommitField label="Payee" value={t.payee ?? ""} placeholder="Albert Heijn" onCommit={(payee) => editTransaction(t, { payee })} />}
@@ -126,7 +126,7 @@ export function AccountPeek({ doc }: { doc: Document }) {
   return (
     <div className="flex flex-col gap-4">
       <div className="flex items-baseline gap-2">
-        <span className={cn("text-2xl font-semibold tabular-nums", balance < 0 && "text-destructive")}>{formatSigned(balance)}</span>
+        <span className={cn("font-amount text-2xl font-semibold whitespace-nowrap tabular-nums", balance < 0 && "text-destructive")}>{formatSigned(balance)}</span>
         <Badge variant="secondary" className="capitalize">
           {a.flavor}
         </Badge>
@@ -134,7 +134,7 @@ export function AccountPeek({ doc }: { doc: Document }) {
       </div>
       <div className="grid grid-cols-2 gap-3">
         <PickField label="Kind" value={a.flavor} options={ACCOUNT_FLAVORS.map((f) => ({ value: f, label: f }))} className="capitalize" onPick={(flavor) => editAccount(a, { flavor: flavor as AccountFlavor })} />
-        <CommitField label="Opening balance" inputMode="decimal" value={editAmount(Number(a.openingBalance) || 0)} onCommit={(text) => editAccount(a, { openingBalance: cents(text, { signed: true, empty: 0 }) })} />
+        <CommitField className="[&_input]:font-amount" label="Opening balance" inputMode="decimal" value={editAmount(Number(a.openingBalance) || 0)} onCommit={(text) => editAccount(a, { openingBalance: cents(text, { signed: true, empty: 0 }) })} />
       </div>
       <div className="flex flex-col gap-1">
         <span className="text-muted-foreground text-xs font-medium">Latest</span>
@@ -146,7 +146,7 @@ export function AccountPeek({ doc }: { doc: Document }) {
               <li key={t.id} className="flex justify-between gap-3 border-b py-1 last:border-0">
                 <span className="text-muted-foreground w-20 shrink-0 tabular-nums">{t.date}</span>
                 <span className="min-w-0 flex-1 truncate">{t.payee || KIND_LABEL[t.kind]}</span>
-                <span className="shrink-0 tabular-nums">{t.kind === "adjustment" ? formatSigned(t.amount) : formatCents(t.amount)}</span>
+                <span className="font-amount shrink-0 whitespace-nowrap tabular-nums">{t.kind === "adjustment" ? formatSigned(t.amount) : formatCents(t.amount)}</span>
               </li>
             ))}
           </ul>
@@ -180,7 +180,7 @@ export function CategoryPeek({ doc }: { doc: Document }) {
       </div>
       <div className="grid grid-cols-2 gap-3">
         <CommitField label="Group" value={c.group ?? ""} placeholder="Fixed costs" onCommit={(group) => editCategory(c, { group })} />
-        <CommitField label="Monthly target" inputMode="decimal" value={c.target ? editAmount(Number(c.target) || 0) : ""} placeholder="400" onCommit={(text) => editCategory(c, { target: cents(text, { empty: 0 }) })} />
+        <CommitField className="[&_input]:font-amount" label="Monthly target" inputMode="decimal" value={c.target ? editAmount(Number(c.target) || 0) : ""} placeholder="400" onCommit={(text) => editCategory(c, { target: cents(text, { empty: 0 }) })} />
       </div>
       {c.kind === "expense" && (
         <label className="flex items-center gap-2 text-sm">
@@ -193,15 +193,15 @@ export function CategoryPeek({ doc }: { doc: Document }) {
           <span className="text-muted-foreground text-xs font-medium capitalize">{formatMonth(month)}</span>
           {target > 0 ? (
             <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm">
-              <Row label="Target">{formatCents(target)}</Row>
-              <Row label="Spent">{formatCents(spent)}</Row>
+              <Row label="Target"><Amount>{formatCents(target)}</Amount></Row>
+              <Row label="Spent"><Amount>{formatCents(spent)}</Amount></Row>
               <Row label={left < 0 ? "Over" : "Left"}>
-                <span className={cn("font-medium tabular-nums", left < 0 && "text-destructive")}>{formatCents(Math.abs(left))}</span>
+                <span className={cn("font-amount font-medium whitespace-nowrap tabular-nums", left < 0 && "text-destructive")}>{formatCents(Math.abs(left))}</span>
               </Row>
             </dl>
           ) : (
             <p className="text-sm">
-              {formatCents(spent)} spent — <span className="text-muted-foreground">no target, so the Budget claims nothing about it.</span>
+              <Amount>{formatCents(spent)}</Amount> spent — <span className="text-muted-foreground">no target, so the Budget claims nothing about it.</span>
             </p>
           )}
         </div>
