@@ -182,7 +182,7 @@ export function RegisterScreen() {
           {uncategorized.length > 0 && (
             <div className="flex items-center gap-2 rounded-md border border-warning/50 bg-warning/10 px-3 py-1.5 text-sm">
               {/* The inbox is cleared in Categorize, one at a time (spec #950); the Uncategorized filter stays in the filters. */}
-              <Link to={CATEGORIZE_HREF} className="focus-visible:ring-ring/50 min-w-0 flex-1 rounded-sm outline-none hover:underline focus-visible:ring-[3px]">
+              <Link to={CATEGORIZE_HREF} className="focus-visible:ring-ring/(--focus-share) min-w-0 flex-1 rounded-sm outline-none hover:underline focus-visible:ring-3">
                 {uncategorized.length} uncategorized transaction{uncategorized.length === 1 ? "" : "s"} — the import inbox. Categorize them one at a time.
               </Link>
               <Button size="sm" variant="outline" onClick={() => void sweepInbox()}>

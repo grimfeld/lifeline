@@ -313,7 +313,7 @@ export function CategorizeScreen() {
 
               {/* The Categories go two to a row only where this column, narrower beside the list, has room for two names and their figures. */}
               {choices.length > 0 ? (
-                <div data-categorize-choices role="group" aria-label="Categories" aria-describedby={whatId} tabIndex={-1} className="focus-visible:ring-ring/50 grid grid-cols-[repeat(auto-fill,minmax(min(100%,18rem),1fr))] gap-2 rounded-lg outline-none focus-visible:ring-[3px]">
+                <div data-categorize-choices role="group" aria-label="Categories" aria-describedby={whatId} tabIndex={-1} className="focus-visible:ring-ring/(--focus-share) grid grid-cols-[repeat(auto-fill,minmax(min(100%,18rem),1fr))] gap-2 rounded-lg outline-none focus-visible:ring-3">
                   {choices.map((c) => {
                     const first = c.id === suggested;
                     const at = others.indexOf(c);
@@ -328,7 +328,7 @@ export function CategorizeScreen() {
                         disabled={saving}
                         onClick={() => void pick(shown, c)}
                         className={cn(
-                          "focus-visible:ring-ring/50 flex min-h-11 items-center gap-3 rounded-lg border px-3 py-2 text-left text-sm outline-none focus-visible:ring-[3px] disabled:opacity-50",
+                          "focus-visible:ring-ring/(--focus-share) flex min-h-11 items-center gap-3 rounded-lg border px-3 py-2 text-left text-sm outline-none focus-visible:ring-3 disabled:opacity-50",
                           first ? "bg-primary text-primary-foreground hover:bg-primary/90 border-transparent py-3 text-base col-span-full" : "hover:bg-accent",
                         )}
                       >
@@ -449,7 +449,7 @@ function WaitingList({ waiting, shown, onChoose }: { waiting: Transaction[]; sho
               aria-current={t.id === shown ? "true" : undefined}
               onClick={() => onChoose(t.id)}
               className={cn(
-                "hover:bg-accent focus-visible:ring-ring/50 flex min-h-11 w-full items-baseline gap-3 rounded-lg border px-3 py-2 text-left text-sm outline-none focus-visible:ring-[3px]",
+                "hover:bg-accent focus-visible:ring-ring/(--focus-share) flex min-h-11 w-full items-baseline gap-3 rounded-lg border px-3 py-2 text-left text-sm outline-none focus-visible:ring-3",
                 t.id === shown && "bg-accent border-input",
               )}
             >
