@@ -9,7 +9,7 @@ import { workLocally } from "./support/journal";
  * next, what would be left and the focus after each act are
  * `categorize.test.ts`'s and `CategorizeScreen.test.tsx`'s.
  */
-test("files one Transaction and skips one", async ({ page }) => {
+test("files one Transaction, skips one and files one by its key", async ({ page }) => {
   await page.goto("/app/ledger/categorize");
   await workLocally(page);
   // Dated after anything else the store holds, so they come first (newest first).
@@ -39,4 +39,9 @@ test("files one Transaction and skips one", async ({ page }) => {
   const categoryOf = (id: string) => inCore(page, async (core, docId: string) => ((await core.getDocument(docId)) as unknown as { categoryId: string }).categoryId, id);
   expect(await categoryOf(ids.bakery)).toBe(ids.food);
   expect(await categoryOf(ids.cinema)).toBe("");
+
+  // By key, in the shell's front Window (ADR 0133): nothing is suggested, so 1 is the first Category.
+  await page.keyboard.press("1");
+  await expect(main.getByRole("status")).toContainText("Filed E2E Garage under E2E Food");
+  expect(await categoryOf(ids.garage)).toBe(ids.food);
 });

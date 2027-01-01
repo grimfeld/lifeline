@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import "fake-indexeddb/auto";
+import { act, type ReactElement } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { getDocument, putDocument } from "@lifeline/core";
 import { click, control, has, peekTests, settle, showWithToasts, until } from "@lifeline/parts/testing";
@@ -42,7 +43,7 @@ async function seed(...docs: Record<string, unknown>[]): Promise<string[]> {
 }
 
 /** A ledger with two Categories, one filed Bakery visit (history) and three waiting: Bakery newest, then Cinema, then Garage. */
-async function inbox() {
+async function inbox(wrap = (screen: ReactElement) => screen) {
   const ids = await seed(
     account,
     expense("Food", 20_000),
@@ -52,13 +53,15 @@ async function inbox() {
     spend("Cinema", "2026-03-15", 2_000),
     spend("Garage", "2026-03-10", 9_000),
   );
-  await showWithToasts(<CategorizeScreen />);
+  await showWithToasts(wrap(<CategorizeScreen />));
   await until(() => shownPayee() === "Bakery");
   return { food: ids[1]!, fun: ids[2]!, bakery: ids[4]!, cinema: ids[5]!, garage: ids[6]! };
 }
 
 const shownPayee = () => document.querySelector("[data-categorize-payee]")?.textContent ?? "";
 const choices = () => [...document.querySelectorAll<HTMLElement>("[data-categorize-choices] button")];
+/** The Categories as a group: where focus goes when none is suggested. */
+const categoriesGroup = () => document.querySelector("[data-categorize-choices]");
 const status = () => document.querySelector("[role=status]")?.textContent ?? "";
 const categoryOf = async (id: string) => (await getDocument<Transaction>(id))?.categoryId;
 
@@ -92,13 +95,13 @@ describe("the Transaction shown", () => {
 });
 
 describe("a pick", () => {
-  it("files the Transaction and shows the next, with keyboard focus on its first Category and the result read out", async () => {
+  it("files the Transaction and shows the next, with keyboard focus on its Categories (none is suggested) and the result read out", async () => {
     const { bakery, food } = await inbox();
     await click(choices()[0]!);
     expect(await until(() => shownPayee() === "Cinema")).toBe(true);
     expect(await categoryOf(bakery)).toBe(food);
     expect(status()).toMatch(/Filed Bakery under Food/);
-    expect(document.activeElement).toBe(choices()[0]);
+    expect(document.activeElement).toBe(categoriesGroup());
     expect(document.body.textContent).toContain("2 waiting");
   });
 
@@ -130,7 +133,7 @@ describe("Skip", () => {
     await click(control("Skip", "button"));
     expect(await until(() => shownPayee() === "Cinema")).toBe(true);
     expect(status()).toMatch(/Skipped Bakery/);
-    expect(document.activeElement).toBe(choices()[0]);
+    expect(document.activeElement).toBe(categoriesGroup());
     expect(document.body.textContent).toContain("3 waiting");
     await click(choices()[0]!);
     await until(() => shownPayee() === "Garage");
@@ -162,5 +165,170 @@ describe("with nothing waiting", () => {
     await showWithToasts(<CategorizeScreen />);
     await until(() => shownPayee() === "Bakery");
     expect(await until(() => has("New category", "button"))).toBe(true);
+  });
+});
+
+/** Press `key` where the keyboard is (or on `on`); whether the browser would still do what it does with it. */
+async function press(key: string, init: KeyboardEventInit = {}, on: Element = document.activeElement ?? document.body): Promise<boolean> {
+  let left = true;
+  await act(async () => void (left = on.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true, ...init }))));
+  await settle();
+  return left;
+}
+
+describe("from the keyboard", () => {
+  it("Enter takes the suggestion", async () => {
+    const { bakery, food } = await inbox();
+    await press("Enter");
+    expect(await until(() => shownPayee() === "Cinema")).toBe(true);
+    expect(await categoryOf(bakery)).toBe(food);
+    expect(status()).toMatch(/Filed Bakery under Food/);
+  });
+
+  it("1 picks the first Category after the suggestion", async () => {
+    const { bakery, fun } = await inbox();
+    await press("1");
+    expect(await until(() => shownPayee() === "Cinema")).toBe(true);
+    expect(await categoryOf(bakery)).toBe(fun);
+  });
+
+  it("S skips", async () => {
+    const { bakery } = await inbox();
+    await press("s");
+    expect(await until(() => shownPayee() === "Cinema")).toBe(true);
+    expect(status()).toMatch(/Skipped Bakery/);
+    expect(await categoryOf(bakery)).toBe("");
+  });
+
+  /** Nothing was filed and nothing moved on. */
+  async function untouched(bakery: string) {
+    await settle(50);
+    expect(shownPayee()).toBe("Bakery");
+    expect(await categoryOf(bakery)).toBe("");
+    expect(status()).toBe("");
+  }
+
+  /** Put `html` on the page, outside Categorize, as a portal or the shell would. */
+  function add(html: string): HTMLElement {
+    const holder = document.body.appendChild(document.createElement("div"));
+    holder.innerHTML = html;
+    return holder.firstElementChild as HTMLElement;
+  }
+
+  const KEYS = ["Enter", "1", "s"];
+
+  it.each([
+    ["a field", "<input />"],
+    ["a text area", "<textarea></textarea>"],
+    ["a select", "<select></select>"],
+    ["an editor", '<div contenteditable="true" tabindex="0"></div>'],
+  ])("does nothing while you type in %s", async (_, html) => {
+    const { bakery } = await inbox();
+    const field = add(html);
+    for (const key of KEYS) expect(await press(key, {}, field)).toBe(true);
+    await untouched(bakery);
+  });
+
+  it.each(["dialog", "alertdialog", "menu"])("does nothing with a %s open, as the palette is a dialog", async (role) => {
+    const { bakery } = await inbox();
+    add(`<div role="${role}"></div>`);
+    for (const key of KEYS) expect(await press(key)).toBe(true);
+    await untouched(bakery);
+  });
+
+  it.each(["ctrlKey", "altKey", "metaKey"])("does nothing with %s held", async (held) => {
+    const { bakery } = await inbox();
+    for (const key of KEYS) expect(await press(key, { [held]: true })).toBe(true);
+    await untouched(bakery);
+  });
+
+  it("does nothing for a key held down, or one something else took", async () => {
+    const { bakery } = await inbox();
+    for (const key of KEYS) await press(key, { repeat: true });
+    const taken = add("<div></div>");
+    taken.addEventListener("keydown", (e) => e.preventDefault());
+    for (const key of KEYS) await press(key, {}, taken);
+    await untouched(bakery);
+  });
+
+  it("does nothing when another Window is the front one, or its own is covered or under a full-screen page", async () => {
+    // The shell's Window and the Hub around it (ADR 0133), as they mark themselves.
+    const { bakery, food } = await inbox((screen) => (
+      <div data-hub>
+        <section data-window="module:money">{screen}</section>
+      </div>
+    ));
+    const hub = document.querySelector("[data-hub]")!;
+    const win = document.querySelector("[data-window]")!;
+    for (const key of KEYS) expect(await press(key)).toBe(true);
+    await untouched(bakery);
+    win.setAttribute("data-front", "");
+    hub.setAttribute("inert", "");
+    for (const key of KEYS) expect(await press(key)).toBe(true);
+    await untouched(bakery);
+    hub.removeAttribute("inert");
+    await press("Enter");
+    expect(await until(async () => (await categoryOf(bakery)) === food)).toBe(true);
+  });
+
+  it("leaves Enter to a focused button, which presses that button and nothing else", async () => {
+    const { bakery } = await inbox();
+    const skip = control("Skip", "button");
+    skip.focus();
+    expect(await press("Enter")).toBe(true);
+    await untouched(bakery);
+  });
+
+  it("picks among the first nine after the suggestion, however many Categories there are", async () => {
+    const names = ["A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K"];
+    const ids = await seed(account, ...names.map((n) => expense(n)), spend("Bakery", "2026-02-01", 500, "$11"), spend("Bakery", "2026-03-20", 1_250));
+    await showWithToasts(<CategorizeScreen />);
+    await until(() => shownPayee() === "Bakery");
+    // K is suggested; A to I are 1 to 9, and J has no key.
+    expect(choices().map((c) => c.getAttribute("aria-keyshortcuts"))).toEqual(["Enter", "1", "2", "3", "4", "5", "6", "7", "8", "9", null]);
+    expect(await press("0")).toBe(true);
+    await press("9");
+    expect(await until(async () => (await categoryOf(ids[13]!)) === ids[9])).toBe(true);
+  });
+
+  it("does nothing on Enter when there is no suggestion: keyboard focus is on the Categories, not on one of them", async () => {
+    const { cinema, food } = await inbox();
+    await press("Enter");
+    await until(() => shownPayee() === "Cinema");
+    expect(document.activeElement?.getAttribute("aria-label")).toBe("Categories");
+    await press("Enter");
+    await settle(50);
+    expect(shownPayee()).toBe("Cinema");
+    expect(await categoryOf(cinema)).toBe("");
+    // With none suggested, 1 is the first Category.
+    await press("1");
+    expect(await until(async () => (await categoryOf(cinema)) === food)).toBe(true);
+  });
+
+  it("reads the digit off the key's place where the layout types something else there (AZERTY)", async () => {
+    const { bakery, fun } = await inbox();
+    await press("&", { code: "Digit1" });
+    expect(await until(async () => (await categoryOf(bakery)) === fun)).toBe(true);
+  });
+
+  it("shows the keys, without changing what the buttons are called", async () => {
+    await inbox();
+    const hints = () => [...document.querySelectorAll("kbd")].map((k) => k.textContent);
+    expect(hints()).toEqual(["Enter", "1", "S"]);
+    expect(control("Skip", "button").getAttribute("aria-keyshortcuts")).toBe("S");
+  });
+
+  it("on a phone, shows no keys and takes none", async () => {
+    const wide = window.matchMedia;
+    window.matchMedia = (query: string) => ({ ...wide(query), matches: query.includes("max-width") }) as MediaQueryList;
+    try {
+      const { bakery } = await inbox();
+      expect(document.querySelector("kbd")).toBeNull();
+      expect(document.querySelector("[aria-keyshortcuts]")).toBeNull();
+      for (const key of KEYS) expect(await press(key)).toBe(true);
+      await untouched(bakery);
+    } finally {
+      window.matchMedia = wide;
+    }
   });
 });

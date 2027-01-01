@@ -116,13 +116,20 @@ export async function stored(id: string, key: string): Promise<unknown> {
   return (await getDocument(id))?.[key];
 }
 
+/** The text of `el` less what is hidden from a screen reader (a key hint). */
+function spokenText(el: Element): string {
+  const copy = el.cloneNode(true) as Element;
+  copy.querySelectorAll("[aria-hidden='true']").forEach((hidden) => hidden.remove());
+  return copy.textContent ?? "";
+}
+
 /** What a screen reader names `el`: its aria-label, what labels it, else its text. */
 function nameOf(el: HTMLElement): string {
   const by = el.getAttribute("aria-labelledby");
   const labels = "labels" in el ? [...((el as HTMLInputElement).labels ?? [])] : [];
   const name =
     el.getAttribute("aria-label") ??
-    (by ? by.split(" ").map((i) => document.getElementById(i)?.textContent ?? "").join(" ") : labels.length ? labels.map((l) => l.textContent).join(" ") : el.textContent);
+    (by ? by.split(" ").map((i) => document.getElementById(i)?.textContent ?? "").join(" ") : labels.length ? labels.map((l) => l.textContent).join(" ") : spokenText(el));
   return (name ?? "").replace(/\s+/g, " ").trim();
 }
 
