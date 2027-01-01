@@ -100,8 +100,10 @@ test("on the desk, a right-click on a Chore in Upcoming still opens its menu", a
 test("a Base filter on a date is added by picking the day", async ({ page }) => {
   await page.goto("/base/task");
   await workLocally(page);
-  // On a phone the Base's filters sit behind its Filters button.
-  const addFilter = page.getByRole("button", { name: "Filter", exact: true });
+  // The Base's own Filter: on the desk the Calendar's Window, open behind its page, has one too.
+  // On a phone the Base's filters sit in the sheet behind its Filters button.
+  const filters = page.locator("[data-full-page]").or(page.getByRole("dialog", { name: "Filters" }));
+  const addFilter = filters.getByRole("button", { name: "Filter", exact: true });
   await showPhoneFilters(page, "Filters", addFilter);
   await addFilter.click();
   await page.getByRole("combobox", { name: "Field" }).click();
