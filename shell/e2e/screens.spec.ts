@@ -4,7 +4,7 @@ import { test } from "./support/test";
 import AxeBuilder from "@axe-core/playwright";
 import { encodeHandoff } from "@lifeline/handoff";
 import { CORE_URL, LONG_WORD, longText } from "./support/seed";
-import { inCore } from "./support/core";
+import { inCore, type Core } from "./support/core";
 import { breakDocumentWrites } from "./support/saves";
 import { openPalette } from "./support/palette";
 import { expectNoBrokenLayout, layoutProblems } from "./support/layout";
@@ -95,8 +95,10 @@ async function spendLongest(page: Page) {
     },
     longText("Allowance"),
   );
+  await inCore(page, longestLedger, longText("Account"));
   const main = page.locator("main");
   await expect(main.locator("[data-spend-again-entry]")).toHaveCount(1);
+  await expectFiguresOnOneLine(page);
   await main.locator("[data-spend-allowance]").filter({ hasText: "-€" }).locator("button[aria-expanded]").click();
   await expect(main.locator("[data-spend-spends]")).toBeVisible();
   for (const one of await main.locator("[data-spend-left], [data-spend-facts] > span, [data-spend-again-amount]").all()) {
@@ -104,6 +106,55 @@ async function spendLongest(page: Page) {
     const line = await one.evaluate((el) => parseFloat(getComputedStyle(el).lineHeight));
     expect(box.height, `"${await one.textContent()}" stays on one line`).toBeLessThan(line * 1.5);
   }
+}
+
+/**
+ * The Ledger at its longest, for the month's figures beside Spend (spec #949): an
+ * Account and a Category named at length, a net worth and a month's spending in the
+ * billions, against a Target as large.
+ */
+async function longestLedger(core: Core, name: string) {
+  const today = core.todayStr();
+  const huge = 99_999_999_999;
+  const account = await core.putDocument({ type: "ledger_account", title: name, flavor: "checking", openingBalance: -huge, archived: false });
+  const category = await core.putDocument({ type: "ledger_category", title: name, kind: "expense", group: "", target: huge, accumulating: false });
+  await core.putDocument({ type: "ledger_transaction", title: "", kind: "expense", date: today, amount: huge, categoryId: category.id, accountId: account.id, payee: name });
+}
+
+/** On the desk, each of the month's figures beside Spend, and how net worth moved, stays whole on one line (ADR 0065). */
+async function expectFiguresOnOneLine(page: Page) {
+  if ((page.viewportSize()?.width ?? 0) < 768) return;
+  const figures = page.locator("main [data-spend-figures]");
+  await expect(figures.getByText("Net worth", { exact: true })).toBeVisible();
+  for (const one of await figures.locator("dd > span, [data-net-worth-move] > span").all()) {
+    const box = (await one.boundingBox())!;
+    const line = await one.evaluate((el) => parseFloat(getComputedStyle(el).lineHeight));
+    expect(box.height, `"${await one.textContent()}" stays on one line`).toBeLessThan(line * 1.5);
+  }
+}
+
+/**
+ * Money's Spend at its longest in a 320 px Window on the desk (spec #949, ADR 0065):
+ * the month's figures go under Spend, and nothing scrolls sideways.
+ */
+async function spendInNarrowWindow(page: Page) {
+  if ((page.viewportSize()?.width ?? 0) < 768) return;
+  await workLocally(page);
+  // A second Module from the Hub's index opens at 60% of the stage, in front; then it is sized down to the least a Window takes.
+  await page.getByRole("navigation", { name: "Hub" }).getByRole("link", { name: "Money" }).click();
+  const win = page.getByRole("region", { name: "Money", exact: true });
+  await expect(win).toBeVisible();
+  const c = (await win.locator("[data-window-corner]").boundingBox())!;
+  await page.mouse.move(c.x + 4, c.y + 4);
+  await page.mouse.down();
+  await page.mouse.move(c.x - 2000, c.y + 4, { steps: 5 });
+  await page.mouse.up();
+  await expect.poll(async () => Math.round((await win.boundingBox())!.width)).toBe(320);
+  await spendLongest(page);
+  const main = win.locator("main");
+  await expect(main.locator("[data-spend-figures]")).toBeVisible();
+  expect(await main.evaluate((el) => el.scrollWidth - el.clientWidth), "Spend scrolls sideways").toBeLessThanOrEqual(0);
+  await expectFiguresOnOneLine(page);
 }
 
 /**
@@ -2231,6 +2282,7 @@ const SCREENS: ScreenCase[] = [
   { name: "Money", path: "/module/money", afterOpen: workLocally },
   { name: "Money · Spend at its longest", path: "/module/money", afterOpen: spendLongest },
   { name: "Money · Spend keyed in", path: "/module/money", afterOpen: spendKeyed },
+  { name: "Money · Spend in a 320px Window", path: "/calendar", afterOpen: spendInNarrowWindow },
   { name: "Money · Spend with ended allowances", path: "/module/money", afterOpen: spendEnded(true) },
   { name: "Money · Spend with ended allowances, none running", path: "/module/money", afterOpen: spendEnded(false) },
   { name: "Money · Overview", path: "/module/money/overview", afterOpen: workLocally },
