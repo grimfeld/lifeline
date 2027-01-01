@@ -249,12 +249,6 @@ describe("Look up", () => {
 const thisMonth = () => `${todayStr().slice(0, 7)}-01`;
 const allowanceDoc = (name: string, amount: number, over: Record<string, unknown> = {}) => ({ type: "pocket_allowance", title: "", name, period: "month", from: thisMonth(), to: "", amount, emoji: "", color: "", ...over });
 const spendDoc = (allowanceId: string, amount: number, label = "", date = todayStr()) => ({ type: "pocket_spend", title: "", allowanceId, amount, date, label });
-/** A day `n` days from today, as Core writes days. */
-const dayFrom = (n: number) => {
-  const d = new Date();
-  d.setDate(d.getDate() + n);
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-};
 
 describe("Spend", () => {
   const rowsOf = (main: Element) => [...main.querySelectorAll("[data-spend-allowance]")];
@@ -267,7 +261,7 @@ describe("Spend", () => {
 
   it("shows each running Allowance with what is left, what was given, the days left counting today and how much that is a day", async () => {
     // A custom span of three days, today counted: €10.00 left is €3.33 a day, rounded down.
-    const trip = await putDocument(allowanceDoc("Trip", 1_500, { period: "custom", from: todayStr(), to: dayFrom(2) }));
+    const trip = await putDocument(allowanceDoc("Trip", 1_500, { period: "custom", from: todayStr(), to: addDays(todayStr(), 2) }));
     await putDocument(spendDoc(trip.id, 500));
     const d = await drawn("/module/money");
     const row = rowNamed(d.main, "Trip");
@@ -300,8 +294,8 @@ describe("Spend", () => {
 
   it("lists only the running Allowances, not the ended or upcoming ones", async () => {
     await putDocument(allowanceDoc("Now", 1_000));
-    await putDocument(allowanceDoc("Ended", 1_000, { period: "custom", from: dayFrom(-10), to: dayFrom(-1) }));
-    await putDocument(allowanceDoc("Later", 1_000, { period: "custom", from: dayFrom(1), to: dayFrom(5) }));
+    await putDocument(allowanceDoc("Ended", 1_000, { period: "custom", from: addDays(todayStr(), -10), to: addDays(todayStr(), -1) }));
+    await putDocument(allowanceDoc("Later", 1_000, { period: "custom", from: addDays(todayStr(), 1), to: addDays(todayStr(), 5) }));
     const d = await drawn("/module/money");
     expect(rowsOf(d.main).map((r) => r.querySelector("[data-spend-name]")?.textContent)).toEqual(["Now"]);
   });
@@ -411,7 +405,7 @@ describe("Spend", () => {
 
     it("dates the Spend yesterday and gives it what it was for when asked, then puts both back", async () => {
       // Started today, so yesterday falls before it: a Spend's day is free of its Allowance's period (ADR 0081).
-      const a = await putDocument(allowanceDoc("Trip", 30_000, { period: "custom", from: todayStr(), to: dayFrom(3) }));
+      const a = await putDocument(allowanceDoc("Trip", 30_000, { period: "custom", from: todayStr(), to: addDays(todayStr(), 3) }));
       const d = await drawn("/module/money");
       await key("4", "00");
       type(labelField(), "Pizza");
@@ -444,6 +438,17 @@ describe("Spend", () => {
       expect(labelField().value).toBe("Cake");
       expect(day("Yesterday").getAttribute("aria-checked")).toBe("true");
       expect(await spends()).toEqual([]);
+    });
+
+    it("says an overspent Allowance ran out, not that the amount keyed in goes over", async () => {
+      const a = await putDocument(allowanceDoc("Coffee", 1_000));
+      await putDocument(spendDoc(a.id, 1_250));
+      const d = await drawn("/module/money");
+      await key("5", "0", "0");
+      const row = rowNamed(d.main, "Coffee");
+      expect(left(d.main, "Coffee")).toBe(squash(eur(-750)));
+      expect(row.textContent).toContain("Ran out");
+      expect(row.textContent).not.toContain("Goes over");
     });
 
     it("with nothing keyed in, a tap still opens the Allowance's Spends", async () => {
@@ -644,14 +649,14 @@ describe("Spend", () => {
     });
 
     it("is not there when no Allowance is running", async () => {
-      await putDocument(allowanceDoc("Ended", 1_000, { period: "custom", from: dayFrom(-10), to: dayFrom(-1) }));
+      await putDocument(allowanceDoc("Ended", 1_000, { period: "custom", from: addDays(todayStr(), -10), to: addDays(todayStr(), -1) }));
       await drawn("/module/money");
       expect(document.querySelector("[data-pad]")).toBeNull();
     });
   });
 
   it("with no Allowance running, offers New allowance", async () => {
-    await putDocument(allowanceDoc("Ended", 1_000, { period: "custom", from: dayFrom(-10), to: dayFrom(-1) }));
+    await putDocument(allowanceDoc("Ended", 1_000, { period: "custom", from: addDays(todayStr(), -10), to: addDays(todayStr(), -1) }));
     const d = await drawn("/module/money");
     expect(rowsOf(d.main)).toEqual([]);
     await click(button(d.main, "New allowance")!);
