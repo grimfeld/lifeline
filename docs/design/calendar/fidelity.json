@@ -1,0 +1,63 @@
+{
+  "reference": "reference.html",
+  "reference_view": "#place={place}&look={look}&theme={theme}",
+  "reference_scope": ".cal",
+  "looks": [
+    "pro",
+    "play"
+  ],
+  "themes": [
+    "dark",
+    "light"
+  ],
+  "viewports": {
+    "window": {
+      "width": 1000,
+      "height": 680
+    },
+    "full": {
+      "width": 1440,
+      "height": 900
+    },
+    "phone": {
+      "width": 400,
+      "height": 800
+    }
+  },
+  "settle_ms": 700,
+  "places": {
+    "day": {},
+    "day-now": {},
+    "day-late": {},
+    "three-day": {},
+    "week": {},
+    "week-fill": {},
+    "week-pick": {},
+    "month": {},
+    "month-move": {},
+    "month-work": {},
+    "upcoming": {
+      "app": "/calendar?view=upcoming"
+    },
+    "events": {},
+    "templates": {},
+    "blockers": {},
+    "settings": {},
+    "filter": {},
+    "unplaced": {},
+    "house-upcoming": {
+      "app": "/module/house/calendar?view=upcoming"
+    },
+    "house-month": {
+      "app": "/module/house/calendar?view=month"
+    }
+  },
+  "app": {
+    "serve": "VITE_DEMO=1 pnpm exec vite build --outDir dist/fidelity --emptyOutDir --logLevel warn && pnpm exec vite preview --outDir dist/fidelity --port 4317 --strictPort",
+    "cwd": "shell",
+    "url": "http://localhost:4317",
+    "timeout": 300,
+    "init": "(() => { const t = '{theme}'; try { localStorage.setItem('lifeline:scheme:' + (localStorage.getItem('lifeline.workspace.current') || 'first'), t); } catch (e) { /* storage refused: the first paint stays dark */ } for (const m of ['put', 'add']) { const f = IDBObjectStore.prototype[m]; IDBObjectStore.prototype[m] = function (v, ...r) { if (this.name === 'workspaces' && v && typeof v === 'object') v = { ...v, appearance: { ...v.appearance, scheme: t } }; return f.call(this, v, ...r); }; } })()",
+    "scope": "main"
+  }
+}

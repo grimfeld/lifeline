@@ -1636,6 +1636,26 @@ async function taskPeekFromBlock(page: Page) {
 }
 
 /**
+ * Upcoming with a work row: a Task with the longest title a person could give it,
+ * on the day after tomorrow, and a Time block for it tomorrow — its row has the
+ * block's time, the title, a tick and "→ its day" (ADR 0151).
+ */
+async function upcomingWithWork(page: Page) {
+  await workLocally(page);
+  const title: string = await page.evaluate(
+    async ({ coreUrl, blockDay, day, title }) => {
+      const core = await import(/* @vite-ignore */ coreUrl);
+      const task = await core.putDocument({ type: "task", title, status: "active", date: day, completedOn: null, recurrence: null, notes: "", tags: [], estimate: 90 });
+      await core.addTimeBlock("tasks", task.id, blockDay, { start: "14:00", end: "15:30" });
+      return title;
+    },
+    { coreUrl: CORE_URL, blockDay: dayFromToday(1), day: dayFromToday(2), title: longText("A task") },
+  );
+  await expect(page.getByRole("button", { name: `Complete ${title}`, exact: true })).toBeVisible();
+  await expect(page.getByRole("button").filter({ hasText: title }).getByText(/^→ /)).toBeVisible();
+}
+
+/**
  * A Task's chip on the Month, clicked: the Task's Peek with its Time block
  * section carrying the chip's actions (Complete, Push, Move to day…, Unplace) —
  * a phone's way to them — and the longest title a person could give it.
@@ -2376,7 +2396,7 @@ async function openRowMoment(page: Page) {
 
 const SCREENS: ScreenCase[] = [
   // Core destinations.
-  { name: "Calendar · Upcoming", path: "/calendar?view=upcoming" },
+  { name: "Calendar · Upcoming", path: "/calendar?view=upcoming", afterOpen: upcomingWithWork },
   { name: "Calendar · Day", path: "/calendar?view=day" },
   { name: "Calendar · Day · Event dialog at an hour", path: `/calendar?view=day&d=${QUICK_ADD_DAY}`, afterOpen: quickAddOpen },
   { name: "Calendar · 3 Day", path: "/calendar?view=3day" },
@@ -2420,6 +2440,7 @@ const SCREENS: ScreenCase[] = [
   // Modules.
   { name: "House", path: "/module/house", afterOpen: workLocally },
   { name: "House · Calendar", path: "/module/house/calendar" },
+  { name: "House · Calendar · Upcoming", path: "/module/house/calendar?view=upcoming" },
   { name: "Projects", path: "/module/tasks" },
   { name: "Culture", path: "/module/culture", afterOpen: workLocally },
   { name: "Culture · nothing in progress", path: "/module/culture", afterOpen: cultureNothingInProgress },
