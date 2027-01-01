@@ -2111,6 +2111,8 @@ const SCREENS: ScreenCase[] = [
   { name: "Culture · the longest game", path: "/module/culture", afterOpen: cultureLongest("game") },
   { name: "Culture · Settings", path: "/module/culture/settings", afterOpen: workLocally },
   { name: "Money", path: "/module/money", afterOpen: workLocally },
+  { name: "Money · Overview", path: "/module/money/overview", afterOpen: workLocally },
+  { name: "Money · Settings", path: "/module/money/settings", afterOpen: workLocally },
   { name: "Progress", path: "/module/progress", afterOpen: workLocally },
   { name: "Knowledge · Today", path: "/module/languages", afterOpen: workLocally },
   { name: "Knowledge · Today · no Topics", path: "/module/languages", afterOpen: todayWithoutTopics },
