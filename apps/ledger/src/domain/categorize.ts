@@ -104,3 +104,27 @@ export function suggestionFor(t: Transaction, index: PayeeCategory[], rules: Cat
   if (!s) return null;
   return s.confidence === "rule" && rule ? { categoryId: s.categoryId, why: "rule", rule } : { categoryId: s.categoryId, why: "history" };
 }
+
+/** What one Auto-categorize sweep would do to an inbox. */
+export interface Sweep {
+  filings: { id: string; categoryId: string }[];
+  /** Left alone by a never rule. */
+  vetoed: number;
+  /** How many the sweep looked at. */
+  total: number;
+}
+
+/**
+ * The Auto-categorize sweep's choices over the uncategorized (ADR 0040):
+ * what rules and history know is filed, never-ruled payees are left alone.
+ * The button's count and the filing both read this, so they can't disagree.
+ */
+export function sweepOf(inbox: Transaction[], index: PayeeCategory[], rules: CategorizeRule[]): Sweep {
+  const sweep: Sweep = { filings: [], vetoed: 0, total: inbox.length };
+  for (const t of inbox) {
+    const s = suggestionFor(t, index, rules);
+    if (s?.why === "never") sweep.vetoed++;
+    else if (s) sweep.filings.push({ id: t.id, categoryId: s.categoryId });
+  }
+  return sweep;
+}

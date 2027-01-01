@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Allocation, CategorizeRule, LedgerCategory, Transaction } from "./types";
-import { afterPick, afterSkip, afterUndo, choicesFor, FRESH, leftAfter, shownOf, showing, suggestionFor, waitingOf, type CategorizeState } from "./categorize";
+import { afterPick, afterSkip, afterUndo, choicesFor, FRESH, leftAfter, shownOf, showing, suggestionFor, sweepOf, waitingOf, type CategorizeState } from "./categorize";
 import { payeeCategoryIndex } from "./suggest";
 
 function tx(id: string, partial: Partial<Transaction> = {}): Transaction {
@@ -170,5 +170,25 @@ describe("the suggestion", () => {
 
   it("is nothing for a payee neither rules nor history know", () => {
     expect(suggestionFor(tx("t", { payee: "Bakery" }), index, [])).toBeNull();
+  });
+});
+
+describe("the Auto-categorize sweep", () => {
+  const history = [tx("h", { payee: "Bakery", categoryId: "food", date: "2026-02-01" })];
+  const index = payeeCategoryIndex(history);
+  const rules = [rule({ match: "cinema", categoryId: "fun", kind: "expense" }), rule({ match: "amazon", never: true })];
+  const inbox = [tx("1", { payee: "Bakery" }), tx("2", { payee: "Cinema" }), tx("3", { payee: "Amazon" }), tx("4", { payee: "Garage" }), tx("5", { payee: "" })];
+
+  it("files what a rule or history knows, by the rule's or history's Category", () => {
+    expect(sweepOf(inbox, index, rules).filings).toEqual([
+      { id: "1", categoryId: "food" },
+      { id: "2", categoryId: "fun" },
+    ]);
+  });
+
+  it("counts the never-ruled apart from those with nothing to go on, out of the whole inbox", () => {
+    const sweep = sweepOf(inbox, index, rules);
+    expect(sweep.vetoed).toBe(1);
+    expect(sweep.total).toBe(5);
   });
 });

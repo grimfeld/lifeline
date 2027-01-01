@@ -1,14 +1,15 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router";
-import { Button, Card, CardContent, cn, EmptyState, KeyHint, Page, PageHeader, useNarrow, usePageKeys, usePhone } from "@lifeline/ui";
+import { Button, Card, CardContent, Checkbox, cn, EmptyState, KeyHint, Label, Page, PageHeader, useNarrow, usePageKeys, usePhone } from "@lifeline/ui";
 import { formatHuman } from "@lifeline/core";
 import { Import, ListChecks, Pencil, Plus, SkipForward, Wand2 } from "lucide-react";
-import { afterPick, afterSkip, afterUndo, choicesFor, FRESH, leftAfter, showing, suggestionFor, waitingOf, type CategorizeState, type CategorizeSuggestion } from "../domain/categorize";
+import { afterPick, afterSkip, afterUndo, choicesFor, FRESH, leftAfter, showing, suggestionFor, sweepOf, waitingOf, type CategorizeState, type CategorizeSuggestion } from "../domain/categorize";
 import { formatCents } from "../domain/money";
-import { payeeCategoryIndex } from "../domain/suggest";
+import { normalizePayee, payeeCategoryIndex } from "../domain/suggest";
 import { looksLikePaypal } from "../domain/paypal";
 import { REGISTER_HREF, RULES_HREF, type LedgerAccount, type LedgerCategory, type Transaction } from "../domain/types";
-import { categorizeTransaction, useAccounts, useAllocations, useCategories, useCategorizeRules, useTransactions } from "../data/repo";
+import { categorizeTransaction, deleteRule, pinRule, useAccounts, useAllocations, useCategories, useCategorizeRules, useTransactions } from "../data/repo";
+import { autoCategorize } from "../data/autoCategorize";
 import { CategoryEditorDialog } from "../components/CategoryEditorDialog";
 import { ImportDialog } from "../components/ImportDialog";
 import { PaypalSweepDialog } from "../components/PaypalSweepDialog";
@@ -20,6 +21,8 @@ interface Result {
   failed?: boolean;
   /** The Transaction a pick filed, which Undo puts back. */
   undo?: Transaction;
+  /** The Categorize rule that pick made (Always for this payee), which Undo removes. */
+  ruleId?: string;
 }
 
 /** How a Transaction is named in what Categorize says. */
@@ -31,7 +34,9 @@ const nameOf = (t: Transaction) => t.payee || "This transaction";
  * suggested Category is first and largest, decided exactly as the
  * Auto-categorize sweep decides it; each expense Category says what would be
  * left in the Transaction's month. A pick files it and shows the next, with
- * Undo; Skip leaves it waiting, behind the rest. After each act the keyboard
+ * Undo; Skip leaves it waiting, behind the rest. Always for this payee makes
+ * a pick a Categorize rule too, and Auto-categorize files all it can at once
+ * (`data/autoCategorize.ts`, as the Transactions banner does). After each act the keyboard
  * focus goes to what comes next, and the result is read out.
  *
  * Around it: Edit, Rules and, for a PayPal payee, Name PayPal payees; at the
@@ -50,6 +55,8 @@ export function CategorizeScreen() {
   const [state, setState] = useState<CategorizeState>(FRESH);
   const [result, setResult] = useState<Result | null>(null);
   const [saving, setSaving] = useState(false);
+  /** Always for this payee: asked before the pick, off for each Transaction. */
+  const [always, setAlways] = useState(false);
   const [newCategory, setNewCategory] = useState(false);
   const [importing, setImporting] = useState<LedgerAccount | undefined>();
   const [editing, setEditing] = useState<Transaction | undefined>();
@@ -77,12 +84,17 @@ export function CategorizeScreen() {
   const others = suggested ? choices.slice(1) : choices;
   const left = useMemo(() => (shown ? leftAfter(categories, allocations, transactions, shown) : new Map<string, number | null>()), [categories, allocations, transactions, shown]);
 
+  /** What Auto-categorize would do now: the button's count, and what it files. */
+  const sweep = useMemo(() => sweepOf(waiting, index, rules), [waiting, index, rules]);
+
+  useEffect(() => setAlways(false), [shown?.id]);
+
   useEffect(() => {
     const want = focusAfter.current;
     if (!want || (want !== "next" && shown?.id !== want)) return;
     focusAfter.current = null;
     focusNext();
-  }, [shown, waiting.length]);
+  }, [shown, waiting.length, result]);
 
   useEffect(() => {
     const over = openedOver.current;
@@ -109,7 +121,7 @@ export function CategorizeScreen() {
 
   /** A row of the desk's list. */
   function choose(id: string) {
-    if (id === shown?.id) return;
+    if (saving || id === shown?.id) return;
     focusAfter.current = id;
     setState((s) => showing(s, id));
   }
@@ -121,32 +133,65 @@ export function CategorizeScreen() {
       await categorizeTransaction(t.id, c.id);
     } catch {
       setResult({ text: `Couldn't file ${nameOf(t)} under ${c.title}. It's still here to try again.`, failed: true });
-      return;
-    } finally {
       setSaving(false);
+      return;
     }
+    const filed: Result = { text: `Filed ${nameOf(t)} under ${c.title}.`, undo: t };
+    // The filing stands whether or not a rule can be made of it.
+    if (always) {
+      try {
+        filed.ruleId = await pinRule(t.payee, c.id);
+        filed.text = `Filed ${nameOf(t)} under ${c.title}, always for this payee.`;
+      } catch (e) {
+        filed.text += ` No rule made: ${e instanceof Error ? e.message : String(e)}.`;
+        filed.failed = true;
+      }
+    }
+    setSaving(false);
+    setAlways(false);
     focusAfter.current = "next";
     setState((s) => afterPick(s, t.id));
-    setResult({ text: `Filed ${nameOf(t)} under ${c.title}.`, undo: t });
+    setResult(filed);
   }
 
-  async function undo(t: Transaction) {
+  async function undo(t: Transaction, ruleId?: string) {
     if (saving) return;
     setSaving(true);
     try {
       await categorizeTransaction(t.id, "");
     } catch {
       setResult({ text: `Couldn't undo: ${nameOf(t)} keeps its Category.`, failed: true });
-      return;
-    } finally {
       setSaving(false);
+      return;
     }
+    const back: Result = { text: `${nameOf(t)} is back, uncategorized.` };
+    if (ruleId) {
+      try {
+        await deleteRule(ruleId);
+        back.text = `${nameOf(t)} is back, uncategorized, and its rule is gone.`;
+      } catch {
+        back.text += " Its rule couldn't be removed: delete it in Rules.";
+        back.failed = true;
+      }
+    }
+    setSaving(false);
     focusAfter.current = t.id;
     setState((s) => afterUndo(s, t.id));
-    setResult({ text: `${nameOf(t)} is back, uncategorized.` });
+    setResult(back);
+  }
+
+  async function sweepInbox() {
+    if (saving) return;
+    setSaving(true);
+    const { text, tone, filed } = await autoCategorize(sweep);
+    setSaving(false);
+    focusAfter.current = "next";
+    setState((s) => filed.reduce(afterPick, s));
+    setResult({ text, failed: tone === "error" });
   }
 
   function skip(t: Transaction) {
+    if (saving) return;
     focusAfter.current = "next";
     setState((s) => afterSkip(s, t.id));
     setResult({ text: `Skipped ${nameOf(t)}. It comes round again once the rest are done.` });
@@ -186,8 +231,9 @@ export function CategorizeScreen() {
         <p className="text-muted-foreground text-sm tabular-nums">{waiting.length} waiting</p>
       </div>
 
-      <div className={cn("grid items-start gap-4", !phone && shown && "cq-md:grid-cols-[minmax(0,1fr)_20rem]")}>
-        <div className="grid gap-4">
+      {/* The list sits beside only while the page itself has room for both (24rem and 18rem), and below otherwise: a Window's width counts Money's places too, so a breakpoint would crush the Transaction. */}
+      <div className="flex flex-wrap items-start gap-4">
+        <div className="grid min-w-0 flex-[999_1_24rem] gap-4">
           {shown ? (
             <>
               <Card data-categorize-card className="py-4">
@@ -207,8 +253,16 @@ export function CategorizeScreen() {
                 </CardContent>
               </Card>
 
+              {choices.length > 0 && normalizePayee(shown.payee) && (
+                <Label data-categorize-always className="min-h-11 w-fit">
+                  <Checkbox checked={always} disabled={saving} onCheckedChange={(v) => setAlways(v === true)} />
+                  Always for this payee
+                </Label>
+              )}
+
+              {/* The Categories go two to a row only where this column, narrower beside the list, has room for two names and their figures. */}
               {choices.length > 0 ? (
-                <div data-categorize-choices role="group" aria-label="Categories" tabIndex={-1} className="focus-visible:ring-ring/50 grid gap-2 rounded-lg outline-none focus-visible:ring-[3px] cq-sm:grid-cols-2">
+                <div data-categorize-choices role="group" aria-label="Categories" tabIndex={-1} className="focus-visible:ring-ring/50 grid grid-cols-[repeat(auto-fill,minmax(min(100%,18rem),1fr))] gap-2 rounded-lg outline-none focus-visible:ring-[3px]">
                   {choices.map((c) => {
                     const first = c.id === suggested;
                     const at = others.indexOf(c);
@@ -223,7 +277,7 @@ export function CategorizeScreen() {
                         onClick={() => void pick(shown, c)}
                         className={cn(
                           "focus-visible:ring-ring/50 flex min-h-11 items-center gap-3 rounded-lg border px-3 py-2 text-left text-sm outline-none focus-visible:ring-[3px] disabled:opacity-50",
-                          first ? "bg-primary text-primary-foreground hover:bg-primary/90 border-transparent py-3 text-base cq-sm:col-span-2" : "hover:bg-accent",
+                          first ? "bg-primary text-primary-foreground hover:bg-primary/90 border-transparent py-3 text-base col-span-full" : "hover:bg-accent",
                         )}
                       >
                         <span className="min-w-0 flex-1">
@@ -252,6 +306,9 @@ export function CategorizeScreen() {
                 <Button variant="outline" size={narrow ? "touch" : "default"} className={cn(narrow && "flex-1")} aria-keyshortcuts={phone ? undefined : "S"} onClick={() => skip(shown)}>
                   <SkipForward /> Skip
                   {!phone && <KeyHint className="text-muted-foreground">S</KeyHint>}
+                </Button>
+                <Button variant="outline" size={narrow ? "touch" : "default"} className={cn(narrow && "flex-1")} disabled={saving} onClick={() => void sweepInbox()}>
+                  <Wand2 /> Auto-categorize ({sweep.filings.length})
                 </Button>
                 <Button
                   variant="outline"
@@ -295,7 +352,7 @@ export function CategorizeScreen() {
               {result?.text}
             </p>
             {result?.undo && (
-              <Button variant="outline" size={narrow ? "touch" : "sm"} onClick={() => void undo(result.undo!)}>
+              <Button variant="outline" size={narrow ? "touch" : "sm"} onClick={() => void undo(result.undo!, result.ruleId)}>
                 Undo
               </Button>
             )}
@@ -326,7 +383,7 @@ function Amount({ t, className }: { t: Transaction; className?: string }) {
 /** Every waiting Transaction, beside the shown one at the desk; choosing one shows it. */
 function WaitingList({ waiting, shown, onChoose }: { waiting: Transaction[]; shown: string; onChoose: (id: string) => void }) {
   return (
-    <section data-categorize-list aria-labelledby="categorize-waiting" className="grid min-w-0 gap-2">
+    <section data-categorize-list aria-labelledby="categorize-waiting" className="grid min-w-0 flex-[1_1_18rem] gap-2">
       <h2 id="categorize-waiting" className="text-muted-foreground text-sm font-medium">
         Waiting
       </h2>
