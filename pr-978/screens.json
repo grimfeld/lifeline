@@ -1,0 +1,42 @@
+[
+  {
+    "url": "https://github.com/grimfeld/lifeline/raw/ship-media/pr-978/01.png",
+    "caption": "Open Money (`/module/money`). It opens on Spend, with each running Allowance showing what is left, what was given, the days left and a day's worth. Spend is first in Money's places."
+  },
+  {
+    "url": "https://github.com/grimfeld/lifeline/raw/ship-media/pr-978/02.png",
+    "caption": "Open Overview from Money's places. It is at `/module/money/overview`, with its Cards as before."
+  },
+  {
+    "url": "https://github.com/grimfeld/lifeline/raw/ship-media/pr-978/03.png",
+    "caption": "Back on Spend, key in 1, 2, 5, 0 on the pad. It reads €12.50, and every Allowance shows what would be left; one that would go over says \"Goes over\"."
+  },
+  {
+    "url": "https://github.com/grimfeld/lifeline/raw/ship-media/pr-978/04.png",
+    "caption": "Type \"Lunch\" in What for, pick Yesterday, then tap an Allowance. The Spend is recorded, the pad clears, What for empties, the day goes back to Today, and a toast shows what is left with Undo."
+  },
+  {
+    "url": "https://github.com/grimfeld/lifeline/raw/ship-media/pr-978/05.png",
+    "caption": "Press Undo on the toast. That Spend is gone and the Allowance shows what it had before."
+  },
+  {
+    "url": "https://github.com/grimfeld/lifeline/raw/ship-media/pr-978/06.png",
+    "caption": "With nothing keyed in, tap an Allowance. Its Spends open in place, with Edit and Spend on another day; tapping a Spend opens it to edit or delete."
+  },
+  {
+    "url": "https://github.com/grimfeld/lifeline/raw/ship-media/pr-978/07.png",
+    "caption": "At the desk, with Money's Window focused, type digits, Backspace and Escape. They work the pad; typing in What for or with the palette open, they don't."
+  },
+  {
+    "url": "https://github.com/grimfeld/lifeline/raw/ship-media/pr-978/08.png",
+    "caption": "Below the Allowances on the desk, the \"Not Pocket?\" row offers Transaction, Price and Receipt."
+  },
+  {
+    "url": "https://github.com/grimfeld/lifeline/raw/ship-media/pr-978/09.png",
+    "caption": "On a 400 × 800 phone, open Money. Four Allowances and the whole pad show without scrolling, the pad right above the Phone dock, and there is no \"Not Pocket?\" row."
+  },
+  {
+    "url": "https://github.com/grimfeld/lifeline/raw/ship-media/pr-978/10.png",
+    "caption": "End or remove every running Allowance. Spend offers New allowance and shows no pad."
+  }
+]
