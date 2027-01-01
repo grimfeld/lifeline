@@ -139,6 +139,8 @@ month.
   spent counts as zero. Neither saves anything until **Set for**, and each is left out when it
   is zero.
 - **Usual** takes the month's own Target away, back to the Category's usual one.
+- On a phone the pad opens once you choose a Category, right above the buttons at the bottom of
+  the screen, with that Category still in view above it. **Cancel** closes it and changes nothing.
 - A chosen Category offers **Edit** (name, group, usual monthly Target, and **accumulating** — a
   pot that carries over from month to month; merge or delete) and **Transactions**, its
   Transactions in the Transactions place.

@@ -84,3 +84,47 @@ test("uncategorized spending leads to the Uncategorized Transactions, filtered",
   await expect(main.getByText("Corner shop")).toBeHidden();
   await expect(main.getByRole("button", { name: /^Uncategorized/ })).toHaveAttribute("aria-pressed", "true");
 });
+
+test("on a phone, the pad opens for a chosen Category, which stays above it, and Cancel closes it", { tag: "@phone" }, async ({ page }) => {
+  await page.setViewportSize({ width: 400, height: 800 });
+  await page.goto("/app/ledger/budget");
+  await workLocally(page);
+  await groceries(page);
+  // Enough Categories before it (by name) that Groceries is chosen from down a scrolled page.
+  await inCore(
+    page,
+    async (core) => {
+      for (let i = 0; i < 12; i++) await core.putDocument({ type: "ledger_category", title: `Bills ${i}`, kind: "expense", group: "", target: 1_000, accumulating: false });
+      await core.putDocument({ type: "ledger_category", title: "Salary", kind: "income", group: "", target: 0, accumulating: false });
+    },
+    undefined,
+  );
+  const main = page.locator("main");
+  const row = main.locator("[data-target-row]").filter({ hasText: "Groceries" });
+  await expect(main.locator("[data-target-row]")).toHaveCount(13);
+  const pad = page.locator("[data-pad]");
+  await expect(pad).toBeHidden();
+
+  await row.locator("[data-target-choose]").click();
+  await expect(pad).toBeInViewport({ ratio: 1 });
+  await expect(row.locator("[data-target-choose]")).toBeInViewport({ ratio: 1 });
+  // The Category above the pad, and the pad right above the Phone dock.
+  const padBox = (await pad.boundingBox())!;
+  const rowBox = (await row.boundingBox())!;
+  expect(rowBox.y + rowBox.height).toBeLessThanOrEqual(padBox.y);
+  const dock = (await page.locator("[data-phone-dock-line]").boundingBox())!;
+  expect(padBox.y + padBox.height).toBeLessThanOrEqual(dock.y + 1);
+  expect(dock.y - (padBox.y + padBox.height)).toBeLessThan(24);
+  // Every target is thumb-sized.
+  const targets = page.locator("main button, main a, [data-phone-dock-line] button");
+  for (const one of await targets.all()) {
+    const box = await one.boundingBox();
+    if (box) expect(box.height, `"${(await one.textContent()) || (await one.getAttribute("aria-label"))}" is at least 44 px high`).toBeGreaterThanOrEqual(43.5);
+  }
+
+  for (const k of ["5", "00"]) await pad.getByRole("button", { name: k, exact: true }).click();
+  await pad.getByRole("button", { name: "Cancel" }).click();
+  await expect(pad).toBeHidden();
+  await expect(row.locator("[data-target-of]")).toHaveText("of €400.00");
+  await expect(row.locator("[data-target-choose]")).toBeInViewport({ ratio: 1 });
+});

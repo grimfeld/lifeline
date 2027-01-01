@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import "fake-indexeddb/auto";
-import { describe, expect, it, vi } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { documentsTable, putDocument, todayStr } from "@lifeline/core";
 import { click, control, has, peekTests, showWithToasts, until } from "@lifeline/parts/testing";
 import { ledgerApp } from "../index";
@@ -243,5 +243,38 @@ describe("Targets", () => {
     expect(document.body.textContent).toContain("No expense categories yet");
     expect(buttonNamed(/New category/)).toBeTruthy();
     expect(document.querySelector("[data-pad]")).toBeNull();
+  });
+});
+
+describe("Targets on a phone", () => {
+  let desk: typeof window.matchMedia;
+  beforeAll(() => {
+    desk = window.matchMedia;
+    window.matchMedia = ((query: string) => ({ matches: query === "(max-width: 767px)", media: query, addEventListener() {}, removeEventListener() {} })) as unknown as typeof window.matchMedia;
+  });
+  afterAll(() => {
+    window.matchMedia = desk;
+  });
+
+  it("opens the pad only once a Category is chosen, and Cancel closes it, changing nothing", async () => {
+    await putDocument(categoryDoc("Food", { target: 40_000 }));
+    await drawn();
+    expect(document.querySelector("[data-pad]")).toBeNull();
+    await choose("Food");
+    expect(squash(pad().querySelector("[data-target-pad-name]")?.textContent)).toBe("Food");
+    await key("5", "00");
+    expect(of("Food")).toBe(squash(`of ${formatCents(500)}`));
+
+    await click(buttonNamed(/^Cancel$/)!);
+    expect(document.querySelector("[data-pad]")).toBeNull();
+    expect(row("Food").querySelector("[data-target-choose]")!.getAttribute("aria-pressed")).toBe("false");
+    expect(of("Food")).toBe(squash(`of ${formatCents(40_000)}`));
+    expect(await allocations()).toEqual([]);
+    // Focus goes back to the Category, not to the page's start.
+    expect(document.activeElement).toBe(row("Food").querySelector("[data-target-choose]"));
+
+    // Chosen again, what was keyed in is gone.
+    await choose("Food");
+    expect(amount()).toBe(eur(40_000));
   });
 });

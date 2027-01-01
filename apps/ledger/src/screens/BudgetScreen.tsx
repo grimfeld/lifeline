@@ -1,6 +1,6 @@
-import { useId, useMemo, useRef, useState, type Ref } from "react";
+import { useId, useLayoutEffect, useMemo, useRef, useState, type Ref } from "react";
 import { Link } from "react-router";
-import { Button, EmptyState, Page, PageHeader, PhoneDock, cn, useNarrow } from "@lifeline/ui";
+import { Button, EmptyState, Page, PageHeader, PhoneDock, cn, useNarrow, usePhone } from "@lifeline/ui";
 import { todayStr } from "@lifeline/core";
 import { AmountPad } from "@lifeline/parts";
 import { ChevronLeft, ChevronRight, List, Pencil, Plus } from "lucide-react";
@@ -33,7 +33,9 @@ export const UNCATEGORIZED_HREF = "/app/ledger?uncategorized=1";
  * Category opens its editor, as the Budget did.
  *
  * The pad sits beside the Categories in a wide container and under them in
- * a narrow one.
+ * a narrow one. On a phone it opens only once a Category is chosen, pinned
+ * right above the Phone dock as Spend's is, everything else scrolling in its
+ * own box above it with that Category kept in view; Cancel closes it.
  */
 export function BudgetScreen() {
   const categories = useCategories();
@@ -45,6 +47,9 @@ export function BudgetScreen() {
   const keyed = useKeyedTarget({ month, categories, allocations });
   const amountRef = useRef<HTMLOutputElement>(null);
   const listId = useId();
+  const phone = usePhone();
+  const narrow = useNarrow();
+  const bodyRef = useRef<HTMLDivElement>(null);
 
   const rows = useMemo(() => budgetRows(categories, allocations, transactions, month, keyed.live), [categories, allocations, transactions, month, keyed.live]);
   const inbox = uncategorizedSpent(transactions, month);
@@ -75,6 +80,28 @@ export function BudgetScreen() {
   const chosenSpent = rows.find((r) => r.category.id === chosenId)?.spent ?? 0;
   const chosenAverage = useMemo(() => (chosenId ? averageSpent(transactions, chosenId, month, todayStr()) : 0), [transactions, chosenId, month]);
 
+  // A phone's pad is there only with a Category chosen, and takes the bottom of the page from the rest.
+  const pinned = phone && !!chosenId;
+  const rowOf = (id: string) => [...(bodyRef.current?.querySelectorAll<HTMLElement>("[data-target-row]") ?? [])].find((r) => r.dataset.categoryId === id);
+  // The pad opening takes room: bring the chosen Category into what is left above it (its top, where its name is, if it is taller).
+  useLayoutEffect(() => {
+    const body = bodyRef.current;
+    const row = pinned && chosenId ? rowOf(chosenId) : undefined;
+    if (body && row) row.scrollIntoView({ block: row.offsetHeight > body.clientHeight ? "start" : "nearest" });
+  }, [pinned, chosenId]);
+
+  // Cancel goes with the pad, so focus goes back to the Category it was opened for, which scrolls it into view.
+  const [cancelled, setCancelled] = useState<string | undefined>();
+  useLayoutEffect(() => {
+    if (!cancelled) return;
+    rowOf(cancelled)?.querySelector<HTMLElement>("[data-target-choose]")?.focus();
+    setCancelled(undefined);
+  }, [cancelled]);
+  const cancel = () => {
+    setCancelled(chosenId);
+    keyed.choose(undefined);
+  };
+
   const list = (
     <section aria-labelledby={listId} className="grid min-w-0 content-start gap-4">
       <h2 id={listId} className="sr-only">
@@ -91,7 +118,7 @@ export function BudgetScreen() {
         </div>
       ))}
       <div>
-        <Button variant="outline" onClick={() => setAddOpen(true)}>
+        <Button variant="outline" size={narrow ? "touch" : "default"} onClick={() => setAddOpen(true)}>
           <Plus /> New category
         </Button>
       </div>
@@ -99,7 +126,7 @@ export function BudgetScreen() {
         <div className="grid min-w-0 gap-1.5">
           <h3 className="text-muted-foreground text-sm font-medium">Income</h3>
           {incomeCategories.map((c) => (
-            <button key={c.id} type="button" className="hover:bg-accent focus-visible:ring-ring/50 flex min-w-0 items-center gap-3 rounded-lg border px-3 py-2 text-left text-sm outline-none focus-visible:ring-[3px]" onClick={() => setEditing(c)}>
+            <button key={c.id} type="button" className="hover:bg-accent focus-visible:ring-ring/50 flex min-w-0 items-center gap-3 rounded-lg border px-3 py-2 text-left text-sm outline-none focus-visible:ring-[3px] cq-max-md:min-h-11" onClick={() => setEditing(c)}>
               <span className="min-w-0 flex-1">{c.title}</span>
               <span className="shrink-0 whitespace-nowrap tabular-nums">{formatCents(income.get(c.id) ?? 0)}</span>
               {c.target > 0 && <span className="text-muted-foreground shrink-0 text-xs whitespace-nowrap tabular-nums">expected {formatCents(c.target)}</span>}
@@ -111,53 +138,58 @@ export function BudgetScreen() {
   );
 
   return (
-    <Page width="wide">
+    // On a phone with the pad open, the page is exactly the height above the Phone dock, a column: the rest takes what the pad leaves and scrolls there. Shorter than the pad and a row, it overflows and the whole page scrolls, the pad with it.
+    <Page width="wide" className={cn(pinned && "flex h-full flex-col gap-3 pb-0")}>
       <PageHeader title="Targets">
         <PhoneDock order={1}>
-          <Button size="icon-sm" variant="outline" onClick={() => setMonth((m) => monthAdd(m, -1))} aria-label="Previous month">
+          <Button size={phone ? "touch" : "icon-sm"} variant="outline" onClick={() => setMonth((m) => monthAdd(m, -1))} aria-label="Previous month">
             <ChevronLeft />
           </Button>
           <span className="w-40 text-center font-medium">{formatMonth(month)}</span>
-          <Button size="icon-sm" variant="outline" onClick={() => setMonth((m) => monthAdd(m, 1))} aria-label="Next month">
+          <Button size={phone ? "touch" : "icon-sm"} variant="outline" onClick={() => setMonth((m) => monthAdd(m, 1))} aria-label="Next month">
             <ChevronRight />
           </Button>
         </PhoneDock>
       </PageHeader>
 
-      <dl data-target-totals className="flex min-w-0 flex-wrap gap-x-6 gap-y-1 text-sm">
-        {figures.map(([name, cents]) => (
-          <div key={name} className="flex items-baseline gap-1 whitespace-nowrap">
-            <dt className="text-muted-foreground">{name}</dt>
-            <dd className={cn("font-medium tabular-nums", name === "Over" && cents > 0 && "text-destructive")}>{formatCents(cents)}</dd>
+      {/* The box gives the rows' focus rings room when it scrolls (p-1, taken back by -m-1). */}
+      <div ref={bodyRef} data-target-body className={cn("grid min-w-0 content-start gap-4", pinned && "-m-1 min-h-36 flex-1 overflow-y-auto p-1")}>
+        <dl data-target-totals className="flex min-w-0 flex-wrap gap-x-6 gap-y-1 text-sm">
+          {figures.map(([name, cents]) => (
+            <div key={name} className="flex items-baseline gap-1 whitespace-nowrap">
+              <dt className="text-muted-foreground">{name}</dt>
+              <dd className={cn("font-medium tabular-nums", name === "Over" && cents > 0 && "text-destructive")}>{formatCents(cents)}</dd>
+            </div>
+          ))}
+        </dl>
+
+        {inbox > 0 && (
+          <Link
+            data-target-uncategorized
+            to={UNCATEGORIZED_HREF}
+            className="border-warning/50 bg-warning/10 hover:bg-warning/20 focus-visible:ring-ring/50 flex min-h-11 min-w-0 flex-wrap items-center gap-x-2 rounded-lg border px-3 py-2 text-sm outline-none focus-visible:ring-[3px]"
+          >
+            <span>
+              Uncategorized spending this month: <span className="font-medium whitespace-nowrap tabular-nums">{formatCents(inbox)}</span>. It counts nowhere yet.
+            </span>
+            <span className="font-medium underline">Categorize it</span>
+          </Link>
+        )}
+
+        {rows.length === 0 ? (
+          <>
+            <EmptyState>No expense categories yet — Targets are set on them.</EmptyState>
+            {list}
+          </>
+        ) : (
+          // A wide container keeps the pad beside the Categories (18rem: a column wide enough for its keys and Set for the longest month); a narrower one puts it under them.
+          <div className="grid min-w-0 gap-4 cq-lg:grid-cols-[minmax(0,1fr)_18rem] cq-lg:items-start">
+            {list}
+            {!phone && <TargetPad keyed={keyed} month={month} spent={chosenSpent} average={chosenAverage} amountRef={amountRef} className="cq-lg:sticky cq-lg:top-4" />}
           </div>
-        ))}
-      </dl>
-
-      {inbox > 0 && (
-        <Link
-          data-target-uncategorized
-          to={UNCATEGORIZED_HREF}
-          className="border-warning/50 bg-warning/10 hover:bg-warning/20 focus-visible:ring-ring/50 flex min-h-11 min-w-0 flex-wrap items-center gap-x-2 rounded-lg border px-3 py-2 text-sm outline-none focus-visible:ring-[3px]"
-        >
-          <span>
-            Uncategorized spending this month: <span className="font-medium whitespace-nowrap tabular-nums">{formatCents(inbox)}</span>. It counts nowhere yet.
-          </span>
-          <span className="font-medium underline">Categorize it</span>
-        </Link>
-      )}
-
-      {rows.length === 0 ? (
-        <>
-          <EmptyState>No expense categories yet — Targets are set on them.</EmptyState>
-          {list}
-        </>
-      ) : (
-        // A wide container keeps the pad beside the Categories (18rem: a column wide enough for its keys and Set for the longest month); a narrower one puts it under them.
-        <div className="grid min-w-0 gap-4 cq-lg:grid-cols-[minmax(0,1fr)_18rem] cq-lg:items-start">
-          {list}
-          <TargetPad keyed={keyed} month={month} spent={chosenSpent} average={chosenAverage} amountRef={amountRef} className="cq-lg:sticky cq-lg:top-4" />
-        </div>
-      )}
+        )}
+      </div>
+      {pinned && <TargetPad keyed={keyed} month={month} spent={chosenSpent} average={chosenAverage} amountRef={amountRef} onCancel={cancel} dense className="shrink-0 pb-2" />}
 
       <CategoryEditorDialog open={addOpen} onOpenChange={setAddOpen} />
       <CategoryEditorDialog open={!!editing} onOpenChange={(o) => !o && setEditing(undefined)} category={editing} />
@@ -168,11 +200,11 @@ export function BudgetScreen() {
 /**
  * The pad, with the chosen Category's name and the Target it had above the
  * keys, then Spent and Average (each puts its amount on the pad, unsaved,
- * and is left out when zero), Set for the month shown and Usual. With no
- * Category chosen it
- * says to choose one, and its keys do nothing.
+ * and is left out when zero), Set for the month shown, Usual and, given
+ * `onCancel` (a phone, where the pad can be closed), Cancel. With no
+ * Category chosen it says to choose one, and its keys do nothing.
  */
-export function TargetPad({ keyed, month, spent, average, amountRef, dense = false, className }: { keyed: KeyedTargetState; month: MonthStr; /** The chosen Category's spending in the month shown. */ spent: number; /** Its `averageSpent`. */ average: number; amountRef?: Ref<HTMLOutputElement>; dense?: boolean; className?: string }) {
+export function TargetPad({ keyed, month, spent, average, amountRef, onCancel, dense = false, className }: { keyed: KeyedTargetState; month: MonthStr; /** The chosen Category's spending in the month shown. */ spent: number; /** Its `averageSpent`. */ average: number; amountRef?: Ref<HTMLOutputElement>; onCancel?: () => void; dense?: boolean; className?: string }) {
   // Thumb-sized in a narrow container, a phone's or a narrow Window's.
   const size = useNarrow() ? "touch" : "default";
   const chosen = keyed.chosen;
@@ -208,6 +240,11 @@ export function TargetPad({ keyed, month, spent, average, amountRef, dense = fal
               <Button size={size} variant="outline" onClick={() => void keyed.usual()}>
                 Usual
               </Button>
+              {onCancel && (
+                <Button size={size} variant="ghost" onClick={onCancel}>
+                  Cancel
+                </Button>
+              )}
             </div>
           </div>
         ) : (
