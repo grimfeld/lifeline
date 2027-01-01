@@ -3,10 +3,12 @@
 Your money in one place: what you believe is left this month, what the bank says happened, and
 what things cost at the shops.
 
-Money's places, in order: **Targets** (this month's Budget, where you set each Category's
+Money's places, in order: **Categorize** (the uncategorized Transactions, one at a time, with
+how many wait beside its name), **Targets** (this month's Budget, where you set each Category's
 Target), **Overview**, **Pocket**, **Transactions**, **Reports**, **Prices** and **Settings**.
 
-On a phone, Money's places are one row of tabs above the Phone bar: **Targets** and **Look up**.
+On a phone, Money's places are one row of tabs above the Phone bar: **Categorize**, **Targets** and
+**Look up**.
 **Look up** leads to every other place. At the top it shows your **net worth** (every open
 Account's balance added up; none until you have an Account) and **Budget used** (what you spent
 this month against the sum of your Targets, or only what you spent when no Category has a
@@ -47,8 +49,8 @@ On the **Transactions** page (four tabs):
 - **Transactions** — every Transaction, newest first, with search and filters (Account,
   Category, month, kind, sort). Filters sit behind **Filters** on a phone.
   - **Uncategorized** — the filter for imported Transactions with no Category yet. A banner
-    shows how many; tap it to see only those, or tap **Auto-categorize** to fill in Categories
-    from your rules and history.
+    shows how many; tap it to clear them in **Categorize**, or tap **Auto-categorize** to fill
+    in Categories from your rules and history.
 - **Accounts** — each Account with its balance. **New account**; **Reconcile** (type what the
   bank says; the difference is saved as an adjustment); **Import** (a CSV or OFX/QFX file
   exported from your bank — Lifeline never fetches it); the pencil edits or archives it.
@@ -84,6 +86,24 @@ Commands and Cards:
 - **Balances** — Card: every Account's balance, with net worth on top.
 - **Budget this month** — Card: what's available in each Category, worst first.
 - **Upcoming bills** — Card: the next due days of your Recurring series.
+
+### Categorize
+
+The **Categorize** place: the Transactions with no Category yet, one at a time, newest first.
+Beside its name, how many wait (the ones you skipped too).
+
+- The Transaction shown has its payee, amount, day, Account and note, and why a Category is
+  suggested: one of your Categorize rules, or history (the Category this payee last had). A
+  payee set to **never** says so, and gets no suggestion.
+- The suggested Category comes first and largest. Each expense Category shows what it would
+  have left in the month of the Transaction, or how much it would be over, or "No Target".
+  Income is offered income Categories only.
+- Tap a Category to file the Transaction there; the next one shows. **Undo** puts it back to
+  uncategorized and shows it again.
+- **Skip** leaves it waiting and shows the next. Skipped ones come round again once the rest
+  are filed.
+- With nothing waiting it says so, and offers **Import** (on your Account, or the Accounts tab
+  when you have several). With no Categories yet it offers **New category**.
 
 ### Budget
 
@@ -193,7 +213,7 @@ Through the Lifeline connector, Claude can:
 - Nothing goes in the Ledger before it happens: no planned payments. Upcoming bills are read off
   your history and disappear when the bank's import brings the real Transaction.
 - Imported Transactions without a Category are an inbox, not an error — clear them when you have
-  a minute; **Auto-categorize** does most of it.
+  a minute in **Categorize**; **Auto-categorize** does most of it.
 - An Account in use can't be deleted; archive it to keep its history out of the way.
 - Use an **accumulating** Category for things you save up for (holidays, car repairs). Pocket
   Allowances never roll over.

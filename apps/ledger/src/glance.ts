@@ -64,3 +64,13 @@ export function useLedgerGlance(): LedgerGlance {
     [accounts, categories, allocations, transactions, rules, series, today],
   );
 }
+
+/**
+ * How many Transactions wait in Categorize (spec #950): every uncategorized
+ * expense and income, the skipped ones too. Live, and lighter than the
+ * whole glance: a Module shows it beside its place wherever it is drawn.
+ */
+export function useWaitingCount(): number {
+  const transactions = useTransactions();
+  return useMemo(() => transactions.filter(isUncategorized).length, [transactions]);
+}

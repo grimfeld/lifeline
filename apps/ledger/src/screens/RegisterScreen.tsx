@@ -1,9 +1,9 @@
 import { useMemo, useState } from "react";
-import { useSearchParams } from "react-router";
+import { Link, useSearchParams } from "react-router";
 import { Badge, Button, Card, CardContent, Input, PhoneDock, PhoneFilters, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, TagChips, Tabs, TabsContent, TabsList, TabsTrigger, toast, usePhone, Tip, cn } from "@lifeline/ui";
 import { formatHuman, todayStr } from "@lifeline/core";
 import { ArrowLeftRight, Bell, BellOff, Import, Inbox, Landmark, ListChecks, Pencil, Plus, Scale, Search, Wand2 } from "lucide-react";
-import type { LedgerAccount, Series, Transaction } from "../domain/types";
+import { CATEGORIZE_HREF, type LedgerAccount, type Series, type Transaction } from "../domain/types";
 import { balanceOf, formatMonth, isUncategorized, monthOf } from "../domain/derive";
 import { formatCents, formatSigned, parseAmount } from "../domain/money";
 import { describeDueDay, isOverdue, openDues } from "../domain/recur";
@@ -202,9 +202,10 @@ export function RegisterScreen() {
         <TabsContent value="transactions" className="grid gap-3">
           {uncategorized.length > 0 && (
             <div className="flex items-center gap-2 rounded-md border border-warning/50 bg-warning/10 px-3 py-1.5 text-sm">
-              <button className="min-w-0 flex-1 text-left" onClick={() => setOnlyUncategorized(true)}>
-                {uncategorized.length} uncategorized transaction{uncategorized.length === 1 ? "" : "s"} — the import inbox. Click to clear it.
-              </button>
+              {/* The inbox is cleared in Categorize, one at a time (spec #950); the Uncategorized filter stays in the filters. */}
+              <Link to={CATEGORIZE_HREF} className="focus-visible:ring-ring/50 min-w-0 flex-1 rounded-sm outline-none hover:underline focus-visible:ring-[3px]">
+                {uncategorized.length} uncategorized transaction{uncategorized.length === 1 ? "" : "s"} — the import inbox. Categorize them one at a time.
+              </Link>
               <Button size="sm" variant="outline" onClick={() => void autoCategorize()}>
                 <Wand2 /> Auto-categorize
               </Button>

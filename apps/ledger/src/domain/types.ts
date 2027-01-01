@@ -11,6 +11,8 @@ export const RULE = "ledger_rule";
 export const REGISTER_HREF = "/app/ledger";
 export const RULES_HREF = `${REGISTER_HREF}?tab=rules`;
 export const BUDGET_HREF = "/app/ledger/budget";
+/** Categorize (spec #950): the uncategorized Transactions one at a time. */
+export const CATEGORIZE_HREF = "/app/ledger/categorize";
 export const REPORTS_HREF = "/app/ledger/reports";
 
 /** "YYYY-MM" — the Budget's unit of time. */
