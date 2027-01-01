@@ -10,7 +10,7 @@ where you set each Category's Target), **Overview**, **Pocket**, **Transactions*
 On a phone, Money's places are one row of tabs above the Phone bar: **Spend**, **Targets** and
 **Look up**.
 **Look up** leads to every other place. At the top it shows your **net worth** (every open
-Account's balance added up; none until you have an Account) and **Budget used** (what you spent
+Account's balance up to today added up; none until you have an Account) and **Budget used** (what you spent
 this month against the sum of your Targets, or only what you spent when no Category has a
 Target). Under those come **Overview**, **Transactions**, **Pocket**, **Accounts**,
 **Recurring**, **Rules**, **Reports** and **Prices**, each a row that opens it. Accounts,

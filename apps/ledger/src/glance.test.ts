@@ -36,6 +36,12 @@ describe("ledgerGlanceOf", () => {
     expect(ledgerGlanceOf({ ...empty, accounts: [account("old", 900, true)] }, TODAY).netWorthTrend).toBeUndefined();
   });
 
+  it("leaves a Transaction dated after today out of net worth, so it agrees with its trend", () => {
+    const g = ledgerGlanceOf({ ...empty, accounts: [account("a", 10_000)], transactions: [tx({ accountId: "a", amount: 2_000 }), tx({ accountId: "a", amount: 700, date: "2026-03-11" })] }, TODAY);
+    expect(g.netWorth).toBe(8_000);
+    expect(g.netWorthTrend?.at(-1)?.cents).toBe(g.netWorth);
+  });
+
   it("counts every rule of the user's own, the vetoes too", () => {
     expect(ledgerGlanceOf({ ...empty, rules: [rule("Shop"), rule("PayPal", true)] }, TODAY).rules).toBe(2);
   });
