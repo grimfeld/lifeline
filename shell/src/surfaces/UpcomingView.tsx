@@ -127,7 +127,7 @@ function Row({ color, lead, tick, menu, onMenu, children, onOpen, faded, late }:
  * Peek: an Event's, or a work item's; a work item's menu is also on a right-click.
  */
 export function UpcomingView({ ctx }: { ctx: CalendarCtx }) {
-  const { anchor, today, tags, openDay } = ctx;
+  const { anchor, today, tags, hidden, openDay } = ctx;
   const [from, setFrom] = useState(anchor);
   const [to, setTo] = useState(addDays(anchor, AHEAD_DAYS));
   // A new day in view (Today, the date picker) starts the list over from it.
@@ -136,9 +136,9 @@ export function UpcomingView({ ctx }: { ctx: CalendarCtx }) {
     setTo(addDays(anchor, AHEAD_DAYS));
   }, [anchor]);
 
-  const items = useSurfaceItems({ start: from, end: to }, { tags });
+  const items = useSurfaceItems({ start: from, end: to }, { tags, hidden });
   // Time blockers are bands on the hour-scaled Schedule, not things on a day (ADR 0027).
-  const timed = useTimedItems({ start: from, end: to }, { tags }).filter((t) => !t.background);
+  const timed = useTimedItems({ start: from, end: to }, { tags, hidden }).filter((t) => !t.background);
   const byDay = new Map<DateStr, DayRows>();
   const rows = (d: DateStr) => {
     let r = byDay.get(d);

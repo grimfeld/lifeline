@@ -30,7 +30,7 @@ test("the Calendar's places take it from view to view, to its Settings and back,
     tag,
   );
   const nav = places(page);
-  const filterOn = win(page).getByRole("button", { name: `Remove tag ${tag}` });
+  const filterOn = win(page).getByRole("button", { name: "Filter: 1, on", exact: true });
   await expect(nav.getByRole("link")).toHaveText(["Upcoming", "Day", "3 Day", "Week", "Month", "Events", "Settings"]);
   await expect(nav.getByRole("link", { name: "Week" })).toHaveAttribute("aria-current", "page");
   await expect(nav.locator("[aria-current=page]")).toHaveCount(1);
@@ -46,9 +46,11 @@ test("the Calendar's places take it from view to view, to its Settings and back,
   await expect(page).toHaveTitle("Calendar · Lifeline");
 
   // Filter by a Tag: it holds through Settings and Events and back.
-  await win(page).getByRole("button", { name: "Tags" }).click();
-  await win(page).getByRole("combobox", { name: "Filter by tag" }).fill(tag);
-  await win(page).getByRole("option", { name: `#${tag}` }).click();
+  await win(page).getByRole("button", { name: "Filter", exact: true }).click();
+  const filter = page.getByRole("dialog", { name: "Filter" });
+  await filter.getByRole("combobox", { name: "Filter by tag" }).fill(tag);
+  await page.getByRole("option", { name: `#${tag}` }).click();
+  await filter.getByRole("button", { name: "Done" }).click();
   await expect(filterOn).toBeVisible();
 
   await nav.getByRole("link", { name: "Settings" }).click();

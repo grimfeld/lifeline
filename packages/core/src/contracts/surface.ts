@@ -11,6 +11,7 @@ import { matchesTagFilter, type TagFilter } from "../tags";
 import { useTagFilter } from "./tagfilter";
 import { inSurfaceScope, useSurfaceScope } from "./scope";
 import { useStructuralMemo } from "../stable";
+import { shownOnCalendar, type CalendarKind } from "../calendarKinds";
 
 /**
  * A Schedulable item resolved for display. One item yields one row on its
@@ -131,9 +132,10 @@ function groupByItem(placements: Placement[]): Map<string, Placement[]> {
  * rows without `start`; hour-scaled ones and the Today feed draw the block
  * rows too (ADR 0028).
  */
-export function useSurfaceItems(range: { start: DateStr; end: DateStr }, opts?: { tags?: TagFilter }): SurfaceItem[] {
+export function useSurfaceItems(range: { start: DateStr; end: DateStr }, opts?: { tags?: TagFilter; hidden?: readonly CalendarKind[] }): SurfaceItem[] {
   const ambient = useTagFilter();
   const filter = opts?.tags ?? ambient;
+  const hidden = opts?.hidden;
   const scope = useSurfaceScope();
   const perProvider = useProviderItems(range);
   const placements = usePlacements();
@@ -151,13 +153,13 @@ export function useSurfaceItems(range: { start: DateStr; end: DateStr }, opts?: 
       const color = appById(provider.appId)?.color;
       const resolve: ResolveOptions = { ownsMoves: !!provider.move, overduePolicy: provider.overduePolicy, today, now };
       for (const item of items) {
-        if (!matchesTagFilter(item.tags, filter)) continue;
+        if (!matchesTagFilter(item.tags, filter) || !shownOnCalendar(item, hidden)) continue;
         for (const row of resolveItemRows(item, byItem.get(item.key) ?? [], resolve)) rows.push({ ...row, color });
       }
     }
     return rows.filter((i) => i.displayDate >= start && i.displayDate <= end);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [...perProvider.map((p) => p.items), placements, today, now, scope, filter, start, end]);
+  }, [...perProvider.map((p) => p.items), placements, today, now, scope, filter, hidden, start, end]);
   // Stable while nothing changed, so the surfaces' memos can hit.
   return useStructuralMemo(out);
 }
@@ -194,9 +196,10 @@ export async function surfaceItemsIn(range: { start: DateStr; end: DateStr }): P
  * ahead. Providers report pool items regardless of the queried range, so any
  * range works.
  */
-export function usePoolItems(opts?: { tags?: TagFilter }): PoolItem[] {
+export function usePoolItems(opts?: { tags?: TagFilter; hidden?: readonly CalendarKind[] }): PoolItem[] {
   const ambient = useTagFilter();
   const filter = opts?.tags ?? ambient;
+  const hidden = opts?.hidden;
   const today = todayStr();
   const now = nowClock();
   const scope = useSurfaceScope();
@@ -211,14 +214,14 @@ export function usePoolItems(opts?: { tags?: TagFilter }): PoolItem[] {
       for (const item of items) {
         const own = byItem.get(item.key) ?? [];
         if (!isPoolItem(item, own, !!provider.move)) continue;
-        if (!matchesTagFilter(item.tags, filter)) continue;
+        if (!matchesTagFilter(item.tags, filter) || !shownOnCalendar(item, hidden)) continue;
         const blocksAhead = own.filter((pl) => isBlock(pl) && blockAhead(pl, today, now)).length;
         rows.push({ ...item, color, blocksAhead });
       }
     }
     return rows;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [...perProvider.map((p) => p.items), placements, today, now, scope, filter]);
+  }, [...perProvider.map((p) => p.items), placements, today, now, scope, filter, hidden]);
   return useStructuralMemo(out);
 }
 

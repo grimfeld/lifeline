@@ -5,6 +5,7 @@ import { matchesTagFilter, type TagFilter } from "../tags";
 import { useTagFilter } from "./tagfilter";
 import { inSurfaceScope, useSurfaceScope } from "./scope";
 import { useStructuralMemo } from "../stable";
+import { shownOnCalendar, type CalendarKind } from "../calendarKinds";
 
 /** "HH:MM" local wall-clock time. */
 export type TimeStr = string;
@@ -375,11 +376,13 @@ export interface SurfaceTimedItem extends TimedItem {
  * Read side of the Timed contract: every provider's items in range, colored
  * per App, narrowed by the ambient Tag filter (or an explicit one). Background
  * items (Time blocker bands, ADR 0027) are never filtered out: a band is the
- * hours around the content, not content.
+ * hours around the content, not content. `hidden` kinds (the general
+ * Calendar's Filter) are left out too; a band has no kind, so it stays.
  */
-export function useTimedItems(range: { start: DateStr; end: DateStr }, opts?: { tags?: TagFilter }): SurfaceTimedItem[] {
+export function useTimedItems(range: { start: DateStr; end: DateStr }, opts?: { tags?: TagFilter; hidden?: readonly CalendarKind[] }): SurfaceTimedItem[] {
   const ambient = useTagFilter();
   const filter = opts?.tags ?? ambient;
+  const hidden = opts?.hidden;
   const providers = timedProviders();
   // Hook order is stable: the provider list is fixed at compile time (ADR 0003).
   const perProvider = providers.map((p) => ({
@@ -396,12 +399,13 @@ export function useTimedItems(range: { start: DateStr; end: DateStr }, opts?: { 
       // Background bands (Time blockers) are the shape of the hours, not items,
       // so a Module's embedded Schedule keeps them whatever its scope (ADR 0057).
       for (const item of items) {
+        if (!shownOnCalendar(item, hidden)) continue;
         if (item.background || (scoped && matchesTagFilter(item.tags, filter))) rows.push({ ...item, color: item.color ?? color });
       }
     }
     return rows.sort((a, b) => a.date.localeCompare(b.date) || (a.start ?? "").localeCompare(b.start ?? "") || a.title.localeCompare(b.title));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [...perProvider.map((p) => p.items), scope, filter]);
+  }, [...perProvider.map((p) => p.items), scope, filter, hidden]);
   // Stable while nothing changed, so the surfaces' memos can hit.
   return useStructuralMemo(out);
 }
