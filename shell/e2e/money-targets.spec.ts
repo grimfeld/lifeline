@@ -65,3 +65,22 @@ test("a chosen Category's Transactions are one tap away", async ({ page }) => {
   await expect(page.locator("main").getByText("Corner shop")).toBeVisible();
   await expect(page.locator("main").getByRole("combobox").filter({ hasText: "Groceries" })).toBeVisible();
 });
+
+test("uncategorized spending leads to the Uncategorized Transactions, filtered", async ({ page }) => {
+  await page.goto("/app/ledger/budget");
+  await workLocally(page);
+  await groceries(page);
+  await inCore(
+    page,
+    async (core) => {
+      await core.putDocument({ type: "ledger_transaction", title: "", kind: "expense", date: core.todayStr(), amount: 1_234, accountId: "", fromAccountId: "", toAccountId: "", categoryId: "", payee: "Market stall", note: "", importId: "" });
+    },
+    undefined,
+  );
+  const main = page.locator("main");
+  await main.getByRole("link", { name: /Uncategorized spending/ }).click();
+  await expect(page).toHaveURL(/\/app\/ledger\?uncategorized=1/);
+  await expect(main.getByText("Market stall")).toBeVisible();
+  await expect(main.getByText("Corner shop")).toBeHidden();
+  await expect(main.getByRole("button", { name: /^Uncategorized/ })).toHaveAttribute("aria-pressed", "true");
+});

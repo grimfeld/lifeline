@@ -174,6 +174,27 @@ export function budgetRows(
   });
 }
 
+/** What is over in a month (Targets' top figure): the total by which the over Categories, pots included, are over. */
+export function totalOver(rows: BudgetRow[]): number {
+  return rows.reduce((s, r) => s + Math.max(0, -(r.available ?? 0)), 0);
+}
+
+/**
+ * Targets' Average (spec #951): what a Category cost a month over the three
+ * months before `month`, rounded up to the whole euro. Months before the
+ * ledger's first Transaction (of any kind) are not counted, nor are months
+ * after today's, which are not history yet; a month that is, with nothing
+ * spent, counts as zero. 0 when no month counts.
+ */
+export function averageSpent(transactions: Transaction[], categoryId: string, month: MonthStr, today: DateStr): number {
+  const first = transactions.reduce<MonthStr | null>((min, t) => (min === null || monthOf(t.date) < min ? monthOf(t.date) : min), null);
+  if (first === null) return 0;
+  const months = [1, 2, 3].map((n) => monthAdd(month, -n)).filter((m) => m >= first && m <= thisMonth(today));
+  if (months.length === 0) return 0;
+  const spent = months.reduce((s, m) => s + (spentByCategory(transactions, m).get(categoryId) ?? 0), 0);
+  return Math.ceil(spent / (months.length * 100)) * 100;
+}
+
 /**
  * Budget used in a month: everything spent (the uncategorized too) against
  * the sum of its Targets, as the Budget's own totals read. With no Targets

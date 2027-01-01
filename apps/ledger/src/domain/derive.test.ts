@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Allocation, LedgerAccount, LedgerCategory, Transaction } from "./types";
-import { balanceOf, budgetRows, budgetUsed, monthAdd, monthName, netWorth, payeeIndex, spentByCategory, targetFor, transferCounterparts, uncategorizedSpent } from "./derive";
+import { averageSpent, balanceOf, budgetRows, budgetUsed, monthAdd, monthName, netWorth, payeeIndex, spentByCategory, targetFor, totalOver, transferCounterparts, uncategorizedSpent } from "./derive";
 
 function tx(partial: Partial<Transaction>): Transaction {
   return {
@@ -155,6 +155,53 @@ describe("monthName", () => {
   it("names the year too for a month of another year", () => {
     expect(monthName("2027-01", "2026-12-31")).toBe(long("2027-01", true));
     expect(monthName("2025-12", "2026-01-01")).toBe(long("2025-12", true));
+  });
+});
+
+describe("averageSpent (Targets' Average: the three months before the month shown)", () => {
+  const food = (date: string, amount: number) => tx({ categoryId: "food", date, amount });
+  const old = tx({ kind: "income", date: "2025-01-05", amount: 1 });
+
+  it("averages the three months before, leaving out the month shown and older ones", () => {
+    const ts = [food("2025-11-30", 99_900), food("2025-12-01", 10_000), food("2026-01-15", 20_000), food("2026-02-28", 30_000), food("2026-03-01", 99_900), tx({ categoryId: "fun", date: "2026-02-01", amount: 500 })];
+    expect(averageSpent(ts, "food", "2026-03", "2026-03-10")).toBe(20_000);
+  });
+
+  it("is zero with nothing spent, and with no history before the month shown", () => {
+    expect(averageSpent([old], "food", "2026-03", "2026-03-10")).toBe(0);
+    expect(averageSpent([], "food", "2026-03", "2026-03-10")).toBe(0);
+    expect(averageSpent([food("2026-03-02", 5_000)], "food", "2026-03", "2026-03-10")).toBe(0);
+  });
+
+  it("divides by the months since the ledger's first Transaction, of any kind, when there are fewer than three", () => {
+    expect(averageSpent([food("2026-02-20", 30_000)], "food", "2026-03", "2026-03-10")).toBe(30_000);
+    const first = tx({ kind: "transfer", date: "2026-01-31", amount: 1, fromAccountId: "a", toAccountId: "b" });
+    expect(averageSpent([first, food("2026-02-20", 30_000)], "food", "2026-03", "2026-03-10")).toBe(15_000);
+  });
+
+  it("counts a month in the history with nothing spent as zero", () => {
+    expect(averageSpent([old, food("2026-02-20", 30_000)], "food", "2026-03", "2026-03-10")).toBe(10_000);
+  });
+
+  it("rounds up to the whole euro", () => {
+    expect(averageSpent([old, food("2026-02-20", 10_000)], "food", "2026-03", "2026-03-10")).toBe(3_400);
+    expect(averageSpent([old, food("2026-02-20", 1)], "food", "2026-03", "2026-03-10")).toBe(100);
+  });
+
+  it("leaves out of the divisor the months that haven't begun", () => {
+    const ts = [old, food("2026-02-20", 30_000), food("2026-03-01", 10_000)];
+    // Shown May: February and March count, April hasn't begun.
+    expect(averageSpent(ts, "food", "2026-05", "2026-03-10")).toBe(20_000);
+    expect(averageSpent(ts, "food", "2027-01", "2026-03-10")).toBe(0);
+  });
+});
+
+describe("totalOver", () => {
+  it("is the total by which the over Categories, pots included, are over; an untracked one is never over", () => {
+    const cats = [category("food", { target: 10_000 }), category("fun", { target: 10_000 }), category("misc"), category("trip", { target: 5_000, accumulating: true, createdAt: "2026-03-01" })];
+    const ts = [tx({ categoryId: "food", amount: 12_500 }), tx({ categoryId: "fun", amount: 100 }), tx({ categoryId: "misc", amount: 900 }), tx({ categoryId: "trip", amount: 8_000 })];
+    expect(totalOver(budgetRows(cats, [], ts, "2026-03"))).toBe(5_500);
+    expect(totalOver([])).toBe(0);
   });
 });
 

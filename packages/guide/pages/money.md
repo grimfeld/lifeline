@@ -124,6 +124,8 @@ Commands and Cards:
 The Budget, with a pad: the **Targets** place. One month at a time; page with the arrows to any
 month.
 
+- At the top: the month's **Income**, what was **Spent** (the uncategorized too), the **Targets**
+  added up, and **Over**, by how much the Categories that are over (pots included) are over.
 - Each expense Category shows what was spent, its Target and what's left (a pot shows what's in
   it). Over says so, in red. A Category with no Target just shows what was spent. **(pot)** marks
   an accumulating Category, **this month only** a month with its own Target.
@@ -131,13 +133,19 @@ month.
   left move as you type, with the Target it had beside the amount. Nothing is saved until
   **Set for** the month shown ("Set for December"), which changes that month only; a keyed 0 is a
   Target of zero for that month.
+- **Spent** puts what the Category cost this month on the pad, and **Average** what it cost a
+  month over the three months before the one shown, rounded up to the whole euro. Months before
+  your first Transaction, and months that haven't started, aren't counted; a month with nothing
+  spent counts as zero. Neither saves anything until **Set for**, and each is left out when it
+  is zero.
 - **Usual** takes the month's own Target away, back to the Category's usual one.
 - A chosen Category offers **Edit** (name, group, usual monthly Target, and **accumulating** — a
   pot that carries over from month to month; merge or delete) and **Transactions**, its
   Transactions in the Transactions place.
 - Tap an income Category to edit it.
 - **New category** adds one. A Category in use can't be deleted — merge it into another instead.
-- Uncategorized spending is shown on its own: it counts nowhere until you categorize it.
+- Uncategorized spending is shown on its own: it counts in no Category until you categorize it.
+  Tap it to open the Transactions place with the **Uncategorized** filter on.
 
 ### Reports
 
