@@ -3,7 +3,7 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { LIFELINE_THEME, themeById, type Theme } from "@lifeline/core";
 import { contrast, over, parse, wornTokens, type Rgba } from "@lifeline/ui/src/styles/contrast";
-import { MONEY_LOOKS, PRO_THEME } from "./moneyLooks";
+import { MONEY_LOOKS, PLAY_THEME, PRO_THEME } from "./moneyLooks";
 
 // Money's looks (spec #953). Every case below runs over every look in
 // `MONEY_LOOKS`, light and dark, so a new look is proved by joining the list.
@@ -13,8 +13,8 @@ const looks = MONEY_LOOKS.map((l) => l.theme).filter((t) => t !== LIFELINE_THEME
 const versions = looks.flatMap((theme) => (["dark", "light"] as const).map((scheme) => [theme.name, scheme, theme] as const));
 
 describe("Money's looks", () => {
-  it("are Lifeline's theme first, then Pro, each registered with a light and a dark version that set the same tokens", () => {
-    expect(MONEY_LOOKS.map((l) => l.theme.id).slice(0, 2)).toEqual(["lifeline", "money-pro"]);
+  it("are Lifeline's theme first, then Pro and Play, each registered with a light and a dark version that set the same tokens", () => {
+    expect(MONEY_LOOKS.map((l) => l.theme.id)).toEqual(["lifeline", "money-pro", "money-play"]);
     for (const theme of looks) {
       expect(themeById(theme.id)).toBe(theme);
       expect(Object.keys(theme.light ?? {}).sort()).toEqual(Object.keys(theme.dark).sort());
@@ -88,6 +88,76 @@ describe("Money's looks", () => {
       expect(version["font-amount"]).toMatch(/^'IBM Plex Mono', .*monospace$/);
       expect(version["title-weight"]).toBe("600");
       expect([version.radius, version["radius-card"]]).toEqual(["0.125rem", "2px"]);
+    }
+  });
+
+  // The spec's table, but for the values that fell short of a contrast floor below.
+  it("wear the spec's colours in Play", () => {
+    expect(PLAY_THEME.dark).toMatchObject({
+      background: "#23211e",
+      card: "#2c2a26",
+      popover: "#2c2a26",
+      muted: "#3a3731",
+      accent: "#3a3731",
+      secondary: "#3a3731",
+      foreground: "#d9d2c5",
+      "muted-foreground": "#b0a799",
+      border: "#403c35",
+      input: "#857c6d",
+      primary: "#e8c36a",
+      ring: "#e8c36a",
+      "primary-foreground": "#23211e",
+      success: "#7fd1a6",
+      destructive: "#ee9a8b",
+      warning: "#e8c36a",
+      sidebar: "#3a3731",
+      "sidebar-foreground": "#d9d2c5",
+      "sidebar-muted-foreground": "#d9d2c5",
+      "sidebar-accent": "#d9d2c5",
+      "sidebar-accent-foreground": "#23211e",
+      pad: "#3a3731",
+      "pad-foreground": "#d9d2c5",
+      "pad-key": "#2c2a26",
+      "pad-button": "#e8c36a",
+      "pad-button-foreground": "#23211e",
+    });
+    expect(PLAY_THEME.light).toMatchObject({
+      background: "#fff7e8",
+      card: "#fffdf8",
+      popover: "#fffdf8",
+      muted: "#ffecc8",
+      accent: "#ffecc8",
+      secondary: "#ffecc8",
+      foreground: "#3a342d",
+      "muted-foreground": "#645b50",
+      border: "#ead9b6",
+      input: "#8c7b62",
+      primary: "#5439e0",
+      ring: "#5439e0",
+      "primary-foreground": "#fffdf8",
+      success: "#0a7046",
+      destructive: "#ac2f19",
+      warning: "#7a4b00",
+      sidebar: "#ffecc8",
+      "sidebar-foreground": "#3a342d",
+      "sidebar-muted-foreground": "#3a342d",
+      "sidebar-accent": "#3a342d",
+      "sidebar-accent-foreground": "#fff7e8",
+      pad: "#ffecc8",
+      "pad-foreground": "#3a342d",
+      "pad-key": "#fffdf8",
+      "pad-button": "#5439e0",
+      "pad-button-foreground": "#fffdf8",
+    });
+  });
+
+  it("set Play's text in Figtree, titles in Bricolage Grotesque 800, amounts in Bricolage Grotesque, corners at 12px and Cards at 18px", () => {
+    for (const version of [PLAY_THEME.dark, PLAY_THEME.light!]) {
+      expect(version["font-sans"]).toMatch(/^'Figtree Variable', .*sans-serif$/);
+      expect(version["font-heading"]).toMatch(/^'Bricolage Grotesque Variable', .*sans-serif$/);
+      expect(version["font-amount"]).toMatch(/^'Bricolage Grotesque Variable', .*sans-serif$/);
+      expect(version["title-weight"]).toBe("800");
+      expect([version.radius, version["radius-card"]]).toEqual(["0.75rem", "18px"]);
     }
   });
 

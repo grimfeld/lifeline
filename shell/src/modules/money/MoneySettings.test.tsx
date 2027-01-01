@@ -76,7 +76,7 @@ describe("Money's Settings", () => {
   it("offer Lifeline's theme and Pro, Lifeline's chosen at first", async () => {
     await render();
     expect(document.querySelector("h2")?.textContent).toBe("Theme");
-    expect(radios().map((r) => r.value)).toEqual(["lifeline", "money-pro"]);
+    expect(radios().map((r) => r.value)).toEqual(["lifeline", "money-pro", "money-play"]);
     expect(choice("Lifeline's theme")).toBeTruthy();
     expect(choice("Pro")).toBeTruthy();
     expect(chosen()).toEqual(["lifeline"]);

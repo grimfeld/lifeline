@@ -2023,7 +2023,10 @@ async function journalInItsTheme(page: Page) {
 const MONEY_PAGE = /^\/(module\/money|app\/(ledger|pocket|prices))\b/;
 
 /** Money's looks beside Lifeline's theme (`MONEY_LOOKS`), each with a face of its own to wait for. */
-const MONEY_LOOK_ROWS = [{ id: "money-pro", name: "Pro", face: "IBM Plex Mono" }] as const;
+const MONEY_LOOK_ROWS = [
+  { id: "money-pro", name: "Pro", face: "IBM Plex Mono" },
+  { id: "money-play", name: "Play", face: "Bricolage Grotesque Variable" },
+] as const;
 
 /** Money in one of its looks, saved as its Settings saves it, its amounts' face loaded; after `workLocally`, as Culture's. */
 async function moneyInItsLook(page: Page, id: string) {

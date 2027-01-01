@@ -42,3 +42,23 @@ test("Pro, chosen in Money's Settings, holds after a reload and dresses Money, n
   await expect.poll(() => wears(title)).toBe("money-pro");
   expect(await title.evaluate((el) => getComputedStyle(el).fontFamily)).toContain("IBM Plex Serif");
 });
+
+test("Play, chosen in Money's Settings, holds after a reload, its text's face fetched only then", async ({ page }) => {
+  /** Whether Play's text face is known to the page (its amounts' face is Culture's too). */
+  const hasPlayFont = () => page.evaluate(() => [...document.fonts].some((f) => f.family.includes("Figtree")));
+  await page.goto("/module/money/settings");
+  await workLocally(page);
+  const play = page.getByRole("radio", { name: "Play", exact: true });
+  await expect(page.getByRole("radio", { name: "Lifeline's theme", exact: true })).toBeChecked();
+  expect(await hasPlayFont()).toBe(false);
+
+  await play.click();
+  await expect(play).toBeChecked();
+  await expect.poll(() => wears(play)).toBe("money-play");
+  await expect.poll(hasPlayFont).toBe(true);
+
+  await page.reload();
+  await workLocally(page);
+  await expect(page.getByRole("radio", { name: "Play", exact: true })).toBeChecked();
+  await expect.poll(() => wears(page.getByRole("radio", { name: "Play", exact: true }))).toBe("money-play");
+});
