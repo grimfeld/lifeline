@@ -37,9 +37,9 @@ export const UNCATEGORIZED_HREF = "/app/ledger?uncategorized=1";
  * right above the Phone dock as Spend's is, everything else scrolling in its
  * own box above it with that Category kept in view; Cancel closes it.
  * On the desk the keyboard works it once a Category is chosen (`usePadKeys`).
- * A Target set moves focus on to the next expense Category in the page's order
- * (New category after the last); its toast, a polite live region, tells a
- * screen reader the result.
+ * A Target set chooses the next expense Category in the page's order and moves
+ * focus to it (after the last, New category gets focus and the choice clears);
+ * its toast, a polite live region, tells a screen reader the result.
  */
 export function BudgetScreen() {
   const categories = useCategories();
@@ -61,8 +61,18 @@ export function BudgetScreen() {
     const id = keyed.chosen?.id;
     if (!(await keyed.set())) return;
     const stops = Array.from(listRef.current?.querySelectorAll<HTMLElement>("[data-target-choose], [data-target-new]") ?? []);
-    const at = stops.findIndex((el) => el.closest("[data-category-id]")?.getAttribute("data-category-id") === id);
-    if (at >= 0) stops[at + 1]?.focus();
+    const categoryOf = (el?: Element) => el?.closest("[data-category-id]")?.getAttribute("data-category-id") ?? undefined;
+    const at = stops.findIndex((el) => categoryOf(el) === id);
+    const next = at >= 0 ? stops[at + 1] : undefined;
+    if (!next) return;
+    // The choice goes with the focus, so what is typed next is the focused Category's; New category has none.
+    keyed.choose(categoryOf(next));
+    next.focus();
+  };
+
+  const page = (by: number) => {
+    setMonth((m) => monthAdd(m, by));
+    keyed.clear();
   };
 
   const rows = useMemo(() => budgetRows(categories, allocations, transactions, month, keyed.live), [categories, allocations, transactions, month, keyed.live]);
@@ -156,11 +166,11 @@ export function BudgetScreen() {
     <Page width="wide" className={cn(pinned && "flex h-full flex-col gap-3 pb-0")}>
       <PageHeader title="Targets">
         <PhoneDock order={1}>
-          <Button size={phone ? "touch" : "icon-sm"} variant="outline" onClick={() => setMonth((m) => monthAdd(m, -1))} aria-label="Previous month">
+          <Button size={phone ? "touch" : "icon-sm"} variant="outline" onClick={() => page(-1)} aria-label="Previous month">
             <ChevronLeft />
           </Button>
           <span className="w-40 text-center font-medium">{formatMonth(month)}</span>
-          <Button size={phone ? "touch" : "icon-sm"} variant="outline" onClick={() => setMonth((m) => monthAdd(m, 1))} aria-label="Next month">
+          <Button size={phone ? "touch" : "icon-sm"} variant="outline" onClick={() => page(1)} aria-label="Next month">
             <ChevronRight />
           </Button>
         </PhoneDock>
@@ -286,7 +296,7 @@ function TargetRow({ row, chosen, hasOverride, onChoose, onEdit }: { row: Budget
       <button
         type="button"
         data-target-choose
-        aria-pressed={chosen}
+        aria-current={chosen || undefined}
         onClick={onChoose}
         className="hover:bg-accent focus-visible:ring-ring/50 grid w-full min-w-0 gap-1.5 rounded-lg px-3 py-2 text-left outline-none focus-visible:ring-[3px]"
       >

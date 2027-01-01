@@ -111,6 +111,27 @@ describe("Targets", () => {
     expect(squash(toasts())).toContain(squash(`Food: ${formatCents(60_000)}`));
   });
 
+  it("drops what is keyed in when the month changes, even paging back", async () => {
+    await putDocument(categoryDoc("Food", { target: 40_000 }));
+    await drawn();
+    await choose("Food");
+    await key("5", "00");
+    await click(control("Next month", "button"));
+    await click(control("Previous month", "button"));
+    expect(amount()).toBe(eur(40_000));
+    expect(buttonNamed(/^Set for /)!.disabled).toBe(true);
+  });
+
+  it("keeps what is keyed in when the chosen Category is chosen again", async () => {
+    await putDocument(categoryDoc("Food", { target: 40_000 }));
+    await drawn();
+    await choose("Food");
+    await key("5", "00");
+    await choose("Food");
+    expect(amount()).toBe(eur(500));
+    expect(row("Food").querySelector("[data-target-choose]")!.getAttribute("aria-current")).toBe("true");
+  });
+
   it("names the month the arrows reach, and sets that month's", async () => {
     const food = await putDocument(categoryDoc("Food", { target: 40_000 }));
     await drawn();
@@ -389,12 +410,32 @@ describe("after setting a Target", () => {
     expect(await until(() => said().includes(squash(`${first}: ${formatCents(700)}`)))).toBe(true);
   });
 
+  const padName = () => pad().querySelector("[data-target-pad-name]")?.textContent;
+  const typeDigit = (k: string) => act(() => void (document.activeElement ?? document.body).dispatchEvent(new KeyboardEvent("keydown", { key: k, bubbles: true, cancelable: true })));
+
+  it("chooses the Category focus moves to, so a digit typed next is its, not the one just set", async () => {
+    await three();
+    const [first, second] = names();
+    await choose(first!);
+    await key("7", "00");
+    await setIt();
+    expect(await until(() => document.activeElement === chooser(second!))).toBe(true);
+    expect(padName()).toBe(second);
+    expect(await until(() => of(first!) === squash(`of ${formatCents(700)}`))).toBe(true);
+    typeDigit("5");
+    expect(amount()).toBe(eur(5));
+    expect(of(second!)).toBe(squash(`of ${formatCents(5)}`));
+    expect(of(first!)).toBe(squash(`of ${formatCents(700)}`));
+  });
+
   it("goes on to New category after the last one", async () => {
     await three();
     await choose(names().at(-1)!);
     await key("7", "00");
     await setIt();
     expect(await until(() => document.activeElement === buttonNamed(/New category/))).toBe(true);
+    // Nothing is chosen any more, so a digit typed here is no Category's.
+    expect(padName()).toBeUndefined();
   });
 
   it("moves on too when the Target keyed is the usual one, with nothing to write", async () => {
@@ -446,7 +487,7 @@ describe("Targets on a phone", () => {
 
     await click(buttonNamed(/^Cancel$/)!);
     expect(document.querySelector("[data-pad]")).toBeNull();
-    expect(row("Food").querySelector("[data-target-choose]")!.getAttribute("aria-pressed")).toBe("false");
+    expect(row("Food").querySelector("[data-target-choose]")!.hasAttribute("aria-current")).toBe(false);
     expect(of("Food")).toBe(squash(`of ${formatCents(40_000)}`));
     expect(await allocations()).toEqual([]);
     // Focus goes back to the Category, not to the page's start.
