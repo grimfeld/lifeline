@@ -123,6 +123,20 @@ async function categorizeNothingWaiting(page: Page) {
   await expect(page.locator("main").getByText("Nothing waiting")).toBeVisible();
 }
 
+/** Import statement's Account step (spec #952, ADR 0065), opened from Look up, with the longest Account names. */
+async function importWhichAccount(page: Page) {
+  await workLocally(page);
+  await inCore(
+    page,
+    async (core, name) => {
+      for (const title of [name, `${name} too`]) await core.putDocument({ type: "ledger_account", title, flavor: "checking", openingBalance: 0, archived: false, importMapping: null } as never);
+    },
+    longText("Account"),
+  );
+  await page.locator("main").getByRole("button", { name: "Import statement", exact: true }).click();
+  await expect(page.getByRole("dialog").getByText("Which Account")).toBeVisible();
+}
+
 /**
  * Money's Spend at its longest (ADR 0065): an Allowance with the longest name, one far
  * overspent and one with the most left, opened on its Spends, and Spend again with the
@@ -2427,6 +2441,7 @@ const SCREENS: ScreenCase[] = [
   { name: "Money · Overview", path: "/module/money/overview", afterOpen: workLocally },
   { name: "Money · Settings", path: "/module/money/settings", afterOpen: workLocally },
   { name: "Money · Look up", path: "/module/money/look-up", afterOpen: lookUpLongest },
+  { name: "Money · Import statement, which Account", path: "/module/money/look-up", afterOpen: importWhichAccount },
   { name: "Progress", path: "/module/progress", afterOpen: workLocally },
   { name: "Knowledge · Today", path: "/module/languages", afterOpen: workLocally },
   { name: "Knowledge · Today · no Topics", path: "/module/languages", afterOpen: todayWithoutTopics },

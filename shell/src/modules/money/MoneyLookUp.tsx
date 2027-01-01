@@ -3,7 +3,7 @@ import { Link } from "react-router";
 import { ChartLine, ChevronRight, HandCoins, Landmark, LayoutGrid, ListChecks, Plus, Repeat, Settings, Tag, Wallet } from "lucide-react";
 import { Amount, Button, cn, Page, PageHeader } from "@lifeline/ui";
 import { allCommands, screenRoute, screensOf, todayStr } from "@lifeline/core";
-import { useLedgerGlance } from "@lifeline/app-ledger";
+import { ImportStatementButton, useLedgerGlance } from "@lifeline/app-ledger";
 import { usePocketGlance } from "@lifeline/app-pocket";
 import { usePricesGlance } from "@lifeline/app-prices";
 import { lookUpFigure, type LookUpFigure } from "./lookUpFigure";
@@ -56,7 +56,7 @@ const rowClass = "hover:bg-accent focus-visible:ring-ring/(--focus-share) flex m
  * way to every place that isn't one. Net worth and Budget used on top, worked
  * out when read from the Ledger's own derivations; then each place to read,
  * each with one figure from its App's glance (`lookUpFigure`);
- * then Add transaction and Settings.
+ * then Add transaction, Import statement and Settings.
  */
 export function MoneyLookUp() {
   const placesId = useId();
@@ -107,7 +107,7 @@ function RowFigure({ figure }: { figure: LookUpFigure | undefined }) {
   );
 }
 
-/** Add transaction (today's form: the Ledger's own Command's dialog) and Settings, at the bottom. */
+/** Add transaction (today's form: the Ledger's own Command's dialog), Import statement (spec #952) and Settings, at the bottom. */
 function LookUpFoot() {
   const [adding, setAdding] = useState(false);
   const add = allCommands().find((c) => c.id === "ledger.add");
@@ -122,6 +122,7 @@ function LookUpFoot() {
           {adding && <AddDialog open onOpenChange={(o) => !o && setAdding(false)} />}
         </>
       )}
+      <ImportStatementButton size="touch" />
       <Link to="/module/money/settings" className={rowClass}>
         <Settings className="size-4 shrink-0" />
         <span className="min-w-0 flex-1">Settings</span>

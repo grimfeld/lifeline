@@ -9,6 +9,7 @@ import { averageSpent, budgetRows, formatMonth, hasOwnTarget, incomeByCategory, 
 import { formatCents } from "../domain/money";
 import { useAllocations, useCategories, useTransactions } from "../data/repo";
 import { CategoryEditorDialog } from "../components/CategoryEditorDialog";
+import { ImportStatementButton } from "../components/ImportStatementButton";
 import { useKeyedTarget, type KeyedTargetState } from "./useKeyedTarget";
 
 /**
@@ -157,17 +158,21 @@ export function BudgetScreen() {
   return (
     // On a phone with the pad open, the page is exactly the height above the Phone dock, a column: the rest takes what the pad leaves and scrolls there. Shorter than the pad and a row, it overflows and the whole page scrolls, the pad with it.
     <Page width="wide" className={cn(pinned && "flex h-full flex-col gap-3 pb-0")}>
-      <PageHeader title="Targets">
-        <PhoneDock order={1}>
-          <Button size={phone ? "touch" : "icon-sm"} variant="outline" onClick={() => page(-1)} aria-label="Previous month">
-            <ChevronLeft />
-          </Button>
-          <span className="w-40 text-center font-medium">{formatMonth(month)}</span>
-          <Button size={phone ? "touch" : "icon-sm"} variant="outline" onClick={() => page(1)} aria-label="Next month">
-            <ChevronRight />
-          </Button>
-        </PhoneDock>
-      </PageHeader>
+      {/* Import statement tops the page on the desk (spec #952), under the month where there is no room beside it; a phone finds it in Look up. */}
+      <div className={cn("flex min-w-0 flex-wrap items-center gap-2", phone && "contents")}>
+        <PageHeader title="Targets" className={cn(!phone && "flex-auto")}>
+          <PhoneDock order={1}>
+            <Button size={phone ? "touch" : "icon-sm"} variant="outline" onClick={() => page(-1)} aria-label="Previous month">
+              <ChevronLeft />
+            </Button>
+            <span className="w-40 text-center font-medium">{formatMonth(month)}</span>
+            <Button size={phone ? "touch" : "icon-sm"} variant="outline" onClick={() => page(1)} aria-label="Next month">
+              <ChevronRight />
+            </Button>
+          </PhoneDock>
+        </PageHeader>
+        {!phone && <ImportStatementButton />}
+      </div>
 
       {/* The box gives the rows' focus rings room when it scrolls (p-1, taken back by -m-1). */}
       <div ref={bodyRef} data-target-body className={cn("grid min-w-0 content-start gap-4", pinned && "-m-1 min-h-36 flex-1 overflow-y-auto p-1")}>
