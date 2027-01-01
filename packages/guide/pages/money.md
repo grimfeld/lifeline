@@ -3,11 +3,12 @@
 Your money in one place: what you believe is left this month, what the bank says happened, and
 what things cost at the shops.
 
-Money's places, in order: **Categorize** (the uncategorized Transactions, one at a time, with
-how many wait beside its name), **Targets** (this month's Budget, where you set each Category's
-Target), **Overview**, **Pocket**, **Transactions**, **Reports**, **Prices** and **Settings**.
+Money's places, in order: **Spend** (where Money opens), **Categorize** (the uncategorized
+Transactions, one at a time, with how many wait beside its name), **Targets** (this month's
+Budget, where you set each Category's Target), **Overview**, **Pocket**, **Transactions**,
+**Reports**, **Prices** and **Settings**.
 
-On a phone, Money's places are one row of tabs above the Phone bar: **Categorize**, **Targets** and
+On a phone, Money's places are one row of tabs above the Phone bar: **Spend**, **Categorize**, **Targets** and
 **Look up**.
 **Look up** leads to every other place. At the top it shows your **net worth** (every open
 Account's balance added up; none until you have an Account) and **Budget used** (what you spent
@@ -32,9 +33,41 @@ A row with nothing to count says "None yet". At the bottom, **Add transaction** 
 the form for a Transaction dated today, and **Settings** opens Money's Settings. Look up stays
 marked in the row on every place you reach from it.
 
-Money opens on its **Overview**: what Pocket says is left, this month's Budget, your balances
-and the upcoming bills, side by side. Move, resize, add or remove Cards as you like; the same
-arrangement shows however you reach it.
+Money opens on **Spend**: every Allowance running today, each with what is left, what you gave
+it ("of €300.00"), the days left counting today, and how much that is a day (what is left
+shared over those days, rounded down to the cent). On an Allowance's last day it says
+**Last day** and what is left for today; when you've spent more than you gave it, it says
+**Ran out** and shows no daily amount. Ended and upcoming Allowances are on Pocket, not here.
+
+- **Key in what you spent** on the pad, then tap the Allowance it came from. The pad fills the
+  cents from the right, as a till does: 1, 2, 5, 0 reads €12.50. **00** adds two zeros, and the
+  key with the arrow rubs out the last digit. While an amount is keyed in, every Allowance
+  shows what it would have left, and one it would take past zero says **Goes over** (you can
+  still take it).
+- Before you tap, say what it was for in **What for?**, and pick **Today** or **Yesterday**:
+  yesterday works even for an Allowance that started today. Both go back to empty and Today
+  after each Spend.
+- Tapping records the Spend, clears the pad and shows what is left, with **Undo** to take the
+  Spend back. If it can't be saved, it says so and keeps what you keyed in, to try again.
+- **On the desk, the keyboard works the pad**: type the digits, **Backspace** rubs out the last
+  one and **Esc** clears the amount. Then Tab to the Allowance and press **Enter**, as Enter
+  presses whichever button has focus. The keys do nothing while you type in a field (What
+  for?), with a dialog, a menu or the palette open, with Ctrl, Alt or Cmd held, or when
+  Money's Window isn't the one in front. After a Spend, focus goes back to the pad's amount,
+  ready for the next, and a screen reader reads out the Allowance and what is left.
+- The pad sits beside the Allowances in a wide Window and under them in a narrow one; on a
+  phone it stays right above the row of places, with the Allowances scrolling above it, never
+  under it. On a screen too short for both, a phone on its side, the whole page scrolls, the pad
+  with it. With no Allowance running, there is no pad.
+- With nothing keyed in, tap an Allowance to open its Spends in place, newest first; tap it again to close them.
+  **Edit** changes the Allowance, and **Spend on another day** opens the Spend form on it, dated
+  today, with any day you pick. Tap a Spend to change or delete it.
+- With no Allowance running, Spend offers **New allowance**.
+- At the desk, a **Not Pocket?** row at the bottom opens the forms for a **Transaction**, a
+  **Price** or a **Receipt**. A phone has no such row: **+** (Capture) offers all three.
+
+**Overview** is Money's page of Cards: what Pocket says is left, this month's Budget, your
+balances and the upcoming bills, side by side. Move, resize, add or remove Cards as you like.
 
 **Settings** holds Money's raw data: a link to each kind of thing Money keeps (Transactions,
 Accounts, Categories, Allowances, Products, Receipts…), which opens it as a table in the Bases.
@@ -80,7 +113,7 @@ Commands and Cards:
 - **Name PayPal payees** — hand over a PayPal activity file and Transactions the bank filed
   under "PayPal" take the real merchant's name. Where: the palette, or the banner on Transactions.
 - **Go to Ledger** — opens Transactions. Where: the palette.
-- **Go to Budget** — opens the Budget (the **Targets** place). Where: the palette.
+- **Go to Budget** — opens **Targets**. Where: the palette.
 - **Go to Categorize rules** — opens the Rules tab. Where: the palette.
 - **Go to Money reports** — opens Reports. Where: the palette.
 - **Balances** — Card: every Account's balance, with net worth on top.
@@ -129,16 +162,42 @@ Beside its name, how many wait (the ones you skipped too).
   held, or when another Window is in front. Enter on a button you have reached with Tab presses
   that button.
 
-### Budget
+### Targets
 
-The **Targets** place. One month at a time; page with the arrows.
+The Budget, with a pad: the **Targets** place. One month at a time; page with the arrows to any
+month.
 
-- Each expense Category shows spent, its Target and what's available. Red means over.
-- Tap the Target to change it **for this month only**; clear it to go back to the usual Target.
-- Tap a Category's name to edit it: name, group, monthly Target, and **accumulating** — a pot
-  that carries over from month to month.
+- At the top: the month's **Income**, what was **Spent** (the uncategorized too), the **Targets**
+  added up, and **Over**, by how much the Categories that are over (pots included) are over.
+- Each expense Category shows what was spent, its Target and what's left (a pot shows what's in
+  it). Over says so, in red. A Category with no Target just shows what was spent. **(pot)** marks
+  an accumulating Category, **this month only** a month with its own Target.
+- Tap a Category to choose it: its Target goes on the pad. Key in an amount and its bar and what's
+  left move as you type, with the Target it had beside the amount. Nothing is saved until
+  **Set for** the month shown ("Set for December"), which changes that month only; a keyed 0 is a
+  Target of zero for that month. Changing month drops what you keyed in.
+- **Spent** puts what the Category cost this month on the pad, and **Average** what it cost a
+  month over the three months before the one shown, rounded up to the whole euro. Months before
+  your first Transaction, and months that haven't started, aren't counted; a month with nothing
+  spent counts as zero. Neither saves anything until **Set for**, and each is left out when it
+  is zero.
+- **Usual** takes the month's own Target away, back to the Category's usual one.
+- On a phone the pad opens once you choose a Category, right above the buttons at the bottom of
+  the screen, with that Category still in view above it. **Cancel** closes it and changes nothing.
+- **On the desk, the keyboard works the pad** once a Category is chosen: type the digits,
+  **Backspace** rubs out the last one and **Esc** drops what you keyed in. Then Tab to **Set for**
+  and press **Enter**, as Enter presses whichever button has focus. The keys do nothing while you
+  type in a field, with a dialog, a menu or the palette open, with Ctrl, Alt or Cmd held, or when
+  Money's Window isn't the one in front. After **Set for**, the next expense Category on the page
+  is chosen and takes focus (after the last, focus goes to **New category** and none is chosen),
+  and a screen reader reads out what was set.
+- A chosen Category offers **Edit** (name, group, usual monthly Target, and **accumulating** — a
+  pot that carries over from month to month; merge or delete) and **Transactions**, its
+  Transactions in the Transactions place.
+- Tap an income Category to edit it.
 - **New category** adds one. A Category in use can't be deleted — merge it into another instead.
-- Uncategorized spending is shown on its own: it counts nowhere until you categorize it.
+- Uncategorized spending is shown on its own: it counts in no Category until you categorize it.
+  Tap it to open the Transactions place with the **Uncategorized** filter on.
 
 ### Reports
 
@@ -158,7 +217,7 @@ separate from the Ledger: nothing here is ever a Transaction.
 
 - **Spend** — take an amount from an Allowance, with an optional label; shows what's left after.
   **Save & add another** keeps the form open. Where: the **Spend** button on Pocket, tapping a
-  jar, the Capture sheet, the palette.
+  jar, **Spend on another day** on Money's Spend page, the Capture sheet, the palette.
 - **New allowance** — name, amount, period, and an optional emoji and colour. Where: the
   **New allowance** button on Pocket, the palette.
 - **Go to Pocket** — opens Pocket. Where: the palette.

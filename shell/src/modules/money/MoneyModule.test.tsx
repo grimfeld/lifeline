@@ -1,15 +1,17 @@
 // @vitest-environment jsdom
 import "fake-indexeddb/auto";
-import { afterEach, beforeAll, describe, expect, it } from "vitest";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { MemoryRouter, Route, Routes } from "react-router";
-import { documentsTable, initApps, putDocument, todayStr, type AppManifest } from "@lifeline/core";
+import { addDays, documentsTable, initApps, putDocument, todayStr, type AppManifest } from "@lifeline/core";
+import { ContentContainer, DocumentTitleScope, Toaster } from "@lifeline/ui";
 
 /**
- * Money's places at the desk (spec #947): Targets (the Budget's screen, under
- * Till's name), then Overview at an address of its own, the places to read,
- * and Settings, which holds Money's raw data links.
+ * Money's places at the desk (spec #947, #948): Spend, which Money opens on,
+ * Targets (the Budget's screen, under Till's name), then Overview at an
+ * address of its own, the places to read, and Settings, which holds Money's
+ * raw data links.
  */
 let MONEY_PLACES: typeof import("./MoneyModule").MONEY_PLACES;
 let moneyShell: typeof import("./MoneyModule").moneyShell;
@@ -38,18 +40,26 @@ afterEach(async () => {
 const wait = (ms: number) => act(() => new Promise<void>((r) => setTimeout(r, ms)));
 
 /** Money at an address, as the shell draws a Module page: its Layout around the page at that path. */
-async function drawn(path: string) {
-  root = createRoot(document.body.appendChild(document.createElement("div")));
+async function drawn(path: string, { inView = true, inWindow = false, narrow = false }: { inView?: boolean; inWindow?: boolean; narrow?: boolean } = {}) {
+  // In a Window, Money sits in a [data-window], as the Hub draws each one; its index sits outside them.
+  const win = document.body.appendChild(document.createElement(inWindow ? "section" : "div"));
+  if (inWindow) win.setAttribute("data-window", "module:money");
+  root = createRoot(win.appendChild(document.createElement("div")));
+  const layout = (
+    <moneyShell.Layout>
+      <Routes>
+        {moneyShell.pages.map(({ path: p, component: Page }) => (
+          <Route key={p} path={p ? `/module/money/${p}` : "/module/money"} element={<Page />} />
+        ))}
+      </Routes>
+    </moneyShell.Layout>
+  );
   act(() =>
     root!.render(
       <MemoryRouter initialEntries={[path]}>
-        <moneyShell.Layout>
-          <Routes>
-            {moneyShell.pages.map(({ path: p, component: Page }) => (
-              <Route key={p} path={p ? `/module/money/${p}` : "/module/money"} element={<Page />} />
-            ))}
-          </Routes>
-        </moneyShell.Layout>
+        {/* As the Hub draws a Window: in view when it is the front one (ADR 0133). A narrow one is a content container jsdom measures 0 px wide. */}
+        <DocumentTitleScope value={inView}>{narrow ? <ContentContainer>{layout}</ContentContainer> : layout}</DocumentTitleScope>
+        <Toaster />
       </MemoryRouter>,
     ),
   );
@@ -68,12 +78,13 @@ async function drawn(path: string) {
 }
 
 describe("Money's places", () => {
-  it("are Categorize, Targets, Overview, Pocket, Transactions, Reports, Prices and Settings, in that order", () => {
-    expect(MONEY_PLACES.map((p) => p.title)).toEqual(["Categorize", "Targets", "Overview", "Pocket", "Transactions", "Reports", "Prices", "Settings"]);
+  it("are Spend, Categorize, Targets, Overview, Pocket, Transactions, Reports, Prices and Settings, in that order", () => {
+    expect(MONEY_PLACES.map((p) => p.title)).toEqual(["Spend", "Categorize", "Targets", "Overview", "Pocket", "Transactions", "Reports", "Prices", "Settings"]);
   });
 
-  it("open the Budget's screen as Targets, the same screens as before, and Money's own Overview and Settings pages", () => {
+  it("open Money's own Spend page, the Budget's screen as Targets, the same screens as before, and Money's own Overview and Settings pages", () => {
     expect(MONEY_PLACES.map((p) => p.screen ?? `page:${p.page}`)).toEqual([
+      "page:",
       "ledger.categorize",
       "ledger.budget",
       "page:overview",
@@ -91,15 +102,15 @@ describe("Money's places", () => {
     expect(d.main.textContent).toContain("Money");
   });
 
-  it("still show Overview at /module/money, marked as current there too", async () => {
+  it("show Spend at /module/money, marked as current there, and Overview no longer", async () => {
     const d = await drawn("/module/money");
-    expect(d.current).toEqual(["Overview"]);
-    expect(moneyShell.pages.find((p) => p.path === "")?.component).toBe(moneyShell.pages.find((p) => p.path === "overview")?.component);
+    expect(d.current).toEqual(["Spend"]);
+    expect(d.main.querySelector("h1")?.textContent).toBe("Spend");
   });
 
   it("leave the raw data links out of the list of places", async () => {
     const d = await drawn("/module/money");
-    expect(d.desk).toEqual(["Categorize", "Targets", "Overview", "Pocket", "Transactions", "Reports", "Prices", "Settings"]);
+    expect(d.desk).toEqual(["Spend", "Categorize", "Targets", "Overview", "Pocket", "Transactions", "Reports", "Prices", "Settings"]);
     expect(d.aside.textContent).not.toContain("Raw data");
     expect(d.aside.querySelector('a[href^="/base/"]')).toBeNull();
   });
@@ -117,14 +128,13 @@ describe("Money's Settings", () => {
 });
 
 describe("Money's places on a phone", () => {
-  it("are one row of equal tabs, Categorize, Targets then Look up, apart from the desk's", async () => {
+  it("are one row of equal tabs, Spend, Categorize, Targets then Look up, apart from the desk's", async () => {
     const d = await drawn("/module/money/overview");
-    expect(d.tabs).toEqual(["Categorize", "Targets", "Look up"]);
+    expect(d.tabs).toEqual(["Spend", "Categorize", "Targets", "Look up"]);
     expect(d.desk).not.toContain("Look up");
   });
 
   it.each([
-    "/module/money",
     "/module/money/overview",
     "/module/money/look-up",
     "/module/money/settings",
@@ -143,6 +153,10 @@ describe("Money's places on a phone", () => {
     expect((await drawn("/app/ledger/budget")).tabCurrent).toEqual(["Targets"]);
   });
 
+  it("mark Spend, not Look up, as current at /module/money", async () => {
+    expect((await drawn("/module/money")).tabCurrent).toEqual(["Spend"]);
+  });
+
   it("mark Categorize, not Look up, as current on its screen", async () => {
     expect((await drawn("/app/ledger/categorize")).tabCurrent).toEqual(["Categorize"]);
   });
@@ -151,13 +165,13 @@ describe("Money's places on a phone", () => {
 describe("Categorize's count", () => {
   it("is how many Transactions wait for a Category, on the desk and the phone, and none when nothing waits", async () => {
     const empty = await drawn("/module/money/overview");
-    expect(empty.desk[0]).toBe("Categorize");
-    expect(empty.tabs[0]).toBe("Categorize");
+    expect(empty.desk[1]).toBe("Categorize");
+    expect(empty.tabs[1]).toBe("Categorize");
     act(() => root?.unmount());
     for (const d of [category("food", 0), spend(700, "food"), spend(500), spend(300), { ...spend(900), kind: "income" }]) await putDocument(d);
     const d = await drawn("/module/money/overview");
-    expect(d.desk[0]).toBe("Categorize 3");
-    expect(d.tabs[0]).toBe("Categorize 3");
+    expect(d.desk[1]).toBe("Categorize 3");
+    expect(d.tabs[1]).toBe("Categorize 3");
   });
 });
 
@@ -246,5 +260,447 @@ describe("Look up", () => {
   it("with nothing yet, says so in words rather than zero amounts", async () => {
     const d = await drawn("/module/money/look-up");
     expect(figures(d.main)).toMatchObject({ Transactions: "None yet", Pocket: "None running", Accounts: "None yet", Recurring: "Nothing due", Rules: "None yet", Reports: "Nothing spent", Prices: "None yet" });
+  });
+});
+
+/** Pocket's documents, as its repo stores them. */
+const thisMonth = () => `${todayStr().slice(0, 7)}-01`;
+const allowanceDoc = (name: string, amount: number, over: Record<string, unknown> = {}) => ({ type: "pocket_allowance", title: "", name, period: "month", from: thisMonth(), to: "", amount, emoji: "", color: "", ...over });
+const spendDoc = (allowanceId: string, amount: number, label = "", date = todayStr()) => ({ type: "pocket_spend", title: "", allowanceId, amount, date, label });
+
+describe("Spend", () => {
+  const rowsOf = (main: Element) => [...main.querySelectorAll("[data-spend-allowance]")];
+  const rowNamed = (main: Element, name: string) => rowsOf(main).find((r) => r.querySelector("[data-spend-name]")?.textContent === name)!;
+  const click = async (el: Element) => {
+    act(() => (el as HTMLElement).click());
+    await wait(50);
+  };
+  const button = (root: ParentNode, name: string) => [...root.querySelectorAll("button")].find((b) => b.textContent?.replace(/\s+/g, " ").trim() === name);
+
+  it("shows each running Allowance with what is left, what was given, the days left counting today and how much that is a day", async () => {
+    // A custom span of three days, today counted: €10.00 left is €3.33 a day, rounded down.
+    const trip = await putDocument(allowanceDoc("Trip", 1_500, { period: "custom", from: todayStr(), to: addDays(todayStr(), 2) }));
+    await putDocument(spendDoc(trip.id, 500));
+    const d = await drawn("/module/money");
+    const row = rowNamed(d.main, "Trip");
+    expect(squash(row.querySelector("[data-spend-left]")!.textContent!)).toBe(squash(eur(1_000)));
+    const facts = squash(row.querySelector("[data-spend-facts]")!.textContent!);
+    expect(facts).toContain(squash(`of ${eur(1_500)}`));
+    expect(facts).toContain("3daysleft");
+    expect(facts).toContain(squash(`${eur(333)} a day`));
+  });
+
+  it("says so on an Allowance's last day", async () => {
+    await putDocument(allowanceDoc("Today only", 900, { period: "custom", from: todayStr(), to: todayStr() }));
+    const d = await drawn("/module/money");
+    const facts = squash(rowNamed(d.main, "Today only").querySelector("[data-spend-facts]")!.textContent!);
+    expect(facts).toContain("Lastday");
+    expect(facts).not.toContain("daysleft");
+    expect(facts).toContain(squash(`${eur(900)} today`));
+  });
+
+  it("says an overspent Allowance ran out, in words, and shows no daily amount", async () => {
+    const a = await putDocument(allowanceDoc("Eating out", 1_000));
+    await putDocument(spendDoc(a.id, 1_250));
+    const d = await drawn("/module/money");
+    const row = rowNamed(d.main, "Eating out");
+    const facts = squash(row.querySelector("[data-spend-facts]")!.textContent!);
+    expect(facts).toContain("Ranout");
+    expect(facts).not.toContain("aday");
+    expect(squash(row.querySelector("[data-spend-left]")!.textContent!)).toBe(squash(eur(-250)));
+  });
+
+  it("lists only the running Allowances, not the ended or upcoming ones", async () => {
+    await putDocument(allowanceDoc("Now", 1_000));
+    await putDocument(allowanceDoc("Ended", 1_000, { period: "custom", from: addDays(todayStr(), -10), to: addDays(todayStr(), -1) }));
+    await putDocument(allowanceDoc("Later", 1_000, { period: "custom", from: addDays(todayStr(), 1), to: addDays(todayStr(), 5) }));
+    const d = await drawn("/module/money");
+    expect(rowsOf(d.main).map((r) => r.querySelector("[data-spend-name]")?.textContent)).toEqual(["Now"]);
+  });
+
+  it("opens an Allowance's Spends in place, with Edit and Spend on another day, and closes them again", async () => {
+    const a = await putDocument(allowanceDoc("Eating out", 30_000));
+    await putDocument(spendDoc(a.id, 1_250, "Pizza"));
+    const d = await drawn("/module/money");
+    const row = rowNamed(d.main, "Eating out");
+    const toggle = row.querySelector("button[aria-expanded]")!;
+    expect(toggle.getAttribute("aria-expanded")).toBe("false");
+    expect(row.textContent).not.toContain("Pizza");
+    await click(toggle);
+    expect(toggle.getAttribute("aria-expanded")).toBe("true");
+    const spends = row.querySelector("[data-spend-spends]")!;
+    expect(spends.id).toBe(toggle.getAttribute("aria-controls"));
+    expect(spends.textContent).toContain("Pizza");
+    expect(button(spends, "Edit")).toBeTruthy();
+    expect(button(spends, "Spend on another day")).toBeTruthy();
+    await click(toggle);
+    expect(row.querySelector("[data-spend-spends]")).toBeNull();
+  });
+
+  it("Spend on another day opens today's Spend form on that Allowance; Edit opens the Allowance's editor", async () => {
+    const a = await putDocument(allowanceDoc("Eating out", 30_000));
+    const d = await drawn("/module/money");
+    const row = rowNamed(d.main, "Eating out");
+    await click(row.querySelector("button[aria-expanded]")!);
+    await click(button(row, "Spend on another day")!);
+    let dialog = document.querySelector('[role="dialog"]')!;
+    expect(dialog.querySelector("h2")?.textContent).toBe("Spend");
+    expect(dialog.querySelector('[aria-label="Allowance"]')?.textContent).toContain(a.title || "Eating out");
+    expect(dialog.querySelector("#sp-date")).toBeTruthy();
+    act(() => document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })));
+    await wait(50);
+    await click(button(row, "Edit")!);
+    dialog = document.querySelector('[role="dialog"]')!;
+    expect(dialog.textContent).toContain("Edit allowance");
+  });
+
+  it("opens a Spend, tapped, to edit or delete it", async () => {
+    const a = await putDocument(allowanceDoc("Eating out", 30_000));
+    await putDocument(spendDoc(a.id, 1_250, "Pizza"));
+    const d = await drawn("/module/money");
+    const row = rowNamed(d.main, "Eating out");
+    await click(row.querySelector("button[aria-expanded]")!);
+    const pizza = [...row.querySelectorAll("[data-spend-spends] button")].find((b) => b.textContent?.includes("Pizza"))!;
+    await click(pizza);
+    const dialog = document.querySelector('[role="dialog"]')!;
+    expect(dialog.querySelector("h2")?.textContent).toBe("Edit spend");
+    expect((dialog.querySelector("#sp-label") as HTMLInputElement).value).toBe("Pizza");
+    expect(button(dialog, "Delete")).toBeTruthy();
+  });
+
+  describe("the pad", () => {
+    const pad = () => document.querySelector("[data-pad]")!;
+    const amount = () => squash(pad().querySelector("[data-pad-amount]")!.textContent!);
+    const key = async (...keys: string[]) => {
+      for (const k of keys) await click([...pad().querySelectorAll("button")].find((b) => (b.getAttribute("aria-label") ?? b.textContent?.trim()) === k)!);
+    };
+    const left = (main: Element, name: string) => squash(rowNamed(main, name).querySelector("[data-spend-left]")!.textContent!);
+    const spends = async () => (await documentsTable().toArray()).filter((d) => d.type === "pocket_spend" && !d.deleted) as unknown as { allowanceId: string; amount: number; date: string; label: string }[];
+    const toasts = () => document.querySelector("[data-sonner-toaster]")?.textContent ?? "";
+    const labelField = () => pad().querySelector<HTMLInputElement>('input[aria-label="What it was for"]')!;
+    const type = (input: HTMLInputElement, value: string) =>
+      act(() => {
+        Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(input, value);
+        input.dispatchEvent(new Event("input", { bubbles: true }));
+      });
+    const day = (name: string) => [...pad().querySelectorAll<HTMLElement>('[aria-label="Day"] [role="radio"]')].find((b) => b.textContent?.trim() === name)!;
+
+    it("fills cents from the right, adds two zeros with 00 and rubs out the last digit", async () => {
+      await putDocument(allowanceDoc("Eating out", 30_000));
+      await drawn("/module/money");
+      expect(amount()).toBe(squash(eur(0)));
+      await key("1", "2", "5", "0");
+      expect(amount()).toBe(squash(eur(1_250)));
+      await key("Rub out", "00");
+      expect(amount()).toBe(squash(eur(12_500)));
+    });
+
+    it("shows what each running Allowance would have left, and says so, in words, of one it would take over", async () => {
+      await putDocument(allowanceDoc("Eating out", 30_000));
+      await putDocument(allowanceDoc("Coffee", 1_000));
+      const d = await drawn("/module/money");
+      await key("1", "2", "5", "0");
+      expect(left(d.main, "Eating out")).toBe(squash(eur(28_750)));
+      expect(left(d.main, "Coffee")).toBe(squash(eur(-250)));
+      expect(rowNamed(d.main, "Coffee").textContent).toContain("Goes over");
+      expect(rowNamed(d.main, "Eating out").textContent).not.toContain("Goes over");
+    });
+
+    it("records the Spend on the Allowance tapped, clears the pad and offers Undo in a toast with what is left", async () => {
+      const a = await putDocument(allowanceDoc("Eating out", 30_000));
+      const d = await drawn("/module/money");
+      await key("1", "2", "5", "0");
+      await click(rowNamed(d.main, "Eating out").querySelector("button")!);
+      await wait(100);
+      expect(await spends()).toEqual([expect.objectContaining({ allowanceId: a.id, amount: 1_250, date: todayStr(), label: "" })]);
+      expect(amount()).toBe(squash(eur(0)));
+      expect(left(d.main, "Eating out")).toBe(squash(eur(28_750)));
+      expect(squash(toasts())).toContain(squash(`Eating out: ${eur(28_750)} left`));
+      await click(button(document.querySelector("[data-sonner-toaster]")!, "Undo")!);
+      await wait(100);
+      expect(await spends()).toEqual([]);
+    });
+
+    it("dates the Spend yesterday and gives it what it was for when asked, then puts both back", async () => {
+      // Started today, so yesterday falls before it: a Spend's day is free of its Allowance's period (ADR 0081).
+      const a = await putDocument(allowanceDoc("Trip", 30_000, { period: "custom", from: todayStr(), to: addDays(todayStr(), 3) }));
+      const d = await drawn("/module/money");
+      await key("4", "00");
+      type(labelField(), "Pizza");
+      await click(day("Yesterday"));
+      expect(day("Yesterday").getAttribute("aria-checked")).toBe("true");
+      await click(rowNamed(d.main, "Trip").querySelector("button")!);
+      await wait(100);
+      expect(await spends()).toEqual([expect.objectContaining({ allowanceId: a.id, amount: 400, date: addDays(todayStr(), -1), label: "Pizza" })]);
+      expect(labelField().value).toBe("");
+      expect(day("Today").getAttribute("aria-checked")).toBe("true");
+    });
+
+    it("says so when the Spend can't be saved, and keeps the amount, what it was for and the day", async () => {
+      await putDocument(allowanceDoc("Eating out", 30_000));
+      const d = await drawn("/module/money");
+      await key("9", "9");
+      type(labelField(), "Cake");
+      await click(day("Yesterday"));
+      const failing = vi.spyOn(IDBObjectStore.prototype, "put").mockImplementation(() => {
+        throw new DOMException("The disk is full", "QuotaExceededError");
+      });
+      try {
+        await click(rowNamed(d.main, "Eating out").querySelector("button")!);
+        await wait(100);
+      } finally {
+        failing.mockRestore();
+      }
+      expect(toasts()).toContain("wasn't saved");
+      expect(amount()).toBe(squash(eur(99)));
+      expect(labelField().value).toBe("Cake");
+      expect(day("Yesterday").getAttribute("aria-checked")).toBe("true");
+      expect(await spends()).toEqual([]);
+    });
+
+    it("says an overspent Allowance ran out, not that the amount keyed in goes over", async () => {
+      const a = await putDocument(allowanceDoc("Coffee", 1_000));
+      await putDocument(spendDoc(a.id, 1_250));
+      const d = await drawn("/module/money");
+      await key("5", "0", "0");
+      const row = rowNamed(d.main, "Coffee");
+      expect(left(d.main, "Coffee")).toBe(squash(eur(-750)));
+      expect(row.textContent).toContain("Ran out");
+      expect(row.textContent).not.toContain("Goes over");
+    });
+
+    it("with nothing keyed in, a tap still opens the Allowance's Spends", async () => {
+      await putDocument(allowanceDoc("Eating out", 30_000));
+      const d = await drawn("/module/money");
+      await click(rowNamed(d.main, "Eating out").querySelector("button")!);
+      expect(rowNamed(d.main, "Eating out").querySelector("[data-spend-spends]")).toBeTruthy();
+      expect(await spends()).toEqual([]);
+    });
+
+    it("on a phone, is 44 px high to touch, what it was for included", async () => {
+      const desk = window.matchMedia;
+      window.matchMedia = ((q: string) => ({ matches: q.includes("max-width"), media: q, addEventListener: () => {}, removeEventListener: () => {} })) as unknown as typeof window.matchMedia;
+      try {
+        await putDocument(allowanceDoc("Eating out", 30_000));
+        await drawn("/module/money");
+        expect(labelField().getAttribute("data-size")).toBe("touch");
+      } finally {
+        window.matchMedia = desk;
+      }
+    });
+
+    it("in a narrow Window on the desk, is 44 px high to touch, an open Allowance's Edit and Spend on another day included", async () => {
+      await putDocument(allowanceDoc("Eating out", 30_000));
+      const d = await drawn("/module/money", { narrow: true });
+      expect(labelField().getAttribute("data-size")).toBe("touch");
+      expect(pad().querySelector('[aria-label="Day"]')!.getAttribute("data-size")).toBe("touch");
+      const row = rowNamed(d.main, "Eating out");
+      await click(row.querySelector("button[aria-expanded]")!);
+      expect(button(row, "Edit")!.getAttribute("data-size")).toBe("touch");
+      expect(button(row, "Spend on another day")!.getAttribute("data-size")).toBe("touch");
+    });
+
+    it("on the desk, what it was for is the kit's field size", async () => {
+      await putDocument(allowanceDoc("Eating out", 30_000));
+      await drawn("/module/money");
+      expect(labelField().getAttribute("data-size")).toBe("default");
+    });
+
+    describe("from the keyboard", () => {
+      /** A key pressed with focus on `on` (the page itself, the body, by default); whether the page took it. */
+      const press = (k: string, { on = document.activeElement ?? document.body, ...mods }: KeyboardEventInit & { on?: Element } = {}) => {
+        const e = new KeyboardEvent("keydown", { key: k, bubbles: true, cancelable: true, ...mods });
+        act(() => void on.dispatchEvent(e));
+        return e.defaultPrevented;
+      };
+      const typeKeys = (...keys: string[]) => keys.forEach((k) => press(k));
+
+      it("keys digits in, rubs out with Backspace and clears with Escape", async () => {
+        await putDocument(allowanceDoc("Eating out", 30_000));
+        await drawn("/module/money");
+        typeKeys("1", "2", "5", "0");
+        expect(amount()).toBe(squash(eur(1_250)));
+        expect(press("Backspace")).toBe(true);
+        expect(amount()).toBe(squash(eur(125)));
+        expect(press("Escape")).toBe(true);
+        expect(amount()).toBe(squash(eur(0)));
+      });
+
+      it("clears with Escape before the Hub, listening since before Money opened, would leave full screen", async () => {
+        let hubSaw: boolean | undefined;
+        const hub = (e: KeyboardEvent) => e.key === "Escape" && (hubSaw = e.defaultPrevented);
+        window.addEventListener("keydown", hub);
+        try {
+          await putDocument(allowanceDoc("Eating out", 30_000));
+          await drawn("/module/money");
+          typeKeys("5");
+          press("Escape", { on: document.body });
+        } finally {
+          window.removeEventListener("keydown", hub);
+        }
+        expect(amount()).toBe(squash(eur(0)));
+        expect(hubSaw).toBe(true);
+      });
+
+      it("lets Escape through when there is nothing to clear, for the Hub's own", async () => {
+        await putDocument(allowanceDoc("Eating out", 30_000));
+        await drawn("/module/money");
+        expect(press("Escape")).toBe(false);
+      });
+
+      it("works with focus on one of the page's buttons", async () => {
+        await putDocument(allowanceDoc("Eating out", 30_000));
+        const d = await drawn("/module/money");
+        const row = rowNamed(d.main, "Eating out").querySelector("button")!;
+        act(() => row.focus());
+        typeKeys("4", "2");
+        expect(amount()).toBe(squash(eur(42)));
+      });
+
+      it("does nothing while typing in a field", async () => {
+        await putDocument(allowanceDoc("Eating out", 30_000));
+        await drawn("/module/money");
+        act(() => labelField().focus());
+        expect(press("7")).toBe(false);
+        expect(press("Backspace")).toBe(false);
+        expect(amount()).toBe(squash(eur(0)));
+      });
+
+      it("does nothing with Ctrl, Alt or Cmd held", async () => {
+        await putDocument(allowanceDoc("Eating out", 30_000));
+        await drawn("/module/money");
+        press("5");
+        for (const mods of [{ ctrlKey: true }, { altKey: true }, { metaKey: true }]) {
+          expect(press("7", mods)).toBe(false);
+          expect(press("Backspace", mods)).toBe(false);
+          expect(press("Escape", mods)).toBe(false);
+        }
+        expect(amount()).toBe(squash(eur(5)));
+      });
+
+      it("does nothing with a dialog open", async () => {
+        await putDocument(allowanceDoc("Eating out", 30_000));
+        const d = await drawn("/module/money");
+        await click(rowNamed(d.main, "Eating out").querySelector("button")!);
+        await click(button(d.main, "Edit")!);
+        const dialog = document.querySelector('[role="dialog"]')!;
+        expect(dialog).toBeTruthy();
+        expect(press("7", { on: dialog })).toBe(false);
+        // Nor from the page behind it, should focus land there.
+        expect(press("7", { on: document.body })).toBe(false);
+        expect(amount()).toBe(squash(eur(0)));
+      });
+
+      it("does nothing with a menu or the palette open", async () => {
+        await putDocument(allowanceDoc("Eating out", 30_000));
+        await drawn("/module/money");
+        // A menu and the palette are portalled into the body, as the kit's DropdownMenu and CommandDialog are.
+        for (const role of ["menu", "dialog"]) {
+          const open = document.body.appendChild(document.createElement("div"));
+          open.setAttribute("role", role);
+          const item = open.appendChild(document.createElement("button"));
+          expect(press("7", { on: item })).toBe(false);
+          expect(press("7", { on: document.body })).toBe(false);
+          open.remove();
+        }
+        expect(amount()).toBe(squash(eur(0)));
+      });
+
+      it("does nothing when Money's Window is not the focused one", async () => {
+        await putDocument(allowanceDoc("Eating out", 30_000));
+        await drawn("/module/money", { inView: false });
+        expect(press("7", { on: document.body })).toBe(false);
+        expect(amount()).toBe(squash(eur(0)));
+      });
+
+      it("does nothing with focus outside Money's Window", async () => {
+        await putDocument(allowanceDoc("Eating out", 30_000));
+        await drawn("/module/money", { inWindow: true });
+        const win = document.querySelector("[data-window]")!;
+        const outside = document.body.appendChild(document.createElement("button"));
+        expect(press("7", { on: outside })).toBe(false);
+        expect(amount()).toBe(squash(eur(0)));
+        expect(press("7", { on: win })).toBe(true);
+        expect(amount()).toBe(squash(eur(7)));
+      });
+
+      it("leaves Enter to the focused button", async () => {
+        await putDocument(allowanceDoc("Eating out", 30_000));
+        await drawn("/module/money");
+        const seven = [...pad().querySelectorAll("button")].find((b) => b.textContent?.trim() === "7")!;
+        act(() => seven.focus());
+        expect(press("Enter")).toBe(false);
+        expect(amount()).toBe(squash(eur(0)));
+      });
+
+      it("after a Spend, puts focus on the pad's amount, cleared for the next, and announces the Allowance and what is left", async () => {
+        await putDocument(allowanceDoc("Eating out", 30_000));
+        const d = await drawn("/module/money");
+        typeKeys("1", "2", "5", "0");
+        const row = rowNamed(d.main, "Eating out").querySelector("button")!;
+        act(() => row.focus());
+        await click(row);
+        await wait(100);
+        expect(document.activeElement).toBe(pad().querySelector("[data-pad-amount]"));
+        expect(amount()).toBe(squash(eur(0)));
+        const said = [...document.querySelectorAll('[aria-live="polite"], [role="status"]')].map((r) => squash(r.textContent ?? "")).join(" ");
+        expect(said).toContain(squash(`Eating out: ${eur(28_750)} left`));
+      });
+
+      it("after a Spend that fails, leaves focus where it was", async () => {
+        await putDocument(allowanceDoc("Eating out", 30_000));
+        const d = await drawn("/module/money");
+        typeKeys("9");
+        const row = rowNamed(d.main, "Eating out").querySelector("button")!;
+        act(() => row.focus());
+        const failing = vi.spyOn(IDBObjectStore.prototype, "put").mockImplementation(() => {
+          throw new DOMException("The disk is full", "QuotaExceededError");
+        });
+        try {
+          await click(row);
+          await wait(100);
+        } finally {
+          failing.mockRestore();
+        }
+        expect(document.activeElement).toBe(row);
+      });
+    });
+
+    it("is not there when no Allowance is running", async () => {
+      await putDocument(allowanceDoc("Ended", 1_000, { period: "custom", from: addDays(todayStr(), -10), to: addDays(todayStr(), -1) }));
+      await drawn("/module/money");
+      expect(document.querySelector("[data-pad]")).toBeNull();
+    });
+  });
+
+  it("with no Allowance running, offers New allowance", async () => {
+    await putDocument(allowanceDoc("Ended", 1_000, { period: "custom", from: addDays(todayStr(), -10), to: addDays(todayStr(), -1) }));
+    const d = await drawn("/module/money");
+    expect(rowsOf(d.main)).toEqual([]);
+    await click(button(d.main, "New allowance")!);
+    expect(document.querySelector('[role="dialog"]')?.textContent).toContain("New allowance");
+  });
+
+  it("on the desk, offers Transaction, Price and Receipt under Not Pocket?", async () => {
+    await putDocument(allowanceDoc("Eating out", 30_000));
+    const d = await drawn("/module/money");
+    const row = d.main.querySelector("[data-spend-not-pocket]")!;
+    expect(row.textContent).toContain("Not Pocket?");
+    expect([...row.querySelectorAll("button")].map((b) => b.textContent?.trim())).toEqual(["Transaction", "Price", "Receipt"]);
+    await click(button(row, "Receipt")!);
+    expect(document.querySelector('[role="dialog"]')?.textContent).toContain("receipt");
+  });
+
+  it("on a phone, has no Not Pocket? row: Capture offers them", async () => {
+    const desk = window.matchMedia;
+    window.matchMedia = ((q: string) => ({ matches: q.includes("max-width"), media: q, addEventListener: () => {}, removeEventListener: () => {} })) as unknown as typeof window.matchMedia;
+    try {
+      await putDocument(allowanceDoc("Eating out", 30_000));
+      const d = await drawn("/module/money");
+      expect(rowsOf(d.main)).toHaveLength(1);
+      expect(d.main.querySelector("[data-spend-not-pocket]")).toBeNull();
+    } finally {
+      window.matchMedia = desk;
+    }
   });
 });

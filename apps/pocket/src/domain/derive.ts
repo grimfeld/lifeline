@@ -1,6 +1,6 @@
 import type { DateStr } from "@lifeline/core";
 import type { Allowance, Bucket, Spend } from "./types";
-import { bucketOf, nextFrom, spanOf } from "./period";
+import { bucketOf, daysLeft, nextFrom, spanOf } from "./period";
 
 /**
  * Derivations (ADR 0081): what is left, the buckets, what renewal would
@@ -93,4 +93,39 @@ export function canRenew(a: Allowance, allowances: Allowance[]): boolean {
  */
 export function renewable(allowances: Allowance[], today: DateStr): Allowance[] {
   return allowances.filter((a) => bucketOf(a, today) === "past" && canRenew(a, allowances));
+}
+
+/**
+ * How much a day is left to spend: what is left over the days left, today
+ * counted, rounded down to the cent so the days never add up to more than is
+ * left. None once overspent (nothing is left to share out) or once the period
+ * has no day left.
+ */
+export function dailyAmount(left: number, days: number): number | undefined {
+  if (left < 0 || days < 1) return undefined;
+  return Math.floor(left / days);
+}
+
+/** A running Allowance as Money's Spend page reads it (spec #948): its row, plus what it means today. */
+export interface RunningAllowance extends AllowanceRow {
+  /** What was given: the Allowance's amount, cents. */
+  given: number;
+  /** Days still to come, today counted (1 on its last day). */
+  daysLeft: number;
+  /** What is left a day, rounded down to the cent; undefined once overspent. */
+  daily: number | undefined;
+  /** Today is its last day. */
+  lastDay: boolean;
+  /** More was spent than given. */
+  over: boolean;
+}
+
+/** The Allowances running today, soonest to end first, each with its figures; ended and upcoming ones are left out. Worked out when read. */
+export function runningAllowances(allowances: Allowance[], spends: Spend[], today: DateStr): RunningAllowance[] {
+  return sortRows(allowanceRows(allowances, spends, today))
+    .filter((r) => r.bucket === "current")
+    .map((r) => {
+      const days = daysLeft(r.allowance, today);
+      return { ...r, given: r.allowance.amount, daysLeft: days, daily: dailyAmount(r.left, days), lastDay: days === 1, over: r.left < 0 };
+    });
 }

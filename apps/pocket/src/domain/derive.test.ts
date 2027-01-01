@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Allowance, Spend } from "./types";
-import { allowanceRows, canRenew, jarLevel, leftOf, renewable, sortRows, successorOf } from "./derive";
+import { allowanceRows, canRenew, dailyAmount, jarLevel, leftOf, renewable, runningAllowances, sortRows, successorOf } from "./derive";
 
 function allowance(partial: Partial<Allowance>): Allowance {
   return {
@@ -104,5 +104,43 @@ describe("jarLevel", () => {
 
   it("is empty for a zero-amount allowance", () => {
     expect(jarLevel({ allowance: allowance({ amount: 0 }), left: 0 })).toBe(0);
+  });
+});
+
+describe("dailyAmount", () => {
+  it("is what is left over the days left, rounded down to the cent", () => {
+    expect(dailyAmount(1000, 3)).toBe(333);
+    expect(dailyAmount(999, 2)).toBe(499);
+    expect(dailyAmount(30000, 30)).toBe(1000);
+  });
+  it("on the last day is all that is left", () => {
+    expect(dailyAmount(1234, 1)).toBe(1234);
+  });
+  it("is nothing spent to the cent at zero, and none at all once overspent", () => {
+    expect(dailyAmount(0, 5)).toBe(0);
+    expect(dailyAmount(-1, 5)).toBeUndefined();
+  });
+});
+
+describe("runningAllowances", () => {
+  it("lists only the Allowances running today, soonest to end first, with left, given, days left counting today and the daily amount", () => {
+    const month = allowance({ id: "m", amount: 30000 });
+    const week = allowance({ id: "w", name: "Coffee", period: "week", from: "2026-09-14", amount: 1000 });
+    const ended = allowance({ id: "aug", from: "2026-08-01" });
+    const upcoming = allowance({ id: "oct", from: "2026-10-01" });
+    const running = runningAllowances([month, ended, week, upcoming], [spend("m", 10000)], "2026-09-15");
+    expect(running.map((r) => [r.allowance.id, r.left, r.given, r.daysLeft, r.daily, r.lastDay, r.over])).toEqual([
+      ["w", 1000, 1000, 6, 166, false, false],
+      ["m", 20000, 30000, 16, 1250, false, false],
+    ]);
+    expect(running[1]!.spends).toHaveLength(1);
+  });
+  it("says so on an Allowance's last day", () => {
+    const [r] = runningAllowances([allowance({ id: "m", amount: 3000 })], [], "2026-09-30");
+    expect([r!.daysLeft, r!.daily, r!.lastDay]).toEqual([1, 3000, true]);
+  });
+  it("shows no daily amount once overspent", () => {
+    const [r] = runningAllowances([allowance({ id: "m", amount: 3000 })], [spend("m", 3500)], "2026-09-15");
+    expect([r!.left, r!.over, r!.daily]).toEqual([-500, true, undefined]);
   });
 });

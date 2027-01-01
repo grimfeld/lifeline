@@ -121,6 +121,104 @@ async function categorizeNothingWaiting(page: Page) {
   await expect(page.locator("main").getByText("Nothing waiting")).toBeVisible();
 }
 
+/**
+ * Money's Spend at its longest (ADR 0065): an Allowance with the longest name, one far
+ * overspent and one with the most left, opened on its Spends. Names wrap; amounts and
+ * each fact stay on one line.
+ */
+async function spendLongest(page: Page) {
+  await workLocally(page);
+  await inCore(
+    page,
+    async (core, name) => {
+      const today = core.todayStr();
+      const from = `${today.slice(0, 7)}-01`;
+      const huge = 99_999_999_999;
+      const over = await core.putDocument({ type: "pocket_allowance", title: "", name, period: "month", from, to: "", amount: 1, emoji: "", color: "" });
+      await core.putDocument({ type: "pocket_spend", title: "", allowanceId: over.id, date: today, amount: huge, label: name });
+      await core.putDocument({ type: "pocket_allowance", title: "", name: "Most left", period: "month", from, to: "", amount: huge, emoji: "", color: "" });
+    },
+    longText("Allowance"),
+  );
+  const main = page.locator("main");
+  await main.locator("[data-spend-allowance]").filter({ hasText: "-€" }).locator("button[aria-expanded]").click();
+  await expect(main.locator("[data-spend-spends]")).toBeVisible();
+  for (const one of await main.locator("[data-spend-left], [data-spend-facts] > span").all()) {
+    const box = (await one.boundingBox())!;
+    const line = await one.evaluate((el) => parseFloat(getComputedStyle(el).lineHeight));
+    expect(box.height, `"${await one.textContent()}" stays on one line`).toBeLessThan(line * 1.5);
+  }
+}
+
+/**
+ * Money's Spend with the longest amount keyed in (spec #948, ADR 0065): the same
+ * Allowances, ready to take it, each showing what would be left. The pad's amount,
+ * what would be left and each fact stay on one line.
+ */
+async function spendKeyed(page: Page) {
+  await workLocally(page);
+  await inCore(
+    page,
+    async (core, name) => {
+      const today = core.todayStr();
+      const from = `${today.slice(0, 7)}-01`;
+      const huge = 99_999_999_999;
+      const over = await core.putDocument({ type: "pocket_allowance", title: "", name, period: "month", from, to: "", amount: 1, emoji: "", color: "" });
+      await core.putDocument({ type: "pocket_spend", title: "", allowanceId: over.id, date: today, amount: huge, label: name });
+      await core.putDocument({ type: "pocket_allowance", title: "", name: "Most left", period: "month", from, to: "", amount: huge, emoji: "", color: "" });
+    },
+    longText("Allowance"),
+  );
+  const pad = page.locator("[data-pad]");
+  for (let i = 0; i < 8; i++) await pad.getByRole("button", { name: "9", exact: true }).click();
+  await expect(page.locator("[data-pad-amount]")).toHaveText("€999,999.99");
+  await expect(page.locator("main [data-spend-allowance]:not([data-ready])")).toHaveCount(0);
+  for (const one of await page.locator("main").locator("[data-pad-amount], [data-spend-left], [data-spend-facts] > span").all()) {
+    const box = (await one.boundingBox())!;
+    const line = await one.evaluate((el) => parseFloat(getComputedStyle(el).lineHeight));
+    expect(box.height, `"${await one.textContent()}" stays on one line`).toBeLessThan(line * 1.5);
+  }
+}
+
+/**
+ * Money's Targets with the longest Target keyed in (spec #951, ADR 0065): an expense
+ * Category with the longest name, far over, as a pot marked this month only, chosen on
+ * the pad, with the longest figures at the top, Spent and Average, and uncategorized
+ * spending. Names wrap; the pad's amount, what is left and each figure stay on one line.
+ */
+async function targetsKeyed(page: Page) {
+  await workLocally(page);
+  await inCore(
+    page,
+    async (core, name) => {
+      const today = core.todayStr();
+      const huge = 99_999_999_999;
+      const c = await core.putDocument({ type: "ledger_category", title: name, kind: "expense", group: name, target: 1, accumulating: true });
+      await core.putDocument({ type: "ledger_allocation", title: "", categoryId: c.id, month: today.slice(0, 7), amount: 2 });
+      const spend = { type: "ledger_transaction", title: "", kind: "expense", date: today, amount: huge, accountId: "", fromAccountId: "", toAccountId: "", categoryId: c.id, payee: "", note: "", importId: "" };
+      await core.putDocument(spend);
+      // Last month's, so Average has a history to read; uncategorized spending and income, for the top.
+      const last = new Date(`${today.slice(0, 7)}-15T12:00:00Z`);
+      last.setUTCMonth(last.getUTCMonth() - 1);
+      await core.putDocument({ ...spend, date: last.toISOString().slice(0, 10) });
+      await core.putDocument({ ...spend, categoryId: "" });
+      await core.putDocument({ ...spend, kind: "income", categoryId: "" });
+    },
+    longText("Category"),
+  );
+  const row = page.locator("main [data-target-row]").filter({ hasText: "this month only" }).first();
+  await row.locator("[data-target-choose]").click();
+  const pad = page.locator("[data-pad]");
+  for (let i = 0; i < 8; i++) await pad.getByRole("button", { name: "9", exact: true }).click();
+  await expect(page.locator("[data-pad-amount]")).toHaveText("€999,999.99");
+  await expect(pad.getByRole("button", { name: /^Average / })).toBeVisible();
+  for (const one of await page.locator("main").locator("[data-pad-amount], [data-target-left], [data-target-of], [data-target-totals] dd").all()) {
+    const box = (await one.boundingBox())!;
+    const line = await one.evaluate((el) => parseFloat(getComputedStyle(el).lineHeight));
+    expect(box.height, `"${await one.textContent()}" stays on one line`).toBeLessThan(line * 1.5);
+  }
+}
+
 /** Dismisses the "You're signed out" notice a fresh store greets with, so the page under it is checked. */
 async function workLocally(page: Page) {
   // Once dismissed it stays away until the page loads again: don't wait for it a second time.
@@ -2183,6 +2281,8 @@ const SCREENS: ScreenCase[] = [
   { name: "Culture · the longest game", path: "/module/culture", afterOpen: cultureLongest("game") },
   { name: "Culture · Settings", path: "/module/culture/settings", afterOpen: workLocally },
   { name: "Money", path: "/module/money", afterOpen: workLocally },
+  { name: "Money · Spend at its longest", path: "/module/money", afterOpen: spendLongest },
+  { name: "Money · Spend keyed in", path: "/module/money", afterOpen: spendKeyed },
   { name: "Money · Overview", path: "/module/money/overview", afterOpen: workLocally },
   { name: "Money · Settings", path: "/module/money/settings", afterOpen: workLocally },
   { name: "Money · Look up", path: "/module/money/look-up", afterOpen: lookUpLongest },
@@ -2630,9 +2730,10 @@ const SCREENS: ScreenCase[] = [
   { name: "Workout", path: "/app/workout" },
   { name: "Workout timer", path: "/app/workout/run/:id", type: "workout" },
   { name: "Ledger", path: "/app/ledger" },
-  { name: "Budget", path: "/app/ledger/budget" },
   { name: "Categorize", path: "/app/ledger/categorize", afterOpen: categorizeLongest },
   { name: "Categorize · nothing waiting", path: "/app/ledger/categorize", afterOpen: categorizeNothingWaiting },
+  { name: "Targets", path: "/app/ledger/budget" },
+  { name: "Targets · keyed in", path: "/app/ledger/budget", afterOpen: targetsKeyed },
   { name: "Money reports", path: "/app/ledger/reports" },
   { name: "Pocket", path: "/app/pocket" },
   { name: "Prices", path: "/app/prices" },

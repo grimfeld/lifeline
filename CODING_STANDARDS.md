@@ -111,7 +111,8 @@ whatever draws with a token inside follows it.
   weight and sizes (`title-weight`, `page-title-*`, `stage-title-*`), the type scale's
   `text-*` tokens, the Marks' colours (`love*`, `star*`), the shading of drawn objects (`paper*`, `deck-*`,
   `book-*`, `plank*`, `poster-*`, `case*`, `record-*`, `handheld*`…), a read Part
-  and a plank's button (`part-read*`, `plank-button*`), the stage's (`stage-layer-strength`,
+  and a plank's button (`part-read*`, `plank-button*`), Money's pad (`pad`, `pad-foreground`, `pad-key`,
+  `pad-button`, `pad-button-foreground`), the stage's (`stage-layer-strength`,
   `stage-pale-dim`, `stage-control`), a written page's (`page`, `page-surround`,
   `page-foreground`, `page-muted-foreground`, `page-shadow`; links in text and their tint,
   `link`; its body's `font-reading`, `reading-size`, `reading-size-phone`, `reading-size-read`,
@@ -167,7 +168,8 @@ whatever draws with a token inside follows it.
 - **(check)** Kit controls are sized by their props, never by a `size-*`/`h-*` class:
   Button `size` = `default` `sm` `xs` `lg` `icon` `icon-sm` `icon-xs` `icon-lg`, and
   `touch` (44px) for phone buttons stacked full width, as in the AlertDialog;
-  `SelectTrigger size="sm"`; `Input` is `h-8` already. The check covers every component a
+  `SelectTrigger size="sm"`; `Input` is `h-8` already, and `size="touch"` (44px) for a field a
+  thumb reaches in a narrow container, beside a `touch` Button or ToggleGroup. The check covers every component a
   file imports from `@lifeline/ui` except the layout components a size class may size
   (`KIT_LAYOUT` in `scripts/check-ui.mjs`: `Card*`, `Page*`, `*Content`, headers, footers,
   titles, lists, groups, `Separator`, `Field`, `MapView`…).

@@ -74,12 +74,14 @@ export function RegisterScreen() {
   const rules = useCategorizeRules();
   const series = useSeries(transactions);
 
+  const [searchParams, setSearchParams] = useSearchParams();
   const [accountFilter, setAccountFilter] = useState("all");
-  const [categoryFilter, setCategoryFilter] = useState("all");
+  /** Opened at `?category=<id>` (a Category's Transactions, from Targets), filtered to it. */
+  const [categoryFilter, setCategoryFilter] = useState(() => searchParams.get("category") || "all");
   const [monthFilter, setMonthFilter] = useState("all");
   const [kindFilter, setKindFilter] = useState("all");
-  /** The quick filter: the import inbox alone, composing with every other filter. */
-  const [onlyUncategorized, setOnlyUncategorized] = useState(false);
+  /** The quick filter: the import inbox alone, composing with every other filter. Opened at `?uncategorized=1` (from Targets), on. */
+  const [onlyUncategorized, setOnlyUncategorized] = useState(() => searchParams.get("uncategorized") === "1");
   const [sort, setSort] = useState<SortKey>("date-desc");
   const [search, setSearch] = useState("");
   const [limit, setLimit] = useState(PAGE);
@@ -94,7 +96,6 @@ export function RegisterScreen() {
   /** The PayPal nudge, hidden for this visit — rows no activity file covers would otherwise nag forever. */
   const [paypalHidden, setPaypalHidden] = useState(false);
 
-  const [searchParams, setSearchParams] = useSearchParams();
   const tab = searchParams.get("tab") ?? "transactions";
 
   const byAccount = useMemo(() => new Map(accounts.map((a) => [a.id, a])), [accounts]);
