@@ -1,4 +1,5 @@
 import { test as setup, expect } from "@playwright/test";
+import { filling } from "./support/demo";
 
 /**
  * Opens the Demo once and keeps the life it writes (IndexedDB and all), for
@@ -12,7 +13,7 @@ setup("open the Demo once and keep the life it seeds", async ({ page }) => {
   // rest behind "Filling in the rest of the Demo…"; with that gone the store
   // holds the whole life.
   await expect(page.locator("main").first()).toBeVisible({ timeout: 60_000 });
-  await expect(page.getByRole("status").filter({ hasText: /^Filling in the rest of the Demo/ })).toHaveCount(0, { timeout: 60_000 });
+  await expect(filling(page)).toHaveCount(0, { timeout: 60_000 });
   await page.waitForFunction(() => !!window.lifelineDemo);
   const apps = await page.evaluate(() => window.lifelineDemo!.appPages());
   expect(apps.length, "Apps with Documents seeded").toBeGreaterThan(20);

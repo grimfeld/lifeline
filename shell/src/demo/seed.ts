@@ -11,6 +11,7 @@ import { seedWindows } from "./life/windows";
 import { seedHome, seedOverviews } from "./life/screens";
 import { seedMemories } from "./life/memories";
 import { seedAt, seedPlaces } from "./life/places";
+import { repairPlaces } from "./repair";
 
 /**
  * The Demo life (CONTEXT.md "Demo", ADR 0077): a made-up person's life written
@@ -52,12 +53,17 @@ async function seedRest(clock: LifeClock): Promise<void> {
  * and Home, shows them, and writes the rest behind them (#104) while the shell
  * says so. The marker stays "seeding" until the very end: a reload at any
  * point before erases the half-written life and starts over, rather than
- * seeding on top of it.
+ * seeding on top of it. What the browser remembers outside the store outlives
+ * that, so it is repaired before every `show` (`./repair`).
  */
 export async function seedDemoIfNeeded(show: () => void): Promise<void> {
   const meta = db()._meta;
   const marker = (await meta.get(SEEDED))?.value;
-  if (marker && marker !== SEEDING) return show();
+  if (marker && marker !== SEEDING) {
+    // A failed repair never stops a life already written from showing: at worst, a remembered place isn't found.
+    await repairPlaces().catch((err: unknown) => console.error("The Demo's remembered places could not be repaired", err));
+    return show();
+  }
   if (marker === SEEDING) {
     await eraseDevice();
     return new Promise(() => {}); // the reload takes over
@@ -66,6 +72,7 @@ export async function seedDemoIfNeeded(show: () => void): Promise<void> {
   const visitDay = todayStr();
   const clock = lifeClock(visitDay);
   await seedFirstScreen(clock);
+  await repairPlaces();
   setDemoFilling(true);
   show();
   try {

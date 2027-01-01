@@ -43,7 +43,7 @@ unit tests next to the code (ADR 0129). The commands are in `shell/e2e/README.md
   past 150 cases); a PR carrying `ship` runs the whole gate; four runners split the
   spec files by running time (`.github/workflows/check.yml`, `shell/e2e/durations.json`). Both run the `desktop` and `mobile` projects only.
 - **Nightly:** the UI checks (`screens.spec.ts`, `a11y-names.spec.ts`) and the Demo
-  (`demo.spec.ts`) run only on master each night, with the gate (`.github/workflows/e2e.yml`).
+  (`demo*.spec.ts`) run only on master each night, with the gate (`.github/workflows/e2e.yml`).
   A PR changing them runs nothing for them in CI, so run the rows you touched before pushing.
   A red nightly run means master was already broken before your change; it opens (or
   comments on) a `ready-for-agent` issue naming the failing cases.

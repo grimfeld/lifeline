@@ -7,7 +7,7 @@ Two kinds of case live here (ADR 0129):
   tests next to the code, not here.
 - **The nightly checks** run only on master each night (`.github/workflows/e2e.yml`): the
   layout test `screens.spec.ts` (every screen over the longest content a person could type,
-  ADR 0065), `a11y-names.spec.ts`, and the Demo (`demo.spec.ts`). CI never runs them for a
+  ADR 0065), `a11y-names.spec.ts`, and the Demo (`demo*.spec.ts`). CI never runs them for a
   PR, so run the rows you touched before pushing.
 
 | Project | Runs | When |
@@ -15,7 +15,7 @@ Two kinds of case live here (ADR 0129):
 | `desktop` (1280px) | every gate case except those tagged `@phone` | delivery, nightly |
 | `mobile` (360px) | gate cases tagged `@phone` or `@also-phone` | delivery, nightly |
 | `nightly-desktop`, `nightly-mobile` | `screens.spec.ts`, `a11y-names.spec.ts`, every case at its width | nightly |
-| `demo` (with `demo-setup`) | `demo.spec.ts`, widths set per case | nightly |
+| `demo` (with `demo-setup`) | `demo.spec.ts`, `demo-interrupted.spec.ts`, widths set per case | nightly |
 
 ```sh
 pnpm test:e2e                                                          # everything, from the repo root
@@ -127,7 +127,7 @@ In a cloud container the config launches the Chromium in
 and never change that directory. The two Demo builds start only when the run includes the `demo` or
 `demo-setup` project (no `--project` at all, or one of those).
 
-- Import `test` from `./support/test`, never from `@playwright/test`: every page load then starts a new desk, so a `goto` lands as the one maximised Window, as a whole page did before the Hub (ADR 0133). Only `hub.spec.ts` keeps the saved window layout, because that is what it tests.
+- Import `test` from `./support/test`, never from `@playwright/test`: every page load then starts a new desk, so a `goto` lands as the one maximised Window, as a whole page did before the Hub (ADR 0133). Only `hub.spec.ts` and `demo-interrupted.spec.ts` keep the saved window layout, because that is what they test.
 - Open the command palette with `openPalette(page)` from `support/palette.ts`, never a bare key press: it waits for a closing palette, then for the input. Press `Control` (editor chords: `pressMod` in `support/keys.ts`), never `ControlOrMeta` (the `desktop` project is a Windows user agent; `scripts/e2e-keys.test.mjs` checks).
 - `seed.setup.ts` runs first: `support/seed.ts` runs every headless Command,
   gives every Document type a Document with every Field filled, and places
@@ -172,7 +172,7 @@ and never change that directory. The two Demo builds start only when the run inc
 
 ## The Demo
 
-`demo.spec.ts` runs nightly in its own `demo` project, against a production build of
+`demo.spec.ts` and `demo-interrupted.spec.ts` run nightly in their own `demo` project, against a production build of
 the Demo (`vite build` with `VITE_DEMO=1`, served by `vite preview` on
 the port after the app's, 1422 by default) — never the layout seed. Each case runs at
 phone (360px) and desktop (1280px) width. Run it before pushing a change that
@@ -192,6 +192,9 @@ repository is public. Both builds take about half a minute before any case runs.
   itself: Home shows in under a second, the rest is written behind it for about
   ten seconds ("Filling in the rest of the Demo…"), which `open()`/`settle()`
   wait out. Only those: seeding is the slow part.
+- `demo-interrupted.spec.ts` cuts the first open short with a reload, at several stages, and
+  checks that every place the browser remembers still opens. It keeps the first life from ever
+  being finished (`neverFinish`), so the reload interrupts it on any machine, with no sleep.
 - The suite's Demo build (the first, built with `VITE_DEMO_E2E=1`) hands
   it the App registry on `window.lifelineDemo` (`src/demo/inspect.ts`): the
   bundle cannot be imported from a test. The deployed Demo, like the Source-link

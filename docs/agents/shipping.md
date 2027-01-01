@@ -89,7 +89,7 @@ carries `ship`, it runs the whole gate instead (ADR 0132). Adding the label reru
 each push `/swe-factory:land` makes, so the commit that lands has passed the whole gate. Four runners (an approved
 PR, or a PR past 150 cases) split the spec files by their running time (`shell/e2e/durations.json`;
 refreshing it is in `shell/e2e/README.md`). The UI checks (`screens.spec.ts`, `a11y-names.spec.ts`) and the
-Demo (`demo.spec.ts`) run only in the nightly e2e run on master (`.github/workflows/e2e.yml`), never at
+Demo (`demo*.spec.ts`) run only in the nightly e2e run on master (`.github/workflows/e2e.yml`), never at
 delivery.
 
 To run the whole gate on a PR before it lands (to time the runners, or to prove a change to them), label it
