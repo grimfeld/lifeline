@@ -67,5 +67,14 @@
     "house-month": {
       "app": "/module/house/calendar?view=month"
     }
+  },
+  "app": {
+    "serve": "pnpm --filter @lifeline/shell exec vite build --outDir /tmp/lifeline-fidelity-dist --emptyOutDir --logLevel warn && pnpm --filter @lifeline/shell exec vite preview --outDir /tmp/lifeline-fidelity-dist --port 4317 --strictPort",
+    "cwd": ".",
+    "url": "http://localhost:4317",
+    "timeout": 240,
+    "storage_state": "shell/e2e/.auth/demo.json",
+    "init": "localStorage.setItem(\"lifeline:scheme:first\", \"{theme}\")",
+    "scope": "[data-surface=calendar]"
   }
 }
