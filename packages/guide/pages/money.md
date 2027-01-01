@@ -100,8 +100,16 @@ Beside its name, how many wait (the ones you skipped too).
   Income is offered income Categories only.
 - Tap a Category to file the Transaction there; the next one shows. **Undo** puts it back to
   uncategorized and shows it again.
+- **Always for this payee**: tick it before you tap a Category, and the pick also makes a
+  Categorize rule for that payee, like pinning one on the Rules tab. It starts off for each
+  Transaction, and a Transaction with no payee doesn't offer it. **Undo** removes the rule with
+  the filing. If the payee already has a rule, Categorize says so, and the Transaction stays
+  filed.
 - **Skip** leaves it waiting and shows the next. Skipped ones come round again once the rest
   are filed.
+- **Auto-categorize** files at once every waiting Transaction your rules or history know; the
+  number on it says how many that is. Payees set to **never**, and those with nothing to go on,
+  are left for you. It says what it did, and shows what still waits. It has no Undo.
 - With nothing waiting it says so, and offers **Import** (on your Account, or the Accounts tab
   when you have several). With no Categories yet it offers **New category**.
 

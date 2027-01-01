@@ -1,13 +1,14 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router";
-import { Button, Card, CardContent, cn, EmptyState, Page, PageHeader, useNarrow } from "@lifeline/ui";
+import { Button, Card, CardContent, Checkbox, cn, EmptyState, Label, Page, PageHeader, useNarrow } from "@lifeline/ui";
 import { formatHuman } from "@lifeline/core";
-import { Import, Plus, SkipForward } from "lucide-react";
-import { afterPick, afterSkip, afterUndo, choicesFor, FRESH, leftAfter, suggestionFor, waitingOf, type CategorizeState, type CategorizeSuggestion } from "../domain/categorize";
+import { Import, Plus, SkipForward, Wand2 } from "lucide-react";
+import { afterPick, afterSkip, afterUndo, choicesFor, FRESH, leftAfter, suggestionFor, sweepOf, waitingOf, type CategorizeState, type CategorizeSuggestion } from "../domain/categorize";
 import { formatCents } from "../domain/money";
-import { payeeCategoryIndex } from "../domain/suggest";
+import { normalizePayee, payeeCategoryIndex } from "../domain/suggest";
 import { REGISTER_HREF, type LedgerAccount, type LedgerCategory, type Transaction } from "../domain/types";
-import { categorizeTransaction, useAccounts, useAllocations, useCategories, useCategorizeRules, useTransactions } from "../data/repo";
+import { categorizeTransaction, deleteRule, pinRule, useAccounts, useAllocations, useCategories, useCategorizeRules, useTransactions } from "../data/repo";
+import { autoCategorize } from "../data/autoCategorize";
 import { CategoryEditorDialog } from "../components/CategoryEditorDialog";
 import { ImportDialog } from "../components/ImportDialog";
 
@@ -17,6 +18,8 @@ interface Result {
   failed?: boolean;
   /** The Transaction a pick filed, which Undo puts back. */
   undo?: Transaction;
+  /** The Categorize rule that pick made (Always for this payee), which Undo removes. */
+  ruleId?: string;
 }
 
 /** How a Transaction is named in what Categorize says. */
@@ -28,7 +31,9 @@ const nameOf = (t: Transaction) => t.payee || "This transaction";
  * suggested Category is first and largest, decided exactly as the
  * Auto-categorize sweep decides it; each expense Category says what would be
  * left in the Transaction's month. A pick files it and shows the next, with
- * Undo; Skip leaves it waiting, behind the rest. After each act the keyboard
+ * Undo; Skip leaves it waiting, behind the rest. Always for this payee makes
+ * a pick a Categorize rule too, and Auto-categorize files all it can at once
+ * (`data/autoCategorize.ts`, as the Transactions banner does). After each act the keyboard
  * focus goes to what comes next, and the result is read out.
  */
 export function CategorizeScreen() {
@@ -42,6 +47,8 @@ export function CategorizeScreen() {
   const [state, setState] = useState<CategorizeState>(FRESH);
   const [result, setResult] = useState<Result | null>(null);
   const [saving, setSaving] = useState(false);
+  /** Always for this payee: asked before the pick, off for each Transaction. */
+  const [always, setAlways] = useState(false);
   const [newCategory, setNewCategory] = useState(false);
   const [importing, setImporting] = useState<LedgerAccount | undefined>();
   /** Where the keyboard focus goes once the next draw is in: the first Category of whatever is shown ("next"), or of this Transaction once it is back (an Undo). */
@@ -58,12 +65,17 @@ export function CategorizeScreen() {
   const choices = useMemo(() => (shown ? choicesFor(categories, shown, suggested) : []), [categories, shown, suggested]);
   const left = useMemo(() => (shown ? leftAfter(categories, allocations, transactions, shown) : new Map<string, number | null>()), [categories, allocations, transactions, shown]);
 
+  /** What Auto-categorize would do now: the button's count, and what it files. */
+  const sweep = useMemo(() => sweepOf(waiting, index, rules), [waiting, index, rules]);
+
+  useEffect(() => setAlways(false), [shown?.id]);
+
   useEffect(() => {
     const want = focusAfter.current;
     if (!want || (want !== "next" && shown?.id !== want)) return;
     focusAfter.current = null;
     root.current?.querySelector<HTMLElement>("[data-categorize-choices] button, [data-categorize-empty]")?.focus();
-  }, [shown, waiting.length]);
+  }, [shown, waiting.length, result]);
 
   async function pick(t: Transaction, c: LedgerCategory) {
     if (saving) return;
@@ -72,32 +84,65 @@ export function CategorizeScreen() {
       await categorizeTransaction(t.id, c.id);
     } catch {
       setResult({ text: `Couldn't file ${nameOf(t)} under ${c.title}. It's still here to try again.`, failed: true });
-      return;
-    } finally {
       setSaving(false);
+      return;
     }
+    const filed: Result = { text: `Filed ${nameOf(t)} under ${c.title}.`, undo: t };
+    // The filing stands whether or not a rule can be made of it.
+    if (always) {
+      try {
+        filed.ruleId = await pinRule(t.payee, c.id);
+        filed.text = `Filed ${nameOf(t)} under ${c.title}, always for this payee.`;
+      } catch (e) {
+        filed.text += ` No rule made: ${e instanceof Error ? e.message : String(e)}.`;
+        filed.failed = true;
+      }
+    }
+    setSaving(false);
+    setAlways(false);
     focusAfter.current = "next";
     setState((s) => afterPick(s, t.id));
-    setResult({ text: `Filed ${nameOf(t)} under ${c.title}.`, undo: t });
+    setResult(filed);
   }
 
-  async function undo(t: Transaction) {
+  async function undo(t: Transaction, ruleId?: string) {
     if (saving) return;
     setSaving(true);
     try {
       await categorizeTransaction(t.id, "");
     } catch {
       setResult({ text: `Couldn't undo: ${nameOf(t)} keeps its Category.`, failed: true });
-      return;
-    } finally {
       setSaving(false);
+      return;
     }
+    const back: Result = { text: `${nameOf(t)} is back, uncategorized.` };
+    if (ruleId) {
+      try {
+        await deleteRule(ruleId);
+        back.text = `${nameOf(t)} is back, uncategorized, and its rule is gone.`;
+      } catch {
+        back.text += " Its rule couldn't be removed: delete it in Rules.";
+        back.failed = true;
+      }
+    }
+    setSaving(false);
     focusAfter.current = t.id;
     setState((s) => afterUndo(s, t.id));
-    setResult({ text: `${nameOf(t)} is back, uncategorized.` });
+    setResult(back);
+  }
+
+  async function sweepInbox() {
+    if (saving) return;
+    setSaving(true);
+    const { text, tone, filed } = await autoCategorize(sweep);
+    setSaving(false);
+    focusAfter.current = "next";
+    setState((s) => filed.reduce(afterPick, s));
+    setResult({ text, failed: tone === "error" });
   }
 
   function skip(t: Transaction) {
+    if (saving) return;
     focusAfter.current = "next";
     setState((s) => afterSkip(s, t.id));
     setResult({ text: `Skipped ${nameOf(t)}. It comes round again once the rest are done.` });
@@ -147,6 +192,13 @@ export function CategorizeScreen() {
             </CardContent>
           </Card>
 
+          {choices.length > 0 && normalizePayee(shown.payee) && (
+            <Label data-categorize-always className="min-h-11 w-fit">
+              <Checkbox checked={always} disabled={saving} onCheckedChange={(v) => setAlways(v === true)} />
+              Always for this payee
+            </Label>
+          )}
+
           {choices.length > 0 ? (
             <div data-categorize-choices role="group" aria-label="Categories" className="grid gap-2 cq-sm:grid-cols-2">
               {choices.map((c) => {
@@ -183,9 +235,12 @@ export function CategorizeScreen() {
             </EmptyState>
           )}
 
-          <div className="flex">
+          <div className="flex flex-wrap gap-2">
             <Button variant="outline" size={narrow ? "touch" : "default"} className={cn(narrow && "flex-1")} onClick={() => skip(shown)}>
               <SkipForward /> Skip
+            </Button>
+            <Button variant="outline" size={narrow ? "touch" : "default"} className={cn(narrow && "flex-1")} disabled={saving} onClick={() => void sweepInbox()}>
+              <Wand2 /> Auto-categorize ({sweep.filings.length})
             </Button>
           </div>
         </>
@@ -200,7 +255,7 @@ export function CategorizeScreen() {
           {result?.text}
         </p>
         {result?.undo && (
-          <Button variant="outline" size={narrow ? "touch" : "sm"} onClick={() => void undo(result.undo!)}>
+          <Button variant="outline" size={narrow ? "touch" : "sm"} onClick={() => void undo(result.undo!, result.ruleId)}>
             Undo
           </Button>
         )}
