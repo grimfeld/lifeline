@@ -100,15 +100,15 @@ export function CategorizeScreen() {
   /**
    * Whether Categorize has shown a Transaction yet: the first one takes the keyboard focus, as its keys act only while focus is inside the page;
    * one that arrives under a dialog waits for it to close. One arriving late (an import, a sync, Claude) takes it only when nothing else holds it,
-   * so a field in another Window keeps it and that Window stays in front (`pageMayTakeFocus`).
+   * so a field in another Window keeps it and that Window stays in front (`pageMayTakeFocus`). With nothing yet to focus (the Categories load
+   * after the Transactions), it waits for them.
    */
   const arrived = useRef(false);
   useEffect(() => {
-    if (arrived.current || !shown || dialogOpen) return;
-    arrived.current = true;
     const page = root.current;
-    if (page && !page.contains(document.activeElement) && pageMayTakeFocus(page)) focusNext();
-  }, [shown, dialogOpen]);
+    if (arrived.current || !shown || dialogOpen || !page) return;
+    arrived.current = page.contains(document.activeElement) || !pageMayTakeFocus(page) || focusNext();
+  }, [shown, dialogOpen, choices.length]);
 
   /**
    * The empty state's New category or Import that opened a dialog: that button goes once what the dialog made arrives, before or after
@@ -157,9 +157,12 @@ export function CategorizeScreen() {
     return () => clearTimeout(timer);
   }, [editing, namingPaypal, shown, waiting.length]);
 
-  function focusNext() {
+  /** Focus what comes next; whether there was anything to focus. */
+  function focusNext(): boolean {
     const next = ["[data-categorize-suggested]", "[data-categorize-choices]", "[data-categorize-empty]"];
-    next.map((s) => root.current?.querySelector<HTMLElement>(s)).find(Boolean)?.focus();
+    const target = next.map((s) => root.current?.querySelector<HTMLElement>(s)).find(Boolean);
+    target?.focus();
+    return !!target;
   }
 
   /** Before a dialog over the shown Transaction: it stays the one shown for as long as it waits, whatever the dialog changes about it. */

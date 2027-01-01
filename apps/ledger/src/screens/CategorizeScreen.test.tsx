@@ -47,8 +47,11 @@ async function seed(...docs: Record<string, unknown>[]): Promise<string[]> {
   return ids;
 }
 
-/** A ledger with two Categories, one filed Bakery visit (history) and three waiting: Bakery newest, then Cinema, then Garage. */
-async function inbox(wrap = (screen: ReactElement) => screen) {
+/**
+ * A ledger with two Categories, one filed Bakery visit (history) and three waiting: Bakery newest, then Cinema, then Garage.
+ * Unwrapped, it returns once the keyboard focus is on its Categories, where the page's keys act: a key pressed before would be no one's.
+ */
+async function inbox(wrap?: (screen: ReactElement) => ReactElement) {
   const ids = await seed(
     account,
     expense("Food", 20_000),
@@ -58,11 +61,14 @@ async function inbox(wrap = (screen: ReactElement) => screen) {
     spend("Cinema", "2026-03-15", 2_000),
     spend("Garage", "2026-03-10", 9_000),
   );
-  await showWithToasts(wrap(<CategorizeScreen />));
+  await showWithToasts(wrap ? wrap(<CategorizeScreen />) : <CategorizeScreen />);
   await until(() => shownPayee() === "Bakery");
+  if (!wrap) expect(await untilFocused()).toBe(true);
   return { food: ids[1]!, fun: ids[2]!, bakery: ids[4]!, cinema: ids[5]!, garage: ids[6]! };
 }
 
+/** Once the keyboard focus has landed on the Categories or the suggestion in them. */
+const untilFocused = () => until(() => !!document.activeElement?.closest("[data-categorize-choices]"));
 const shownPayee = () => document.querySelector("[data-categorize-payee]")?.textContent ?? "";
 const choices = () => [...document.querySelectorAll<HTMLElement>("[data-categorize-choices] button")];
 /** The Categories as a group: where focus goes when none is suggested. */
@@ -632,6 +638,7 @@ describe("from the keyboard", () => {
     await until(() => shownPayee() === "Bakery");
     // K is suggested; A to I are 1 to 9, and J has no key.
     expect(choices().map((c) => c.getAttribute("aria-keyshortcuts"))).toEqual(["Enter", "1", "2", "3", "4", "5", "6", "7", "8", "9", null]);
+    expect(await untilFocused()).toBe(true);
     expect(await press("0")).toBe(true);
     await press("9");
     expect(await until(async () => (await categoryOf(ids[13]!)) === ids[9])).toBe(true);
@@ -713,6 +720,16 @@ describe("a Transaction arriving late, from an import, a sync or Claude", () => 
     (document.activeElement as HTMLElement | null)?.blur();
     await arrives();
     expect(document.activeElement).toBe(categoriesGroup());
+  });
+
+  it("takes focus once its Categories load, when the Transactions come first", async () => {
+    await seed(account, spend("Bakery", "2026-03-20", 1_250));
+    await showWithToasts(<CategorizeScreen />);
+    await until(() => shownPayee() === "Bakery");
+    (document.activeElement as HTMLElement | null)?.blur();
+    await act(async () => void (await putDocument({ body: "", ...expense("Food") } as never)));
+    expect(await until(() => choices().length === 1)).toBe(true);
+    expect(await until(() => document.activeElement === categoriesGroup())).toBe(true);
   });
 
   it("takes focus from its own Window's places", async () => {
