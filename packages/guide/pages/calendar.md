@@ -89,15 +89,16 @@ after it. With no Estimate, it asks "How long will … take?" first and remember
 Nothing free: nothing changes. Undoable.
 
 Where: the Push icon on a chip or block on the Schedule, **Push** in the **Time block** section of an
-item's Peek opened from the hours (and in its right-click menu on Month and Upcoming), and on Tasks
+item's Peek opened from the hours (and in its right-click menu on Month and a Module's Upcoming), and on Tasks
 (their menu, form and Peek). Offered on work with an Estimate — Tasks today.
 
 ## Work on Month and Upcoming
 
-Month shows work on its day; Upcoming shows it only through its Time blocks (a Module's Calendar,
-such as House's, lists all its work by day). Tap a work item to open its Peek (Enter does too): its
-**Time block** section has **Complete** and the actions below, on a phone and a desk alike. On a
-desk, right-click it (or press the menu key) for the same actions in a menu, without opening the Peek:
+Month shows work on its day; Upcoming shows it only through its Time blocks, each with its tick (a
+Module's Calendar, such as House's, lists all its work by day). Tap a work item to open its Peek
+(Enter does too): its **Time block** section has **Complete** and the actions below, on a phone and a
+desk alike. On a desk, right-click work on Month or on a Module's Upcoming (or press the menu key) for
+the same actions in a menu, without opening the Peek; a Time block in Upcoming has no menu:
 
 - **Complete**, **Push**, **Move to day…**.
 - **Unplace** — back to the Unplaced pool (Tasks).
