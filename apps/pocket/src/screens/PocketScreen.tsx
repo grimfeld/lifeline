@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { Amount, Button, Card, CardContent, PhoneDock, cn } from "@lifeline/ui";
+import { Amount, Button, Card, CardContent, PageTitle, PhoneDock, cn } from "@lifeline/ui";
 import { formatHuman, todayStr } from "@lifeline/core";
 import { ChevronDown, ChevronRight, Pencil, Plus, RefreshCw, Wallet } from "lucide-react";
 import { faceColor, faceOf, type Allowance, type Bucket, type Spend } from "../domain/types";
@@ -63,7 +63,7 @@ export function PocketScreen() {
     <div className="mx-auto grid w-full max-w-3xl gap-4 p-4">
       <div className="flex flex-wrap items-center gap-2">
         <Wallet className="size-5" />
-        <h1 className="flex-1 text-lg font-semibold">Pocket</h1>
+        <PageTitle size="sm" title="Pocket" className="flex-1" />
         <PhoneDock>
           <Button variant="outline" onClick={() => setNewOpen(true)}>
             <Plus /> New allowance

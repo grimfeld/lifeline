@@ -276,7 +276,7 @@ export function ImportDialog({ open, onOpenChange, account, onCloseAutoFocus }: 
               <table className="w-full text-sm">
                 <tbody>
                   {preview.map((r) => (
-                    <tr key={r.index} className={r.invalid ? "text-destructive/70" : r.duplicateOf ? "text-muted-foreground" : ""}>
+                    <tr key={r.index} className={r.invalid ? "text-destructive" : r.duplicateOf ? "text-muted-foreground" : ""}>
                       <td className="w-8 px-2 py-1">
                         <Checkbox disabled={r.invalid} checked={effectiveTicks.has(r.index)} onCheckedChange={() => toggle(r.index)} />
                       </td>

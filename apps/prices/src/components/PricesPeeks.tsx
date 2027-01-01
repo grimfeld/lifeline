@@ -69,7 +69,7 @@ export function ProductPeek({ doc }: { doc: Document }) {
                       promo last
                     </Badge>
                   )}
-                  <span className="font-amount shrink-0 whitespace-nowrap tabular-nums">{r.usual ? formatUnitPrice(r.usual.unit, measure) : "promo only"}</span>
+                  <span className="shrink-0 whitespace-nowrap tabular-nums">{r.usual ? <Amount>{formatUnitPrice(r.usual.unit, measure)}</Amount> : "promo only"}</span>
                 </li>
               ))}
             </ul>

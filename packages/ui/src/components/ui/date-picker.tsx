@@ -218,7 +218,7 @@ function DatePicker({
           data-size={size}
           data-empty={text ? undefined : ""}
           className={cn(
-            "flex w-full min-w-0 items-center gap-2 rounded-lg border border-input bg-transparent px-2.5 py-1 text-left text-base transition-colors outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:cursor-not-allowed disabled:bg-input/50 disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 data-empty:text-muted-foreground data-[size=default]:h-8 data-[size=sm]:h-7 data-[size=sm]:text-xs md:text-sm md:data-[size=sm]:text-xs dark:bg-input/(--control-fill) dark:disabled:bg-input/(--control-fill-disabled) dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40",
+            "flex w-full min-w-0 items-center gap-2 rounded-lg border border-input bg-transparent px-2.5 py-1 text-left text-base transition-colors outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/(--control-focus-share) disabled:pointer-events-none disabled:cursor-not-allowed disabled:bg-input/50 disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 data-empty:text-muted-foreground data-[size=default]:h-8 data-[size=sm]:h-7 data-[size=sm]:text-xs md:text-sm md:data-[size=sm]:text-xs dark:bg-input/(--control-fill) dark:disabled:bg-input/(--control-fill-disabled) dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40",
             className,
           )}
         >

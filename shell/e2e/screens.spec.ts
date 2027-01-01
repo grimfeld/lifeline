@@ -2310,6 +2310,8 @@ function spendEnded(running: boolean) {
       { name: longText("Ended allowance"), running },
     );
     const card = page.locator("main [data-spend-renew]");
+    // The Card moves under the running ones once they show: measure it only then.
+    await expect(page.locator("main [data-spend-allowance]")).toHaveCount(running ? 1 : 0);
     await expect(card.locator("[data-renew]")).toHaveCount(2);
     for (const amount of await card.locator("[data-renew-amount]").all()) {
       const box = (await amount.boundingBox())!;

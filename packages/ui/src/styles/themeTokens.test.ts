@@ -111,6 +111,9 @@ const LOOK_TOKENS = {
   "pad-muted-foreground": "var(--muted-foreground)",
   "pad-input": "var(--input)",
   "pad-ring": "var(--ring)",
+  "card-title-weight": "500",
+  "control-focus-share": "50%",
+  "pad-choice-ring": "var(--ring)",
   "sidebar-accent-muted-foreground": "var(--sidebar-muted-foreground)",
 };
 

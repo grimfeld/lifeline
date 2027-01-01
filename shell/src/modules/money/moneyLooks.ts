@@ -97,6 +97,7 @@ const SHARED: Record<string, string> = {
   "places-focus-share": "100%",
   "places-scrollbar": "var(--sidebar-muted-foreground)",
   "focus-share": "100%",
+  "control-focus-share": "100%",
   "focus-share-danger": "100%",
   "faint-strength": "100%",
 };
@@ -107,6 +108,7 @@ const PRO: Record<string, string> = {
   "font-heading": "'IBM Plex Serif', Georgia, serif",
   "font-amount": "'IBM Plex Mono', ui-monospace, monospace",
   "title-weight": "600",
+  "card-title-weight": "600",
   radius: "0.125rem",
   "radius-card": "2px",
   // A red button under the pointer in dark: at Lifeline's 30% tint its words read under 4.5:1.
@@ -209,6 +211,7 @@ const PLAY: Record<string, string> = {
   "font-heading": "'Bricolage Grotesque Variable', ui-sans-serif, system-ui, sans-serif",
   "font-amount": "'Bricolage Grotesque Variable', ui-sans-serif, system-ui, sans-serif",
   "title-weight": "800",
+  "card-title-weight": "800",
   radius: "0.75rem",
   "radius-card": "18px",
   // A field's fill in dark: at Lifeline's 30% the placeholder on it reads under 4.5:1 on a Card.

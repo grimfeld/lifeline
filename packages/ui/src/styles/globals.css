@@ -531,6 +531,8 @@
      * were written at; the stage's title has one size per width of its container.
      */
     --title-weight: 600;
+    /* A Card's and a dialog's own title. */
+    --card-title-weight: 500;
     --page-title-size: 1.25rem;
     --page-title-leading: calc(1.75 / 1.25);
     --page-title-lg-size: 1.5rem;
@@ -706,6 +708,8 @@
     --pad-muted-foreground: var(--muted-foreground);
     --pad-input: var(--input);
     --pad-ring: var(--ring);
+    /* …and of the pad's day switch, which has a track of its own. */
+    --pad-choice-ring: var(--ring);
     /*
      * A page's body, written and read: its font and line height, and its size in the
      * editor (on a phone, 16px or more, or iOS zooms) and in reading mode. A Day's
@@ -759,6 +763,8 @@
     --control-fill-disabled: 80%;
     /* How strong a focus ring is where it is drawn alone, with no edge under it, and the edge of a button that deletes. */
     --focus-share: 50%;
+    /* The same on the kit's own controls, whose edge takes the ring's colour too. */
+    --control-focus-share: 50%;
     --focus-share-danger: 40%;
     --doc-title-fill: var(--control-fill);
 }

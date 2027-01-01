@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router";
-import { Amount, Badge, Button, Card, CardContent, TagChips, cn, Tip } from "@lifeline/ui";
+import { Amount, Badge, Button, Card, CardContent, PageTitle, TagChips, cn, Tip } from "@lifeline/ui";
 import { formatHuman, todayStr } from "@lifeline/core";
 import { ArrowLeft, Pencil, Plus } from "lucide-react";
 import { PRICES_HREF, type Basis, type Observation, type Receipt } from "../domain/types";
@@ -74,7 +74,7 @@ export function ProductScreen() {
           </Button>
         </Tip>
         <div className="min-w-0 flex-1">
-          <h1 className="truncate text-lg font-semibold">{product.title}</h1>
+          <PageTitle size="sm" title={product.title} className="truncate" />
           <div className="text-muted-foreground flex flex-wrap items-center gap-2 text-xs">
             <span>
               {measureLabel(product)}

@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router";
-import { Amount, Badge, Button, Input, PhoneDock, PhoneFilters, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Tabs, TabsContent, TabsList, TabsTrigger, cn, Tip } from "@lifeline/ui";
+import { Amount, Badge, Button, Input, PageTitle, PhoneDock, PhoneFilters, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Tabs, TabsContent, TabsList, TabsTrigger, cn, Tip } from "@lifeline/ui";
 import { formatHuman, todayStr } from "@lifeline/core";
 import { Inbox, Pencil, Plus, ReceiptText, Ruler, Tag, TriangleAlert } from "lucide-react";
 import { productHref, type Receipt, type Shop } from "../domain/types";
@@ -112,7 +112,7 @@ export function PricesScreen() {
     <div className="mx-auto grid w-full max-w-4xl gap-4 p-4">
       <div className="flex flex-wrap items-center gap-2">
         <Tag className="size-5" />
-        <h1 className="mr-auto text-lg font-semibold">Prices</h1>
+        <PageTitle size="sm" title="Prices" className="mr-auto" />
         <PhoneDock>
           <Button variant="outline" onClick={() => setPriceOpen(true)} disabled={products.length === 0 && shops.length === 0}>
             <Plus /> Price

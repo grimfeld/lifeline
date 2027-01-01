@@ -77,7 +77,7 @@ export function BudgetMonthCard(_props: CardProps) {
           <button key={r.category.id} className="hover:bg-accent/50 grid gap-0.5 rounded-sm px-2 py-1 text-left" onClick={() => navigate(BUDGET_HREF)}>
             <div className="flex items-baseline gap-2 text-sm">
               <span className="min-w-0 flex-1 truncate">{r.category.title}</span>
-              <span className={cn("font-amount text-xs whitespace-nowrap tabular-nums", over ? "text-destructive" : "text-muted-foreground")}>{r.available === null ? `${formatCents(r.spent)} spent` : formatCents(r.available)}</span>
+              <span className={cn("text-xs whitespace-nowrap tabular-nums", over ? "text-destructive" : "text-muted-foreground")}>{r.available === null ? <><Amount>{formatCents(r.spent)}</Amount> spent</> : <Amount>{formatCents(r.available)}</Amount>}</span>
             </div>
             <div className="bg-muted h-1 overflow-hidden rounded-full">
               <div className={`h-full ${over ? "bg-destructive" : "bg-primary"}`} style={{ width: `${ratio * 100}%` }} />

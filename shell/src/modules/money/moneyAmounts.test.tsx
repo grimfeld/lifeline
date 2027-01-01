@@ -108,6 +108,9 @@ const press = async (el: Element | null | undefined) => {
 };
 const button = (name: string) => [...document.querySelectorAll("button")].find((b) => (b.getAttribute("aria-label") ?? b.textContent ?? "").trim() === name);
 
+/** The Cards of Money's Apps that show no amount with these Documents: every other one must. */
+const NO_AMOUNT = ["ledger.quickadd"];
+
 const check = () => {
   expect(amountCount()).toBeGreaterThan(0);
   expect(amountsOutsideFace()).toEqual([]);
@@ -182,6 +185,14 @@ describe("amounts on Money's places are in the amounts' face", () => {
     check();
   });
 
+  // A look names its titles' font and weight in tokens only `title-face` reads.
+  it.each([["ledger.categorize"], ["ledger.budget"], ["ledger.register"], ["ledger.reports"], ["pocket.home"], ["prices.home"], ["prices.product", "/milk", "/:id"]])("the title of %s is in the look's title face", async (...[id, at, path]: string[]) => {
+    await screen(id!, at, path);
+    const titles = [...document.querySelectorAll("h1")];
+    expect(titles).toHaveLength(1);
+    expect(titles[0]!.className).toContain("title-face");
+  });
+
   it("a Product's page", async () => {
     await screen("prices.product", "/milk", "/:id");
     check();
@@ -191,6 +202,8 @@ describe("amounts on Money's places are in the amounts' face", () => {
     for (const card of apps.flatMap((a) => a.cards ?? [])) {
       const Card = card.component as ComponentType<{ settings: Record<string, unknown>; configure: () => void }>;
       await draw(<Card settings={{ product: "milk" }} configure={() => {}} />);
+      for (let i = 0; i < 20 && amountCount() === 0 && !NO_AMOUNT.includes(card.id); i++) await wait(50);
+      expect(amountCount() > 0, card.id).toBe(!NO_AMOUNT.includes(card.id));
       expect(amountsOutsideFace(), card.id).toEqual([]);
       act(() => root!.unmount());
       root = null;

@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router";
-import { Amount, Badge, Button, Card, CardContent, Input, PhoneDock, PhoneFilters, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, TagChips, Tabs, TabsContent, TabsList, TabsTrigger, toast, usePhone, Tip, cn } from "@lifeline/ui";
+import { Amount, Badge, Button, Card, CardContent, Input, PageTitle, PhoneDock, PhoneFilters, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, TagChips, Tabs, TabsContent, TabsList, TabsTrigger, toast, usePhone, Tip, cn } from "@lifeline/ui";
 import { formatHuman, todayStr } from "@lifeline/core";
 import { ArrowLeftRight, Bell, BellOff, Import, Inbox, Landmark, ListChecks, Pencil, Plus, Scale, Search, Wand2 } from "lucide-react";
 import { CATEGORIZE_HREF, type LedgerAccount, type Series, type Transaction } from "../domain/types";
@@ -146,7 +146,7 @@ export function RegisterScreen() {
     <div className="mx-auto grid w-full max-w-4xl gap-4 p-4">
       <div className="flex items-center gap-2">
         <Landmark className="size-5" />
-        <h1 className="flex-1 text-lg font-semibold">Ledger</h1>
+        <PageTitle size="sm" title="Ledger" className="flex-1" />
         <PhoneDock>
           {/* On a phone the add is an icon, so the search keeps the line's room. */}
           <Button size={phone ? "icon" : "default"} onClick={() => setAddOpen(true)} aria-label="Add transaction" title="Add transaction">

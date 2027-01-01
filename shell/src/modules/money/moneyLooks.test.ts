@@ -86,7 +86,7 @@ describe("Money's looks", () => {
       expect(version["font-sans"]).toMatch(/^'Inter Variable', .*sans-serif$/);
       expect(version["font-heading"]).toMatch(/^'IBM Plex Serif', .*serif$/);
       expect(version["font-amount"]).toMatch(/^'IBM Plex Mono', .*monospace$/);
-      expect(version["title-weight"]).toBe("600");
+      expect([version["title-weight"], version["card-title-weight"]]).toEqual(["600", "600"]);
       expect([version.radius, version["radius-card"]]).toEqual(["0.125rem", "2px"]);
     }
   });
@@ -156,7 +156,7 @@ describe("Money's looks", () => {
       expect(version["font-sans"]).toMatch(/^'Figtree Variable', .*sans-serif$/);
       expect(version["font-heading"]).toMatch(/^'Bricolage Grotesque Variable', .*sans-serif$/);
       expect(version["font-amount"]).toMatch(/^'Bricolage Grotesque Variable', .*sans-serif$/);
-      expect(version["title-weight"]).toBe("800");
+      expect([version["title-weight"], version["card-title-weight"]]).toEqual(["800", "800"]);
       expect([version.radius, version["radius-card"]]).toEqual(["0.75rem", "18px"]);
     }
   });
@@ -233,7 +233,9 @@ describe.each(versions)("%s in %s", (_name, scheme, theme) => {
     const fields = dark ? [colour("pad"), tint("pad-input", share("control-fill"), "pad")] : [colour("pad")];
     for (const ground of fields) expect(at(value("pad-muted-foreground"), ground)).toBeGreaterThanOrEqual(4.5);
     expect(at(value("pad-input"), colour("pad")), "a field's edge").toBeGreaterThanOrEqual(3);
-    expect(at(tint("pad-ring", share("focus-share"), "pad"), colour("pad")), "the focus ring").toBeGreaterThanOrEqual(3);
+    expect(at(tint("pad-ring", share("control-focus-share"), "pad"), colour("pad")), "the focus ring").toBeGreaterThanOrEqual(3);
+    // The day's switch has a track of its own (`muted`), not the pad's ground.
+    expect(at(tint("pad-choice-ring", share("control-focus-share"), "muted"), colour("muted")), "the day's focus ring").toBeGreaterThanOrEqual(3);
   });
 
   it("keeps the pad's second lines, at 80% of its text, at 4.5:1 or more", () => {
@@ -294,7 +296,7 @@ describe.each(versions)("%s in %s", (_name, scheme, theme) => {
 
   it("draws the focus ring at 3:1 or more, on the page and on the list of places", () => {
     for (const under of ["background", "card", "popover", "muted"])
-      expect(at(tint("ring", share("focus-share"), under), colour(under)), under).toBeGreaterThanOrEqual(3);
+      for (const strength of ["focus-share", "control-focus-share"]) expect(at(tint("ring", share(strength), under), colour(under)), `${strength} on ${under}`).toBeGreaterThanOrEqual(3);
     for (const under of ["sidebar", "places-row"]) expect(at(tint("places-focus", share("places-focus-share"), under), colour(under)), under).toBeGreaterThanOrEqual(3);
   });
 });

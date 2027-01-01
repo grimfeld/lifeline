@@ -145,13 +145,14 @@ export type KeyedSpend = ReturnType<typeof useKeyedSpend>;
 /** The pad, with what the Spend was for and its day, Today or Yesterday, above the keys; `dense` on a phone, to leave the Allowances room. */
 function SpendPad({ keyed, amountRef, dense = false, className }: { keyed: KeyedSpend; amountRef: Ref<HTMLOutputElement>; dense?: boolean; className?: string }) {
   // Thumb-sized in a narrow container, a phone's or a narrow Window's.
-  const size = useNarrow() ? "touch" : "default";
+  const narrow = useNarrow();
+  const size = narrow ? "touch" : "default";
   return (
     <div className={cn("min-w-0", className)}>
       <AmountPad cents={keyed.cents} onPress={keyed.press} format={formatCents} amountRef={amountRef} dense={dense}>
         <div className="flex min-w-0 flex-wrap gap-2">
           <Input aria-label="What it was for" placeholder="What for?" size={size} value={keyed.label} onChange={(e) => keyed.setLabel(e.target.value)} className="min-w-0 flex-1 basis-32" />
-          <ToggleGroup aria-label="Day" size={size} value={keyed.day} onValueChange={(v) => keyed.setDay(v as Day)}>
+          <ToggleGroup aria-label="Day" className={cn(!narrow && "[--ring:var(--pad-choice-ring)]")} size={size} value={keyed.day} onValueChange={(v) => keyed.setDay(v as Day)}>
             <ToggleGroupItem value="today">
               Today
             </ToggleGroupItem>
@@ -212,16 +213,16 @@ function AllowanceItem({ row, keyed, open, onTap, onEdit, onSpendOn, onEditSpend
         aria-controls={ready ? undefined : spendsId}
         onClick={onTap}
         className={cn(
-          "focus-visible:ring-ring/(--focus-share) flex min-h-11 w-full min-w-0 items-center gap-3 rounded-lg px-3 py-2 text-left cq-max-md:py-1.5 outline-none focus-visible:ring-[3px]",
+          "focus-visible:ring-ring/(--focus-share) flex min-h-11 w-full min-w-0 flex-wrap items-center gap-x-3 gap-y-1 rounded-lg px-3 py-2 text-left cq-max-md:py-1.5 outline-none focus-visible:ring-[3px]",
           ready ? "bg-ready text-ready-foreground hover:bg-ready/90" : "hover:bg-accent",
         )}
       >
         <Face allowance={a} />
-        {/* The name keeps at least 10rem beside what is left; short of that, what is left wraps under it, whole. */}
-        <span className="grid min-w-0 flex-1 gap-0.5">
-          <span className="flex min-w-0 flex-wrap items-baseline gap-x-3">
+        {/* The name keeps at least 10rem beside what is left; short of that, what is left wraps under it, whole. Never narrower than its widest amount: short of that, the arrow (or, with none, this) goes on a line of its own. */}
+        <span className="grid max-w-full min-w-min flex-1 gap-0.5">
+          <span className="flex min-w-auto flex-wrap items-baseline gap-x-3">
             {ready && <span className="sr-only">Spend {formatCents(keyed)} from </span>}
-            <span data-spend-name className="min-w-0 grow basis-40 font-medium">
+            <span data-spend-name className="min-w-0 grow basis-40 font-medium wrap-anywhere">
               {a.name}
             </span>
             {ready && <span className="sr-only">leaves</span>}
@@ -231,7 +232,7 @@ function AllowanceItem({ row, keyed, open, onTap, onEdit, onSpendOn, onEditSpend
           </span>
           <Facts row={row} ready={ready} goesOver={ready && left < 0 && !row.over} />
         </span>
-        {!ready && (open ? <ChevronDown className="text-muted-foreground size-4 shrink-0" /> : <ChevronRight className="text-muted-foreground size-4 shrink-0" />)}
+        {!ready && (open ? <ChevronDown className="text-muted-foreground ml-auto size-4 shrink-0" /> : <ChevronRight className="text-muted-foreground ml-auto size-4 shrink-0" />)}
       </button>
       {open && (
         <div id={spendsId} data-spend-spends className="grid min-w-0 gap-2 border-t px-3 py-2">
@@ -272,7 +273,7 @@ function Facts({ row, ready = false, goesOver = false }: { row: RunningAllowance
   else if (row.over) facts.push(<span className={warn}>Ran out</span>);
   else if (row.daily !== undefined) facts.push(<><Amount>{formatCents(row.daily)}</Amount> {row.lastDay ? "today" : "a day"}</>);
   return (
-    <span data-spend-facts className={cn("flex min-w-0 flex-wrap gap-x-2 text-sm tabular-nums", ready ? "text-ready-foreground" : "text-muted-foreground")}>
+    <span data-spend-facts className={cn("flex min-w-auto flex-wrap gap-x-2 text-sm tabular-nums", ready ? "text-ready-foreground" : "text-muted-foreground")}>
       {facts.map((f, i) => (
         <span key={i} className="whitespace-nowrap">
           {f}
@@ -292,11 +293,12 @@ function SpendList({ spends, onEditSpend }: { spends: Spend[]; onEditSpend: (s: 
           <button
             type="button"
             onClick={() => onEditSpend(s)}
-            className="hover:bg-accent focus-visible:ring-ring/(--focus-share) flex min-h-9 w-full min-w-0 items-center gap-3 rounded-md px-2 py-1 text-left text-sm outline-none focus-visible:ring-[3px] cq-max-md:min-h-11"
+            className="hover:bg-accent focus-visible:ring-ring/(--focus-share) flex min-h-9 w-full min-w-0 flex-wrap items-center gap-x-3 rounded-md px-2 py-1 text-left text-sm outline-none focus-visible:ring-[3px] cq-max-md:min-h-11"
           >
             <span className="text-muted-foreground shrink-0 whitespace-nowrap">{formatHuman(s.date)}</span>
-            <span className="min-w-0 flex-1">{s.label || <span className="text-muted-foreground">No label</span>}</span>
-            <span className="font-amount shrink-0 whitespace-nowrap tabular-nums">{formatCents(s.amount)}</span>
+            {/* The label keeps at least 4rem; short of that, the amount wraps under it, whole. */}
+            <span className="min-w-0 grow basis-16">{s.label || <span className="text-muted-foreground">No label</span>}</span>
+            <span className="font-amount ml-auto shrink-0 whitespace-nowrap tabular-nums">{formatCents(s.amount)}</span>
           </button>
         </li>
       ))}
