@@ -1,0 +1,48 @@
+[
+  {
+    "url": "https://github.com/grimfeld/lifeline/raw/ship-media/pr-1003/01.png",
+    "caption": "Open the Calendar on Week. The row of controls has **Filter** where the Tags button was."
+  },
+  {
+    "url": "https://github.com/grimfeld/lifeline/raw/ship-media/pr-1003/02.png",
+    "caption": "Click **Filter**. A panel opens beside it with your Tags, then a switch for each kind of item your Workspace can hold (Events, Tasks, Chores, Deadlines and Milestones, Occasions, Workout Sessions, Subscriptions). Time blockers have no switch."
+  },
+  {
+    "url": "https://github.com/grimfeld/lifeline/raw/ship-media/pr-1003/03.png",
+    "caption": "Switch **Events** off. Events disappear from the Week, and Filter shows that something is hidden."
+  },
+  {
+    "url": "https://github.com/grimfeld/lifeline/raw/ship-media/pr-1003/04.png",
+    "caption": "Reload the page, then open Upcoming, Day and Month. Events stay hidden in each."
+  },
+  {
+    "url": "https://github.com/grimfeld/lifeline/raw/ship-media/pr-1003/05.png",
+    "caption": "Open **Settings** at the foot of the Calendar's places. \"Shown on the Calendar\" lists the same switches, with Events off."
+  },
+  {
+    "url": "https://github.com/grimfeld/lifeline/raw/ship-media/pr-1003/06.png",
+    "caption": "Switch every kind off in Filter. The header says Filter is hiding everything, with **Show everything**."
+  },
+  {
+    "url": "https://github.com/grimfeld/lifeline/raw/ship-media/pr-1003/07.png",
+    "caption": "Click **Clear** in Filter. Every kind shows again."
+  },
+  {
+    "url": "https://github.com/grimfeld/lifeline/raw/ship-media/pr-1003/08.png",
+    "caption": "On a phone (or a window under 768 px), tap **Filter**. It opens as a sheet from the bottom, with its buttons pinned."
+  },
+  {
+    "url": "https://github.com/grimfeld/lifeline/raw/ship-media/pr-1003/09.png",
+    "caption": "Open House's Calendar and its Filter. It holds Tags only, with no kind switches."
+  },
+  {
+    "url": "https://github.com/grimfeld/lifeline/raw/ship-media/pr-1003/demo.gif",
+    "caption": "Try it steps 1–7 in one run",
+    "kind": "gif"
+  },
+  {
+    "url": "https://github.com/grimfeld/lifeline/raw/ship-media/pr-1003/demo.mp4",
+    "caption": "Try it steps 1–7 in one run",
+    "kind": "video"
+  }
+]
