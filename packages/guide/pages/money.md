@@ -93,7 +93,7 @@ The **Categorize** place: the Transactions with no Category yet, one at a time, 
 Beside its name, how many wait (the ones you skipped too).
 
 - The Transaction shown has its payee, amount, day, Account and note, and why a Category is
-  suggested: one of your Categorize rules, or history (the Category this payee last had). A
+  suggested: one of your Categorize rules, or history (the Category a Transaction from this or a similar payee had). A
   payee set to **never** says so, and gets no suggestion.
 - The suggested Category comes first and largest. Each expense Category shows what it would
   have left in the month of the Transaction, or how much it would be over, or "No Target".

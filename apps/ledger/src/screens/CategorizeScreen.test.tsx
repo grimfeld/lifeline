@@ -79,7 +79,7 @@ describe("the Transaction shown", () => {
     expect(card).toContain(formatCents(1_250));
     expect(card).toContain("Checking");
     expect(card).toContain("croissants");
-    expect(card).toMatch(/history/i);
+    expect(card).toMatch(/Food, from history: a Transaction from this or a similar payee went there/);
     expect(document.body.textContent).toContain("3 waiting");
   });
 

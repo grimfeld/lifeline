@@ -478,7 +478,7 @@ function whyOf(s: CategorizeSuggestion | null, suggested: string | undefined, t:
   const title = categories.find((c) => c.id === suggested)?.title;
   if (!s || !title) return "No suggestion: no Categorize rule or history knows this payee.";
   if (s.why === "rule") return `${title}, from your Categorize rule “${s.rule.match}”.`;
-  return `${title}, from history: the last Transaction from this payee went there.`;
+  return `${title}, from history: a Transaction from this or a similar payee went there.`;
 }
 
 /** What an expense Category would have left, in words as well as colour: "€12.50 left", "€3.00 over", or that it has no Target. Income shows none. */
