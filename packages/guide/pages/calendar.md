@@ -5,7 +5,9 @@ more — on one calendar, in five views. Reach it from the Hub's index, or the f
 
 ## Views
 
-Switch views in place: tabs at the top on the desk, a menu under the title on a phone.
+On the desk the Calendar lists its places down the left of its Window: the five views, then
+**Events**, and **Settings** at the foot. The one you are on is marked. In a narrow Window they
+are a row above the view instead. On a phone, switch views from the menu under the title.
 
 - **Upcoming** — a list running down the days from the day in view: all-day items and
   Deadlines, then timed things by start, then the day's work, tickable in place. Empty days fold
@@ -20,12 +22,16 @@ Switch views in place: tabs at the top on the desk, a menu under the title on a 
 All views share one **day in view**: switching keeps it. Page with **‹** / **›**, jump back with
 **Today**, or pick a date (desk). On a phone, swipe sideways to page (not from the controls in
 the dock). The Calendar remembers the view you last used on each device; on first open a phone
-shows Upcoming and the desk Week.
+shows Upcoming and the desk Week. A link that names a view opens that view.
 
 **Tag filter** — narrows every view to things with the Tags you pick. It never hides Time
-blocker bands.
+blocker bands. It holds as you move between the places.
 
-**Events** — the button beside the views opens the Calendar App's page (below).
+**Events** — the place (the button in the dock, on a phone) that opens the Calendar App's page
+(below).
+
+**Settings** — say what the Calendar opens on, on this device. **Back** from them returns to
+the view you opened them from, on the same day.
 
 ## The Schedule (Day, 3 Day, Week)
 

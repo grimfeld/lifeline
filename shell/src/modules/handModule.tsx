@@ -215,9 +215,10 @@ function EqualTabs({ places }: { places: Resolved[] }) {
 /**
  * The places as a row of tabs, each a thumb's 44 px high around its pill. A
  * row wider than its container scrolls sideways, and to the current place, so
- * the last ones are never current out of sight.
+ * the last ones are never current out of sight. It scrolls again when the path
+ * changes, or `current` does (the Calendar's views differ only by `?view=`).
  */
-function TabRow({ children }: { children: ReactNode }) {
+export function TabRow({ current, children }: { current?: string; children: ReactNode }) {
   const row = useRef<HTMLDivElement>(null);
   const { pathname } = useLocation();
   useEffect(() => {
@@ -226,7 +227,7 @@ function TabRow({ children }: { children: ReactNode }) {
     const [r, c] = [row.current.getBoundingClientRect(), current.getBoundingClientRect()];
     // The row alone moves (scrollIntoView could move the page with it).
     row.current.scrollLeft += c.left + c.width / 2 - (r.left + r.width / 2);
-  }, [pathname]);
+  }, [pathname, current]);
   return (
     <div ref={row} data-module-tabs className="bg-places-row places-focus flex gap-1 overflow-x-auto px-2 cq-md:hidden">
       {children}

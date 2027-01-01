@@ -2321,6 +2321,7 @@ const SCREENS: ScreenCase[] = [
   { name: "Calendar · Week · a subscription's read-only card", path: `/calendar?view=week&d=${PEEK_DAY}`, afterOpen: icalCardFromSchedule },
   { name: "Calendar · Month", path: "/calendar?view=month" },
   { name: "Calendar · Month · Peek of a Task from its chip", path: `/calendar?view=month&d=${PEEK_DAY}`, afterOpen: taskPeekFromMonthChip },
+  { name: "Calendar · Settings", path: "/calendar/settings" },
   { name: "Hub · empty stage", path: "/calendar", afterOpen: closeAllWindows },
   { name: "Hub · a Module in a 400px Window", path: "/calendar", afterOpen: inNarrowWindow },
   // The phone's Hub grid (#664): every Module and Surface as a tile, Find at the foot. On the desk, `/hub` is the desk.
@@ -3011,7 +3012,7 @@ test("every screen has a row in this file", async ({ page }) => {
       for (const p of MODULE_SHELLS[m.id]?.pages ?? []) if (p.path) routes.push(`/module/${m.id}/${p.path}`);
     }
     for (const s of core.SURFACES) routes.push(s.path);
-    for (const v of core.CALENDAR_VIEWS) routes.push(`/calendar?view=${v.id}`);
+    for (const p of core.CALENDAR_PLACES) routes.push(core.calendarPlaceHref(p.id));
     return routes;
   }, CORE_URL);
   const covered = new Set(SCREENS.map((s) => s.path));
