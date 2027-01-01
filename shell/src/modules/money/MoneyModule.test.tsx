@@ -5,7 +5,7 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { MemoryRouter, Route, Routes } from "react-router";
 import { addDays, documentsTable, initApps, putDocument, todayStr, type AppManifest } from "@lifeline/core";
-import { DocumentTitleScope, Toaster } from "@lifeline/ui";
+import { ContentContainer, DocumentTitleScope, Toaster } from "@lifeline/ui";
 
 /**
  * Money's places at the desk (spec #947, #948): Spend, which Money opens on,
@@ -40,24 +40,25 @@ afterEach(async () => {
 const wait = (ms: number) => act(() => new Promise<void>((r) => setTimeout(r, ms)));
 
 /** Money at an address, as the shell draws a Module page: its Layout around the page at that path. */
-async function drawn(path: string, { inView = true, inWindow = false }: { inView?: boolean; inWindow?: boolean } = {}) {
+async function drawn(path: string, { inView = true, inWindow = false, narrow = false }: { inView?: boolean; inWindow?: boolean; narrow?: boolean } = {}) {
   // In a Window, Money sits in a [data-window], as the Hub draws each one; its index sits outside them.
   const win = document.body.appendChild(document.createElement(inWindow ? "section" : "div"));
   if (inWindow) win.setAttribute("data-window", "module:money");
   root = createRoot(win.appendChild(document.createElement("div")));
+  const layout = (
+    <moneyShell.Layout>
+      <Routes>
+        {moneyShell.pages.map(({ path: p, component: Page }) => (
+          <Route key={p} path={p ? `/module/money/${p}` : "/module/money"} element={<Page />} />
+        ))}
+      </Routes>
+    </moneyShell.Layout>
+  );
   act(() =>
     root!.render(
       <MemoryRouter initialEntries={[path]}>
-        {/* As the Hub draws a Window: in view when it is the front one (ADR 0133). */}
-        <DocumentTitleScope value={inView}>
-          <moneyShell.Layout>
-            <Routes>
-              {moneyShell.pages.map(({ path: p, component: Page }) => (
-                <Route key={p} path={p ? `/module/money/${p}` : "/module/money"} element={<Page />} />
-              ))}
-            </Routes>
-          </moneyShell.Layout>
-        </DocumentTitleScope>
+        {/* As the Hub draws a Window: in view when it is the front one (ADR 0133). A narrow one is a content container jsdom measures 0 px wide. */}
+        <DocumentTitleScope value={inView}>{narrow ? <ContentContainer>{layout}</ContentContainer> : layout}</DocumentTitleScope>
         <Toaster />
       </MemoryRouter>,
     ),
@@ -463,6 +464,17 @@ describe("Spend", () => {
       } finally {
         window.matchMedia = desk;
       }
+    });
+
+    it("in a narrow Window on the desk, is 44 px high to touch, an open Allowance's Edit and Spend on another day included", async () => {
+      await putDocument(allowanceDoc("Eating out", 30_000));
+      const d = await drawn("/module/money", { narrow: true });
+      expect(labelField().getAttribute("data-size")).toBe("touch");
+      expect(pad().querySelector('[aria-label="Day"]')!.getAttribute("data-size")).toBe("touch");
+      const row = rowNamed(d.main, "Eating out");
+      await click(row.querySelector("button[aria-expanded]")!);
+      expect(button(row, "Edit")!.getAttribute("data-size")).toBe("touch");
+      expect(button(row, "Spend on another day")!.getAttribute("data-size")).toBe("touch");
     });
 
     it("on the desk, what it was for is the kit's field size", async () => {

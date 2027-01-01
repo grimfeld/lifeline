@@ -1,6 +1,6 @@
 import { useId, useRef, useState, type ReactNode, type Ref } from "react";
 import { CalendarPlus, ChevronDown, ChevronRight, Pencil, Plus, ReceiptText, Tag, Landmark } from "lucide-react";
-import { Button, cn, EmptyState, Input, Page, PageHeader, toast, toastWithUndo, ToggleGroup, ToggleGroupItem, usePhone } from "@lifeline/ui";
+import { Button, cn, EmptyState, Input, Page, PageHeader, toast, toastWithUndo, ToggleGroup, ToggleGroupItem, useNarrow, usePhone } from "@lifeline/ui";
 import { addDays, allCommands, formatHuman, todayStr } from "@lifeline/core";
 import { AmountPad, usePadAmount, usePadKeys } from "@lifeline/parts";
 import { formatCents } from "@lifeline/app-ledger";
@@ -133,7 +133,8 @@ export type KeyedSpend = ReturnType<typeof useKeyedSpend>;
 
 /** The pad, with what the Spend was for and its day, Today or Yesterday, above the keys; `dense` on a phone, to leave the Allowances room. */
 function SpendPad({ keyed, amountRef, dense = false, className }: { keyed: KeyedSpend; amountRef: Ref<HTMLOutputElement>; dense?: boolean; className?: string }) {
-  const size = dense ? "touch" : "default";
+  // Thumb-sized in a narrow container, a phone's or a narrow Window's.
+  const size = useNarrow() ? "touch" : "default";
   return (
     <div className={cn("min-w-0", className)}>
       <AmountPad cents={keyed.cents} onPress={keyed.press} format={formatCents} amountRef={amountRef} dense={dense}>
@@ -187,6 +188,7 @@ export function AllowanceList({
 
 function AllowanceItem({ row, keyed, open, onTap, onEdit, onSpendOn, onEditSpend }: { row: RunningAllowance; keyed: number; open: boolean; onTap: () => void; onEdit: () => void; onSpendOn: () => void; onEditSpend: (s: Spend) => void }) {
   const spendsId = useId();
+  const narrow = useNarrow();
   const a = row.allowance;
   // Ready to take the amount keyed in: the main button's colours, and what would be left. Going over says so in words, not only by its sign.
   const ready = keyed > 0;
@@ -223,10 +225,10 @@ function AllowanceItem({ row, keyed, open, onTap, onEdit, onSpendOn, onEditSpend
       {open && (
         <div id={spendsId} data-spend-spends className="grid min-w-0 gap-2 border-t px-3 py-2">
           <div className="flex flex-wrap gap-2">
-            <Button variant="outline" size="sm" onClick={onEdit}>
+            <Button variant="outline" size={narrow ? "touch" : "sm"} onClick={onEdit}>
               <Pencil /> Edit
             </Button>
-            <Button variant="outline" size="sm" onClick={onSpendOn}>
+            <Button variant="outline" size={narrow ? "touch" : "sm"} onClick={onSpendOn}>
               <CalendarPlus /> Spend on another day
             </Button>
           </div>
@@ -240,7 +242,7 @@ function AllowanceItem({ row, keyed, open, onTap, onEdit, onSpendOn, onEditSpend
 /** The Allowance's face: its emoji or first letter, over a tint of its colour (text on a tint, never on the bare slot). */
 function Face({ allowance }: { allowance: Allowance }) {
   return (
-    <span aria-hidden className="grid size-8 shrink-0 place-items-center rounded-full text-base leading-none" style={{ background: `color-mix(in oklab, ${faceColor(allowance)} 25%, var(--card))` }}>
+    <span aria-hidden className="text-foreground grid size-8 shrink-0 place-items-center rounded-full text-base leading-none" style={{ background: `color-mix(in oklab, ${faceColor(allowance)} 25%, var(--card))` }}>
       {faceOf(allowance)}
     </span>
   );
