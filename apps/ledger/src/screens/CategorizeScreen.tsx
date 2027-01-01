@@ -318,7 +318,7 @@ export function CategorizeScreen() {
 
               {/* The Categories go two to a row only where this column, narrower beside the list, has room for two names and their figures. */}
               {choices.length > 0 ? (
-                <div data-categorize-choices role="group" aria-label="Categories" aria-describedby={whatId} tabIndex={-1} className="focus-visible:ring-ring/(--focus-share) grid grid-cols-[repeat(auto-fill,minmax(min(100%,18rem),1fr))] gap-2 rounded-lg outline-none focus-visible:ring-3">
+                <div key={shown.id} data-categorize-choices role="group" aria-label="Categories" aria-describedby={whatId} tabIndex={-1} className="focus-visible:ring-ring/(--focus-share) grid grid-cols-[repeat(auto-fill,minmax(min(100%,18rem),1fr))] gap-2 rounded-lg outline-none focus-visible:ring-3">
                   {choices.map((c) => {
                     const first = c.id === suggested;
                     const at = others.indexOf(c);

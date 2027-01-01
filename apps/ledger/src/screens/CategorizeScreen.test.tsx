@@ -501,6 +501,19 @@ describe("from the keyboard", () => {
     expect(await until(async () => (await categoryOf(bakery)) === fun)).toBe(true);
   });
 
+  it("after a digit, puts focus on the next Transaction's own Categories, so a screen reader reads which one it is", async () => {
+    await inbox();
+    await press("Enter", {}, card());
+    await until(() => shownPayee() === "Cinema");
+    const cinemas = categoriesGroup();
+    expect(document.activeElement).toBe(cinemas);
+    // The Garage has no suggestion either: focus lands on a group of its own, which a screen reader announces.
+    await press("1");
+    expect(await until(() => shownPayee() === "Garage")).toBe(true);
+    expect(await until(() => document.activeElement === categoriesGroup())).toBe(true);
+    expect(categoriesGroup()).not.toBe(cinemas);
+  });
+
   it("Enter takes the suggestion", async () => {
     const { bakery, food } = await inbox();
     await press("Enter", {}, card());
