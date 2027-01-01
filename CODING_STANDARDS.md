@@ -111,7 +111,8 @@ whatever draws with a token inside follows it.
   weight and sizes (`title-weight`, `page-title-*`, `stage-title-*`), the type scale's
   `text-*` tokens, the Marks' colours (`love*`, `star*`), the shading of drawn objects (`paper*`, `deck-*`,
   `book-*`, `plank*`, `poster-*`, `case*`, `record-*`, `handheld*`…), a read Part
-  and a plank's button (`part-read*`, `plank-button*`), the stage's (`stage-layer-strength`,
+  and a plank's button (`part-read*`, `plank-button*`), Money's pad (`pad`, `pad-foreground`, `pad-key`,
+  `pad-button`, `pad-button-foreground`), the stage's (`stage-layer-strength`,
   `stage-pale-dim`, `stage-control`), a written page's (`page`, `page-surround`,
   `page-foreground`, `page-muted-foreground`, `page-shadow`; links in text and their tint,
   `link`; its body's `font-reading`, `reading-size`, `reading-size-phone`, `reading-size-read`,

@@ -361,6 +361,12 @@
     /* A watched Episode in that bar: bg-screen-watched, text-screen-watched-foreground. */
     --color-screen-watched: var(--screen-watched);
     --color-screen-watched-foreground: var(--screen-watched-foreground);
+    /* Money's pad (spec #948): its face, the text on it, a key, and its main button with the text on that: bg-pad, bg-pad-key, text-pad-foreground. */
+    --color-pad: var(--pad);
+    --color-pad-foreground: var(--pad-foreground);
+    --color-pad-key: var(--pad-key);
+    --color-pad-button: var(--pad-button);
+    --color-pad-button-foreground: var(--pad-button-foreground);
     /* The deck: its body and the text on it, the platter, the record and its grooves, the tone arm (ADR 0140): deck-body, text-deck-foreground. */
     --color-deck-foreground: var(--deck-foreground);
     --color-deck-muted-foreground: var(--deck-muted-foreground);
@@ -636,6 +642,16 @@
     --page-muted-foreground: var(--muted-foreground);
     --page-shadow: none;
     --link: var(--primary);
+    /*
+     * The pad amounts are keyed on (spec #948), which a Money look gives colours of
+     * its own: its face and text, a key, and its main button. In Lifeline's theme a
+     * card with muted keys and the main button's colours, following each scope.
+     */
+    --pad: var(--card);
+    --pad-foreground: var(--card-foreground);
+    --pad-key: var(--muted);
+    --pad-button: var(--primary);
+    --pad-button-foreground: var(--primary-foreground);
     /*
      * A page's body, written and read: its font and line height, and its size in the
      * editor (on a phone, 16px or more, or iOS zooms) and in reading mode. A Day's

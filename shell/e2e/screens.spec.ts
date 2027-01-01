@@ -103,6 +103,36 @@ async function spendLongest(page: Page) {
   }
 }
 
+/**
+ * Money's Spend with the longest amount keyed in (spec #948, ADR 0065): the same
+ * Allowances, ready to take it, each showing what would be left. The pad's amount,
+ * what would be left and each fact stay on one line.
+ */
+async function spendKeyed(page: Page) {
+  await workLocally(page);
+  await inCore(
+    page,
+    async (core, name) => {
+      const today = core.todayStr();
+      const from = `${today.slice(0, 7)}-01`;
+      const huge = 99_999_999_999;
+      const over = await core.putDocument({ type: "pocket_allowance", title: "", name, period: "month", from, to: "", amount: 1, emoji: "", color: "" });
+      await core.putDocument({ type: "pocket_spend", title: "", allowanceId: over.id, date: today, amount: huge, label: name });
+      await core.putDocument({ type: "pocket_allowance", title: "", name: "Most left", period: "month", from, to: "", amount: huge, emoji: "", color: "" });
+    },
+    longText("Allowance"),
+  );
+  const pad = page.locator("[data-pad]");
+  for (let i = 0; i < 8; i++) await pad.getByRole("button", { name: "9", exact: true }).click();
+  await expect(page.locator("[data-pad-amount]")).toHaveText("€999,999.99");
+  await expect(page.locator("main [data-spend-allowance]:not([data-ready])")).toHaveCount(0);
+  for (const one of await page.locator("main").locator("[data-pad-amount], [data-spend-left], [data-spend-facts] > span").all()) {
+    const box = (await one.boundingBox())!;
+    const line = await one.evaluate((el) => parseFloat(getComputedStyle(el).lineHeight));
+    expect(box.height, `"${await one.textContent()}" stays on one line`).toBeLessThan(line * 1.5);
+  }
+}
+
 /** Dismisses the "You're signed out" notice a fresh store greets with, so the page under it is checked. */
 async function workLocally(page: Page) {
   // Once dismissed it stays away until the page loads again: don't wait for it a second time.
@@ -2166,6 +2196,7 @@ const SCREENS: ScreenCase[] = [
   { name: "Culture · Settings", path: "/module/culture/settings", afterOpen: workLocally },
   { name: "Money", path: "/module/money", afterOpen: workLocally },
   { name: "Money · Spend at its longest", path: "/module/money", afterOpen: spendLongest },
+  { name: "Money · Spend keyed in", path: "/module/money", afterOpen: spendKeyed },
   { name: "Money · Overview", path: "/module/money/overview", afterOpen: workLocally },
   { name: "Money · Settings", path: "/module/money/settings", afterOpen: workLocally },
   { name: "Money · Look up", path: "/module/money/look-up", afterOpen: lookUpLongest },

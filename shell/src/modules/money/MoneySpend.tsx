@@ -1,20 +1,25 @@
-import { useId, useState, type ReactNode } from "react";
+import { useId, useRef, useState, type ReactNode } from "react";
 import { CalendarPlus, ChevronDown, ChevronRight, Pencil, Plus, ReceiptText, Tag, Landmark } from "lucide-react";
-import { Button, cn, EmptyState, Page, PageHeader, usePhone } from "@lifeline/ui";
-import { allCommands, formatHuman } from "@lifeline/core";
+import { Button, cn, EmptyState, Input, Page, PageHeader, toast, toastWithUndo, ToggleGroup, ToggleGroupItem, usePhone } from "@lifeline/ui";
+import { addDays, allCommands, formatHuman, todayStr } from "@lifeline/core";
+import { AmountPad, usePadAmount } from "@lifeline/parts";
 import { formatCents } from "@lifeline/app-ledger";
-import { AllowanceEditorDialog, faceColor, faceOf, SpendDialog, useRunningAllowances, type Allowance, type RunningAllowance, type Spend } from "@lifeline/app-pocket";
+import { addSpend, AllowanceEditorDialog, deleteSpend, faceColor, faceOf, SpendDialog, useRunningAllowances, type Allowance, type RunningAllowance, type Spend } from "@lifeline/app-pocket";
 
 /** What the page has open over it: one of Pocket's own dialogs. */
 type Open = { kind: "spend"; allowanceId: string } | { kind: "edit-spend"; spend: Spend } | { kind: "edit"; allowance: Allowance; spendCount: number } | { kind: "new" };
+
+/** The day a Spend keyed on the pad is dated: today, or the day before (ADR 0081: any day, whatever the Allowance's period). */
+type Day = "today" | "yesterday";
 
 /**
  * Money's Spend (spec #948, ADR 0150): the page Money opens on. Every
  * Allowance running today, with what is left and how much that is a day,
  * read off Pocket (ADR 0100: the Module brings Pocket and the Ledger
- * together; Pocket owns the data and its dialogs). Tapping an Allowance opens
- * its Spends in place; with none running, New allowance. On the desk, a
- * "Not Pocket?" row offers the Ledger's and Prices' own forms; a phone's
+ * together; Pocket owns the data and its dialogs). Key an amount on the pad
+ * and tap the Allowance it came from; with nothing keyed in, a tap opens its
+ * Spends in place. With none running, New allowance and no pad. On the desk,
+ * a "Not Pocket?" row offers the Ledger's and Prices' own forms; a phone's
  * Capture already does.
  */
 export function MoneySpend() {
@@ -24,9 +29,28 @@ export function MoneySpend() {
   const [open, setOpen] = useState<Open | undefined>();
   const close = (o: boolean) => !o && setOpen(undefined);
   const listId = useId();
+  const keyed = useKeyedSpend();
+
+  const list = (
+    <section aria-labelledby={listId} className="grid min-w-0 content-start gap-2">
+      <h2 id={listId} className="text-muted-foreground text-sm font-medium">
+        Allowances
+      </h2>
+      <AllowanceList
+        running={running}
+        openId={openId}
+        keyed={keyed.cents}
+        onTap={(r) => (keyed.cents > 0 ? void keyed.take(r) : setOpenId((id) => (id === r.allowance.id ? undefined : r.allowance.id)))}
+        onEdit={(r) => setOpen({ kind: "edit", allowance: r.allowance, spendCount: r.spends.length })}
+        onSpendOn={(r) => setOpen({ kind: "spend", allowanceId: r.allowance.id })}
+        onEditSpend={(spend) => setOpen({ kind: "edit-spend", spend })}
+      />
+    </section>
+  );
 
   return (
-    <Page>
+    // On a phone the pad stays in view right above the Phone dock, the Allowances scrolling over it: the page fills the height and has no padding under the pad.
+    <Page width="wide" className={cn(phone && "min-h-full pb-0")}>
       <PageHeader title="Spend" />
       {running.length === 0 ? (
         <EmptyState
@@ -38,20 +62,17 @@ export function MoneySpend() {
         >
           No allowance is running today.
         </EmptyState>
+      ) : phone ? (
+        <>
+          {list}
+          <SpendPad keyed={keyed} phone className="bg-background sticky bottom-0 self-end pb-2" />
+        </>
       ) : (
-        <section aria-labelledby={listId} className="grid min-w-0 gap-2">
-          <h2 id={listId} className="text-muted-foreground text-sm font-medium">
-            Allowances
-          </h2>
-          <AllowanceList
-            running={running}
-            openId={openId}
-            onTap={(r) => setOpenId((id) => (id === r.allowance.id ? undefined : r.allowance.id))}
-            onEdit={(r) => setOpen({ kind: "edit", allowance: r.allowance, spendCount: r.spends.length })}
-            onSpendOn={(r) => setOpen({ kind: "spend", allowanceId: r.allowance.id })}
-            onEditSpend={(spend) => setOpen({ kind: "edit-spend", spend })}
-          />
-        </section>
+        // A wide container keeps the pad beside the Allowances (18rem: a column wide enough for its keys and Yesterday); a narrower one puts it under them.
+        <div className="grid min-w-0 gap-4 cq-lg:grid-cols-[minmax(0,1fr)_18rem] cq-lg:items-start">
+          {list}
+          <SpendPad keyed={keyed} className="cq-lg:sticky cq-lg:top-4" />
+        </div>
       )}
       {!phone && <NotPocket />}
       <SpendDialog open={open?.kind === "spend" || open?.kind === "edit-spend"} onOpenChange={close} allowanceId={open?.kind === "spend" ? open.allowanceId : undefined} spend={open?.kind === "edit-spend" ? open.spend : undefined} />
@@ -61,12 +82,73 @@ export function MoneySpend() {
 }
 
 /**
+ * The Spend being keyed in: the pad's amount, what it was for and its day,
+ * and `take`, which records it on an Allowance. A Spend taken clears all
+ * three and offers Undo with what is left; one that can't be saved says so
+ * and keeps them, to try again.
+ */
+export function useKeyedSpend() {
+  const pad = usePadAmount();
+  const [label, setLabel] = useState("");
+  const [day, setDay] = useState<Day>("today");
+  const saving = useRef(false);
+
+  const take = async (r: RunningAllowance): Promise<boolean> => {
+    const amount = pad.cents;
+    if (amount <= 0 || saving.current) return false;
+    saving.current = true;
+    try {
+      const today = todayStr();
+      const id = await addSpend({ allowanceId: r.allowance.id, amount, date: day === "today" ? today : addDays(today, -1), label });
+      pad.clear();
+      setLabel("");
+      setDay("today");
+      toastWithUndo(`${r.allowance.name}: ${formatCents(r.left - amount)} left`, () => deleteSpend(id));
+      return true;
+    } catch {
+      toast.error("The spend wasn't saved. What you keyed in is still there: tap the allowance again.");
+      return false;
+    } finally {
+      saving.current = false;
+    }
+  };
+
+  return { cents: pad.cents, press: pad.press, clear: pad.clear, label, setLabel, day, setDay, take };
+}
+
+export type KeyedSpend = ReturnType<typeof useKeyedSpend>;
+
+/** The pad, with what the Spend was for and its day, Today or Yesterday, above the keys. */
+function SpendPad({ keyed, phone = false, className }: { keyed: KeyedSpend; phone?: boolean; className?: string }) {
+  return (
+    <div className={cn("min-w-0", className)}>
+      <AmountPad cents={keyed.cents} onPress={keyed.press} format={formatCents}>
+        <div className="flex min-w-0 flex-wrap gap-2">
+          <Input aria-label="What it was for" placeholder="What for?" value={keyed.label} onChange={(e) => keyed.setLabel(e.target.value)} className="min-w-0 flex-1 basis-32" />
+          <ToggleGroup aria-label="Day" size={phone ? "touch" : "default"} value={keyed.day} onValueChange={(v) => keyed.setDay(v as Day)}>
+            <ToggleGroupItem value="today">
+              Today
+            </ToggleGroupItem>
+            <ToggleGroupItem value="yesterday">
+              Yesterday
+            </ToggleGroupItem>
+          </ToggleGroup>
+        </div>
+      </AmountPad>
+    </div>
+  );
+}
+
+/**
  * The running Allowances, one row each. What a tap does is the page's
- * (`onTap`): today it opens the Allowance's Spends in place (`openId`).
+ * (`onTap`): with an amount keyed in (`keyed`, cents) it takes the Spend, and
+ * each row shows what would be left; with none it opens the Allowance's
+ * Spends in place (`openId`).
  */
 export function AllowanceList({
   running,
   openId,
+  keyed = 0,
   onTap,
   onEdit,
   onSpendOn,
@@ -74,6 +156,7 @@ export function AllowanceList({
 }: {
   running: RunningAllowance[];
   openId: string | undefined;
+  keyed?: number;
   onTap: (r: RunningAllowance) => void;
   onEdit: (r: RunningAllowance) => void;
   onSpendOn: (r: RunningAllowance) => void;
@@ -82,38 +165,46 @@ export function AllowanceList({
   return (
     <ul data-spend-allowances className="grid min-w-0 gap-2">
       {running.map((r) => (
-        <AllowanceItem key={r.allowance.id} row={r} open={openId === r.allowance.id} onTap={() => onTap(r)} onEdit={() => onEdit(r)} onSpendOn={() => onSpendOn(r)} onEditSpend={onEditSpend} />
+        <AllowanceItem key={r.allowance.id} row={r} keyed={keyed} open={openId === r.allowance.id} onTap={() => onTap(r)} onEdit={() => onEdit(r)} onSpendOn={() => onSpendOn(r)} onEditSpend={onEditSpend} />
       ))}
     </ul>
   );
 }
 
-function AllowanceItem({ row, open, onTap, onEdit, onSpendOn, onEditSpend }: { row: RunningAllowance; open: boolean; onTap: () => void; onEdit: () => void; onSpendOn: () => void; onEditSpend: (s: Spend) => void }) {
+function AllowanceItem({ row, keyed, open, onTap, onEdit, onSpendOn, onEditSpend }: { row: RunningAllowance; keyed: number; open: boolean; onTap: () => void; onEdit: () => void; onSpendOn: () => void; onEditSpend: (s: Spend) => void }) {
   const spendsId = useId();
   const a = row.allowance;
+  // Ready to take the amount keyed in: the main button's colours, and what would be left. Going over says so in words, not only by its sign.
+  const ready = keyed > 0;
+  const left = ready ? row.left - keyed : row.left;
   return (
-    <li data-spend-allowance data-allowance-id={a.id} className="min-w-0 rounded-lg border">
+    <li data-spend-allowance data-allowance-id={a.id} data-ready={ready || undefined} className="min-w-0 rounded-lg border">
       <button
         type="button"
-        aria-expanded={open}
-        aria-controls={spendsId}
+        aria-expanded={ready ? undefined : open}
+        aria-controls={ready ? undefined : spendsId}
         onClick={onTap}
-        className="hover:bg-accent focus-visible:ring-ring/50 flex min-h-11 w-full min-w-0 items-center gap-3 rounded-lg px-3 py-2 text-left outline-none focus-visible:ring-[3px]"
+        className={cn(
+          "focus-visible:ring-ring/50 flex min-h-11 w-full min-w-0 items-center gap-3 rounded-lg px-3 py-2 text-left outline-none focus-visible:ring-[3px]",
+          ready ? "bg-primary text-primary-foreground hover:bg-primary/90" : "hover:bg-accent",
+        )}
       >
         <Face allowance={a} />
         {/* The name keeps at least 10rem beside what is left; short of that, what is left wraps under it, whole. */}
         <span className="grid min-w-0 flex-1 gap-0.5">
           <span className="flex min-w-0 flex-wrap items-baseline gap-x-3">
+            {ready && <span className="sr-only">Spend {formatCents(keyed)} from </span>}
             <span data-spend-name className="min-w-0 grow basis-40 font-medium">
               {a.name}
             </span>
-            <span data-spend-left className={cn("ml-auto shrink-0 text-lg font-semibold whitespace-nowrap tabular-nums", row.over && "text-destructive")}>
-              {formatCents(row.left)}
+            {ready && <span className="sr-only">leaves</span>}
+            <span data-spend-left className={cn("ml-auto shrink-0 text-lg font-semibold whitespace-nowrap tabular-nums", !ready && row.over && "text-destructive")}>
+              {formatCents(left)}
             </span>
           </span>
-          <Facts row={row} />
+          <Facts row={row} ready={ready} goesOver={ready && left < 0 && !row.over} />
         </span>
-        {open ? <ChevronDown className="text-muted-foreground size-4 shrink-0" /> : <ChevronRight className="text-muted-foreground size-4 shrink-0" />}
+        {!ready && (open ? <ChevronDown className="text-muted-foreground size-4 shrink-0" /> : <ChevronRight className="text-muted-foreground size-4 shrink-0" />)}
       </button>
       {open && (
         <div id={spendsId} data-spend-spends className="grid min-w-0 gap-2 border-t px-3 py-2">
@@ -146,12 +237,15 @@ function Face({ allowance }: { allowance: Allowance }) {
  * never breaks inside, wrapping between them. On the last day it says so;
  * overspent, it ran out, and there is no day's worth to give.
  */
-function Facts({ row }: { row: RunningAllowance }) {
+function Facts({ row, ready = false, goesOver = false }: { row: RunningAllowance; ready?: boolean; goesOver?: boolean }) {
+  // On the main button's colours, its own text says it (the destructive colour would not read there): the words carry it.
+  const warn = ready ? "font-medium" : "text-destructive";
   const facts: ReactNode[] = [`of ${formatCents(row.given)}`, row.lastDay ? "Last day" : `${row.daysLeft} days left`];
-  if (row.over) facts.push(<span className="text-destructive">Ran out</span>);
+  if (goesOver) facts.push(<span className={warn}>Goes over</span>);
+  else if (row.over) facts.push(<span className={warn}>Ran out</span>);
   else if (row.daily !== undefined) facts.push(row.lastDay ? `${formatCents(row.daily)} today` : `${formatCents(row.daily)} a day`);
   return (
-    <span data-spend-facts className="text-muted-foreground flex min-w-0 flex-wrap gap-x-2 text-sm tabular-nums">
+    <span data-spend-facts className={cn("flex min-w-0 flex-wrap gap-x-2 text-sm tabular-nums", ready ? "text-primary-foreground" : "text-muted-foreground")}>
       {facts.map((f, i) => (
         <span key={i} className="whitespace-nowrap">
           {f}

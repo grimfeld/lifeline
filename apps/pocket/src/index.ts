@@ -98,4 +98,6 @@ export type { RunningAllowance } from "./domain/derive";
 export { SpendDialog } from "./components/SpendDialog";
 export { AllowanceEditorDialog } from "./components/AllowanceEditorDialog";
 export { faceColor, faceOf } from "./domain/types";
+// The pad's Spend and its Undo (spec #948).
+export { addSpend, deleteSpend, type SpendInput } from "./data/repo";
 export type { Allowance, Spend };

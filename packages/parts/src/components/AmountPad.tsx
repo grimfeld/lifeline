@@ -1,0 +1,32 @@
+import type { ReactNode } from "react";
+import { Delete } from "lucide-react";
+import { Button, cn } from "@lifeline/ui";
+import type { PadKey } from "../pad";
+
+/** The keys, in a till's order: 1 2 3 on top, then 00 0 and rub out. */
+const KEYS: PadKey[] = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "00", "0", "back"];
+
+/**
+ * The pad an amount is keyed on (spec #948): the amount so far, whatever the
+ * page puts under it (`children`: what it was for, the day), then the keys.
+ * It holds no amount of its own: the page keeps it (`usePadAmount`) and says
+ * how it reads (`format`, the page's currency), so a keyboard can work the
+ * same amount. Colours are the pad's tokens (`bg-pad`, `bg-pad-key`).
+ */
+export function AmountPad({ cents, onPress, format, children, className }: { cents: number; onPress: (key: PadKey) => void; format: (cents: number) => string; children?: ReactNode; className?: string }) {
+  return (
+    <div data-pad className={cn("bg-pad text-pad-foreground grid min-w-0 gap-2 rounded-lg border p-3", className)}>
+      <output data-pad-amount aria-label="Amount" className="text-right text-2xl font-semibold whitespace-nowrap tabular-nums">
+        {format(cents)}
+      </output>
+      {children}
+      <div className="grid grid-cols-3 gap-1.5">
+        {KEYS.map((key) => (
+          <Button key={key} type="button" variant="ghost" size="touch" aria-label={key === "back" ? "Rub out" : undefined} onClick={() => onPress(key)} className="bg-pad-key text-pad-foreground hover:bg-pad-key/80 hover:text-pad-foreground text-lg tabular-nums">
+            {key === "back" ? <Delete /> : key}
+          </Button>
+        ))}
+      </div>
+    </div>
+  );
+}
