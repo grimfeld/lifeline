@@ -1,0 +1,52 @@
+[
+  {
+    "url": "https://github.com/grimfeld/lifeline/raw/ship-media/pr-1002/01.png",
+    "caption": "On the desk, open the Calendar from the Hub. Its places are listed down the left of its Window: Upcoming, Day, 3 Day, Week, Month, Events, and Settings at the foot, with the current one marked. There is no row of view tabs."
+  },
+  {
+    "url": "https://github.com/grimfeld/lifeline/raw/ship-media/pr-1002/02.png",
+    "caption": "Go to Tuesday next week with Next or Jump to date, pick a Tag in the filter, then click Month and then Day. The same day stays in view and the Tag filter is still on."
+  },
+  {
+    "url": "https://github.com/grimfeld/lifeline/raw/ship-media/pr-1002/03.png",
+    "caption": "Click Settings. It says what the Calendar opens on. Press Back: you return to the view you opened it from."
+  },
+  {
+    "url": "https://github.com/grimfeld/lifeline/raw/ship-media/pr-1002/04.png",
+    "caption": "Click Events. Events opens inside the Calendar's Window with its three tabs, and Events is marked current. Press Back: you return to the view."
+  },
+  {
+    "url": "https://github.com/grimfeld/lifeline/raw/ship-media/pr-1002/05.png",
+    "caption": "Open `/app/events?tab=templates`. It lands on `/calendar/events` on the Templates tab, inside the Calendar."
+  },
+  {
+    "url": "https://github.com/grimfeld/lifeline/raw/ship-media/pr-1002/06.png",
+    "caption": "Make the Calendar's Window narrow. The places are still reachable, as in a narrow Module Window."
+  },
+  {
+    "url": "https://github.com/grimfeld/lifeline/raw/ship-media/pr-1002/07.png",
+    "caption": "Open House and its Calendar. It keeps its own header and its two views (Month and Upcoming), with no list of places."
+  },
+  {
+    "url": "https://github.com/grimfeld/lifeline/raw/ship-media/pr-1002/08.png",
+    "caption": "On a phone, open the Calendar from the Phone bar. At the bottom, above the Phone bar, the seven places are one row of equal tabs that doesn't scroll, and there is no view menu under the title. Go through the seven tabs with one thumb."
+  },
+  {
+    "url": "https://github.com/grimfeld/lifeline/raw/ship-media/pr-1002/09.png",
+    "caption": "On a phone, open Day. The strip of seven days is above the hours. Previous, next, Today and Jump to date are in the dock at the bottom, and swiping the hours moves a day."
+  },
+  {
+    "url": "https://github.com/grimfeld/lifeline/raw/ship-media/pr-1002/10.png",
+    "caption": "On a phone that showed the Calendar before this change, open it. It opens on Day once. Switch to Month, leave, and open it again: it opens on Month."
+  },
+  {
+    "url": "https://github.com/grimfeld/lifeline/raw/ship-media/pr-1002/demo.gif",
+    "caption": "Try it steps 1–7 in one run",
+    "kind": "gif"
+  },
+  {
+    "url": "https://github.com/grimfeld/lifeline/raw/ship-media/pr-1002/demo.mp4",
+    "caption": "Try it steps 1–7 in one run",
+    "kind": "video"
+  }
+]
