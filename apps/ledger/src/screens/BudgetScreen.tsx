@@ -1,6 +1,6 @@
 import { useId, useLayoutEffect, useMemo, useRef, useState, type Ref } from "react";
 import { Link } from "react-router";
-import { Button, EmptyState, Page, PageHeader, PhoneDock, cn, useNarrow, usePhone } from "@lifeline/ui";
+import { Amount, Button, EmptyState, Page, PageHeader, PhoneDock, cn, useNarrow, usePhone } from "@lifeline/ui";
 import { todayStr } from "@lifeline/core";
 import { AmountPad, usePadKeys } from "@lifeline/parts";
 import { ChevronLeft, ChevronRight, List, Pencil, Plus } from "lucide-react";
@@ -9,6 +9,7 @@ import { averageSpent, budgetRows, formatMonth, hasOwnTarget, incomeByCategory, 
 import { formatCents } from "../domain/money";
 import { useAllocations, useCategories, useTransactions } from "../data/repo";
 import { CategoryEditorDialog } from "../components/CategoryEditorDialog";
+import { ImportStatementButton } from "../components/ImportStatementButton";
 import { useKeyedTarget, type KeyedTargetState } from "./useKeyedTarget";
 
 /**
@@ -145,8 +146,8 @@ export function BudgetScreen() {
           {incomeCategories.map((c) => (
             <button key={c.id} type="button" className="hover:bg-accent focus-visible:ring-ring/(--focus-share) flex min-w-0 items-center gap-3 rounded-lg border px-3 py-2 text-left text-sm outline-none focus-visible:ring-3 cq-max-md:min-h-11" onClick={() => setEditing(c)}>
               <span className="min-w-0 flex-1">{c.title}</span>
-              <span className="shrink-0 whitespace-nowrap tabular-nums">{formatCents(income.get(c.id) ?? 0)}</span>
-              {c.target > 0 && <span className="text-muted-foreground shrink-0 text-xs whitespace-nowrap tabular-nums">expected {formatCents(c.target)}</span>}
+              <span className="font-amount shrink-0 whitespace-nowrap tabular-nums">{formatCents(income.get(c.id) ?? 0)}</span>
+              {c.target > 0 && <span className="text-muted-foreground shrink-0 text-xs whitespace-nowrap tabular-nums">expected <Amount>{formatCents(c.target)}</Amount></span>}
             </button>
           ))}
         </div>
@@ -157,17 +158,21 @@ export function BudgetScreen() {
   return (
     // On a phone with the pad open, the page is exactly the height above the Phone dock, a column: the rest takes what the pad leaves and scrolls there. Shorter than the pad and a row, it overflows and the whole page scrolls, the pad with it.
     <Page width="wide" className={cn(pinned && "flex h-full flex-col gap-3 pb-0")}>
-      <PageHeader title="Targets">
-        <PhoneDock order={1}>
-          <Button size={phone ? "touch" : "icon-sm"} variant="outline" onClick={() => page(-1)} aria-label="Previous month">
-            <ChevronLeft />
-          </Button>
-          <span className="w-40 text-center font-medium">{formatMonth(month)}</span>
-          <Button size={phone ? "touch" : "icon-sm"} variant="outline" onClick={() => page(1)} aria-label="Next month">
-            <ChevronRight />
-          </Button>
-        </PhoneDock>
-      </PageHeader>
+      {/* Import statement tops the page on the desk (spec #952), under the month where there is no room beside it; a phone finds it in Look up. */}
+      <div className={cn("flex min-w-0 flex-wrap items-center gap-2", phone && "contents")}>
+        <PageHeader title="Targets" className={cn(!phone && "flex-auto")}>
+          <PhoneDock order={1}>
+            <Button size={phone ? "touch" : "icon-sm"} variant="outline" onClick={() => page(-1)} aria-label="Previous month">
+              <ChevronLeft />
+            </Button>
+            <span className="w-40 text-center font-medium">{formatMonth(month)}</span>
+            <Button size={phone ? "touch" : "icon-sm"} variant="outline" onClick={() => page(1)} aria-label="Next month">
+              <ChevronRight />
+            </Button>
+          </PhoneDock>
+        </PageHeader>
+        {!phone && <ImportStatementButton />}
+      </div>
 
       {/* The box gives the rows' focus rings room when it scrolls (p-1, taken back by -m-1). */}
       <div ref={bodyRef} data-target-body className={cn("grid min-w-0 content-start gap-4", pinned && "-m-1 min-h-36 flex-1 overflow-y-auto p-1")}>
@@ -175,7 +180,7 @@ export function BudgetScreen() {
           {figures.map(([name, cents]) => (
             <div key={name} className="flex items-baseline gap-1 whitespace-nowrap">
               <dt className="text-muted-foreground">{name}</dt>
-              <dd className={cn("font-medium tabular-nums", name === "Over" && cents > 0 && "text-destructive")}>{formatCents(cents)}</dd>
+              <dd className={cn("font-amount font-medium tabular-nums", name === "Over" && cents > 0 && "text-destructive")}>{formatCents(cents)}</dd>
             </div>
           ))}
         </dl>
@@ -187,7 +192,7 @@ export function BudgetScreen() {
             className="border-warning/50 bg-warning/10 hover:bg-warning/20 focus-visible:ring-ring/(--focus-share) flex min-h-11 min-w-0 flex-wrap items-center gap-x-2 rounded-lg border px-3 py-2 text-sm outline-none focus-visible:ring-3"
           >
             <span>
-              Uncategorized spending this month: <span className="font-medium whitespace-nowrap tabular-nums">{formatCents(inbox)}</span>. It counts nowhere yet.
+              Uncategorized spending this month: <span className="font-amount font-medium whitespace-nowrap tabular-nums">{formatCents(inbox)}</span>. It counts nowhere yet.
             </span>
             <span className="font-medium underline">Categorize it</span>
           </Link>
@@ -261,18 +266,22 @@ function TargetPad({
               <span data-target-pad-name className="min-w-0 grow font-medium">
                 {chosen.title}
               </span>
-              <span className="text-pad-foreground/80 whitespace-nowrap tabular-nums">{keyed.cents === null ? `Target for ${formatMonth(month)}` : `Was ${formatCents(keyed.target)}`}</span>
+              <span className="text-pad-foreground/80 whitespace-nowrap tabular-nums">{keyed.cents === null ? `Target for ${formatMonth(month)}` : <>Was <Amount>{formatCents(keyed.target)}</Amount></>}</span>
             </p>
             {(spent > 0 || average > 0) && (
               <div className="flex min-w-0 flex-wrap gap-2">
                 {spent > 0 && (
                   <Button size={size} variant="ghost" onClick={() => keyed.put(spent)} className={cn(PAD_KEY, "flex-1 tabular-nums")}>
-                    Spent {formatCents(spent)}
+                    <span>
+                      Spent <Amount>{formatCents(spent)}</Amount>
+                    </span>
                   </Button>
                 )}
                 {average > 0 && (
                   <Button size={size} variant="ghost" onClick={() => keyed.put(average)} className={cn(PAD_KEY, "flex-1 tabular-nums")}>
-                    Average {formatCents(average)}
+                    <span>
+                      Average <Amount>{formatCents(average)}</Amount>
+                    </span>
                   </Button>
                 )}
               </div>
@@ -328,17 +337,17 @@ function TargetRow({ row, chosen, hasOverride, onChoose, onEdit }: { row: Budget
             {hasOverride && <span className="text-muted-foreground ml-1.5 text-xs font-normal">· this month only</span>}
           </span>
           <span className="ml-auto flex max-w-full min-w-0 flex-wrap items-baseline justify-end gap-x-3">
-            <span className="text-muted-foreground text-xs whitespace-nowrap tabular-nums">{formatCents(row.spent)} spent</span>
+            <span className="text-muted-foreground text-xs whitespace-nowrap tabular-nums"><Amount>{formatCents(row.spent)}</Amount> spent</span>
             {row.target > 0 && (
               <span data-target-of className="text-muted-foreground text-xs whitespace-nowrap tabular-nums">
-                of {formatCents(row.target)}
+                of <Amount>{formatCents(row.target)}</Amount>
               </span>
             )}
             {row.available === null ? (
               <span className="text-muted-foreground text-xs whitespace-nowrap">no Target</span>
             ) : (
               <span className={cn("font-medium whitespace-nowrap tabular-nums", over ? "text-destructive" : "text-success")}>
-                <span data-target-left>{formatCents(Math.abs(row.available))}</span> {over ? "over" : "left"}
+                <span data-target-left className="font-amount">{formatCents(Math.abs(row.available))}</span> {over ? "over" : "left"}
               </span>
             )}
           </span>

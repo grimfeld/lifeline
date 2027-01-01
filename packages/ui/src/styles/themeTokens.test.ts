@@ -93,6 +93,40 @@ describe("the reading page's tokens (#885)", () => {
   });
 });
 
+// What a Money look sets beyond colours and fonts (spec #953): the face amounts are
+// drawn in, the Card's corner, an Allowance ready to take an amount, and the fixed
+// values the kit and the charts used to paint. Lifeline keeps what it always had.
+const LOOK_TOKENS = {
+  "font-amount": "var(--font-sans)",
+  "radius-card": "var(--radius-xl)",
+  ready: "var(--primary)",
+  "ready-foreground": "var(--primary-foreground)",
+  scrim: "#000",
+  "chart-bar-radius": "2px",
+  "chart-dot-ring": "#fff",
+  "chart-cursor": "#ccc",
+  "jar-shine": "#fff",
+  "faint-strength": "40%",
+  "destructive-fill-hover": "30%",
+  "pad-muted-foreground": "var(--muted-foreground)",
+  "pad-input": "var(--input)",
+  "pad-ring": "var(--ring)",
+  "card-title-weight": "500",
+  "control-focus-share": "50%",
+  "pad-choice-ring": "var(--ring)",
+  "sidebar-accent-muted-foreground": "var(--sidebar-muted-foreground)",
+};
+
+describe("a look's tokens (spec #953)", () => {
+  it.each(["light", "dark"] as const)("have Lifeline's values in %s", (scheme) => {
+    expect(wornTokens(css, scheme)).toMatchObject(LOOK_TOKENS);
+  });
+
+  it.each(["ready", "ready-foreground", "scrim"])("registers %s as a Tailwind colour", (name) => {
+    expect(css).toContain(`--color-${name}: var(--${name});`);
+  });
+});
+
 // Lifeline in light (#850) reads as well as in dark: text at 4.5:1 or more (WCAG
 // 1.4.3), control edges and focus rings at 3:1 or more as drawn (WCAG 1.4.11).
 describe("the light set's contrast", () => {

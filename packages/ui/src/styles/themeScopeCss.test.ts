@@ -243,6 +243,24 @@ describe("a ThemeScope's tokens reach what draws with them", () => {
     expect(resolved(outside, "font-family", sheet)).not.toBe("Paper Face");
   });
 
+  it("draws amounts in the scope's own face, and in the page's text font where it names none", async () => {
+    const own = rules(await build(["font-amount"]));
+    const named = area({ "font-amount": "Paper Figures", "font-sans": "Paper Sans" }, `<span class="font-amount"></span>`);
+    expect(resolved(named.inside, "font-family", own)).toBe("Paper Figures");
+    expect(resolved(named.outside, "font-family", own)).toMatch(/Geist/);
+    const unnamed = area({ "font-sans": "Paper Sans" }, `<span class="font-amount"></span>`);
+    expect(resolved(unnamed.inside, "font-family", own)).toBe("Paper Sans");
+  });
+
+  it("gives a Card the scope's own corner, apart from its radius, and Lifeline's its xl step", async () => {
+    const own = rules(await build(["rounded-(--radius-card)", "rounded-lg"]));
+    const both = area({ radius: "12px", "radius-card": "18px" }, `<div class="rounded-(--radius-card)"></div>`);
+    expect(resolved(both.inside, "border-radius", own)).toBe("18px");
+    expect(resolved(both.outside, "border-radius", own)).toBe("calc(0.625rem * 1.4)");
+    const radiusOnly = area({ radius: "2px" }, `<div class="rounded-(--radius-card)"></div>`);
+    expect(resolved(radiusOnly.inside, "border-radius", own)).toBe("calc(2px * 1.4)");
+  });
+
   it("derives the radius steps read through a variable from the scope's own radius", () => {
     const { inside, outside } = area({ radius: "2rem" }, `<button class="rounded-[min(var(--radius-md),10px)]"></button>`);
     expect(resolved(inside, "border-radius", sheet)).toBe("min(calc(2rem * 0.8), 10px)");

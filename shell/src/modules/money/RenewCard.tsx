@@ -78,7 +78,7 @@ export function RenewCard({ renewal, as = "h2" }: { renewal: ReturnType<typeof u
                 <span className="text-muted-foreground text-sm">{periodLabel(a)}</span>
               </span>
               <span className="ml-auto flex shrink-0 items-center gap-3">
-                <span data-renew-amount className="font-semibold whitespace-nowrap tabular-nums">{formatCents(a.amount)}</span>
+                <span data-renew-amount className="font-amount font-semibold whitespace-nowrap tabular-nums">{formatCents(a.amount)}</span>
                 <Button data-renew={a.id} variant="outline" size={size} aria-label={`Renew ${a.name}`} onClick={(e) => void renewal.renew(a, e.currentTarget)}>
                   Renew
                 </Button>

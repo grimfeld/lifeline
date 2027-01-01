@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { Badge, Button, CommitField } from "@lifeline/ui";
+import { Amount, Badge, Button, CommitField } from "@lifeline/ui";
 import type { Document } from "@lifeline/core";
 import { Pencil, Plus } from "lucide-react";
 import type { Product, Receipt, Shop } from "../domain/types";
@@ -52,7 +52,7 @@ export function ProductPeek({ doc }: { doc: Document }) {
         <>
           {best && (
             <div className="flex flex-col">
-              <span className="text-2xl font-semibold tabular-nums">{formatUnitPrice(best.point.unit, measure)}</span>
+              <span className="font-amount text-2xl font-semibold whitespace-nowrap tabular-nums">{formatUnitPrice(best.point.unit, measure)}</span>
               <span className="text-muted-foreground text-sm">
                 cheapest at {shopName(best.shopId)} · {best.point.date}
               </span>
@@ -69,7 +69,7 @@ export function ProductPeek({ doc }: { doc: Document }) {
                       promo last
                     </Badge>
                   )}
-                  <span className="shrink-0 tabular-nums">{r.usual ? formatUnitPrice(r.usual.unit, measure) : "promo only"}</span>
+                  <span className="shrink-0 whitespace-nowrap tabular-nums">{r.usual ? <Amount>{formatUnitPrice(r.usual.unit, measure)}</Amount> : "promo only"}</span>
                 </li>
               ))}
             </ul>
@@ -108,7 +108,7 @@ export function ReceiptPeek({ doc }: { doc: Document }) {
       <div className="text-muted-foreground flex min-w-0 items-center gap-2 text-sm">
         <span className="min-w-0 truncate">{shop?.title ?? "No shop"}</span>
         <span className="shrink-0 tabular-nums">
-          · {lines.length} line{lines.length === 1 ? "" : "s"} · {formatCents(sum)}
+          · {lines.length} line{lines.length === 1 ? "" : "s"} · <Amount>{formatCents(sum)}</Amount>
         </span>
       </div>
       <div className="grid grid-cols-2 gap-3">
@@ -117,7 +117,8 @@ export function ReceiptPeek({ doc }: { doc: Document }) {
           label="Printed total"
           inputMode="decimal"
           value={total ? editAmount(total) : ""}
-          hint={total && total !== sum ? `Lines add up to ${formatCents(sum)}` : undefined}
+          className="[&_input]:font-amount"
+          hint={total && total !== sum ? <>Lines add up to <Amount>{formatCents(sum)}</Amount></> : undefined}
           onCommit={(text) => {
             const cents = text.trim() ? parseAmount(text) : 0;
             if (cents === null || cents < 0) throw new Error("The total must be an amount");
@@ -131,7 +132,7 @@ export function ReceiptPeek({ doc }: { doc: Document }) {
           {lines.map((l) => (
             <li key={l.id} className="flex justify-between gap-3 border-b py-1 last:border-0">
               <span className="min-w-0 flex-1 truncate">{l.label || "Line"}</span>
-              <span className="shrink-0 tabular-nums">{formatCents(l.price)}</span>
+              <span className="font-amount shrink-0 whitespace-nowrap tabular-nums">{formatCents(l.price)}</span>
             </li>
           ))}
         </ul>

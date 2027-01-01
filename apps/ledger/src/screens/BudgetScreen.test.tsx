@@ -63,6 +63,14 @@ describe("Targets", () => {
     expect(document.querySelector("h1")?.textContent).toBe("Targets");
   });
 
+  it("has Import statement at the top on the desk, which imports into the only Account", async () => {
+    await putDocument(categoryDoc("Food", { target: 40_000 }));
+    await putDocument({ type: "ledger_account", title: "Checking", flavor: "checking", openingBalance: 0, archived: false, importMapping: null } as never);
+    await drawn();
+    await click(buttonNamed(/^Import statement$/)!);
+    expect(await until(() => document.body.textContent!.includes("Import into Checking"))).toBe(true);
+  });
+
   it("puts a chosen Category's Target on the pad, and keying an amount moves its bar and what is left at once, saving nothing", async () => {
     const food = await putDocument(categoryDoc("Food", { target: 40_000 }));
     await putDocument(categoryDoc("Fun", { target: 10_000 }));
@@ -474,6 +482,12 @@ describe("Targets on a phone", () => {
   });
   afterAll(() => {
     window.matchMedia = desk;
+  });
+
+  it("has no Import statement: a phone finds it in Look up", async () => {
+    await putDocument(categoryDoc("Food", { target: 40_000 }));
+    await drawn();
+    expect(buttonNamed(/^Import statement$/)).toBeUndefined();
   });
 
   it("opens the pad only once a Category is chosen, and Cancel closes it, changing nothing", async () => {

@@ -35,15 +35,15 @@ export function ReconcileDialog({ open, onOpenChange, account, currentBalance }:
         </DialogHeader>
         <div className="grid gap-4">
           <p className="text-muted-foreground text-sm">
-            The ledger says <span className="text-foreground font-medium tabular-nums">{formatCents(currentBalance)}</span>. What does the bank say?
+            The ledger says <span className="font-amount text-foreground font-medium whitespace-nowrap tabular-nums">{formatCents(currentBalance)}</span>. What does the bank say?
           </p>
           <div className="grid gap-2">
             <Label htmlFor="rec-actual">Actual balance</Label>
-            <Input id="rec-actual" value={actual} onChange={(e) => setActual(e.target.value)} inputMode="decimal" autoFocus onKeyDown={(e) => e.key === "Enter" && void submit()} />
+            <Input id="rec-actual" className="font-amount" value={actual} onChange={(e) => setActual(e.target.value)} inputMode="decimal" autoFocus onKeyDown={(e) => e.key === "Enter" && void submit()} />
           </div>
           {gap !== null && gap !== 0 && (
             <p className="text-sm">
-              Writes an adjustment of <span className="font-medium tabular-nums">{formatSigned(gap)}</span> — category-less, excluded from reports.
+              Writes an adjustment of <span className="font-amount font-medium whitespace-nowrap tabular-nums">{formatSigned(gap)}</span> — category-less, excluded from reports.
             </p>
           )}
         </div>

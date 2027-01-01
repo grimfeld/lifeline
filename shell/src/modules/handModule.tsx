@@ -73,7 +73,7 @@ export function handModule(opts: {
           {resolved().map((p) => (
             <PlaceLink key={p.key} place={p} className={navRowClass}>
               <p.icon className="size-4" /> {p.title}
-              {p.useCount && <PlaceCount use={p.useCount} className="text-sidebar-muted-foreground ml-auto text-xs" />}
+              {p.useCount && <PlaceCount use={p.useCount} className="text-sidebar-muted-foreground in-aria-[current=page]:text-(--sidebar-accent-muted-foreground) ml-auto text-xs" />}
             </PlaceLink>
           ))}
         </div>
