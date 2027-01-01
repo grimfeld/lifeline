@@ -250,3 +250,35 @@ describe("the dark set", () => {
     expect(css).not.toMatch(/color-scheme\s*:/);
   });
 });
+
+// The pad Money keys amounts on (spec #948): tokens of its own, so a Money look can
+// give it colours apart (#946's part 7). In Lifeline's theme they are picked from
+// the kit's own, so they follow each scope's colours and pass where those do.
+describe("the pad's tokens", () => {
+  const PAD_TOKENS = {
+    pad: "var(--card)",
+    "pad-foreground": "var(--card-foreground)",
+    "pad-key": "var(--muted)",
+    "pad-button": "var(--primary)",
+    "pad-button-foreground": "var(--primary-foreground)",
+  };
+
+  it.each(["light", "dark"] as const)("have Lifeline's values in %s", (scheme) => {
+    expect(wornTokens(css, scheme)).toMatchObject(PAD_TOKENS);
+  });
+
+  it.each(Object.keys(PAD_TOKENS))("registers %s as a Tailwind colour", (name) => {
+    expect(css).toContain(`--color-${name}: var(--${name});`);
+  });
+
+  it.each(["light", "dark"] as const)("keeps the pad's text at 4.5:1 or more on the pad, a key and its button in %s", (scheme) => {
+    const set = wornTokens(css, scheme);
+    const value = (name: string): string => {
+      const v = set[name]!;
+      const ref = /^var\(--([\w-]+)\)$/.exec(v);
+      return ref ? value(ref[1]!) : v;
+    };
+    for (const fill of ["pad", "pad-key"]) expect(contrast(value("pad-foreground"), value(fill)), fill).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(value("pad-button-foreground"), value("pad-button"))).toBeGreaterThanOrEqual(4.5);
+  });
+});

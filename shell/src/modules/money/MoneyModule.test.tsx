@@ -1,10 +1,11 @@
 // @vitest-environment jsdom
 import "fake-indexeddb/auto";
-import { afterEach, beforeAll, describe, expect, it } from "vitest";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { MemoryRouter, Route, Routes } from "react-router";
-import { documentsTable, initApps, putDocument, todayStr, type AppManifest } from "@lifeline/core";
+import { addDays, documentsTable, initApps, putDocument, todayStr, type AppManifest } from "@lifeline/core";
+import { Toaster } from "@lifeline/ui";
 
 /**
  * Money's places at the desk (spec #947, #948): Spend, which Money opens on,
@@ -51,6 +52,7 @@ async function drawn(path: string) {
             ))}
           </Routes>
         </moneyShell.Layout>
+        <Toaster />
       </MemoryRouter>,
     ),
   );
@@ -345,6 +347,111 @@ describe("Spend", () => {
     expect(dialog.querySelector("h2")?.textContent).toBe("Edit spend");
     expect((dialog.querySelector("#sp-label") as HTMLInputElement).value).toBe("Pizza");
     expect(button(dialog, "Delete")).toBeTruthy();
+  });
+
+  describe("the pad", () => {
+    const pad = () => document.querySelector("[data-pad]")!;
+    const amount = () => squash(pad().querySelector("[data-pad-amount]")!.textContent!);
+    const key = async (...keys: string[]) => {
+      for (const k of keys) await click([...pad().querySelectorAll("button")].find((b) => (b.getAttribute("aria-label") ?? b.textContent?.trim()) === k)!);
+    };
+    const left = (main: Element, name: string) => squash(rowNamed(main, name).querySelector("[data-spend-left]")!.textContent!);
+    const spends = async () => (await documentsTable().toArray()).filter((d) => d.type === "pocket_spend" && !d.deleted) as unknown as { allowanceId: string; amount: number; date: string; label: string }[];
+    const toasts = () => document.querySelector("[data-sonner-toaster]")?.textContent ?? "";
+    const labelField = () => pad().querySelector<HTMLInputElement>('input[aria-label="What it was for"]')!;
+    const type = (input: HTMLInputElement, value: string) =>
+      act(() => {
+        Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(input, value);
+        input.dispatchEvent(new Event("input", { bubbles: true }));
+      });
+    const day = (name: string) => [...pad().querySelectorAll<HTMLElement>('[aria-label="Day"] [role="radio"]')].find((b) => b.textContent?.trim() === name)!;
+
+    it("fills cents from the right, adds two zeros with 00 and rubs out the last digit", async () => {
+      await putDocument(allowanceDoc("Eating out", 30_000));
+      await drawn("/module/money");
+      expect(amount()).toBe(squash(eur(0)));
+      await key("1", "2", "5", "0");
+      expect(amount()).toBe(squash(eur(1_250)));
+      await key("Rub out", "00");
+      expect(amount()).toBe(squash(eur(12_500)));
+    });
+
+    it("shows what each running Allowance would have left, and says so, in words, of one it would take over", async () => {
+      await putDocument(allowanceDoc("Eating out", 30_000));
+      await putDocument(allowanceDoc("Coffee", 1_000));
+      const d = await drawn("/module/money");
+      await key("1", "2", "5", "0");
+      expect(left(d.main, "Eating out")).toBe(squash(eur(28_750)));
+      expect(left(d.main, "Coffee")).toBe(squash(eur(-250)));
+      expect(rowNamed(d.main, "Coffee").textContent).toContain("Goes over");
+      expect(rowNamed(d.main, "Eating out").textContent).not.toContain("Goes over");
+    });
+
+    it("records the Spend on the Allowance tapped, clears the pad and offers Undo in a toast with what is left", async () => {
+      const a = await putDocument(allowanceDoc("Eating out", 30_000));
+      const d = await drawn("/module/money");
+      await key("1", "2", "5", "0");
+      await click(rowNamed(d.main, "Eating out").querySelector("button")!);
+      await wait(100);
+      expect(await spends()).toEqual([expect.objectContaining({ allowanceId: a.id, amount: 1_250, date: todayStr(), label: "" })]);
+      expect(amount()).toBe(squash(eur(0)));
+      expect(left(d.main, "Eating out")).toBe(squash(eur(28_750)));
+      expect(squash(toasts())).toContain(squash(`Eating out: ${eur(28_750)} left`));
+      await click(button(document.querySelector("[data-sonner-toaster]")!, "Undo")!);
+      await wait(100);
+      expect(await spends()).toEqual([]);
+    });
+
+    it("dates the Spend yesterday and gives it what it was for when asked, then puts both back", async () => {
+      // Started today, so yesterday falls before it: a Spend's day is free of its Allowance's period (ADR 0081).
+      const a = await putDocument(allowanceDoc("Trip", 30_000, { period: "custom", from: todayStr(), to: dayFrom(3) }));
+      const d = await drawn("/module/money");
+      await key("4", "00");
+      type(labelField(), "Pizza");
+      await click(day("Yesterday"));
+      expect(day("Yesterday").getAttribute("aria-checked")).toBe("true");
+      await click(rowNamed(d.main, "Trip").querySelector("button")!);
+      await wait(100);
+      expect(await spends()).toEqual([expect.objectContaining({ allowanceId: a.id, amount: 400, date: addDays(todayStr(), -1), label: "Pizza" })]);
+      expect(labelField().value).toBe("");
+      expect(day("Today").getAttribute("aria-checked")).toBe("true");
+    });
+
+    it("says so when the Spend can't be saved, and keeps the amount, what it was for and the day", async () => {
+      await putDocument(allowanceDoc("Eating out", 30_000));
+      const d = await drawn("/module/money");
+      await key("9", "9");
+      type(labelField(), "Cake");
+      await click(day("Yesterday"));
+      const failing = vi.spyOn(IDBObjectStore.prototype, "put").mockImplementation(() => {
+        throw new DOMException("The disk is full", "QuotaExceededError");
+      });
+      try {
+        await click(rowNamed(d.main, "Eating out").querySelector("button")!);
+        await wait(100);
+      } finally {
+        failing.mockRestore();
+      }
+      expect(toasts()).toContain("wasn't saved");
+      expect(amount()).toBe(squash(eur(99)));
+      expect(labelField().value).toBe("Cake");
+      expect(day("Yesterday").getAttribute("aria-checked")).toBe("true");
+      expect(await spends()).toEqual([]);
+    });
+
+    it("with nothing keyed in, a tap still opens the Allowance's Spends", async () => {
+      await putDocument(allowanceDoc("Eating out", 30_000));
+      const d = await drawn("/module/money");
+      await click(rowNamed(d.main, "Eating out").querySelector("button")!);
+      expect(rowNamed(d.main, "Eating out").querySelector("[data-spend-spends]")).toBeTruthy();
+      expect(await spends()).toEqual([]);
+    });
+
+    it("is not there when no Allowance is running", async () => {
+      await putDocument(allowanceDoc("Ended", 1_000, { period: "custom", from: dayFrom(-10), to: dayFrom(-1) }));
+      await drawn("/module/money");
+      expect(document.querySelector("[data-pad]")).toBeNull();
+    });
   });
 
   it("with no Allowance running, offers New allowance", async () => {

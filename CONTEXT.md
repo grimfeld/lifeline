@@ -392,7 +392,7 @@ A named sum the user grants themself for one **period** — "Eating out · Septe
 _Avoid_: pool, envelope, pot (an accumulating Category's balance), target (Ledger policy), budget, recurring (a Ledger series), template, icon (a Lucide glyph is a type's mark, not a face), avatar
 
 ### Spend
-One hand-typed amount taken from an Allowance on a day, with an optional label — an internal Document owned by the Pocket App, reported on the Daylog ("€12 · Eating out · lunch"). A belief, not a fact — the bank's Transaction, when imported into the Ledger, is the fact. Money's **Spend** page, where Money opens, lists the running Allowances to take Spends from (ADR 0150); the page is Money's, the Spends Pocket's.
+One hand-typed amount taken from an Allowance on a day, with an optional label — an internal Document owned by the Pocket App, reported on the Daylog ("€12 · Eating out · lunch"). A belief, not a fact — the bank's Transaction, when imported into the Ledger, is the fact. Money's **Spend** page, where Money opens, lists the running Allowances to take Spends from (ADR 0150): the amount is keyed in on its **pad**, then the Allowance it came from tapped; the page is Money's, the Spends Pocket's.
 _Avoid_: withdrawal (implies an Account), transaction (a Ledger fact), expense (a Transaction kind), entry (a Stat's)
 
 ### Swear Jar

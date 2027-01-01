@@ -38,7 +38,20 @@ shared over those days, rounded down to the cent). On an Allowance's last day it
 **Last day** and what is left for today; when you've spent more than you gave it, it says
 **Ran out** and shows no daily amount. Ended and upcoming Allowances are on Pocket, not here.
 
-- Tap an Allowance to open its Spends in place, newest first; tap it again to close them.
+- **Key in what you spent** on the pad, then tap the Allowance it came from. The pad fills the
+  cents from the right, as a till does: 1, 2, 5, 0 reads €12.50. **00** adds two zeros, and the
+  key with the arrow rubs out the last digit. While an amount is keyed in, every Allowance
+  shows what it would have left, and one it would take past zero says **Goes over** (you can
+  still take it).
+- Before you tap, say what it was for in **What for?**, and pick **Today** or **Yesterday**:
+  yesterday works even for an Allowance that started today. Both go back to empty and Today
+  after each Spend.
+- Tapping records the Spend, clears the pad and shows what is left, with **Undo** to take the
+  Spend back. If it can't be saved, it says so and keeps what you keyed in, to try again.
+- The pad sits beside the Allowances in a wide Window and under them in a narrow one; on a
+  phone it stays right above the row of places, with the Allowances scrolling above it. With no
+  Allowance running, there is no pad.
+- With nothing keyed in, tap an Allowance to open its Spends in place, newest first; tap it again to close them.
   **Edit** changes the Allowance, and **Spend on another day** opens the Spend form on it, dated
   today, with any day you pick. Tap a Spend to change or delete it.
 - With no Allowance running, Spend offers **New allowance**.
