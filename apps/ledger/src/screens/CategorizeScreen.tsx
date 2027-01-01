@@ -274,7 +274,7 @@ export function CategorizeScreen() {
     );
 
   return (
-    <Page ref={root} width={phone ? "reading" : "wide"}>
+    <Page ref={root} width="wide">
       <div className="grid gap-1">
         <PageHeader title="Categorize" />
         <p className="text-muted-foreground text-sm tabular-nums">{waiting.length} waiting</p>
