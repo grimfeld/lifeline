@@ -679,6 +679,8 @@ describe("Spend", () => {
     try {
       await putDocument(allowanceDoc("Eating out", 30_000));
       const d = await drawn("/module/money");
+      // The rows come from a live read of the store, which answers later on a busy machine: wait for the Allowance before reading the page.
+      for (let i = 0; i < 40 && rowsOf(d.main).length === 0; i++) await wait(50);
       expect(rowsOf(d.main)).toHaveLength(1);
       expect(d.main.querySelector("[data-spend-not-pocket]")).toBeNull();
     } finally {
