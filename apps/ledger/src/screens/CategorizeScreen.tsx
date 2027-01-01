@@ -2,16 +2,17 @@ import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { Link } from "react-router";
 import { Button, Card, CardContent, Checkbox, cn, EmptyState, KeyHint, Label, Page, PageHeader, pageMayTakeFocus, useNarrow, usePageKeys, usePhone } from "@lifeline/ui";
 import { formatHuman } from "@lifeline/core";
-import { Import, ListChecks, Pencil, Plus, SkipForward, Wand2 } from "lucide-react";
+import { ListChecks, Pencil, Plus, SkipForward, Wand2 } from "lucide-react";
 import { afterPick, afterSkip, afterUndo, choicesFor, FRESH, leftAfter, showing, suggestionFor, sweepOf, waitingOf, type CategorizeState, type CategorizeSuggestion } from "../domain/categorize";
 import { formatCents } from "../domain/money";
 import { normalizePayee, payeeCategoryIndex } from "../domain/suggest";
 import { looksLikePaypal } from "../domain/paypal";
-import { REGISTER_HREF, RULES_HREF, type LedgerAccount, type LedgerCategory, type Transaction } from "../domain/types";
+import { RULES_HREF, type LedgerCategory, type Transaction } from "../domain/types";
 import { categorizeTransaction, deleteRule, pinRule, useAccounts, useAllocations, useCategories, useCategorizeRules, useTransactions } from "../data/repo";
 import { autoCategorize } from "../data/autoCategorize";
 import { CategoryEditorDialog } from "../components/CategoryEditorDialog";
-import { ImportDialog } from "../components/ImportDialog";
+import { ImportStatementTrigger } from "../components/ImportStatementButton";
+import { ImportStatementDialog } from "../components/ImportStatementDialog";
 import { PaypalSweepDialog } from "../components/PaypalSweepDialog";
 import { TransactionEditorDialog } from "../components/TransactionEditorDialog";
 
@@ -62,7 +63,7 @@ export function CategorizeScreen() {
   /** Always for this payee: asked before the pick, off for each Transaction. */
   const [always, setAlways] = useState(false);
   const [newCategory, setNewCategory] = useState(false);
-  const [importing, setImporting] = useState<LedgerAccount | undefined>();
+  const [importing, setImporting] = useState(false);
   const [editing, setEditing] = useState<Transaction | undefined>();
   const [namingPaypal, setNamingPaypal] = useState(false);
   /** The Transaction a dialog was opened over, so focus isn't lost when what it changed takes it, or its button, away. */
@@ -95,7 +96,7 @@ export function CategorizeScreen() {
 
   useEffect(() => setAlways(false), [shown?.id]);
 
-  const dialogOpen = newCategory || !!importing || !!editing || namingPaypal;
+  const dialogOpen = newCategory || importing || !!editing || namingPaypal;
 
   /**
    * Whether Categorize has shown a Transaction yet: the first one takes the keyboard focus, as its keys act only while focus is inside the page;
@@ -111,7 +112,7 @@ export function CategorizeScreen() {
   }, [shown, dialogOpen, choices.length]);
 
   /**
-   * The empty state's New category or Import that opened a dialog: that button goes once what the dialog made arrives, before or after
+   * The empty state's New category or Import statement that opened a dialog: that button goes once what the dialog made arrives, before or after
    * the dialog closes. Either way focus goes on to what comes next, not to the page.
    */
   const openedFromEmpty = useRef<HTMLElement | null>(null);
@@ -263,29 +264,22 @@ export function CategorizeScreen() {
     return true;
   });
 
-  const openAccounts = accounts.filter((a) => !a.archived);
-  // Import statement (part 6 of #946) isn't here yet: today's Import on an Account, opened directly when there is only one.
-  const importAction =
-    openAccounts.length === 1 ? (
-      <Button
-        variant="outline"
-        onClick={(e) => openFromEmpty(e, () => setImporting(openAccounts[0]))}
-      >
-        <Import /> Import
-      </Button>
-    ) : (
-      <Button variant="outline" asChild>
-        <Link to={`${REGISTER_HREF}?tab=accounts`}>
-          <Import /> {openAccounts.length ? "Import on an Account" : "Add an account to import"}
-        </Link>
-      </Button>
-    );
-
   return (
     <Page ref={root} width="wide">
-      <div className="grid gap-1">
-        <PageHeader title="Categorize" />
-        <p className="text-muted-foreground text-sm tabular-nums">{waiting.length} waiting</p>
+      {/* Import statement tops the page on the desk (spec #952), under the title where there is no room beside it; a phone finds it in Look up. */}
+      <div className="flex min-w-0 flex-wrap items-center gap-2">
+        <div className="grid flex-auto gap-1">
+          <PageHeader title="Categorize" />
+          <p className="text-muted-foreground text-sm tabular-nums">{waiting.length} waiting</p>
+        </div>
+        {!phone && (
+          <ImportStatementTrigger
+            onClick={() => {
+              openedFromEmpty.current = null;
+              setImporting(true);
+            }}
+          />
+        )}
       </div>
 
       {/* The list sits beside only while the page itself has room for both (24rem and 18rem), and below otherwise: a Window's width counts Money's places too, so a breakpoint would crush the Transaction. */}
@@ -404,7 +398,7 @@ export function CategorizeScreen() {
               </div>
             </>
           ) : (
-            <EmptyState data-categorize-empty tabIndex={-1} className="outline-none" action={importAction}>
+            <EmptyState data-categorize-empty tabIndex={-1} className="outline-none" action={<ImportStatementTrigger onClick={(e) => openFromEmpty(e, () => setImporting(true))} />}>
               {transactions.length === 0 ? "Nothing imported yet. Import a bank statement, and what it brings waits here for a Category." : "Nothing waiting: every Transaction has a Category."}
             </EmptyState>
           )}
@@ -425,7 +419,7 @@ export function CategorizeScreen() {
       </div>
 
       <CategoryEditorDialog open={newCategory} onOpenChange={setNewCategory} onCloseAutoFocus={closedFromEmpty} initialKind={shown?.kind === "income" ? "income" : "expense"} />
-      {importing && <ImportDialog open onOpenChange={(o) => !o && setImporting(undefined)} account={importing} onCloseAutoFocus={closedFromEmpty} />}
+      {importing && <ImportStatementDialog open onOpenChange={setImporting} onCloseAutoFocus={closedFromEmpty} />}
       {editing && <TransactionEditorDialog open onOpenChange={(o) => !o && setEditing(undefined)} transaction={editing} />}
       {namingPaypal && <PaypalSweepDialog open onOpenChange={setNamingPaypal} />}
     </Page>

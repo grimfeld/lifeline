@@ -198,7 +198,7 @@ describe("Look up", () => {
     ]);
   });
 
-  it("ends with Add transaction, which opens today's form, and Settings", async () => {
+  it("ends with Add transaction, which opens today's form, Import statement and Settings", async () => {
     const d = await drawn("/module/money/look-up");
     const foot = d.main.querySelector("[data-look-up-foot]")!;
     expect(foot.querySelector('a[href="/module/money/settings"]')?.textContent).toContain("Settings");
@@ -267,6 +267,55 @@ describe("Look up", () => {
 const thisMonth = () => `${todayStr().slice(0, 7)}-01`;
 const allowanceDoc = (name: string, amount: number, over: Record<string, unknown> = {}) => ({ type: "pocket_allowance", title: "", name, period: "month", from: thisMonth(), to: "", amount, emoji: "", color: "", ...over });
 const spendDoc = (allowanceId: string, amount: number, label = "", date = todayStr()) => ({ type: "pocket_spend", title: "", allowanceId, amount, date, label });
+
+describe("Import statement (spec #952)", () => {
+  const importButtons = (root: ParentNode) => [...root.querySelectorAll("button")].filter((b) => b.textContent?.replace(/\s+/g, " ").trim() === "Import statement");
+  const onPhone = async (run: () => Promise<void>) => {
+    const desk = window.matchMedia;
+    window.matchMedia = ((q: string) => ({ matches: q.includes("max-width"), media: q, addEventListener: () => {}, removeEventListener: () => {} })) as unknown as typeof window.matchMedia;
+    try {
+      await run();
+    } finally {
+      window.matchMedia = desk;
+    }
+  };
+  /** The flow reads the Accounts before it draws. */
+  const dialogText = async () => {
+    for (let i = 0; i < 40 && !document.querySelector('[role="dialog"]'); i++) await wait(50);
+    return document.querySelector('[role="dialog"]')?.textContent ?? "";
+  };
+
+  it("is at the top of Spend on the desk, and asks which Account", async () => {
+    await putDocument(account("Checking", 0));
+    await putDocument(account("Savings", 0));
+    const d = await drawn("/module/money");
+    const header = d.main.querySelector('[data-slot="page-header"]')!.parentElement!;
+    const [button] = importButtons(header);
+    expect(importButtons(d.main)).toEqual([button]);
+    act(() => button!.click());
+    expect(await dialogText()).toContain("Which Account");
+  });
+
+  it("is not on a phone's Spend", async () => {
+    await onPhone(async () => {
+      const d = await drawn("/module/money");
+      expect(importButtons(d.main)).toHaveLength(0);
+    });
+  });
+
+  it("is at the bottom of Look up on a phone, 44 px high, between Add transaction and Settings", async () => {
+    await putDocument(account("Checking", 0));
+    await onPhone(async () => {
+      const d = await drawn("/module/money/look-up");
+      const foot = d.main.querySelector("[data-look-up-foot]")!;
+      expect([...foot.querySelectorAll("button, a")].map((e) => e.textContent?.trim())).toEqual(["Add transaction", "Import statement", "Settings"]);
+      const [button] = importButtons(foot);
+      expect(button!.getAttribute("data-size")).toBe("touch");
+      act(() => button!.click());
+      expect(await dialogText()).toContain("Import into Checking");
+    });
+  });
+});
 
 describe("Spend", () => {
   const rowsOf = (main: Element) => [...main.querySelectorAll("[data-spend-allowance]")];
