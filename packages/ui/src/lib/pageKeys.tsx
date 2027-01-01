@@ -10,7 +10,10 @@ const OVERLAY = "[role='dialog']:not([data-state='closed']), [role='alertdialog'
 const PRESSABLE = "button, a[href], summary, [role='button'], [role='link'], [role='tab'], [role='checkbox'], [role='radio'], [role='switch'], [role='option']";
 
 /**
- * Whether a key pressed bare is `page`'s to take. Not when:
+ * Whether a key pressed bare is `page`'s to take. Only while the keyboard
+ * focus is inside the page (WCAG 2.2 SC 2.1.4: a key of one character acts
+ * only on the component with focus), so a page that has keys moves focus into
+ * itself when it shows. Even then, not when:
  * - something else took it, or it repeats because it is held down;
  * - Ctrl, Alt or Cmd is held;
  * - it is typed in a field;
@@ -23,14 +26,15 @@ const PRESSABLE = "button, a[href], summary, [role='button'], [role='link'], [ro
 function pageMayTakeKey(e: KeyboardEvent, page: Element): boolean {
   if (e.defaultPrevented || e.repeat || e.isComposing || e.ctrlKey || e.altKey || e.metaKey) return false;
   const target = e.target instanceof Element ? e.target : null;
-  if (target?.closest(TYPING) || page.ownerDocument.querySelector(OVERLAY)) return false;
+  if (!target || !page.contains(target)) return false;
+  if (target.closest(TYPING) || page.ownerDocument.querySelector(OVERLAY)) return false;
   if (page.closest("[inert]") || page.closest("[data-window]:not([data-front])")) return false;
-  return !(e.key === "Enter" && target?.closest(PRESSABLE));
+  return !(e.key === "Enter" && target.closest(PRESSABLE));
 }
 
 /**
- * A page's own keys, pressed bare (Categorize's Enter, 1 to 9 and S). Desk
- * only: on a phone nothing listens. `onKey` is asked only when the key is the
+ * A page's own keys, pressed bare (Categorize's Enter, 1 to 9 and S), while
+ * the keyboard focus is inside `page`. Desk only: on a phone nothing listens. `onKey` is asked only when the key is the
  * page's to take (`pageMayTakeKey`); it does what the key asks and answers
  * whether it did, which keeps the browser off it.
  */

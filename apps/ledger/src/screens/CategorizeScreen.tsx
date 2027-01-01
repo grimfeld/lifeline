@@ -89,6 +89,14 @@ export function CategorizeScreen() {
 
   useEffect(() => setAlways(false), [shown?.id]);
 
+  /** Whether Categorize has shown a Transaction yet: the first one takes the keyboard focus, as its keys act only while focus is inside the page. */
+  const arrived = useRef(false);
+  useEffect(() => {
+    if (arrived.current || !shown) return;
+    arrived.current = true;
+    if (!root.current?.contains(document.activeElement)) focusNext();
+  }, [shown]);
+
   useEffect(() => {
     const want = focusAfter.current;
     if (!want || (want !== "next" && shown?.id !== want)) return;

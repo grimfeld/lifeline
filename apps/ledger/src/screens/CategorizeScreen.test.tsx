@@ -64,6 +64,8 @@ const choices = () => [...document.querySelectorAll<HTMLElement>("[data-categori
 /** The Categories as a group: where focus goes when none is suggested. */
 const categoriesGroup = () => document.querySelector("[data-categorize-choices]");
 const status = () => document.querySelector("[role=status]")?.textContent ?? "";
+/** Inside the page, where nothing is pressable: where its keys are its own. */
+const card = () => document.querySelector<HTMLElement>("[data-categorize-card]")!;
 const categoryOf = async (id: string) => (await getDocument<Transaction>(id))?.categoryId;
 
 describe("the Transaction shown", () => {
@@ -378,9 +380,16 @@ async function press(key: string, init: KeyboardEventInit = {}, on: Element = do
 }
 
 describe("from the keyboard", () => {
+  it("has focus on arrival, on the suggested Category, so the keys work at once", async () => {
+    const { bakery, fun } = await inbox();
+    expect(await until(() => document.activeElement === choices()[0])).toBe(true);
+    await press("1");
+    expect(await until(async () => (await categoryOf(bakery)) === fun)).toBe(true);
+  });
+
   it("Enter takes the suggestion", async () => {
     const { bakery, food } = await inbox();
-    await press("Enter");
+    await press("Enter", {}, card());
     expect(await until(() => shownPayee() === "Cinema")).toBe(true);
     expect(await categoryOf(bakery)).toBe(food);
     expect(status()).toMatch(/Filed Bakery under Food/);
@@ -409,9 +418,9 @@ describe("from the keyboard", () => {
     expect(status()).toBe("");
   }
 
-  /** Put `html` on the page, outside Categorize, as a portal or the shell would. */
-  function add(html: string): HTMLElement {
-    const holder = document.body.appendChild(document.createElement("div"));
+  /** Put `html` outside Categorize, as a portal or the shell would, or inside it (`into`). */
+  function add(html: string, into: Element = document.body): HTMLElement {
+    const holder = into.appendChild(document.createElement("div"));
     holder.innerHTML = html;
     return holder.firstElementChild as HTMLElement;
   }
@@ -425,7 +434,7 @@ describe("from the keyboard", () => {
     ["an editor", '<div contenteditable="true" tabindex="0"></div>'],
   ])("does nothing while you type in %s", async (_, html) => {
     const { bakery } = await inbox();
-    const field = add(html);
+    const field = add(html, card());
     for (const key of KEYS) expect(await press(key, {}, field)).toBe(true);
     await untouched(bakery);
   });
@@ -446,7 +455,7 @@ describe("from the keyboard", () => {
   it("does nothing for a key held down, or one something else took", async () => {
     const { bakery } = await inbox();
     for (const key of KEYS) await press(key, { repeat: true });
-    const taken = add("<div></div>");
+    const taken = add("<div></div>", card());
     taken.addEventListener("keydown", (e) => e.preventDefault());
     for (const key of KEYS) await press(key, {}, taken);
     await untouched(bakery);
@@ -468,8 +477,17 @@ describe("from the keyboard", () => {
     for (const key of KEYS) expect(await press(key)).toBe(true);
     await untouched(bakery);
     hub.removeAttribute("inert");
-    await press("Enter");
+    await press("Enter", {}, card());
     expect(await until(async () => (await categoryOf(bakery)) === food)).toBe(true);
+  });
+
+  it("does nothing while keyboard focus is outside the page, as on Money's places or the page body", async () => {
+    const { bakery } = await inbox();
+    const outside = add("<button>Places</button>");
+    outside.focus();
+    for (const key of KEYS) expect(await press(key)).toBe(true);
+    for (const key of KEYS) expect(await press(key, {}, document.body)).toBe(true);
+    await untouched(bakery);
   });
 
   it("leaves Enter to a focused button, which presses that button and nothing else", async () => {
@@ -494,7 +512,7 @@ describe("from the keyboard", () => {
 
   it("does nothing on Enter when there is no suggestion: keyboard focus is on the Categories, not on one of them", async () => {
     const { cinema, food } = await inbox();
-    await press("Enter");
+    await press("Enter", {}, card());
     await until(() => shownPayee() === "Cinema");
     expect(document.activeElement?.getAttribute("aria-label")).toBe("Categories");
     await press("Enter");
