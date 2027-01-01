@@ -48,6 +48,12 @@ shared over those days, rounded down to the cent). On an Allowance's last day it
   after each Spend.
 - Tapping records the Spend, clears the pad and shows what is left, with **Undo** to take the
   Spend back. If it can't be saved, it says so and keeps what you keyed in, to try again.
+- **On the desk, the keyboard works the pad**: type the digits, **Backspace** rubs out the last
+  one and **Esc** clears the amount. Then Tab to the Allowance and press **Enter**, as Enter
+  presses whichever button has focus. The keys do nothing while you type in a field (What
+  for?), with a dialog, a menu or the palette open, with Ctrl, Alt or Cmd held, or when
+  Money's Window isn't the one in front. After a Spend, focus goes back to the pad's amount,
+  ready for the next, and a screen reader reads out the Allowance and what is left.
 - The pad sits beside the Allowances in a wide Window and under them in a narrow one; on a
   phone it stays right above the row of places, with the Allowances scrolling above it. With no
   Allowance running, there is no pad.

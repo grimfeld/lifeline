@@ -1,8 +1,8 @@
-import { useId, useRef, useState, type ReactNode } from "react";
+import { useId, useRef, useState, type ReactNode, type Ref } from "react";
 import { CalendarPlus, ChevronDown, ChevronRight, Pencil, Plus, ReceiptText, Tag, Landmark } from "lucide-react";
 import { Button, cn, EmptyState, Input, Page, PageHeader, toast, toastWithUndo, ToggleGroup, ToggleGroupItem, usePhone } from "@lifeline/ui";
 import { addDays, allCommands, formatHuman, todayStr } from "@lifeline/core";
-import { AmountPad, usePadAmount } from "@lifeline/parts";
+import { AmountPad, usePadAmount, usePadKeys } from "@lifeline/parts";
 import { formatCents } from "@lifeline/app-ledger";
 import { addSpend, AllowanceEditorDialog, deleteSpend, faceColor, faceOf, SpendDialog, useRunningAllowances, type Allowance, type RunningAllowance, type Spend } from "@lifeline/app-pocket";
 
@@ -19,8 +19,10 @@ type Day = "today" | "yesterday";
  * together; Pocket owns the data and its dialogs). Key an amount on the pad
  * and tap the Allowance it came from; with nothing keyed in, a tap opens its
  * Spends in place. With none running, New allowance and no pad. On the desk,
- * a "Not Pocket?" row offers the Ledger's and Prices' own forms; a phone's
- * Capture already does.
+ * the keyboard works the pad too (`usePadKeys`), and a "Not Pocket?" row
+ * offers the Ledger's and Prices' own forms; a phone's Capture already does.
+ * A Spend taken moves focus to the pad's amount, cleared for the next; its
+ * toast (a polite live region) tells a screen reader what is left.
  */
 export function MoneySpend() {
   const running = useRunningAllowances();
@@ -30,6 +32,11 @@ export function MoneySpend() {
   const close = (o: boolean) => !o && setOpen(undefined);
   const listId = useId();
   const keyed = useKeyedSpend();
+  const amountRef = useRef<HTMLOutputElement>(null);
+  usePadKeys(keyed, { enabled: !phone && running.length > 0, within: amountRef });
+  const take = async (r: RunningAllowance) => {
+    if (await keyed.take(r)) amountRef.current?.focus({ preventScroll: true });
+  };
 
   const list = (
     <section aria-labelledby={listId} className="grid min-w-0 content-start gap-2">
@@ -40,7 +47,7 @@ export function MoneySpend() {
         running={running}
         openId={openId}
         keyed={keyed.cents}
-        onTap={(r) => (keyed.cents > 0 ? void keyed.take(r) : setOpenId((id) => (id === r.allowance.id ? undefined : r.allowance.id)))}
+        onTap={(r) => (keyed.cents > 0 ? void take(r) : setOpenId((id) => (id === r.allowance.id ? undefined : r.allowance.id)))}
         onEdit={(r) => setOpen({ kind: "edit", allowance: r.allowance, spendCount: r.spends.length })}
         onSpendOn={(r) => setOpen({ kind: "spend", allowanceId: r.allowance.id })}
         onEditSpend={(spend) => setOpen({ kind: "edit-spend", spend })}
@@ -65,13 +72,13 @@ export function MoneySpend() {
       ) : phone ? (
         <>
           {list}
-          <SpendPad keyed={keyed} phone className="bg-background sticky bottom-0 self-end pb-2" />
+          <SpendPad keyed={keyed} amountRef={amountRef} phone className="bg-background sticky bottom-0 self-end pb-2" />
         </>
       ) : (
         // A wide container keeps the pad beside the Allowances (18rem: a column wide enough for its keys and Yesterday); a narrower one puts it under them.
         <div className="grid min-w-0 gap-4 cq-lg:grid-cols-[minmax(0,1fr)_18rem] cq-lg:items-start">
           {list}
-          <SpendPad keyed={keyed} className="cq-lg:sticky cq-lg:top-4" />
+          <SpendPad keyed={keyed} amountRef={amountRef} className="cq-lg:sticky cq-lg:top-4" />
         </div>
       )}
       {!phone && <NotPocket />}
@@ -119,12 +126,12 @@ export function useKeyedSpend() {
 export type KeyedSpend = ReturnType<typeof useKeyedSpend>;
 
 /** The pad, with what the Spend was for and its day, Today or Yesterday, above the keys. */
-function SpendPad({ keyed, phone = false, className }: { keyed: KeyedSpend; phone?: boolean; className?: string }) {
+function SpendPad({ keyed, amountRef, phone = false, className }: { keyed: KeyedSpend; amountRef: Ref<HTMLOutputElement>; phone?: boolean; className?: string }) {
   return (
     <div className={cn("min-w-0", className)}>
-      <AmountPad cents={keyed.cents} onPress={keyed.press} format={formatCents}>
+      <AmountPad cents={keyed.cents} onPress={keyed.press} format={formatCents} amountRef={amountRef}>
         <div className="flex min-w-0 flex-wrap gap-2">
-          <Input aria-label="What it was for" placeholder="What for?" value={keyed.label} onChange={(e) => keyed.setLabel(e.target.value)} className="min-w-0 flex-1 basis-32" />
+          <Input aria-label="What it was for" placeholder="What for?" size={phone ? "touch" : "default"} value={keyed.label} onChange={(e) => keyed.setLabel(e.target.value)} className="min-w-0 flex-1 basis-32" />
           <ToggleGroup aria-label="Day" size={phone ? "touch" : "default"} value={keyed.day} onValueChange={(v) => keyed.setDay(v as Day)}>
             <ToggleGroupItem value="today">
               Today

@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import type { ReactNode, Ref } from "react";
 import { Delete } from "lucide-react";
 import { Button, cn } from "@lifeline/ui";
 import type { PadKey } from "../pad";
@@ -12,11 +12,13 @@ const KEYS: PadKey[] = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "00", "0", 
  * It holds no amount of its own: the page keeps it (`usePadAmount`) and says
  * how it reads (`format`, the page's currency), so a keyboard can work the
  * same amount. Colours are the pad's tokens (`bg-pad`, `bg-pad-key`).
+ * `amountRef` is the amount, focusable by the page (not by Tab): where focus
+ * goes once an amount is used, to key the next.
  */
-export function AmountPad({ cents, onPress, format, children, className }: { cents: number; onPress: (key: PadKey) => void; format: (cents: number) => string; children?: ReactNode; className?: string }) {
+export function AmountPad({ cents, onPress, format, amountRef, children, className }: { cents: number; onPress: (key: PadKey) => void; format: (cents: number) => string; amountRef?: Ref<HTMLOutputElement>; children?: ReactNode; className?: string }) {
   return (
     <div data-pad className={cn("bg-pad text-pad-foreground grid min-w-0 gap-2 rounded-lg border p-3", className)}>
-      <output data-pad-amount aria-label="Amount" className="text-right text-2xl font-semibold whitespace-nowrap tabular-nums">
+      <output ref={amountRef} tabIndex={-1} data-pad-amount aria-label="Amount" className="focus-visible:ring-ring/50 rounded-md text-right outline-none focus-visible:ring-[3px] text-2xl font-semibold whitespace-nowrap tabular-nums">
         {format(cents)}
       </output>
       {children}

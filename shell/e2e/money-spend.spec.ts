@@ -53,6 +53,39 @@ test("key in an amount, take it from an Allowance, then undo it", async ({ page 
   await expect(row.locator("[data-spend-left]")).toHaveText("€300.00");
 });
 
+test("from the keyboard: type the amount, Enter on an Allowance takes it, and focus goes back to the pad", async ({ page }) => {
+  await page.goto("/module/money");
+  await workLocally(page);
+  await allowances(page, ["Eating out"]);
+  const main = page.locator("main");
+  const row = main.locator("[data-spend-allowance]").filter({ hasText: "Eating out" });
+  const amount = page.locator("[data-pad-amount]");
+  await expect(row.locator("[data-spend-left]")).toHaveText("€300.00");
+
+  // The Window takes the keys once it is the focused one.
+  await page.getByRole("region", { name: "Money", exact: true }).locator("[data-window-bar]").click({ position: { x: 20, y: 10 } });
+  for (const k of ["1", "2", "5", "0", "9"]) await page.keyboard.press(k);
+  await page.keyboard.press("Backspace");
+  await expect(amount).toHaveText("€12.50");
+
+  // Nothing while typing in a field.
+  await page.getByRole("textbox", { name: "What it was for" }).fill("Lunch");
+  await page.keyboard.press("7");
+  await expect(amount).toHaveText("€12.50");
+
+  const take = row.getByRole("button").first();
+  await take.focus();
+  await page.keyboard.press("Enter");
+  await expect(page.locator("[data-sonner-toast]").filter({ hasText: "Eating out: €287.50 left" })).toBeVisible();
+  await expect(amount).toHaveText("€0.00");
+  await expect(amount).toBeFocused();
+
+  await page.keyboard.press("3");
+  await expect(amount).toHaveText("€0.03");
+  await page.keyboard.press("Escape");
+  await expect(amount).toHaveText("€0.00");
+});
+
 test("on a phone, four Allowances and the whole pad fit above the Phone dock, and a Spend is one tap", { tag: "@phone" }, async ({ page }) => {
   await page.setViewportSize({ width: 400, height: 800 });
   await page.goto("/module/money");

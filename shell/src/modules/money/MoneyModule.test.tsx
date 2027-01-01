@@ -5,7 +5,7 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { MemoryRouter, Route, Routes } from "react-router";
 import { addDays, documentsTable, initApps, putDocument, todayStr, type AppManifest } from "@lifeline/core";
-import { Toaster } from "@lifeline/ui";
+import { DocumentTitleScope, Toaster } from "@lifeline/ui";
 
 /**
  * Money's places at the desk (spec #947, #948): Spend, which Money opens on,
@@ -40,18 +40,24 @@ afterEach(async () => {
 const wait = (ms: number) => act(() => new Promise<void>((r) => setTimeout(r, ms)));
 
 /** Money at an address, as the shell draws a Module page: its Layout around the page at that path. */
-async function drawn(path: string) {
-  root = createRoot(document.body.appendChild(document.createElement("div")));
+async function drawn(path: string, { inView = true, inWindow = false }: { inView?: boolean; inWindow?: boolean } = {}) {
+  // In a Window, Money sits in a [data-window], as the Hub draws each one; its index sits outside them.
+  const win = document.body.appendChild(document.createElement(inWindow ? "section" : "div"));
+  if (inWindow) win.setAttribute("data-window", "module:money");
+  root = createRoot(win.appendChild(document.createElement("div")));
   act(() =>
     root!.render(
       <MemoryRouter initialEntries={[path]}>
-        <moneyShell.Layout>
-          <Routes>
-            {moneyShell.pages.map(({ path: p, component: Page }) => (
-              <Route key={p} path={p ? `/module/money/${p}` : "/module/money"} element={<Page />} />
-            ))}
-          </Routes>
-        </moneyShell.Layout>
+        {/* As the Hub draws a Window: in view when it is the front one (ADR 0133). */}
+        <DocumentTitleScope value={inView}>
+          <moneyShell.Layout>
+            <Routes>
+              {moneyShell.pages.map(({ path: p, component: Page }) => (
+                <Route key={p} path={p ? `/module/money/${p}` : "/module/money"} element={<Page />} />
+              ))}
+            </Routes>
+          </moneyShell.Layout>
+        </DocumentTitleScope>
         <Toaster />
       </MemoryRouter>,
     ),
@@ -445,6 +451,184 @@ describe("Spend", () => {
       await click(rowNamed(d.main, "Eating out").querySelector("button")!);
       expect(rowNamed(d.main, "Eating out").querySelector("[data-spend-spends]")).toBeTruthy();
       expect(await spends()).toEqual([]);
+    });
+
+    it("on a phone, is 44 px high to touch, what it was for included", async () => {
+      const desk = window.matchMedia;
+      window.matchMedia = ((q: string) => ({ matches: q.includes("max-width"), media: q, addEventListener: () => {}, removeEventListener: () => {} })) as unknown as typeof window.matchMedia;
+      try {
+        await putDocument(allowanceDoc("Eating out", 30_000));
+        await drawn("/module/money");
+        expect(labelField().getAttribute("data-size")).toBe("touch");
+      } finally {
+        window.matchMedia = desk;
+      }
+    });
+
+    it("on the desk, what it was for is the kit's field size", async () => {
+      await putDocument(allowanceDoc("Eating out", 30_000));
+      await drawn("/module/money");
+      expect(labelField().getAttribute("data-size")).toBe("default");
+    });
+
+    describe("from the keyboard", () => {
+      /** A key pressed with focus on `on` (the page itself, the body, by default); whether the page took it. */
+      const press = (k: string, { on = document.activeElement ?? document.body, ...mods }: KeyboardEventInit & { on?: Element } = {}) => {
+        const e = new KeyboardEvent("keydown", { key: k, bubbles: true, cancelable: true, ...mods });
+        act(() => void on.dispatchEvent(e));
+        return e.defaultPrevented;
+      };
+      const typeKeys = (...keys: string[]) => keys.forEach((k) => press(k));
+
+      it("keys digits in, rubs out with Backspace and clears with Escape", async () => {
+        await putDocument(allowanceDoc("Eating out", 30_000));
+        await drawn("/module/money");
+        typeKeys("1", "2", "5", "0");
+        expect(amount()).toBe(squash(eur(1_250)));
+        expect(press("Backspace")).toBe(true);
+        expect(amount()).toBe(squash(eur(125)));
+        expect(press("Escape")).toBe(true);
+        expect(amount()).toBe(squash(eur(0)));
+      });
+
+      it("clears with Escape before the Hub, listening since before Money opened, would leave full screen", async () => {
+        let hubSaw: boolean | undefined;
+        const hub = (e: KeyboardEvent) => e.key === "Escape" && (hubSaw = e.defaultPrevented);
+        window.addEventListener("keydown", hub);
+        try {
+          await putDocument(allowanceDoc("Eating out", 30_000));
+          await drawn("/module/money");
+          typeKeys("5");
+          press("Escape", { on: document.body });
+        } finally {
+          window.removeEventListener("keydown", hub);
+        }
+        expect(amount()).toBe(squash(eur(0)));
+        expect(hubSaw).toBe(true);
+      });
+
+      it("lets Escape through when there is nothing to clear, for the Hub's own", async () => {
+        await putDocument(allowanceDoc("Eating out", 30_000));
+        await drawn("/module/money");
+        expect(press("Escape")).toBe(false);
+      });
+
+      it("works with focus on one of the page's buttons", async () => {
+        await putDocument(allowanceDoc("Eating out", 30_000));
+        const d = await drawn("/module/money");
+        const row = rowNamed(d.main, "Eating out").querySelector("button")!;
+        act(() => row.focus());
+        typeKeys("4", "2");
+        expect(amount()).toBe(squash(eur(42)));
+      });
+
+      it("does nothing while typing in a field", async () => {
+        await putDocument(allowanceDoc("Eating out", 30_000));
+        await drawn("/module/money");
+        act(() => labelField().focus());
+        expect(press("7")).toBe(false);
+        expect(press("Backspace")).toBe(false);
+        expect(amount()).toBe(squash(eur(0)));
+      });
+
+      it("does nothing with Ctrl, Alt or Cmd held", async () => {
+        await putDocument(allowanceDoc("Eating out", 30_000));
+        await drawn("/module/money");
+        press("5");
+        for (const mods of [{ ctrlKey: true }, { altKey: true }, { metaKey: true }]) {
+          expect(press("7", mods)).toBe(false);
+          expect(press("Backspace", mods)).toBe(false);
+          expect(press("Escape", mods)).toBe(false);
+        }
+        expect(amount()).toBe(squash(eur(5)));
+      });
+
+      it("does nothing with a dialog open", async () => {
+        await putDocument(allowanceDoc("Eating out", 30_000));
+        const d = await drawn("/module/money");
+        await click(rowNamed(d.main, "Eating out").querySelector("button")!);
+        await click(button(d.main, "Edit")!);
+        const dialog = document.querySelector('[role="dialog"]')!;
+        expect(dialog).toBeTruthy();
+        expect(press("7", { on: dialog })).toBe(false);
+        // Nor from the page behind it, should focus land there.
+        expect(press("7", { on: document.body })).toBe(false);
+        expect(amount()).toBe(squash(eur(0)));
+      });
+
+      it("does nothing with a menu or the palette open", async () => {
+        await putDocument(allowanceDoc("Eating out", 30_000));
+        await drawn("/module/money");
+        // A menu and the palette are portalled into the body, as the kit's DropdownMenu and CommandDialog are.
+        for (const role of ["menu", "dialog"]) {
+          const open = document.body.appendChild(document.createElement("div"));
+          open.setAttribute("role", role);
+          const item = open.appendChild(document.createElement("button"));
+          expect(press("7", { on: item })).toBe(false);
+          expect(press("7", { on: document.body })).toBe(false);
+          open.remove();
+        }
+        expect(amount()).toBe(squash(eur(0)));
+      });
+
+      it("does nothing when Money's Window is not the focused one", async () => {
+        await putDocument(allowanceDoc("Eating out", 30_000));
+        await drawn("/module/money", { inView: false });
+        expect(press("7", { on: document.body })).toBe(false);
+        expect(amount()).toBe(squash(eur(0)));
+      });
+
+      it("does nothing with focus outside Money's Window", async () => {
+        await putDocument(allowanceDoc("Eating out", 30_000));
+        await drawn("/module/money", { inWindow: true });
+        const win = document.querySelector("[data-window]")!;
+        const outside = document.body.appendChild(document.createElement("button"));
+        expect(press("7", { on: outside })).toBe(false);
+        expect(amount()).toBe(squash(eur(0)));
+        expect(press("7", { on: win })).toBe(true);
+        expect(amount()).toBe(squash(eur(7)));
+      });
+
+      it("leaves Enter to the focused button", async () => {
+        await putDocument(allowanceDoc("Eating out", 30_000));
+        await drawn("/module/money");
+        const seven = [...pad().querySelectorAll("button")].find((b) => b.textContent?.trim() === "7")!;
+        act(() => seven.focus());
+        expect(press("Enter")).toBe(false);
+        expect(amount()).toBe(squash(eur(0)));
+      });
+
+      it("after a Spend, puts focus on the pad's amount, cleared for the next, and announces the Allowance and what is left", async () => {
+        await putDocument(allowanceDoc("Eating out", 30_000));
+        const d = await drawn("/module/money");
+        typeKeys("1", "2", "5", "0");
+        const row = rowNamed(d.main, "Eating out").querySelector("button")!;
+        act(() => row.focus());
+        await click(row);
+        await wait(100);
+        expect(document.activeElement).toBe(pad().querySelector("[data-pad-amount]"));
+        expect(amount()).toBe(squash(eur(0)));
+        const said = [...document.querySelectorAll('[aria-live="polite"], [role="status"]')].map((r) => squash(r.textContent ?? "")).join(" ");
+        expect(said).toContain(squash(`Eating out: ${eur(28_750)} left`));
+      });
+
+      it("after a Spend that fails, leaves focus where it was", async () => {
+        await putDocument(allowanceDoc("Eating out", 30_000));
+        const d = await drawn("/module/money");
+        typeKeys("9");
+        const row = rowNamed(d.main, "Eating out").querySelector("button")!;
+        act(() => row.focus());
+        const failing = vi.spyOn(IDBObjectStore.prototype, "put").mockImplementation(() => {
+          throw new DOMException("The disk is full", "QuotaExceededError");
+        });
+        try {
+          await click(row);
+          await wait(100);
+        } finally {
+          failing.mockRestore();
+        }
+        expect(document.activeElement).toBe(row);
+      });
     });
 
     it("is not there when no Allowance is running", async () => {
