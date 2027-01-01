@@ -1,0 +1,166 @@
+// @vitest-environment jsdom
+import "fake-indexeddb/auto";
+import { describe, expect, it, vi } from "vitest";
+import { getDocument, putDocument } from "@lifeline/core";
+import { click, control, has, peekTests, settle, showWithToasts, until } from "@lifeline/parts/testing";
+import { ledgerApp } from "../index";
+import { formatCents } from "../domain/money";
+import type { Transaction } from "../domain/types";
+import { CategorizeScreen } from "./CategorizeScreen";
+
+/** The next save fails, as a write the store refuses would; the rest go through. */
+const saves = vi.hoisted(() => ({ failNext: false }));
+vi.mock("../data/repo", async (original) => {
+  const repo = await original<typeof import("../data/repo")>();
+  return {
+    ...repo,
+    categorizeTransaction: async (id: string, categoryId: string) => {
+      if (saves.failNext) {
+        saves.failNext = false;
+        throw new Error("offline");
+      }
+      return repo.categorizeTransaction(id, categoryId);
+    },
+  };
+});
+
+/** Categorize draws what the Ledger holds and files through its operations (spec #950). */
+peekTests([ledgerApp]);
+
+const account = { type: "ledger_account", title: "Checking", flavor: "checking", openingBalance: 0, archived: false, importMapping: null };
+const expense = (title: string, target = 0) => ({ type: "ledger_category", title, kind: "expense", group: "", target, accumulating: false });
+const spend = (payee: string, date: string, amount: number, categoryId = "", note = "") => ({ type: "ledger_transaction", kind: "expense", date, amount, accountId: "$0", fromAccountId: "", toAccountId: "", categoryId, payee, note, importId: "", paypalId: "", bankPayee: "" });
+
+/** Put the Documents in order (a later one may name an earlier one's id as `$0`, `$1`…) and return their ids. */
+async function seed(...docs: Record<string, unknown>[]): Promise<string[]> {
+  const ids: string[] = [];
+  for (const d of docs) {
+    const filled = Object.fromEntries(Object.entries(d).map(([k, v]) => [k, typeof v === "string" && /^\$\d+$/.test(v) ? ids[Number(v.slice(1))] : v]));
+    ids.push((await putDocument({ title: "", body: "", ...filled } as never)).id);
+  }
+  return ids;
+}
+
+/** A ledger with two Categories, one filed Bakery visit (history) and three waiting: Bakery newest, then Cinema, then Garage. */
+async function inbox() {
+  const ids = await seed(
+    account,
+    expense("Food", 20_000),
+    expense("Fun"),
+    spend("Bakery", "2026-02-01", 500, "$1"),
+    spend("Bakery", "2026-03-20", 1_250, "", "croissants"),
+    spend("Cinema", "2026-03-15", 2_000),
+    spend("Garage", "2026-03-10", 9_000),
+  );
+  await showWithToasts(<CategorizeScreen />);
+  await until(() => shownPayee() === "Bakery");
+  return { food: ids[1]!, fun: ids[2]!, bakery: ids[4]!, cinema: ids[5]!, garage: ids[6]! };
+}
+
+const shownPayee = () => document.querySelector("[data-categorize-payee]")?.textContent ?? "";
+const choices = () => [...document.querySelectorAll<HTMLElement>("[data-categorize-choices] button")];
+const status = () => document.querySelector("[role=status]")?.textContent ?? "";
+const categoryOf = async (id: string) => (await getDocument<Transaction>(id))?.categoryId;
+
+describe("the Transaction shown", () => {
+  it("is the newest waiting, with its payee, amount, day, Account, note and why a Category is suggested", async () => {
+    await inbox();
+    const card = document.querySelector("[data-categorize-card]")!.textContent!;
+    expect(card).toContain(formatCents(1_250));
+    expect(card).toContain("Checking");
+    expect(card).toContain("croissants");
+    expect(card).toMatch(/history/i);
+    expect(document.body.textContent).toContain("3 waiting");
+  });
+
+  it("offers the suggested Category first, marked, and what each expense Category would have left in its month", async () => {
+    await inbox();
+    expect(choices()[0]!.textContent).toMatch(/^Food/);
+    expect(choices()[0]!.textContent).toMatch(/suggested/i);
+    // €200 Target, nothing spent in March, less this €12.50.
+    expect(choices()[0]!.textContent).toContain(formatCents(18_750));
+    expect(choices()[1]!.textContent).toMatch(/^Fun/);
+    expect(choices()[1]!.textContent).toMatch(/no target/i);
+  });
+
+  it("says when the payee is set to never", async () => {
+    await putDocument({ type: "ledger_rule", title: "", match: "bakery", mode: "contains", kind: "both", categoryId: "", never: true } as never);
+    await inbox();
+    expect(document.querySelector("[data-categorize-card]")!.textContent).toMatch(/never/i);
+    expect(choices()[0]!.textContent).not.toMatch(/suggested/i);
+  });
+});
+
+describe("a pick", () => {
+  it("files the Transaction and shows the next, with keyboard focus on its first Category and the result read out", async () => {
+    const { bakery, food } = await inbox();
+    await click(choices()[0]!);
+    expect(await until(() => shownPayee() === "Cinema")).toBe(true);
+    expect(await categoryOf(bakery)).toBe(food);
+    expect(status()).toMatch(/Filed Bakery under Food/);
+    expect(document.activeElement).toBe(choices()[0]);
+    expect(document.body.textContent).toContain("2 waiting");
+  });
+
+  it("is undone by Undo, which puts it back to uncategorized and shows it again, focused", async () => {
+    const { bakery } = await inbox();
+    await click(choices()[0]!);
+    await until(() => shownPayee() === "Cinema");
+    await click(control("Undo", "button"));
+    expect(await until(() => shownPayee() === "Bakery")).toBe(true);
+    expect(await until(async () => (await categoryOf(bakery)) === "")).toBe(true);
+    expect(status()).toMatch(/Bakery is back/);
+    expect(document.activeElement).toBe(choices()[0]);
+  });
+
+  it("that fails says so, and the Transaction stays shown", async () => {
+    const { bakery } = await inbox();
+    saves.failNext = true;
+    await click(choices()[0]!);
+    await settle(50);
+    expect(shownPayee()).toBe("Bakery");
+    expect(document.body.textContent).toMatch(/Couldn't file Bakery/);
+    expect(await categoryOf(bakery)).toBe("");
+  });
+});
+
+describe("Skip", () => {
+  it("leaves it waiting and shows the next, focused; once the rest are filed it comes round again", async () => {
+    const { bakery } = await inbox();
+    await click(control("Skip", "button"));
+    expect(await until(() => shownPayee() === "Cinema")).toBe(true);
+    expect(status()).toMatch(/Skipped Bakery/);
+    expect(document.activeElement).toBe(choices()[0]);
+    expect(document.body.textContent).toContain("3 waiting");
+    await click(choices()[0]!);
+    await until(() => shownPayee() === "Garage");
+    await click(choices()[0]!);
+    expect(await until(() => shownPayee() === "Bakery")).toBe(true);
+    expect(await categoryOf(bakery)).toBe("");
+  });
+});
+
+describe("with nothing waiting", () => {
+  it("says so once the last is filed, and keyboard focus goes to that", async () => {
+    await seed(account, expense("Food"), spend("Bakery", "2026-03-20", 1_250));
+    await showWithToasts(<CategorizeScreen />);
+    await until(() => shownPayee() === "Bakery");
+    await click(choices()[0]!);
+    expect(await until(() => /Nothing waiting/.test(document.body.textContent!))).toBe(true);
+    expect(document.activeElement?.textContent).toMatch(/Nothing waiting/);
+  });
+
+  it("with nothing imported, says so and offers a way to import", async () => {
+    await seed(account, expense("Food"));
+    await showWithToasts(<CategorizeScreen />);
+    expect(await until(() => /Nothing imported yet/.test(document.body.textContent!))).toBe(true);
+    expect(await until(() => has("Import", "button"))).toBe(true);
+  });
+
+  it("with no Categories yet, offers New category", async () => {
+    await seed(account, spend("Bakery", "2026-03-20", 1_250));
+    await showWithToasts(<CategorizeScreen />);
+    await until(() => shownPayee() === "Bakery");
+    expect(await until(() => has("New category", "button"))).toBe(true);
+  });
+});

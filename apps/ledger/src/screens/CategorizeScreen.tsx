@@ -1,0 +1,231 @@
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Link } from "react-router";
+import { Button, Card, CardContent, cn, EmptyState, Page, PageHeader, useNarrow } from "@lifeline/ui";
+import { formatHuman } from "@lifeline/core";
+import { Import, Plus, SkipForward } from "lucide-react";
+import { afterPick, afterSkip, afterUndo, choicesFor, FRESH, leftAfter, suggestionFor, waitingOf, type CategorizeState, type CategorizeSuggestion } from "../domain/categorize";
+import { formatCents } from "../domain/money";
+import { payeeCategoryIndex } from "../domain/suggest";
+import { REGISTER_HREF, type LedgerAccount, type LedgerCategory, type Transaction } from "../domain/types";
+import { categorizeTransaction, useAccounts, useAllocations, useCategories, useCategorizeRules, useTransactions } from "../data/repo";
+import { CategoryEditorDialog } from "../components/CategoryEditorDialog";
+import { ImportDialog } from "../components/ImportDialog";
+
+/** What the last act did, read out and shown under the Transaction; a pick offers Undo. */
+interface Result {
+  text: string;
+  failed?: boolean;
+  /** The Transaction a pick filed, which Undo puts back. */
+  undo?: Transaction;
+}
+
+/** How a Transaction is named in what Categorize says. */
+const nameOf = (t: Transaction) => t.payee || "This transaction";
+
+/**
+ * Categorize (spec #950): the uncategorized Transactions one at a time,
+ * newest first (`domain/categorize.ts` decides which comes next). The
+ * suggested Category is first and largest, decided exactly as the
+ * Auto-categorize sweep decides it; each expense Category says what would be
+ * left in the Transaction's month. A pick files it and shows the next, with
+ * Undo; Skip leaves it waiting, behind the rest. After each act the keyboard
+ * focus goes to what comes next, and the result is read out.
+ */
+export function CategorizeScreen() {
+  const transactions = useTransactions();
+  const accounts = useAccounts();
+  const categories = useCategories();
+  const allocations = useAllocations();
+  const rules = useCategorizeRules();
+  const narrow = useNarrow();
+
+  const [state, setState] = useState<CategorizeState>(FRESH);
+  const [result, setResult] = useState<Result | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [newCategory, setNewCategory] = useState(false);
+  const [importing, setImporting] = useState<LedgerAccount | undefined>();
+  /** Where the keyboard focus goes once the next draw is in: the first Category of whatever is shown ("next"), or of this Transaction once it is back (an Undo). */
+  const focusAfter = useRef<string | null>(null);
+  const root = useRef<HTMLDivElement>(null);
+
+  const waiting = useMemo(() => waitingOf(transactions, state), [transactions, state]);
+  const shown = waiting[0];
+  const index = useMemo(() => payeeCategoryIndex(transactions), [transactions]);
+  const byAccount = useMemo(() => new Map(accounts.map((a) => [a.id, a])), [accounts]);
+  const suggestion = useMemo(() => (shown ? suggestionFor(shown, index, rules) : null), [shown, index, rules]);
+  /** The suggested Category, when it is one this Transaction can take (a deleted one, or one of the other kind, is no suggestion). */
+  const suggested = suggestion && suggestion.why !== "never" && categories.some((c) => c.id === suggestion.categoryId && c.kind === shown?.kind) ? suggestion.categoryId : undefined;
+  const choices = useMemo(() => (shown ? choicesFor(categories, shown, suggested) : []), [categories, shown, suggested]);
+  const left = useMemo(() => (shown ? leftAfter(categories, allocations, transactions, shown) : new Map<string, number | null>()), [categories, allocations, transactions, shown]);
+
+  useEffect(() => {
+    const want = focusAfter.current;
+    if (!want || (want !== "next" && shown?.id !== want)) return;
+    focusAfter.current = null;
+    root.current?.querySelector<HTMLElement>("[data-categorize-choices] button, [data-categorize-empty]")?.focus();
+  }, [shown, waiting.length]);
+
+  async function pick(t: Transaction, c: LedgerCategory) {
+    if (saving) return;
+    setSaving(true);
+    try {
+      await categorizeTransaction(t.id, c.id);
+    } catch {
+      setResult({ text: `Couldn't file ${nameOf(t)} under ${c.title}. It's still here to try again.`, failed: true });
+      return;
+    } finally {
+      setSaving(false);
+    }
+    focusAfter.current = "next";
+    setState((s) => afterPick(s, t.id));
+    setResult({ text: `Filed ${nameOf(t)} under ${c.title}.`, undo: t });
+  }
+
+  async function undo(t: Transaction) {
+    if (saving) return;
+    setSaving(true);
+    try {
+      await categorizeTransaction(t.id, "");
+    } catch {
+      setResult({ text: `Couldn't undo: ${nameOf(t)} keeps its Category.`, failed: true });
+      return;
+    } finally {
+      setSaving(false);
+    }
+    focusAfter.current = t.id;
+    setState((s) => afterUndo(s, t.id));
+    setResult({ text: `${nameOf(t)} is back, uncategorized.` });
+  }
+
+  function skip(t: Transaction) {
+    focusAfter.current = "next";
+    setState((s) => afterSkip(s, t.id));
+    setResult({ text: `Skipped ${nameOf(t)}. It comes round again once the rest are done.` });
+  }
+
+  const openAccounts = accounts.filter((a) => !a.archived);
+  // Import statement (part 6 of #946) isn't here yet: today's Import on an Account, opened directly when there is only one.
+  const importAction =
+    openAccounts.length === 1 ? (
+      <Button variant="outline" onClick={() => setImporting(openAccounts[0])}>
+        <Import /> Import
+      </Button>
+    ) : (
+      <Button variant="outline" asChild>
+        <Link to={`${REGISTER_HREF}?tab=accounts`}>
+          <Import /> {openAccounts.length ? "Import on an Account" : "Add an account to import"}
+        </Link>
+      </Button>
+    );
+
+  return (
+    <Page ref={root}>
+      <div className="grid gap-1">
+        <PageHeader title="Categorize" />
+        <p className="text-muted-foreground text-sm tabular-nums">{waiting.length} waiting</p>
+      </div>
+
+      {shown ? (
+        <>
+          <Card data-categorize-card className="py-4">
+            <CardContent className="grid gap-1 px-4">
+              <div className="flex items-baseline gap-3">
+                <p data-categorize-payee className="min-w-0 flex-1 text-lg font-medium">
+                  {nameOf(shown)}
+                </p>
+                <span className={cn("shrink-0 text-lg font-medium whitespace-nowrap tabular-nums", shown.kind === "income" && "text-success")}>
+                  {shown.kind === "income" ? "+" : "−"}
+                  {formatCents(shown.amount)}
+                </span>
+              </div>
+              <p className="text-muted-foreground text-sm">
+                {formatHuman(shown.date)}
+                {byAccount.get(shown.accountId) && <> · {byAccount.get(shown.accountId)!.title}</>}
+              </p>
+              {shown.note && <p className="text-sm">{shown.note}</p>}
+              <p className="text-muted-foreground text-sm">{whyOf(suggestion, suggested, shown, categories)}</p>
+            </CardContent>
+          </Card>
+
+          {choices.length > 0 ? (
+            <div data-categorize-choices role="group" aria-label="Categories" className="grid gap-2 cq-sm:grid-cols-2">
+              {choices.map((c) => {
+                const first = c.id === suggested;
+                return (
+                  <button
+                    key={c.id}
+                    type="button"
+                    disabled={saving}
+                    onClick={() => void pick(shown, c)}
+                    className={cn(
+                      "focus-visible:ring-ring/50 flex min-h-11 items-center gap-3 rounded-lg border px-3 py-2 text-left text-sm outline-none focus-visible:ring-[3px] disabled:opacity-50",
+                      first ? "bg-primary text-primary-foreground hover:bg-primary/90 border-transparent py-3 text-base cq-sm:col-span-2" : "hover:bg-accent",
+                    )}
+                  >
+                    <span className="min-w-0 flex-1">
+                      <span className="block font-medium">{c.title}</span>
+                      {first && <span className="block text-xs">Suggested</span>}
+                    </span>
+                    <LeftFigure left={left.get(c.id)} kind={shown.kind} onPrimary={first} />
+                  </button>
+                );
+              })}
+            </div>
+          ) : (
+            <EmptyState
+              action={
+                <Button onClick={() => setNewCategory(true)}>
+                  <Plus /> New category
+                </Button>
+              }
+            >
+              No {shown.kind === "income" ? "income" : "expense"} Categories yet. Make one to file this under.
+            </EmptyState>
+          )}
+
+          <div className="flex">
+            <Button variant="outline" size={narrow ? "touch" : "default"} className={cn(narrow && "flex-1")} onClick={() => skip(shown)}>
+              <SkipForward /> Skip
+            </Button>
+          </div>
+        </>
+      ) : (
+        <EmptyState data-categorize-empty tabIndex={-1} className="outline-none" action={importAction}>
+          {transactions.length === 0 ? "Nothing imported yet. Import a bank statement, and what it brings waits here for a Category." : "Nothing waiting: every Transaction has a Category."}
+        </EmptyState>
+      )}
+
+      <div className="flex min-h-11 items-center gap-2 text-sm">
+        <p role="status" className={cn("min-w-0 flex-1", result?.failed && "text-destructive")}>
+          {result?.text}
+        </p>
+        {result?.undo && (
+          <Button variant="outline" size={narrow ? "touch" : "sm"} onClick={() => void undo(result.undo!)}>
+            Undo
+          </Button>
+        )}
+      </div>
+
+      <CategoryEditorDialog open={newCategory} onOpenChange={setNewCategory} initialKind={shown?.kind === "income" ? "income" : "expense"} />
+      {importing && <ImportDialog open onOpenChange={(o) => !o && setImporting(undefined)} account={importing} />}
+    </Page>
+  );
+}
+
+/** Why a Category is suggested, or that the payee is set to never, in a sentence. */
+function whyOf(s: CategorizeSuggestion | null, suggested: string | undefined, t: Transaction, categories: LedgerCategory[]): string {
+  if (s?.why === "never") return `${nameOf(t)} is set to never: no Category is suggested for it.`;
+  const title = categories.find((c) => c.id === suggested)?.title;
+  if (!s || !title) return "No suggestion: no Categorize rule or history knows this payee.";
+  if (s.why === "rule") return `${title}, from your Categorize rule “${s.rule.match}”.`;
+  return `${title}, from history: the last Transaction from this payee went there.`;
+}
+
+/** What an expense Category would have left, in words as well as colour: "€12.50 left", "€3.00 over", or that it has no Target. Income shows none. */
+function LeftFigure({ left, kind, onPrimary }: { left: number | null | undefined; kind: Transaction["kind"]; onPrimary: boolean }) {
+  if (kind !== "expense" || left === undefined) return null;
+  const quiet = onPrimary ? "" : "text-muted-foreground";
+  if (left === null) return <span className={cn("shrink-0 text-xs whitespace-nowrap", quiet)}>No Target</span>;
+  if (left < 0) return <span className={cn("shrink-0 text-xs font-medium whitespace-nowrap tabular-nums", !onPrimary && "text-destructive")}>{formatCents(-left)} over</span>;
+  return <span className={cn("shrink-0 text-xs whitespace-nowrap tabular-nums", quiet)}>{formatCents(left)} left</span>;
+}

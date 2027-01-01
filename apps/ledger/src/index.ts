@@ -1,6 +1,6 @@
 import { PERSON_TYPE, type AppManifest, type DocumentTypeDef } from "@lifeline/core";
 import { lazyChunk } from "@lifeline/ui";
-import { ChartLine, Landmark, PiggyBank, Repeat, Tags, Wallet, Wand2 } from "lucide-react";
+import { ChartLine, Inbox, Landmark, PiggyBank, Repeat, Tags, Wallet, Wand2 } from "lucide-react";
 import { BalancesCard, BudgetMonthCard, DuesCard, QuickAddCard } from "./cards/LedgerCards";
 import { ledgerCommands } from "./commands";
 import { ledgerDaylog } from "./daylog";
@@ -30,6 +30,7 @@ import {
 // Screens load on first visit (ADR 0099); the rest of the manifest stays eager.
 const RegisterScreen = lazyChunk(() => import("./screens/RegisterScreen").then((m) => ({ default: m.RegisterScreen })));
 const BudgetScreen = lazyChunk(() => import("./screens/BudgetScreen").then((m) => ({ default: m.BudgetScreen })));
+const CategorizeScreen = lazyChunk(() => import("./screens/CategorizeScreen").then((m) => ({ default: m.CategorizeScreen })));
 const ReportsScreen = lazyChunk(() => import("./screens/ReportsScreen").then((m) => ({ default: m.ReportsScreen })));
 
 /**
@@ -199,6 +200,7 @@ export const ledgerApp: AppManifest = {
   screens: [
     { id: "ledger.register", title: "Ledger", path: "ledger", icon: Landmark, component: RegisterScreen },
     { id: "ledger.budget", title: "Budget", path: "ledger/budget", icon: PiggyBank, component: BudgetScreen },
+    { id: "ledger.categorize", title: "Categorize", path: "ledger/categorize", icon: Inbox, component: CategorizeScreen },
     { id: "ledger.reports", title: "Money reports", path: "ledger/reports", icon: ChartLine, component: ReportsScreen },
   ],
   cards: [
@@ -240,7 +242,7 @@ export const ledgerApp: AppManifest = {
 };
 
 export { TRANSACTION, ACCOUNT, CATEGORY, SERIES, ALLOCATION, RULE };
-export { useLedgerGlance, type LedgerGlance } from "./glance";
+export { useLedgerGlance, useWaitingCount, type LedgerGlance } from "./glance";
 export { describeDueDay } from "./domain/recur";
 export { formatCents };
 export type { Transaction, LedgerAccount, LedgerCategory, Series, CategorizeRule };

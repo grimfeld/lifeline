@@ -68,12 +68,13 @@ async function drawn(path: string) {
 }
 
 describe("Money's places", () => {
-  it("are Targets, Overview, Pocket, Transactions, Reports, Prices and Settings, in that order", () => {
-    expect(MONEY_PLACES.map((p) => p.title)).toEqual(["Targets", "Overview", "Pocket", "Transactions", "Reports", "Prices", "Settings"]);
+  it("are Categorize, Targets, Overview, Pocket, Transactions, Reports, Prices and Settings, in that order", () => {
+    expect(MONEY_PLACES.map((p) => p.title)).toEqual(["Categorize", "Targets", "Overview", "Pocket", "Transactions", "Reports", "Prices", "Settings"]);
   });
 
   it("open the Budget's screen as Targets, the same screens as before, and Money's own Overview and Settings pages", () => {
     expect(MONEY_PLACES.map((p) => p.screen ?? `page:${p.page}`)).toEqual([
+      "ledger.categorize",
       "ledger.budget",
       "page:overview",
       "pocket.home",
@@ -98,7 +99,7 @@ describe("Money's places", () => {
 
   it("leave the raw data links out of the list of places", async () => {
     const d = await drawn("/module/money");
-    expect(d.desk).toEqual(["Targets", "Overview", "Pocket", "Transactions", "Reports", "Prices", "Settings"]);
+    expect(d.desk).toEqual(["Categorize", "Targets", "Overview", "Pocket", "Transactions", "Reports", "Prices", "Settings"]);
     expect(d.aside.textContent).not.toContain("Raw data");
     expect(d.aside.querySelector('a[href^="/base/"]')).toBeNull();
   });
@@ -116,9 +117,9 @@ describe("Money's Settings", () => {
 });
 
 describe("Money's places on a phone", () => {
-  it("are one row of equal tabs, Targets then Look up, apart from the desk's", async () => {
+  it("are one row of equal tabs, Categorize, Targets then Look up, apart from the desk's", async () => {
     const d = await drawn("/module/money/overview");
-    expect(d.tabs).toEqual(["Targets", "Look up"]);
+    expect(d.tabs).toEqual(["Categorize", "Targets", "Look up"]);
     expect(d.desk).not.toContain("Look up");
   });
 
@@ -140,6 +141,23 @@ describe("Money's places on a phone", () => {
 
   it("mark Targets, not Look up, as current on the Budget's screen", async () => {
     expect((await drawn("/app/ledger/budget")).tabCurrent).toEqual(["Targets"]);
+  });
+
+  it("mark Categorize, not Look up, as current on its screen", async () => {
+    expect((await drawn("/app/ledger/categorize")).tabCurrent).toEqual(["Categorize"]);
+  });
+});
+
+describe("Categorize's count", () => {
+  it("is how many Transactions wait for a Category, on the desk and the phone, and none when nothing waits", async () => {
+    const empty = await drawn("/module/money/overview");
+    expect(empty.desk[0]).toBe("Categorize");
+    expect(empty.tabs[0]).toBe("Categorize");
+    act(() => root?.unmount());
+    for (const d of [category("food", 0), spend(700, "food"), spend(500), spend(300), { ...spend(900), kind: "income" }]) await putDocument(d);
+    const d = await drawn("/module/money/overview");
+    expect(d.desk[0]).toBe("Categorize 3");
+    expect(d.tabs[0]).toBe("Categorize 3");
   });
 });
 
