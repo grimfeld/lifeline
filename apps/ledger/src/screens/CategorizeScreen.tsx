@@ -103,14 +103,29 @@ export function CategorizeScreen() {
     if (!root.current?.contains(document.activeElement)) focusNext();
   }, [shown, dialogOpen]);
 
-  /** New category or Import was opened from an empty state, whose button goes once what the dialog made arrives: focus then goes on, not to the page. */
-  const openedFromEmpty = useRef(false);
+  /**
+   * The empty state's New category or Import that opened a dialog: that button goes once what the dialog made arrives, before or after
+   * the dialog closes. Either way focus goes on to what comes next, not to the page.
+   */
+  const openedFromEmpty = useRef<HTMLElement | null>(null);
+  function openFromEmpty(e: { currentTarget: HTMLElement }, open: () => void) {
+    openedFromEmpty.current = e.currentTarget;
+    open();
+  }
+  /** As the dialog closes: with its opener already gone, focus goes on at once. */
+  function closedFromEmpty(e: Event) {
+    const opener = openedFromEmpty.current;
+    if (!opener || opener.isConnected) return;
+    e.preventDefault();
+    openedFromEmpty.current = null;
+    focusNext();
+  }
   useEffect(() => {
     if (!openedFromEmpty.current || newCategory || importing) return;
-    // A tick later: the closing dialog hands focus back to its opener first, while it is still there.
+    // Focus went back to the opener, which then went: a tick later, once it has. While the opener stays, the closing dialog hands focus back to it.
     const timer = setTimeout(() => {
-      if (document.activeElement !== document.body) return;
-      openedFromEmpty.current = false;
+      if (document.activeElement !== document.body || openedFromEmpty.current?.isConnected) return;
+      openedFromEmpty.current = null;
       focusNext();
     });
     return () => clearTimeout(timer);
@@ -244,10 +259,7 @@ export function CategorizeScreen() {
     openAccounts.length === 1 ? (
       <Button
         variant="outline"
-        onClick={() => {
-          openedFromEmpty.current = true;
-          setImporting(openAccounts[0]);
-        }}
+        onClick={(e) => openFromEmpty(e, () => setImporting(openAccounts[0]))}
       >
         <Import /> Import
       </Button>
@@ -329,10 +341,7 @@ export function CategorizeScreen() {
                 <EmptyState
                   action={
                     <Button
-                      onClick={() => {
-                        openedFromEmpty.current = true;
-                        setNewCategory(true);
-                      }}
+                      onClick={(e) => openFromEmpty(e, () => setNewCategory(true))}
                     >
                       <Plus /> New category
                     </Button>
@@ -402,8 +411,8 @@ export function CategorizeScreen() {
         {!phone && shown && <WaitingList waiting={listed} shown={shown.id} onChoose={choose} />}
       </div>
 
-      <CategoryEditorDialog open={newCategory} onOpenChange={setNewCategory} initialKind={shown?.kind === "income" ? "income" : "expense"} />
-      {importing && <ImportDialog open onOpenChange={(o) => !o && setImporting(undefined)} account={importing} />}
+      <CategoryEditorDialog open={newCategory} onOpenChange={setNewCategory} onCloseAutoFocus={closedFromEmpty} initialKind={shown?.kind === "income" ? "income" : "expense"} />
+      {importing && <ImportDialog open onOpenChange={(o) => !o && setImporting(undefined)} account={importing} onCloseAutoFocus={closedFromEmpty} />}
       {editing && <TransactionEditorDialog open onOpenChange={(o) => !o && setEditing(undefined)} transaction={editing} />}
       {namingPaypal && <PaypalSweepDialog open onOpenChange={setNamingPaypal} />}
     </Page>

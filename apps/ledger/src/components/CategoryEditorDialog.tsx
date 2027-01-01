@@ -8,7 +8,8 @@ import { addCategory, deleteCategory, mergeCategory, updateCategory, useCategori
  * A Category (ADR 0033): kind, display group, standing Target, accumulating
  * flag. A referenced one can only be merged away — the merge picker is here.
  */
-export function CategoryEditorDialog({ open, onOpenChange, category, initialKind }: { open: boolean; onOpenChange: (open: boolean) => void; category?: LedgerCategory; initialKind?: CategoryKind }) {
+/** `onCloseAutoFocus`: where focus goes once it closes, for an opener that may be gone by then. */
+export function CategoryEditorDialog({ open, onOpenChange, category, initialKind, onCloseAutoFocus }: { open: boolean; onOpenChange: (open: boolean) => void; category?: LedgerCategory; initialKind?: CategoryKind; onCloseAutoFocus?: (e: Event) => void }) {
   const categories = useCategories();
   const [title, setTitle] = useState("");
   const [kind, setKind] = useState<CategoryKind>("expense");
@@ -62,7 +63,7 @@ export function CategoryEditorDialog({ open, onOpenChange, category, initialKind
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-sm">
+      <DialogContent className="sm:max-w-sm" onCloseAutoFocus={onCloseAutoFocus}>
         <DialogHeader>
           <DialogTitle>{category ? "Edit category" : "New category"}</DialogTitle>
         </DialogHeader>
