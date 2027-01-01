@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { Link } from "react-router";
 import { Button, Card, CardContent, Checkbox, cn, EmptyState, KeyHint, Label, Page, PageHeader, useNarrow, usePageKeys, usePhone } from "@lifeline/ui";
 import { formatHuman } from "@lifeline/core";
@@ -73,6 +73,8 @@ export function CategorizeScreen() {
    */
   const focusAfter = useRef<string | null>(null);
   const root = useRef<HTMLDivElement>(null);
+  /** The shown Transaction's payee, amount and day: what the Categories and the suggestion say they are for, so focus on them names it. */
+  const whatId = useId();
 
   const waiting = useMemo(() => waitingOf(transactions, state), [transactions, state]);
   const shown = waiting[0];
@@ -285,16 +287,18 @@ export function CategorizeScreen() {
             <>
               <Card data-categorize-card className="py-4">
                 <CardContent className="grid gap-1 px-4">
-                  <div className="flex items-baseline gap-3">
-                    <p data-categorize-payee className="min-w-0 flex-1 text-lg font-medium">
-                      {nameOf(shown)}
+                  <div id={whatId} className="grid gap-1">
+                    <div className="flex items-baseline gap-3">
+                      <p data-categorize-payee className="min-w-0 flex-1 text-lg font-medium">
+                        {nameOf(shown)}
+                      </p>
+                      <Amount t={shown} className="text-lg" />
+                    </div>
+                    <p className="text-muted-foreground text-sm">
+                      {formatHuman(shown.date)}
+                      {byAccount.get(shown.accountId) && <> · {byAccount.get(shown.accountId)!.title}</>}
                     </p>
-                    <Amount t={shown} className="text-lg" />
                   </div>
-                  <p className="text-muted-foreground text-sm">
-                    {formatHuman(shown.date)}
-                    {byAccount.get(shown.accountId) && <> · {byAccount.get(shown.accountId)!.title}</>}
-                  </p>
                   {shown.note && <p className="text-sm">{shown.note}</p>}
                   <p className="text-muted-foreground text-sm">{whyOf(suggestion, suggested, shown, categories)}</p>
                 </CardContent>
@@ -309,7 +313,7 @@ export function CategorizeScreen() {
 
               {/* The Categories go two to a row only where this column, narrower beside the list, has room for two names and their figures. */}
               {choices.length > 0 ? (
-                <div data-categorize-choices role="group" aria-label="Categories" tabIndex={-1} className="focus-visible:ring-ring/50 grid grid-cols-[repeat(auto-fill,minmax(min(100%,18rem),1fr))] gap-2 rounded-lg outline-none focus-visible:ring-[3px]">
+                <div data-categorize-choices role="group" aria-label="Categories" aria-describedby={whatId} tabIndex={-1} className="focus-visible:ring-ring/50 grid grid-cols-[repeat(auto-fill,minmax(min(100%,18rem),1fr))] gap-2 rounded-lg outline-none focus-visible:ring-[3px]">
                   {choices.map((c) => {
                     const first = c.id === suggested;
                     const at = others.indexOf(c);
@@ -319,6 +323,7 @@ export function CategorizeScreen() {
                         key={c.id}
                         type="button"
                         data-categorize-suggested={first || undefined}
+                        aria-describedby={first ? whatId : undefined}
                         aria-keyshortcuts={key}
                         disabled={saving}
                         onClick={() => void pick(shown, c)}

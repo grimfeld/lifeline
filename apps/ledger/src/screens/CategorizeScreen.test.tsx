@@ -93,6 +93,19 @@ describe("the Transaction shown", () => {
     expect(choices()[1]!.textContent).toMatch(/no target/i);
   });
 
+  it("is what the suggested Category and the Categories say they are for, so a screen reader hears which Transaction is next", async () => {
+    await inbox();
+    const describedBy = (el: Element | null) => (el?.getAttribute("aria-describedby") ?? "").split(" ").map((id) => document.getElementById(id)?.textContent ?? "").join(" ");
+    for (const el of [choices()[0]!, categoriesGroup()]) {
+      expect(describedBy(el)).toContain("Bakery");
+      expect(describedBy(el)).toContain(formatCents(1_250));
+      expect(describedBy(el)).toMatch(/Mar/);
+    }
+    await click(choices()[0]!);
+    await until(() => shownPayee() === "Cinema");
+    expect(describedBy(categoriesGroup())).toContain("Cinema");
+  });
+
   it("says when the payee is set to never", async () => {
     await putDocument({ type: "ledger_rule", title: "", match: "bakery", mode: "contains", kind: "both", categoryId: "", never: true } as never);
     await inbox();
