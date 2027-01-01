@@ -1,6 +1,6 @@
 ---
 status: accepted
-amended-by: ADR 0133 (in part — the switch inside content follows the Window), ADR 0147 (in part — the Journal margin's parts stay tabs on a phone)
+amended-by: ADR 0133 (in part — the switch inside content follows the Window), ADR 0147 (in part — the Journal margin's parts stay tabs on a phone), ADR 0152 (in part — the Calendar's places are one row of tabs in the Phone dock)
 ---
 
 # Phone controls sit in one line above the Phone bar
