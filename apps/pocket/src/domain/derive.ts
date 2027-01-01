@@ -18,7 +18,8 @@ export interface AllowanceRow {
   bucket: Bucket;
 }
 
-const newestFirst = (a: Spend, b: Spend) => b.date.localeCompare(a.date) || b.createdAt.localeCompare(a.createdAt);
+/** Spends by day, then by when they were written, newest first. */
+export const newestFirst = (a: Spend, b: Spend) => b.date.localeCompare(a.date) || b.createdAt.localeCompare(a.createdAt);
 
 /** The Spends of one Allowance, newest day first. */
 export function spendsOf(allowanceId: string, spends: Spend[]): Spend[] {
@@ -73,8 +74,11 @@ export function sortRows(rows: AllowanceRow[]): AllowanceRow[] {
   });
 }
 
+/** A name or label as compared: case and spaces around it ignored. */
+export const fold = (s: string) => s.trim().toLocaleLowerCase();
+
 function sameName(a: string, b: string): boolean {
-  return a.trim().toLocaleLowerCase() === b.trim().toLocaleLowerCase();
+  return fold(a) === fold(b);
 }
 
 /** The Allowance that already stands as `a`'s next period, if any — renewing twice must not double up. */

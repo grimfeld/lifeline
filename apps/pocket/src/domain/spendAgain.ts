@@ -1,6 +1,6 @@
 import type { DateStr } from "@lifeline/core";
 import type { Allowance, Spend } from "./types";
-import { allowanceRows, type AllowanceRow } from "./derive";
+import { allowanceRows, fold, newestFirst, type AllowanceRow } from "./derive";
 
 /**
  * Spend again (spec #949): what is spent most often, one tap to spend it
@@ -21,8 +21,6 @@ export interface SpendAgainEntry {
   /** What that Allowance has left now, cents, before spending again. */
   left: number;
 }
-
-const fold = (s: string) => s.trim().toLocaleLowerCase();
 
 interface Group {
   key: string;
@@ -59,7 +57,7 @@ export function spendAgain(allowances: Allowance[], spends: Spend[], today: Date
     if (!g) groups.set(key, { key, latest: s, name, times: 1 });
     else {
       g.times += 1;
-      if (newer(s, g.latest)) g.latest = s;
+      if (newestFirst(s, g.latest) < 0) g.latest = s;
     }
   }
   return [...groups.values()]
@@ -67,10 +65,6 @@ export function spendAgain(allowances: Allowance[], spends: Spend[], today: Date
       const into = running.get(g.name);
       return into && into.left >= g.latest.amount ? [{ g, into }] : [];
     })
-    .sort(({ g: a }, { g: b }) => b.times - a.times || (newer(a.latest, b.latest) ? -1 : newer(b.latest, a.latest) ? 1 : a.key.localeCompare(b.key)))
+    .sort(({ g: a }, { g: b }) => b.times - a.times || newestFirst(a.latest, b.latest) || a.key.localeCompare(b.key))
     .map(({ g, into }) => ({ key: g.key, label: g.latest.label.trim(), amount: g.latest.amount, times: g.times, allowance: into.allowance, left: into.left }));
-}
-
-function newer(a: Spend, b: Spend): boolean {
-  return (a.date.localeCompare(b.date) || a.createdAt.localeCompare(b.createdAt)) > 0;
 }
