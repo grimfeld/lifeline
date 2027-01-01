@@ -115,7 +115,9 @@ whatever draws with a token inside follows it.
   `text-*` tokens, the Marks' colours (`love*`, `star*`), the shading of drawn objects (`paper*`, `deck-*`,
   `book-*`, `plank*`, `poster-*`, `case*`, `record-*`, `handheld*`…), a read Part
   and a plank's button (`part-read*`, `plank-button*`), Money's pad (`pad`, `pad-foreground`, `pad-key`,
-  `pad-button`, `pad-button-foreground`), the amounts' face (`font-amount`), the Card's corner apart
+  `pad-button`, `pad-button-foreground`, and for what else it holds `pad-muted-foreground`, `pad-input`,
+  `pad-ring`), a count on the current place (`sidebar-accent-muted-foreground`), a report's faint figures
+  (`faint-strength`), a deleting button's tint under the pointer (`destructive-fill-hover`), the amounts' face (`font-amount`), the Card's corner apart
   from the radius (`radius-card`), what is ready to take an amount (`ready`, `ready-foreground`), the
   shade behind a dialog (`scrim`), what the charts would fix (`chart-bar-radius`, `chart-dot-ring`,
   `chart-cursor`), the light in a jar (`jar-shine`), the stage's (`stage-layer-strength`,

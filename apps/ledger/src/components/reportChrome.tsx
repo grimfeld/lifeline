@@ -221,5 +221,5 @@ export function SortHeader({
 
 /** A cell that says "nothing here" quietly rather than printing €0.00 a hundred times. */
 export function MoneyCell({ cents, className }: { cents: number; className?: string }) {
-  return <td className={cn("font-amount px-2 py-1 text-right whitespace-nowrap tabular-nums", cents === 0 && "text-muted-foreground dark:text-muted-foreground/40", className)}>{cents === 0 ? "·" : formatCents(cents)}</td>;
+  return <td className={cn("font-amount px-2 py-1 text-right whitespace-nowrap tabular-nums", cents === 0 && "text-muted-foreground dark:text-muted-foreground/(--faint-strength)", className)}>{cents === 0 ? "·" : formatCents(cents)}</td>;
 }
