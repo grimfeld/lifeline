@@ -1,3 +1,5 @@
+import type { SurfaceItem } from "./contracts/surface";
+import type { SurfaceTimedItem } from "./contracts/timed";
 import { addDays, clampedDate, daysInMonth, fromParts, parts, startOfWeek, type DateStr } from "./dates";
 
 /**
@@ -100,4 +102,32 @@ export function upcomingRuns(from: DateStr, to: DateStr, busy: (d: DateStr) => b
   }
   if (emptyFrom) out.push({ kind: "empty", from: emptyFrom, to });
   return out;
+}
+
+/** One Upcoming day's rows, in Upcoming's order (CONTEXT.md — Upcoming). */
+export interface UpcomingDayRows {
+  allDay: SurfaceTimedItem[];
+  /** Timed items and Time blocks together, by start: blocked work is that day's work at its block's time. */
+  atTimes: ({ kind: "timed"; item: SurfaceTimedItem; start: string } | { kind: "block"; item: SurfaceItem; start: string })[];
+  /** Work with the day but no Time block: listed only on a Module's Calendar (ADR 0151). */
+  work: SurfaceItem[];
+}
+
+/**
+ * What Upcoming lists on `d`. The general Calendar lists only what is
+ * scheduled; one scoped to a Module also lists all of that Module's work.
+ */
+export function upcomingDayRows(d: DateStr, items: SurfaceItem[], timed: SurfaceTimedItem[], moduleScoped: boolean): UpcomingDayRows {
+  const onDay = timed.filter((t) => t.date === d);
+  // All-day items first, markers (a Deadline) after them.
+  const allDay = onDay.filter((t) => !t.start).sort((a, b) => Number(!!a.marker) - Number(!!b.marker));
+  const blocks = items.filter((i) => i.displayDate === d && i.start);
+  const atTimes = [
+    ...onDay.filter((t) => t.start).map((t) => ({ kind: "timed" as const, item: t, start: t.start! })),
+    ...blocks.map((b) => ({ kind: "block" as const, item: b, start: b.start! })),
+  ].sort((a, b) => a.start.localeCompare(b.start));
+  // As the Today feed: an item's own row is left out where a block already says it.
+  const blocked = new Set(blocks.map((b) => b.key));
+  const work = moduleScoped ? items.filter((i) => i.displayDate === d && !i.start && !blocked.has(i.key)) : [];
+  return { allDay, atTimes, work };
 }

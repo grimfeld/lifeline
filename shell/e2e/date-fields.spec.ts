@@ -52,36 +52,44 @@ test("a yes/no Stat is marked for a past day, never a future one", async ({ page
     .toEqual([yesterday]);
 });
 
-const dateOf = (page: Page, id: string) => inCore(page, async (core, docId: string) => (await core.getDocument(docId))!.date as string, id);
+// House's Calendar: the one Upcoming that lists work with no hour (ADR 0151).
+const HOUSE_UPCOMING = "/module/house/calendar?view=upcoming";
 
-test("a Task moved to another day from Move to day… in the Peek it opens from Upcoming", async ({ page }) => {
-  const title = `Move me ${Date.now()}`;
-  const today = dayFromToday(0);
-  await page.goto("/calendar?view=upcoming");
-  await workLocally(page);
-  const id = await inCore(
+/** A Chore due today: every week from today, never done. */
+const addChore = (page: Page, title: string) =>
+  inCore(
     page,
     async (core, a: { title: string; today: string }) =>
-      (await core.putDocument({ type: "task", title: a.title, status: "active", date: a.today, completedOn: null, recurrence: null, notes: "", tags: [] })).id as string,
-    { title, today },
+      (await core.putDocument({ type: "chore", title: a.title, status: "active", schedule: { kind: "interval", days: 7 }, anchorDate: a.today, tags: [] })).id as string,
+    { title, today: dayFromToday(0) },
   );
+
+/** The days the Chore is pinned to. */
+const pinsOf = (page: Page, id: string) =>
+  inCore(page, async (core, itemId: string) => ((await core.all("placements")) as unknown as { itemId: string; date: string; deleted: number }[]).filter((p) => p.itemId === itemId && !p.deleted).map((p) => p.date), id);
+
+test("a Chore moved to another day from Move to day… in the Peek it opens from Upcoming", async ({ page }) => {
+  const title = `Move me ${Date.now()}`;
+  await page.goto(HOUSE_UPCOMING);
+  await workLocally(page);
+  const id = await addChore(page, title);
   await page.getByText(title).click();
-  // The tap opens the Task's Peek; its Time block section carries the row's actions, a phone's way to them.
+  // The tap opens the Chore's Peek; its Time block section carries the row's actions, a phone's way to them.
   const peek = page.getByRole("dialog", { name: title, exact: true });
   await peek.getByRole("region", { name: "Time block" }).getByRole("button", { name: "Move to day…" }).click();
   const dialog = page.getByRole("dialog", { name: `Move "${title}"` });
   const later = dayFromToday(3);
   await pickDate(page, datePickerLabelled(dialog, "Day"), later);
   await dialog.getByRole("button", { name: "Move" }).click();
-  await expect.poll(() => dateOf(page, id)).toBe(later);
+  await expect.poll(() => pinsOf(page, id)).toEqual([later]);
   await expect(peek, "the tapped row has moved: the Peek closes").toBeHidden();
 });
 
-test("on the desk, a right-click on a Task in Upcoming still opens its menu", async ({ page }) => {
+test("on the desk, a right-click on a Chore in Upcoming still opens its menu", async ({ page }) => {
   const title = `Menu me ${Date.now()}`;
-  await page.goto("/calendar?view=upcoming");
+  await page.goto(HOUSE_UPCOMING);
   await workLocally(page);
-  await inCore(page, async (core, a: { title: string; today: string }) => void (await core.putDocument({ type: "task", title: a.title, status: "active", date: a.today, completedOn: null, recurrence: null, notes: "", tags: [] })), { title, today: dayFromToday(0) });
+  await addChore(page, title);
   await page.getByText(title).click({ button: "right" });
   await expect(page.getByRole("menuitem", { name: "Move to day…" })).toBeVisible();
   await expect(page.getByRole("dialog", { name: title, exact: true }), "a right-click opens no Peek").toHaveCount(0);

@@ -460,7 +460,7 @@ test("another App's Timed item its App does not move, and an iCal subscription's
 
 test("a Task's chip in the Month and in Upcoming opens its Peek with the Time block section, on a click and on Enter; Push and Move stay on its menu", async ({ page }) => {
   const title = `Chip ${Date.now()}`;
-  await addTask(page, title, { block: false });
+  const id = await addTask(page, title, { block: false });
 
   // The Month, on a click; its menu keeps Push and Move.
   await page.goto("/calendar?view=month&d=2026-11-09");
@@ -476,9 +476,16 @@ test("a Task's chip in the Month and in Upcoming opens its Peek with the Time bl
   await expect(page.getByRole("menuitem", { name: "Move to day…" })).toBeVisible();
   await page.keyboard.press("Escape");
 
-  // Upcoming, on Enter.
+  // Upcoming, on Enter: it lists the Task once it has an hour.
   await page.goto("/calendar?view=upcoming&d=2026-11-09");
   await workLocally(page);
+  await page.evaluate(
+    async ({ coreUrl, id }) => {
+      const core = await import(/* @vite-ignore */ coreUrl);
+      await core.addTimeBlock("tasks", id, "2026-11-10", { start: "14:00", end: "15:00" });
+    },
+    { coreUrl: CORE_URL, id },
+  );
   const row = page.getByRole("button", { name: title, exact: true });
   await row.focus();
   await page.keyboard.press("Enter");

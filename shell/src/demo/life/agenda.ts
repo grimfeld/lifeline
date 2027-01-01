@@ -1,4 +1,4 @@
-import { PERSON_TYPE, parts, weekdayOf } from "@lifeline/core";
+import { PERSON_TYPE, addTimeBlock, parts, weekdayOf } from "@lifeline/core";
 import { allEvents, updateEvent } from "@lifeline/app-calendar/src/data/repo";
 import { PEOPLE, PLACES, type LifeClock } from "../persona";
 import { complete, idOf, madeOn, run } from "./act";
@@ -20,8 +20,11 @@ export async function seedAgenda(c: LifeClock): Promise<void> {
 async function seedTasks(c: LifeClock): Promise<void> {
   const task = (title: string, args: Record<string, unknown> = {}) => run("tasks.add", { title, ...args });
 
-  await task(`Send ${first(aoife.name)} the Kinsale B&B options`, { date: c.today, estimate: 15 });
-  await task("Renew the bike insurance", { date: c.today, estimate: 20, tags: ["admin"] });
+  // Two of today's have an hour: Upcoming lists only what is scheduled (ADR 0151).
+  const options = await task(`Send ${first(aoife.name)} the Kinsale B&B options`, { date: c.today, estimate: 15 });
+  if (options) await addTimeBlock("tasks", options, c.today, { start: "12:15", end: "12:30" });
+  const insurance = await task("Renew the bike insurance", { date: c.today, estimate: 20, tags: ["admin"] });
+  if (insurance) await addTimeBlock("tasks", insurance, c.today, { start: "17:30", end: "17:50" });
   await task("Write up Mr Doyle's knee rehab plan", { date: c.day(-1), estimate: 45, tags: ["work"] });
   await task("Book a haircut", { date: c.day(2) });
   await task(`Pick up the frame for ${first(helen.name)}'s birthday`, { date: c.day(1) });
