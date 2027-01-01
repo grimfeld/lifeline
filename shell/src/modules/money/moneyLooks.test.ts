@@ -233,7 +233,8 @@ describe.each(versions)("%s in %s", (_name, scheme, theme) => {
     const fields = dark ? [colour("pad"), tint("pad-input", share("control-fill"), "pad")] : [colour("pad")];
     for (const ground of fields) expect(at(value("pad-muted-foreground"), ground)).toBeGreaterThanOrEqual(4.5);
     expect(at(value("pad-input"), colour("pad")), "a field's edge").toBeGreaterThanOrEqual(3);
-    expect(at(tint("pad-ring", share("control-focus-share"), "pad"), colour("pad")), "the focus ring").toBeGreaterThanOrEqual(3);
+    // The pad's amount draws its ring at `focus-share`, its controls at theirs.
+    for (const strength of ["focus-share", "control-focus-share"]) expect(at(tint("pad-ring", share(strength), "pad"), colour("pad")), `${strength} on the pad`).toBeGreaterThanOrEqual(3);
     // The day's switch has a track of its own (`muted`), not the pad's ground.
     expect(at(tint("pad-choice-ring", share("control-focus-share"), "muted"), colour("muted")), "the day's focus ring").toBeGreaterThanOrEqual(3);
   });

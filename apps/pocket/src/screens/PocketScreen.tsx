@@ -63,7 +63,7 @@ export function PocketScreen() {
     <div className="mx-auto grid w-full max-w-3xl gap-4 p-4">
       <div className="flex flex-wrap items-center gap-2">
         <Wallet className="size-5" />
-        <PageTitle size="sm" title="Pocket" className="flex-1" />
+        <PageTitle size="sm" title="Pocket" className="min-w-max flex-1" />
         <PhoneDock>
           <Button variant="outline" onClick={() => setNewOpen(true)}>
             <Plus /> New allowance

@@ -146,7 +146,7 @@ export function RegisterScreen() {
     <div className="mx-auto grid w-full max-w-4xl gap-4 p-4">
       <div className="flex items-center gap-2">
         <Landmark className="size-5" />
-        <PageTitle size="sm" title="Ledger" className="flex-1" />
+        <PageTitle size="sm" title="Ledger" className="min-w-max flex-1" />
         <PhoneDock>
           {/* On a phone the add is an icon, so the search keeps the line's room. */}
           <Button size={phone ? "icon" : "default"} onClick={() => setAddOpen(true)} aria-label="Add transaction" title="Add transaction">

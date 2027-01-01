@@ -84,10 +84,11 @@ async function draw(node: ReactNode, at = "/") {
   await wait(150);
 }
 
-/** Waits, up to two seconds, for what the live queries bring: a busy runner is slow to. */
-async function shown(selector: string) {
-  for (let i = 0; i < 40 && !document.querySelector(selector); i++) await wait(50);
+/** Waits, up to ten seconds, for what a lazy chunk or a live query brings: a busy runner is slow to. */
+async function until(ready: () => unknown) {
+  for (let i = 0; i < 200 && !ready(); i++) await wait(50);
 }
+const shown = (selector: string) => until(() => document.querySelector(selector));
 
 /** An App's screen at an address, its lazy chunk loaded. */
 async function screen(id: string, at = "/", path = "*") {
@@ -101,7 +102,9 @@ async function screen(id: string, at = "/", path = "*") {
   await wait(150);
 }
 
-const press = async (el: Element | null | undefined) => {
+const press = async (find: () => Element | null | undefined) => {
+  await until(find);
+  const el = find();
   expect(el).toBeTruthy();
   await act(async () => (el as HTMLElement).click());
   await wait(50);
@@ -111,32 +114,33 @@ const button = (name: string) => [...document.querySelectorAll("button")].find((
 /** The Cards of Money's Apps that show no amount with these Documents: every other one must. */
 const NO_AMOUNT = ["ledger.quickadd"];
 
-const check = () => {
+const check = async () => {
+  await until(() => amountCount() > 0);
   expect(amountCount()).toBeGreaterThan(0);
   expect(amountsOutsideFace()).toEqual([]);
 };
 
-describe("amounts on Money's places are in the amounts' face", () => {
+describe("amounts on Money's places are in the amounts' face", { timeout: 30_000 }, () => {
   it.each(["", "overview", "look-up"])("Money's own page /%s", async (page) => {
     const Page = moneyShell.pages.find((p) => p.path === page)!.component;
     await draw(<Page />);
-    check();
+    await check();
   });
 
   it("Spend, an Allowance open and an amount keyed in", async () => {
     const Page = moneyShell.pages.find((p) => p.path === "")!.component;
     await draw(<Page />);
-    await press(document.querySelector("[data-spend-allowance] > button"));
-    check();
-    await press(button("5"));
-    check();
+    await press(() => document.querySelector("[data-spend-allowance] > button"));
+    await check();
+    await press(() => button("5"));
+    await check();
   });
 
   it("what Spend again, Renew and the month's figures beside Spend show", async () => {
     const Page = moneyShell.pages.find((p) => p.path === "")!.component;
     await draw(<Page />);
-    await shown("[data-spend-again-entry]");
     for (const at of ["[data-spend-again-entry]", "[data-spend-renew]", "[data-net-worth-move]", "[data-spend-figures] dl", "[data-spend-card]"]) {
+      await until(() => document.querySelector(at) && amountCount(document.querySelector(at)!) > 0);
       const part = document.querySelector(at)!;
       expect(part, at).toBeTruthy();
       expect(amountCount(part), at).toBeGreaterThan(0);
@@ -146,48 +150,49 @@ describe("amounts on Money's places are in the amounts' face", () => {
 
   it("Categorize: the Transaction shown, each Category's figure and the waiting list", async () => {
     await screen("ledger.categorize");
-    await shown("[data-categorize-suggested]");
     for (const at of ["[data-categorize-card]", "[data-categorize-suggested]", "[data-categorize-choices]", "[data-categorize-list]"]) {
+      await until(() => document.querySelector(at) && amountCount(document.querySelector(at)!) > 0);
       const part = document.querySelector(at)!;
       expect(part, at).toBeTruthy();
       expect(amountCount(part), at).toBeGreaterThan(0);
       expect(amountsOutsideFace(part), at).toEqual([]);
     }
-    check();
+    await check();
   });
 
   it.each(["transactions", "accounts", "rules", "recurring"])("Transactions, the %s tab", async (tab) => {
     await screen("ledger.register", `/?tab=${tab}`);
     if (tab === "rules") expect(amountsOutsideFace()).toEqual([]);
-    else check();
+    else await check();
   });
 
   it("Targets, a Category on the pad", async () => {
     await screen("ledger.budget");
-    await press(document.querySelector("[data-target-choose]"));
-    check();
+    await press(() => document.querySelector("[data-target-choose]"));
+    await check();
   });
 
   it.each(["overview", "categories", "budget", "recurring"])("Reports, the %s tab", async (tab) => {
     await screen("ledger.reports", `/?tab=${tab}`);
-    check();
+    await check();
   });
 
   it("Pocket, and an Allowance opened", async () => {
     await screen("pocket.home");
-    check();
-    await press(button("Open Eating out"));
-    check();
+    await check();
+    await press(() => button("Open Eating out"));
+    await check();
   });
 
   it.each(["products", "receipts", "change", "overview"])("Prices, the %s tab", async (tab) => {
     await screen("prices.home", `/?tab=${tab}`);
-    check();
+    await check();
   });
 
   // A look names its titles' font and weight in tokens only `title-face` reads.
   it.each([["ledger.categorize"], ["ledger.budget"], ["ledger.register"], ["ledger.reports"], ["pocket.home"], ["prices.home"], ["prices.product", "/milk", "/:id"]])("the title of %s is in the look's title face", async (...[id, at, path]: string[]) => {
     await screen(id!, at, path);
+    await shown("h1");
     const titles = [...document.querySelectorAll("h1")];
     expect(titles).toHaveLength(1);
     expect(titles[0]!.className).toContain("title-face");
@@ -195,14 +200,14 @@ describe("amounts on Money's places are in the amounts' face", () => {
 
   it("a Product's page", async () => {
     await screen("prices.product", "/milk", "/:id");
-    check();
+    await check();
   });
 
   it("the Overview's Cards and every Card of Money's Apps", async () => {
     for (const card of apps.flatMap((a) => a.cards ?? [])) {
       const Card = card.component as ComponentType<{ settings: Record<string, unknown>; configure: () => void }>;
       await draw(<Card settings={{ product: "milk" }} configure={() => {}} />);
-      for (let i = 0; i < 20 && amountCount() === 0 && !NO_AMOUNT.includes(card.id); i++) await wait(50);
+      await until(() => amountCount() > 0 || NO_AMOUNT.includes(card.id));
       expect(amountCount() > 0, card.id).toBe(!NO_AMOUNT.includes(card.id));
       expect(amountsOutsideFace(), card.id).toEqual([]);
       act(() => root!.unmount());
@@ -215,7 +220,7 @@ describe("amounts on Money's places are in the amounts' face", () => {
     const doc = DOCS.find((d) => d.id === id)!;
     const Peek = apps.flatMap((a) => a.types ?? []).find((t) => t.id === doc.type)!.peekEdit!;
     await draw(<Peek doc={doc as unknown as Document} />);
-    check();
+    await check();
   });
 
   it.each([
@@ -223,7 +228,8 @@ describe("amounts on Money's places are in the amounts' face", () => {
     ["pocket.home", "/", "Spend"],
   ])("a dialog over %s", async (id, at, opens) => {
     await screen(id, at);
-    await press(button(opens));
+    await press(() => button(opens));
+    await until(() => document.querySelector("[role=dialog]") && amountCount(document.querySelector("[role=dialog]")!) > 0);
     const dialog = document.querySelector("[role=dialog]")!;
     expect(amountCount(dialog)).toBeGreaterThan(0);
     expect(amountsOutsideFace(dialog)).toEqual([]);

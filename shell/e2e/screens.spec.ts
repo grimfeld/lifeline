@@ -182,12 +182,8 @@ async function expectFiguresOnOneLine(page: Page) {
   }
 }
 
-/**
- * Money's Spend at its longest in a 320 px Window on the desk (spec #949, ADR 0065):
- * the month's figures go under Spend, and nothing scrolls sideways.
- */
-async function spendInNarrowWindow(page: Page) {
-  if ((page.viewportSize()?.width ?? 0) < 768) return;
+/** Money's Window on the desk, sized down to the least a Window takes. */
+async function moneyInNarrowWindow(page: Page) {
   await workLocally(page);
   // A second Module from the Hub's index opens at 60% of the stage, in front; then it is sized down to the least a Window takes.
   await page.getByRole("navigation", { name: "Hub" }).getByRole("link", { name: "Money" }).click();
@@ -199,6 +195,28 @@ async function spendInNarrowWindow(page: Page) {
   await page.mouse.move(c.x - 2000, c.y + 4, { steps: 5 });
   await page.mouse.up();
   await expect.poll(async () => Math.round((await win.boundingBox())!.width)).toBe(320);
+  return win;
+}
+
+/** Pocket in a 320 px Window on the desk: its buttons wrap under the title, which stays on one line. */
+async function pocketInNarrowWindow(page: Page) {
+  if ((page.viewportSize()?.width ?? 0) < 768) return;
+  const win = await moneyInNarrowWindow(page);
+  await win.getByRole("link", { name: "Look up", exact: true }).click();
+  await win.locator("[data-look-up-places]").getByRole("link", { name: "Pocket" }).click();
+  const title = win.getByRole("heading", { level: 1, name: "Pocket" });
+  await expect(title).toBeVisible();
+  const line = await title.evaluate((el) => parseFloat(getComputedStyle(el).lineHeight));
+  expect((await title.boundingBox())!.height, "the title stays on one line").toBeLessThan(line * 1.5);
+}
+
+/**
+ * Money's Spend at its longest in a 320 px Window on the desk (spec #949, ADR 0065):
+ * the month's figures go under Spend, and nothing scrolls sideways.
+ */
+async function spendInNarrowWindow(page: Page) {
+  if ((page.viewportSize()?.width ?? 0) < 768) return;
+  const win = await moneyInNarrowWindow(page);
   await spendLongest(page);
   const main = win.locator("main");
   await expect(main.locator("[data-spend-figures]")).toBeVisible();
@@ -2403,6 +2421,7 @@ const SCREENS: ScreenCase[] = [
   { name: "Money · Spend at its longest", path: "/module/money", afterOpen: spendLongest },
   { name: "Money · Spend keyed in", path: "/module/money", afterOpen: spendKeyed },
   { name: "Money · Spend in a 320px Window", path: "/calendar", afterOpen: spendInNarrowWindow },
+  { name: "Money · Pocket in a 320px Window", path: "/calendar", afterOpen: pocketInNarrowWindow },
   { name: "Money · Spend with ended allowances", path: "/module/money", afterOpen: spendEnded(true) },
   { name: "Money · Spend with ended allowances, none running", path: "/module/money", afterOpen: spendEnded(false) },
   { name: "Money · Overview", path: "/module/money/overview", afterOpen: workLocally },
