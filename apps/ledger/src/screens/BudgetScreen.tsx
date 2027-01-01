@@ -4,7 +4,7 @@ import { Button, EmptyState, Page, PageHeader, PhoneDock, cn, useNarrow, usePhon
 import { todayStr } from "@lifeline/core";
 import { AmountPad, usePadKeys } from "@lifeline/parts";
 import { ChevronLeft, ChevronRight, List, Pencil, Plus } from "lucide-react";
-import { UNCATEGORIZED_HREF, categoryTransactionsHref, type LedgerCategory, type MonthStr } from "../domain/types";
+import { CATEGORIZE_HREF, categoryTransactionsHref, type LedgerCategory, type MonthStr } from "../domain/types";
 import { averageSpent, budgetRows, formatMonth, hasOwnTarget, incomeByCategory, monthAdd, monthName, thisMonth, totalOver, uncategorizedSpent, type BudgetRow } from "../domain/derive";
 import { formatCents } from "../domain/money";
 import { useAllocations, useCategories, useTransactions } from "../data/repo";
@@ -16,7 +16,7 @@ import { useKeyedTarget, type KeyedTargetState } from "./useKeyedTarget";
  * over the fact ledger — the month's income, spending, Targets and what is
  * over at the top, then Target / spent / what is left per expense Category,
  * accumulating pots with their balance, the uncategorized inbox loud (it
- * links to `UNCATEGORIZED_HREF`), income below. Choose a Category, key its Target in on the pad and its bar and
+ * leads to Categorize), income below. Choose a Category, key its Target in on the pad and its bar and
  * what is left move at once (`useKeyedTarget`, read by `budgetRows` as a
  * live Target); nothing is saved until Set for the month shown, which writes
  * that month's Allocation override only. Usual removes it. An income
@@ -183,7 +183,7 @@ export function BudgetScreen() {
         {inbox > 0 && (
           <Link
             data-target-uncategorized
-            to={UNCATEGORIZED_HREF}
+            to={CATEGORIZE_HREF}
             className="border-warning/50 bg-warning/10 hover:bg-warning/20 focus-visible:ring-ring/(--focus-share) flex min-h-11 min-w-0 flex-wrap items-center gap-x-2 rounded-lg border px-3 py-2 text-sm outline-none focus-visible:ring-3"
           >
             <span>

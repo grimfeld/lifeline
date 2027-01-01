@@ -227,7 +227,7 @@ month.
 - Tap an income Category to edit it.
 - **New category** adds one. A Category in use can't be deleted — merge it into another instead.
 - Uncategorized spending is shown on its own: it counts in no Category until you categorize it.
-  Tap it to open the Transactions place with the **Uncategorized** filter on.
+  Tap it to open **Categorize**.
 
 ### Reports
 
