@@ -183,6 +183,23 @@ describe("Skip", () => {
   });
 });
 
+describe("the result line", () => {
+  it("reads out each result, even one worded as the last was: it is new text in the line", async () => {
+    await seed(account, expense("Food"), spend("Bakery", "2026-03-20", 1_250));
+    await showWithToasts(<CategorizeScreen />);
+    await until(() => shownPayee() === "Bakery");
+    await click(control("Skip", "button"));
+    await until(() => /Skipped Bakery/.test(status()));
+    const first = document.querySelector("[role=status]")!.firstElementChild;
+    await click(control("Skip", "button"));
+    await settle(50);
+    const second = document.querySelector("[role=status]")!.firstElementChild;
+    expect(second?.textContent).toBe(first?.textContent);
+    expect(second).not.toBe(first);
+    expect(second?.isConnected && !first?.isConnected).toBe(true);
+  });
+});
+
 describe("with nothing waiting", () => {
   it("says so once the last is filed, and keyboard focus goes to that", async () => {
     await seed(account, expense("Food"), spend("Bakery", "2026-03-20", 1_250));

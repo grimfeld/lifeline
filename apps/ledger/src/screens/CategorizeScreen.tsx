@@ -18,6 +18,8 @@ import { TransactionEditorDialog } from "../components/TransactionEditorDialog";
 /** What the last act did, read out and shown under the Transaction; a pick offers Undo. */
 interface Result {
   text: string;
+  /** Which result this is, counted up: each is drawn anew, so one worded as the last is still read out. */
+  seq?: number;
   failed?: boolean;
   /** The Transaction a pick filed, which Undo puts back. */
   undo?: Transaction;
@@ -53,7 +55,9 @@ export function CategorizeScreen() {
   const phone = usePhone();
 
   const [state, setState] = useState<CategorizeState>(FRESH);
-  const [result, setResult] = useState<Result | null>(null);
+  const [result, setShownResult] = useState<Result | null>(null);
+  const said = useRef(0);
+  const setResult = (r: Result) => setShownResult({ ...r, seq: ++said.current });
   const [saving, setSaving] = useState(false);
   /** Always for this payee: asked before the pick, off for each Transaction. */
   const [always, setAlways] = useState(false);
@@ -385,7 +389,7 @@ export function CategorizeScreen() {
 
           <div className="flex min-h-11 items-center gap-2 text-sm">
             <p role="status" className={cn("min-w-0 flex-1", result?.failed && "text-destructive")}>
-              {result?.text}
+              {result && <span key={result.seq}>{result.text}</span>}
             </p>
             {result?.undo && (
               <Button variant="outline" size={narrow ? "touch" : "sm"} onClick={() => void undo(result.undo!, result.ruleId)}>
