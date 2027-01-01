@@ -16,10 +16,12 @@ import {
   useSwipe,
 } from "@lifeline/ui";
 import {
+  CALENDAR_VIEW_TITLES,
   CALENDAR_VIEWS,
   composeTagFilter,
   formatHuman,
   isCalendarView,
+  isDateStr,
   parts,
   stepView,
   todayStr,
@@ -82,7 +84,7 @@ function label(view: CalendarView, days: DateStr[], anchor: DateStr): string {
  * The **Calendar** (ADR 0063): the one Surface for time, its views switched in
  * place — Upcoming · Day · 3 Day · Week · Month. Day, 3 Day and Week are the
  * Schedule; Month and Upcoming are day-granular. The general Calendar's views
- * are places of its frame (`CalendarPage`, ADR 0152), which holds its Tag
+ * are its places (`CalendarPage`, ADR 0152), which hold its Tag
  * filter (`tagFilter`) across them; a Module's keeps its own tabs.
  *
  * The view and the day in view live in the URL, so a link opens exactly what
@@ -99,7 +101,7 @@ export function CalendarSurface({
   tagFilter: held,
 }: {
   views?: CalendarView[];
-  /** The Tag filter, held by the frame around the Calendar; unset, the Calendar holds its own. */
+  /** The Tag filter, held by the places around the Calendar; unset, the Calendar holds its own. */
   tagFilter?: [string[], (tags: string[]) => void];
 }) {
   const [params, setParams] = useSearchParams();
@@ -111,7 +113,8 @@ export function CalendarSurface({
 
   const asked = params.get("view");
   const view = calendarView(asked, place, isMobile, views);
-  const anchor: DateStr = /^\d{4}-\d{2}-\d{2}$/.test(params.get("d") ?? "") ? params.get("d")! : today;
+  const askedDay = params.get("d");
+  const anchor: DateStr = isDateStr(askedDay) ? askedDay : today;
   const days = viewDays(view, anchor);
 
   useEffect(() => remember(place, view, isMobile), [place, view, isMobile]);
@@ -129,11 +132,10 @@ export function CalendarSurface({
   // controls (`data-no-swipe`) stop one.
   const swipe = useSwipe((by) => go(stepView(view, anchor, by)), isMobile && pageable, { exclude: "marked" });
 
-  const viewTitle = CALENDAR_VIEWS.find((v) => v.id === view)!.title;
-  // On a phone the title stays on top, for reading; the general Calendar's
-  // views are places, a row of tabs in the dock (ADR 0152), so it only names
-  // the one shown.
-  const phoneTitle = isMobile && !scope && (
+  const viewTitle = CALENDAR_VIEW_TITLES[view];
+  // The general Calendar's views are places (ADR 0152), so its title only
+  // names the one shown, and its dates; the browser tab says "Calendar".
+  const generalTitle = (
     <PageHeader
       documentTitle="Calendar"
       title={
@@ -144,6 +146,8 @@ export function CalendarSurface({
       }
     />
   );
+  // On a phone the title stays on top, for reading, away from the controls in the dock.
+  const phoneTitle = isMobile && !scope && generalTitle;
 
   const controls = (extra?: ReactNode) => (
     // On a phone the controls are in the dock above the Phone bar, under the
@@ -177,16 +181,18 @@ export function CalendarSurface({
               }
             />
           )
-        ) : (
+        ) : scope ? (
           <>
             <PageHeader title="Calendar" />
             <span className="text-muted-foreground text-sm">{label(view, days, anchor)}</span>
           </>
+        ) : (
+          generalTitle
         )}
         {/* On a phone the controls fill what's left of the line (or the next one), Today taking the slack */}
         <div className="ml-auto flex items-center gap-1 max-md:flex-1">
           <TagFilterBar value={tagFilter} onChange={setTagFilter} className="mr-2" />
-          {/* A Module's Calendar switches its views here; the general one's are places of its frame. */}
+          {/* A Module's Calendar switches its views here; the general one's are its places. */}
           {!isMobile && scope && views.length > 1 && (
             <div className="bg-muted/60 mr-2 flex gap-0.5 rounded-lg p-0.5" role="tablist" aria-label="View">
               {CALENDAR_VIEWS.filter((v) => views.includes(v.id)).map((v) => (

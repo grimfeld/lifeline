@@ -1,5 +1,5 @@
 import { useEffect, useRef, type ComponentType, type ReactNode } from "react";
-import { Link, useLocation, useResolvedPath } from "react-router";
+import { Link, resolvePath, useLocation } from "react-router";
 import { cn, FocusModeHost, PageHeader, PhoneDock, useFocusMode } from "@lifeline/ui";
 import { screenRoute, screensOf } from "@lifeline/core";
 import { navRowClass, RawDataLinks } from "./RawDataLinks";
@@ -65,46 +65,30 @@ export function handModule(opts: {
     });
   const resolved = () => resolve(opts.places);
 
-  function Nav() {
+  function Tabs() {
+    const items = usePlaceItems(opts.phonePlaces ? resolve(opts.phonePlaces) : resolved());
     return (
-      <nav className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-2">
-        <div className="px-2 pt-1 text-base font-semibold tracking-tight">{opts.title}</div>
-        <div className="flex flex-col gap-0.5">
-          {resolved().map((p) => (
-            <PlaceLink key={p.key} place={p} className={navRowClass}>
-              <p.icon className="size-4" /> {p.title}
-              {p.useCount && <PlaceCount use={p.useCount} className="text-sidebar-muted-foreground ml-auto text-xs" />}
-            </PlaceLink>
-          ))}
-        </div>
-        {opts.rawData !== false && <RawDataLinks moduleId={opts.id} />}
-      </nav>
+      <PhoneDock slot="module">
+        {opts.phonePlaces ? (
+          <div data-module-tabs className="bg-places-row places-focus flex gap-1 px-2 cq-md:hidden">
+            {items.map((item) => (
+              <EqualTabLink key={item.key} item={item} />
+            ))}
+          </div>
+        ) : (
+          <TabRow>
+            {items.map((item) => (
+              <PillPlaceLink key={item.key} item={item} />
+            ))}
+          </TabRow>
+        )}
+      </PhoneDock>
     );
   }
 
-  function Tabs() {
-    if (opts.phonePlaces) return <EqualTabs places={resolve(opts.phonePlaces)} />;
-    return (
-      <PhoneDock slot="module">
-        <TabRow>
-          {resolved().map((p) => (
-            <PlaceLink key={p.key} place={p} className="flex min-h-11 shrink-0 items-center">
-              {({ isActive }) => (
-                <span
-                  className={cn(
-                    "flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs whitespace-nowrap",
-                    isActive ? "bg-sidebar-accent text-sidebar-accent-foreground border-transparent font-medium" : "text-sidebar-muted-foreground",
-                  )}
-                >
-                  <p.icon className="size-3.5" /> {p.title}
-                  {p.useCount && <PlaceCount use={p.useCount} />}
-                </span>
-              )}
-            </PlaceLink>
-          ))}
-        </TabRow>
-      </PhoneDock>
-    );
+  function Sidebar() {
+    const items = usePlaceItems(resolved());
+    return <PlacesSidebar title={opts.title} items={items}>{opts.rawData !== false && <RawDataLinks moduleId={opts.id} />}</PlacesSidebar>;
   }
 
   function Layout({ children, bare = false }: { children: ReactNode; bare?: boolean }) {
@@ -113,11 +97,7 @@ export function handModule(opts: {
     const focused = useFocusMode();
     return (
       <>
-        {!focused && (
-          <aside className="bg-sidebar text-sidebar-foreground places-focus flex w-56 shrink-0 flex-col border-r cq-max-md:hidden">
-            <Nav />
-          </aside>
-        )}
+        {!focused && <Sidebar />}
         <div className="flex min-w-0 flex-1 flex-col">
           {!focused && <Tabs />}
           <main className={cn("min-w-0 flex-1", bare ? "overflow-hidden" : "overflow-y-auto")} hidden={focused}>
@@ -143,26 +123,103 @@ export function pathsUnder(...paths: string[]): (pathname: string) => boolean {
     paths.some((p) => (p.endsWith("$") ? pathname === p.slice(0, -1) : pathname === p || pathname.startsWith(p.endsWith("/") ? p : `${p}/`)));
 }
 
+/** A place as drawn: where it goes, its name and icon, and whether it is the current one. */
+export interface PlaceItem {
+  key: string;
+  href: string;
+  title: string;
+  icon: Icon;
+  current: boolean;
+  /** As `ModulePlace.useCount`: a count beside its name, worked out live. */
+  useCount?: () => number | undefined;
+}
+
 /**
- * A link to a place, marked as current (`aria-current="page"`) on its own path
- * (and the paths below it, when `nested`) and on every path it `standsFor`.
+ * The Module's resolved places as drawn, each current (`aria-current="page"`)
+ * on its own path (and the paths below it, when `nested`) and on every path it
+ * `standsFor`.
  */
-function PlaceLink({
-  place,
-  className,
-  children,
-}: {
-  place: Resolved;
-  className: string | ((s: { isActive: boolean }) => string);
-  children: ReactNode | ((s: { isActive: boolean }) => ReactNode);
-}) {
+function usePlaceItems(places: Resolved[]): PlaceItem[] {
   const { pathname } = useLocation();
-  const to = useResolvedPath(place.href).pathname;
   const here = pathname.length > 1 && pathname.endsWith("/") ? pathname.slice(0, -1) : pathname;
-  const isActive = here === to || (!!place.nested && here.startsWith(to.endsWith("/") ? to : `${to}/`)) || !!place.standsFor?.(here);
+  return places.map((p) => {
+    const to = resolvePath(p.href).pathname;
+    const current = here === to || (!!p.nested && here.startsWith(to.endsWith("/") ? to : `${to}/`)) || !!p.standsFor?.(here);
+    return { key: p.key, href: p.href, title: p.title, icon: p.icon, current, useCount: p.useCount };
+  });
+}
+
+/**
+ * A desk Window's places down its left (ADR 0057): the Module's (or the
+ * Calendar's, ADR 0152) title, then its places; `children` go below them (a
+ * Module's raw data, the Calendar's Settings at the foot). Hidden in a narrow
+ * Window, where a `TabRow` holds the places instead.
+ */
+export function PlacesSidebar({ title, label, items, children }: { title: string; label?: string; items: PlaceItem[]; children?: ReactNode }) {
   return (
-    <Link to={place.href} aria-current={isActive ? "page" : undefined} className={typeof className === "function" ? className({ isActive }) : className}>
-      {typeof children === "function" ? children({ isActive }) : children}
+    <aside className="bg-sidebar text-sidebar-foreground places-focus flex w-56 shrink-0 flex-col border-r cq-max-md:hidden">
+      <nav aria-label={label} className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-2">
+        <div className="px-2 pt-1 text-base font-semibold tracking-tight">{title}</div>
+        <SidebarPlaces items={items} />
+        {children}
+      </nav>
+    </aside>
+  );
+}
+
+/** A list of places in the sidebar, one row each. */
+export function SidebarPlaces({ items, className }: { items: PlaceItem[]; className?: string }) {
+  return (
+    <div className={cn("flex flex-col gap-0.5", className)}>
+      {items.map((item) => (
+        <Link key={item.key} to={item.href} aria-current={item.current ? "page" : undefined} className={navRowClass({ isActive: item.current })}>
+          <item.icon className="size-4 shrink-0" /> {item.title}
+          {item.useCount && <PlaceCount use={item.useCount} className="text-sidebar-muted-foreground ml-auto text-xs" />}
+        </Link>
+      ))}
+    </div>
+  );
+}
+
+/** A place in a `TabRow`: a pill in a thumb's 44 px. */
+export function PillPlaceLink({ item }: { item: PlaceItem }) {
+  return (
+    <Link to={item.href} aria-current={item.current ? "page" : undefined} className="flex min-h-11 shrink-0 items-center">
+      <span
+        className={cn(
+          "flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs whitespace-nowrap",
+          item.current ? "bg-sidebar-accent text-sidebar-accent-foreground border-transparent font-medium" : "text-sidebar-muted-foreground",
+        )}
+      >
+        <item.icon className="size-3.5" /> {item.title}
+        {item.useCount && <PlaceCount use={item.useCount} />}
+      </span>
+    </Link>
+  );
+}
+
+/**
+ * A place in one row of equal tabs that doesn't scroll, a thumb's 44 px high:
+ * its icon over its name, the name cut with an ellipsis before the row ever
+ * overflows (ADR 0065). `small` is for a row of seven (the Calendar's, ADR
+ * 0152): the reference's 10 px and no side padding, so "Upcoming" is whole.
+ */
+export function EqualTabLink({ item, small = false }: { item: PlaceItem; small?: boolean }) {
+  return (
+    <Link
+      to={item.href}
+      aria-current={item.current ? "page" : undefined}
+      className={cn(
+        "my-1 flex min-h-11 min-w-0 flex-1 basis-0 flex-col items-center justify-center gap-0.5 rounded-md",
+        small ? "text-2xs" : "px-1 text-xs",
+        item.current ? "bg-sidebar-accent text-sidebar-accent-foreground font-medium" : "text-sidebar-muted-foreground",
+      )}
+    >
+      <item.icon className="size-4" />
+      <span className="flex max-w-full min-w-0 items-center gap-1">
+        <span className="min-w-0 truncate">{item.title}</span>
+        {item.useCount && <PlaceCount use={item.useCount} />}
+      </span>
     </Link>
   );
 }
@@ -181,38 +238,6 @@ function PlaceCount({ use, className }: { use: () => number | undefined; classNa
 }
 
 /**
- * A Module's phone places as one row of equal tabs that doesn't scroll, each
- * a thumb's 44 px high: its icon over its name, the name cut with an ellipsis
- * before the row ever overflows (ADR 0065).
- */
-function EqualTabs({ places }: { places: Resolved[] }) {
-  return (
-    <PhoneDock slot="module">
-      <div data-module-tabs className="bg-places-row places-focus flex gap-1 px-2 cq-md:hidden">
-        {places.map((p) => (
-          <PlaceLink
-            key={p.key}
-            place={p}
-            className={({ isActive }) =>
-              cn(
-                "my-1 flex min-h-11 min-w-0 flex-1 basis-0 flex-col items-center justify-center gap-0.5 rounded-md px-1 text-xs",
-                isActive ? "bg-sidebar-accent text-sidebar-accent-foreground font-medium" : "text-sidebar-muted-foreground",
-              )
-            }
-          >
-            <p.icon className="size-4" />
-            <span className="flex max-w-full min-w-0 items-center gap-1">
-              <span className="min-w-0 truncate">{p.title}</span>
-              {p.useCount && <PlaceCount use={p.useCount} />}
-            </span>
-          </PlaceLink>
-        ))}
-      </div>
-    </PhoneDock>
-  );
-}
-
-/**
  * The places as a row of tabs, each a thumb's 44 px high around its pill. A
  * row wider than its container scrolls sideways, and to the current place, so
  * the last ones are never current out of sight. It scrolls again when the path
@@ -222,9 +247,9 @@ export function TabRow({ current, children }: { current?: string; children: Reac
   const row = useRef<HTMLDivElement>(null);
   const { pathname } = useLocation();
   useEffect(() => {
-    const current = row.current?.querySelector("[aria-current=page]");
-    if (!row.current || !current) return;
-    const [r, c] = [row.current.getBoundingClientRect(), current.getBoundingClientRect()];
+    const active = row.current?.querySelector("[aria-current=page]");
+    if (!row.current || !active) return;
+    const [r, c] = [row.current.getBoundingClientRect(), active.getBoundingClientRect()];
     // The row alone moves (scrollIntoView could move the page with it).
     row.current.scrollLeft += c.left + c.width / 2 - (r.left + r.width / 2);
   }, [pathname, current]);
