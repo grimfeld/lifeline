@@ -203,10 +203,104 @@ export const PRO_THEME: Theme = {
     ]),
 };
 
+const PLAY: Record<string, string> = {
+  ...SHARED,
+  "font-sans": "'Figtree Variable', ui-sans-serif, system-ui, sans-serif",
+  "font-heading": "'Bricolage Grotesque Variable', ui-sans-serif, system-ui, sans-serif",
+  "font-amount": "'Bricolage Grotesque Variable', ui-sans-serif, system-ui, sans-serif",
+  "title-weight": "800",
+  radius: "0.75rem",
+  "radius-card": "18px",
+  // A field's fill in dark: at Lifeline's 30% the placeholder on it reads under 4.5:1 on a Card.
+  "control-fill": "22%",
+  // A red button under the pointer in dark: at Lifeline's 30% tint its words read under 4.5:1.
+  "destructive-fill-hover": "19%",
+};
+
+/**
+ * Money's Play look (spec #953, ADR 0143): cream and violet, in warm dark with
+ * amber; Figtree, Bricolage Grotesque titles and amounts, round corners. Worn
+ * as Pro is. Data only. It follows Lifeline's light or dark.
+ */
+export const PLAY_THEME: Theme = {
+  id: "money-play",
+  name: "Play",
+  light: {
+    ...PLAY,
+    ...colours({
+      background: "#fff7e8",
+      panel: "#fffdf8",
+      raise: "#ffecc8",
+      ink: "#3a342d",
+      mute: "#645b50",
+      line: "#ead9b6",
+      control: "#8c7b62",
+      accent: "#5439e0",
+      onAccent: "#fffdf8",
+      success: "#0a7046",
+      destructive: "#ac2f19",
+      warning: "#7a4b00",
+      rail: "#ffecc8",
+      railInk: "#3a342d",
+      railOn: "#3a342d",
+      railOnInk: "#fff7e8",
+      railRing: "#5439e0",
+      pad: "#ffecc8",
+      padInk: "#3a342d",
+      padKey: "#fffdf8",
+      padButton: "#5439e0",
+      padButtonInk: "#fffdf8",
+      padMute: "#645b50",
+      padEdge: "#8c7b62",
+      padRing: "#5439e0",
+    }),
+    // An unchosen tab's words, and its count: at Lifeline's 60% of the ink they read under 4.5:1 here.
+    "idle-text-strength": "75%",
+    "count-opacity": "95%",
+  },
+  dark: {
+    ...PLAY,
+    "idle-text-strength": "60%",
+    // A tab's count: at Lifeline's 60% it reads under 4.5:1 here.
+    "count-opacity": "95%",
+    ...colours({
+      background: "#23211e",
+      panel: "#2c2a26",
+      raise: "#3a3731",
+      ink: "#d9d2c5",
+      mute: "#b0a799",
+      line: "#403c35",
+      control: "#857c6d",
+      accent: "#e8c36a",
+      onAccent: "#23211e",
+      success: "#7fd1a6",
+      destructive: "#ee9a8b",
+      warning: "#e8c36a",
+      rail: "#3a3731",
+      railInk: "#d9d2c5",
+      railOn: "#d9d2c5",
+      railOnInk: "#23211e",
+      railRing: "#e8c36a",
+      pad: "#3a3731",
+      padInk: "#d9d2c5",
+      padKey: "#2c2a26",
+      padButton: "#e8c36a",
+      padButtonInk: "#23211e",
+      // The table's muted ink and control edge fall short on the warm pad.
+      padMute: "#bcb4a8",
+      padEdge: "#887f70",
+      padRing: "#e8c36a",
+    }),
+  },
+  // Self-hosted, loaded the first time a place wears the look.
+  fonts: () => Promise.all([import("@fontsource-variable/figtree/wght.css"), import("@fontsource-variable/bricolage-grotesque/wght.css")]),
+};
+
 /** The looks Money's Settings offer, Lifeline's first: another look is one entry here. */
 export const MONEY_LOOKS: readonly { theme: Theme; label: string; blurb: string }[] = [
   { theme: LIFELINE_THEME, label: "Lifeline's theme", blurb: "Money looks like the rest of Lifeline." },
   { theme: PRO_THEME, label: "Pro", blurb: "Paper, square corners and figures in a fixed width, in Money and what opens from it. Light or dark, as Lifeline is." },
+  { theme: PLAY_THEME, label: "Play", blurb: "Warm colours, round corners and heavy titles, in Money and what opens from it. Light or dark, as Lifeline is." },
 ];
 
 // Registered once, when Money's shell is loaded (a reloaded module finds them there already).

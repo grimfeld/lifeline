@@ -69,12 +69,13 @@ shared over those days, rounded down to the cent). On an Allowance's last day it
 balances and the upcoming bills, side by side. Move, resize, add or remove Cards as you like.
 
 **Settings** is where you choose how Money looks, under **Theme**: **Lifeline's theme**, the
-one Money starts with, or **Pro**. Pro is paper and a green list of places in light, slate and
-brass in dark, with a serif for titles, figures in a fixed width and square corners. It dresses
-every place of Money and what opens from them, and nothing else; the same things stay in the
-same places. It follows Lifeline's light or dark, and the choice is your Workspace's, so it is
-the same on all your devices. If it can't be saved, the earlier choice stays and a message says
-so.
+one Money starts with, **Pro** or **Play**. Pro is paper and a green list of places in light,
+slate and brass in dark, with a serif for titles, figures in a fixed width and square corners.
+Play is cream and violet in light, warm charcoal and amber in dark, with heavy titles and
+rounder corners. Either dresses every place of Money and what opens from them, and nothing
+else; the same things stay in the same places. Each follows Lifeline's light or dark, and the
+choice is your Workspace's, so it is the same on all your devices. If it can't be saved, the
+earlier choice stays and a message says so.
 
 **Settings** also holds Money's raw data: a link to each kind of thing Money keeps (Transactions,
 Accounts, Categories, Allowances, Products, Receipts…), which opens it as a table in the Bases.

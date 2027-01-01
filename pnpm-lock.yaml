@@ -1651,6 +1651,9 @@ importers:
       '@fontsource-variable/eb-garamond':
         specifier: ^6.0.1
         version: 6.0.1
+      '@fontsource-variable/figtree':
+        specifier: ^6.0.1
+        version: 6.0.1
       '@fontsource-variable/instrument-sans':
         specifier: ^6.0.0
         version: 6.0.0
@@ -2328,6 +2331,9 @@ packages:
 
   '@fontsource-variable/eb-garamond@6.0.1':
     resolution: {integrity: sha512-jmKEWk932tM52jyWAQGac0qsMrv6vAqNKAbPYi9N3gTGbd7u63MzBMzx6xrwiL9z6SFrjML23rdnxY0rbHggxA==}
+
+  '@fontsource-variable/figtree@6.0.1':
+    resolution: {integrity: sha512-F85BdAajd8zdEcFGm+98Po8N64bls9ME7SfFD+YJzi983zN0Kzps5r8oiQTqpq5hmOHMVIet4wKMUwpPVtzUiw==}
 
   '@fontsource-variable/geist@5.3.0':
     resolution: {integrity: sha512-j0m+vLQuG5XAYoHtGCVu0spvlGreR3EzpECUVzkFmI1mTVnAO38l/NEPDCFgZ177JxzYJCLSmTQibIiYPilGrA==}
@@ -6785,6 +6791,8 @@ snapshots:
   '@fontsource-variable/bricolage-grotesque@6.0.1': {}
 
   '@fontsource-variable/eb-garamond@6.0.1': {}
+
+  '@fontsource-variable/figtree@6.0.1': {}
 
   '@fontsource-variable/geist@5.3.0': {}
 
