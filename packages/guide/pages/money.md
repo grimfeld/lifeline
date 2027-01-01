@@ -142,23 +142,49 @@ Commands and Cards:
 - **Name PayPal payees** — hand over a PayPal activity file and Transactions the bank filed
   under "PayPal" take the real merchant's name. Where: the palette, or the banner on Transactions.
 - **Go to Ledger** — opens Transactions. Where: the palette.
-- **Go to Budget** — opens the Budget (the **Targets** place). Where: the palette.
+- **Go to Budget** — opens **Targets**. Where: the palette.
 - **Go to Categorize rules** — opens the Rules tab. Where: the palette.
 - **Go to Money reports** — opens Reports. Where: the palette.
 - **Balances** — Card: every Account's balance, with net worth on top.
 - **Budget this month** — Card: what's available in each Category, worst first.
 - **Upcoming bills** — Card: the next due days of your Recurring series.
 
-### Budget
+### Targets
 
-The **Targets** place. One month at a time; page with the arrows.
+The Budget, with a pad: the **Targets** place. One month at a time; page with the arrows to any
+month.
 
-- Each expense Category shows spent, its Target and what's available. Red means over.
-- Tap the Target to change it **for this month only**; clear it to go back to the usual Target.
-- Tap a Category's name to edit it: name, group, monthly Target, and **accumulating** — a pot
-  that carries over from month to month.
+- At the top: the month's **Income**, what was **Spent** (the uncategorized too), the **Targets**
+  added up, and **Over**, by how much the Categories that are over (pots included) are over.
+- Each expense Category shows what was spent, its Target and what's left (a pot shows what's in
+  it). Over says so, in red. A Category with no Target just shows what was spent. **(pot)** marks
+  an accumulating Category, **this month only** a month with its own Target.
+- Tap a Category to choose it: its Target goes on the pad. Key in an amount and its bar and what's
+  left move as you type, with the Target it had beside the amount. Nothing is saved until
+  **Set for** the month shown ("Set for December"), which changes that month only; a keyed 0 is a
+  Target of zero for that month. Changing month drops what you keyed in.
+- **Spent** puts what the Category cost this month on the pad, and **Average** what it cost a
+  month over the three months before the one shown, rounded up to the whole euro. Months before
+  your first Transaction, and months that haven't started, aren't counted; a month with nothing
+  spent counts as zero. Neither saves anything until **Set for**, and each is left out when it
+  is zero.
+- **Usual** takes the month's own Target away, back to the Category's usual one.
+- On a phone the pad opens once you choose a Category, right above the buttons at the bottom of
+  the screen, with that Category still in view above it. **Cancel** closes it and changes nothing.
+- **On the desk, the keyboard works the pad** once a Category is chosen: type the digits,
+  **Backspace** rubs out the last one and **Esc** drops what you keyed in. Then Tab to **Set for**
+  and press **Enter**, as Enter presses whichever button has focus. The keys do nothing while you
+  type in a field, with a dialog, a menu or the palette open, with Ctrl, Alt or Cmd held, or when
+  Money's Window isn't the one in front. After **Set for**, the next expense Category on the page
+  is chosen and takes focus (after the last, focus goes to **New category** and none is chosen),
+  and a screen reader reads out what was set.
+- A chosen Category offers **Edit** (name, group, usual monthly Target, and **accumulating** — a
+  pot that carries over from month to month; merge or delete) and **Transactions**, its
+  Transactions in the Transactions place.
+- Tap an income Category to edit it.
 - **New category** adds one. A Category in use can't be deleted — merge it into another instead.
-- Uncategorized spending is shown on its own: it counts nowhere until you categorize it.
+- Uncategorized spending is shown on its own: it counts in no Category until you categorize it.
+  Tap it to open the Transactions place with the **Uncategorized** filter on.
 
 ### Reports
 

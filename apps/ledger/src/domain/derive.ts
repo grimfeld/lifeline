@@ -23,9 +23,20 @@ export function thisMonth(today: DateStr): MonthStr {
   return monthOf(today);
 }
 
-export function formatMonth(m: MonthStr): string {
+/** A month's name, with its year or without. */
+function monthLabel(m: MonthStr, withYear: boolean): string {
   const [y = 0, mo = 1] = m.split("-").map(Number);
-  return new Date(Date.UTC(y, mo - 1, 1)).toLocaleDateString(undefined, { month: "long", year: "numeric", timeZone: "UTC" });
+  const year = withYear ? { year: "numeric" as const } : {};
+  return new Date(Date.UTC(y, mo - 1, 1)).toLocaleDateString(undefined, { month: "long", ...year, timeZone: "UTC" });
+}
+
+export function formatMonth(m: MonthStr): string {
+  return monthLabel(m, true);
+}
+
+/** A month as a button names it ("Set for December"): its name alone in `today`'s year, with the year in another. */
+export function monthName(m: MonthStr, today: DateStr): string {
+  return monthLabel(m, m.slice(0, 4) !== today.slice(0, 4));
 }
 
 /** Signed effect of one Transaction on one Account (transfers read from both sides). */
@@ -107,8 +118,16 @@ export function incomeByCategory(transactions: Transaction[], month: MonthStr): 
   return out;
 }
 
+/** What an Allocation says about Targets; a keyed, unsaved one says no more. */
+type MonthTarget = Pick<Allocation, "categoryId" | "month" | "amount">;
+
+/** Does this month have its own Target for the Category, over its standing one? */
+export function hasOwnTarget(allocations: MonthTarget[], categoryId: string, month: MonthStr): boolean {
+  return allocations.some((a) => a.categoryId === categoryId && a.month === month);
+}
+
 /** The month's Target for a Category: the Allocation override when one exists, else the standing target. */
-export function targetFor(category: LedgerCategory, allocations: Allocation[], month: MonthStr): number {
+export function targetFor(category: LedgerCategory, allocations: MonthTarget[], month: MonthStr): number {
   const override = allocations.find((a) => a.categoryId === category.id && a.month === month);
   return override ? override.amount : category.target;
 }
@@ -131,6 +150,13 @@ export interface BudgetRow {
   pot: number | null;
 }
 
+/** A Target keyed in on Targets' pad and not yet set: one Category's, for the month shown. */
+export interface KeyedTarget {
+  categoryId: string;
+  /** Cents; 0 is a Target of zero. */
+  amount: number;
+}
+
 /**
  * One Budget month (ADR 0033): target / spent / available per expense
  * Category. An accumulating Category is a sinking fund: its pot is all
@@ -138,13 +164,21 @@ export interface BudgetRow {
  * `month` — derived from full history, never stored. A Category with no
  * Target (and no pot) is untracked: it records what was spent and claims
  * nothing about it.
+ *
+ * `keyed` is the live Target (spec #951): read as that Category's override
+ * for `month`, in place of its own, so its bar, what is left and its pot move
+ * before anything is saved.
  */
 export function budgetRows(
   categories: LedgerCategory[],
   allocations: Allocation[],
   transactions: Transaction[],
   month: MonthStr,
+  keyed?: KeyedTarget,
 ): BudgetRow[] {
+  const targets: MonthTarget[] = keyed
+    ? [{ categoryId: keyed.categoryId, month, amount: keyed.amount }, ...allocations.filter((a) => !(a.categoryId === keyed.categoryId && a.month === month))]
+    : allocations;
   const expense = categories.filter((c) => c.kind === "expense");
   // One pass over the ledger for every Category, not one per Category.
   const spentIn = spentByCategory(transactions, month);
@@ -153,20 +187,41 @@ export function budgetRows(
     if (t.kind === "expense" && monthOf(t.date) <= month) spentThrough.set(t.categoryId, (spentThrough.get(t.categoryId) ?? 0) + t.amount);
   }
   return expense.map((category) => {
-    const target = targetFor(category, allocations, month);
+    const target = targetFor(category, targets, month);
     const spent = spentIn.get(category.id) ?? 0;
     let pot: number | null = null;
     if (category.accumulating) {
       const start = monthOf(category.createdAt);
       let sum = 0;
       // Allocations accrue from the Category's first month through the shown month…
-      for (let m = start; m <= month; m = monthAdd(m, 1)) sum += targetFor(category, allocations, m);
+      for (let m = start; m <= month; m = monthAdd(m, 1)) sum += targetFor(category, targets, m);
       // …and every cent ever spent on it through the shown month comes out.
       pot = sum - (spentThrough.get(category.id) ?? 0);
     }
     const tracked = category.accumulating || target > 0;
     return { category, target, spent, tracked, available: tracked ? (pot ?? target - spent) : null, pot };
   });
+}
+
+/** What is over in a month (Targets' top figure): the total by which the over Categories, pots included, are over. */
+export function totalOver(rows: BudgetRow[]): number {
+  return rows.reduce((s, r) => s + Math.max(0, -(r.available ?? 0)), 0);
+}
+
+/**
+ * Targets' Average (spec #951): what a Category cost a month over the three
+ * months before `month`, rounded up to the whole euro. Months before the
+ * ledger's first Transaction (of any kind) are not counted, nor are months
+ * after today's, which are not history yet; a month that is, with nothing
+ * spent, counts as zero. 0 when no month counts.
+ */
+export function averageSpent(transactions: Transaction[], categoryId: string, month: MonthStr, today: DateStr): number {
+  const first = transactions.reduce<MonthStr | null>((min, t) => (min === null || monthOf(t.date) < min ? monthOf(t.date) : min), null);
+  if (first === null) return 0;
+  const months = [1, 2, 3].map((n) => monthAdd(month, -n)).filter((m) => m >= first && m <= thisMonth(today));
+  if (months.length === 0) return 0;
+  const spent = months.reduce((s, m) => s + (spentByCategory(transactions, m).get(categoryId) ?? 0), 0);
+  return Math.ceil(spent / (months.length * 100)) * 100;
 }
 
 /**

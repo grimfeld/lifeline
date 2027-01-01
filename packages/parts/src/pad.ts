@@ -60,11 +60,13 @@ export function pageTakesKey(e: KeyboardEvent, within: Element | null): boolean 
 
 /**
  * The keyboard works the pad, on the desk: digits key in, Backspace rubs
- * out, Escape clears (first: with nothing keyed in, it is left to the Hub). Only
+ * out, Escape clears (first: with nothing keyed in, it is left to the Hub;
+ * `keyedIn` says whether anything is, where an amount of 0 can be, else it
+ * is whether the amount is more than 0). Only
  * while `enabled`, the page is in the front Window and the key is the page's
  * (`pageTakesKey`); Enter is never taken, so it presses the focused button.
  */
-export function usePadKeys(pad: { cents: number; press: (key: PadKey) => void; clear: () => void }, { enabled, within }: { enabled: boolean; within: RefObject<Element | null> }) {
+export function usePadKeys(pad: { cents: number; keyedIn?: boolean; press: (key: PadKey) => void; clear: () => void }, { enabled, within }: { enabled: boolean; within: RefObject<Element | null> }) {
   const inView = useInView();
   const latest = useRef(pad);
   latest.current = pad;
@@ -74,7 +76,7 @@ export function usePadKeys(pad: { cents: number; press: (key: PadKey) => void; c
       const k = padKeyOf(e.key);
       if (!k || !pageTakesKey(e, within.current)) return;
       if (k === "clear") {
-        if (latest.current.cents === 0) return;
+        if (!(latest.current.keyedIn ?? latest.current.cents !== 0)) return;
         latest.current.clear();
       } else latest.current.press(k);
       e.preventDefault();

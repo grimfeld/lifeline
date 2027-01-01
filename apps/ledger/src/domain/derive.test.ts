@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Allocation, LedgerAccount, LedgerCategory, Transaction } from "./types";
-import { balanceOf, budgetRows, budgetUsed, monthAdd, netWorth, netWorthOver, payeeIndex, spentByCategory, targetFor, transferCounterparts, uncategorizedSpent } from "./derive";
+import { averageSpent, balanceOf, budgetRows, budgetUsed, monthAdd, monthName, netWorth, netWorthOver, payeeIndex, spentByCategory, targetFor, totalOver, transferCounterparts, uncategorizedSpent } from "./derive";
 
 function tx(partial: Partial<Transaction>): Transaction {
   return {
@@ -148,6 +148,93 @@ describe("budget", () => {
       ["car", 1_000, 9_000, 9_000],
       ["food", 15_000, null, 25_000],
     ]);
+  });
+});
+
+describe("budgetRows with a Target keyed in (Targets' pad, unsaved)", () => {
+  it("moves a plain Category's Target, bar and what is left, and no other Category's", () => {
+    const food = category("food", { target: 40_000 });
+    const fun = category("fun", { target: 10_000 });
+    const ts = [tx({ categoryId: "food", amount: 15_000 }), tx({ categoryId: "fun", amount: 2_000 })];
+    const rows = budgetRows([food, fun], [], ts, "2026-03", { categoryId: "food", amount: 12_500 });
+    expect(rows[0]).toMatchObject({ target: 12_500, spent: 15_000, tracked: true, available: -2_500 });
+    expect(rows[1]).toMatchObject({ target: 10_000, available: 8_000 });
+  });
+
+  it("takes the place of the month's own Target, and leaves the other months'", () => {
+    const food = category("food", { target: 40_000 });
+    const allocations = [{ id: "x", categoryId: "food", month: "2026-03", amount: 60_000 } as Allocation];
+    expect(budgetRows([food], allocations, [], "2026-03", { categoryId: "food", amount: 5_000 })[0]).toMatchObject({ target: 5_000, available: 5_000 });
+  });
+
+  it("a keyed 0 is a Target of zero: the Category is untracked", () => {
+    const food = category("food", { target: 40_000 });
+    expect(budgetRows([food], [], [tx({ categoryId: "food", amount: 100 })], "2026-03", { categoryId: "food", amount: 0 })[0]).toMatchObject({ target: 0, tracked: false, available: null });
+  });
+
+  it("moves a pot by the difference for the month shown only", () => {
+    const c = category("vacation", { target: 10_000, accumulating: true, createdAt: "2026-01-15" });
+    // Jan 10k + Feb 10k + Mar 30k (keyed) = 50k allocated; 15k spent in Feb → pot 35k.
+    const rows = budgetRows([c], [], [tx({ categoryId: "vacation", amount: 15_000, date: "2026-02-05" })], "2026-03", { categoryId: "vacation", amount: 30_000 });
+    expect(rows[0]).toMatchObject({ target: 30_000, pot: 35_000, available: 35_000 });
+  });
+});
+
+describe("monthName", () => {
+  const long = (m: string, year: boolean) => new Date(`${m}-15T12:00:00Z`).toLocaleDateString(undefined, { month: "long", ...(year ? { year: "numeric" } : {}), timeZone: "UTC" });
+  it("is the month's name alone in this year", () => {
+    expect(monthName("2026-12", "2026-03-10")).toBe(long("2026-12", false));
+  });
+  it("names the year too for a month of another year", () => {
+    expect(monthName("2027-01", "2026-12-31")).toBe(long("2027-01", true));
+    expect(monthName("2025-12", "2026-01-01")).toBe(long("2025-12", true));
+  });
+});
+
+describe("averageSpent (Targets' Average: the three months before the month shown)", () => {
+  const food = (date: string, amount: number) => tx({ categoryId: "food", date, amount });
+  const old = tx({ kind: "income", date: "2025-01-05", amount: 1 });
+
+  it("averages the three months before, leaving out the month shown and older ones", () => {
+    const ts = [food("2025-11-30", 99_900), food("2025-12-01", 10_000), food("2026-01-15", 20_000), food("2026-02-28", 30_000), food("2026-03-01", 99_900), tx({ categoryId: "fun", date: "2026-02-01", amount: 500 })];
+    expect(averageSpent(ts, "food", "2026-03", "2026-03-10")).toBe(20_000);
+  });
+
+  it("is zero with nothing spent, and with no history before the month shown", () => {
+    expect(averageSpent([old], "food", "2026-03", "2026-03-10")).toBe(0);
+    expect(averageSpent([], "food", "2026-03", "2026-03-10")).toBe(0);
+    expect(averageSpent([food("2026-03-02", 5_000)], "food", "2026-03", "2026-03-10")).toBe(0);
+  });
+
+  it("divides by the months since the ledger's first Transaction, of any kind, when there are fewer than three", () => {
+    expect(averageSpent([food("2026-02-20", 30_000)], "food", "2026-03", "2026-03-10")).toBe(30_000);
+    const first = tx({ kind: "transfer", date: "2026-01-31", amount: 1, fromAccountId: "a", toAccountId: "b" });
+    expect(averageSpent([first, food("2026-02-20", 30_000)], "food", "2026-03", "2026-03-10")).toBe(15_000);
+  });
+
+  it("counts a month in the history with nothing spent as zero", () => {
+    expect(averageSpent([old, food("2026-02-20", 30_000)], "food", "2026-03", "2026-03-10")).toBe(10_000);
+  });
+
+  it("rounds up to the whole euro", () => {
+    expect(averageSpent([old, food("2026-02-20", 10_000)], "food", "2026-03", "2026-03-10")).toBe(3_400);
+    expect(averageSpent([old, food("2026-02-20", 1)], "food", "2026-03", "2026-03-10")).toBe(100);
+  });
+
+  it("leaves out of the divisor the months that haven't begun", () => {
+    const ts = [old, food("2026-02-20", 30_000), food("2026-03-01", 10_000)];
+    // Shown May: February and March count, April hasn't begun.
+    expect(averageSpent(ts, "food", "2026-05", "2026-03-10")).toBe(20_000);
+    expect(averageSpent(ts, "food", "2027-01", "2026-03-10")).toBe(0);
+  });
+});
+
+describe("totalOver", () => {
+  it("is the total by which the over Categories, pots included, are over; an untracked one is never over", () => {
+    const cats = [category("food", { target: 10_000 }), category("fun", { target: 10_000 }), category("misc"), category("trip", { target: 5_000, accumulating: true, createdAt: "2026-03-01" })];
+    const ts = [tx({ categoryId: "food", amount: 12_500 }), tx({ categoryId: "fun", amount: 100 }), tx({ categoryId: "misc", amount: 900 }), tx({ categoryId: "trip", amount: 8_000 })];
+    expect(totalOver(budgetRows(cats, [], ts, "2026-03"))).toBe(5_500);
+    expect(totalOver([])).toBe(0);
   });
 });
 
