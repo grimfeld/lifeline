@@ -133,6 +133,36 @@ async function spendKeyed(page: Page) {
   }
 }
 
+/**
+ * Money's Targets with the longest Target keyed in (spec #951, ADR 0065): an expense
+ * Category with the longest name, far over, as a pot marked this month only, chosen on
+ * the pad. Names wrap; the pad's amount, what is left and each figure stay on one line.
+ */
+async function targetsKeyed(page: Page) {
+  await workLocally(page);
+  await inCore(
+    page,
+    async (core, name) => {
+      const today = core.todayStr();
+      const huge = 99_999_999_999;
+      const c = await core.putDocument({ type: "ledger_category", title: name, kind: "expense", group: name, target: 1, accumulating: true });
+      await core.putDocument({ type: "ledger_allocation", title: "", categoryId: c.id, month: today.slice(0, 7), amount: 2 });
+      await core.putDocument({ type: "ledger_transaction", title: "", kind: "expense", date: today, amount: huge, accountId: "", fromAccountId: "", toAccountId: "", categoryId: c.id, payee: "", note: "", importId: "" });
+    },
+    longText("Category"),
+  );
+  const row = page.locator("main [data-target-row]").filter({ hasText: "this month only" }).first();
+  await row.locator("[data-target-choose]").click();
+  const pad = page.locator("[data-pad]");
+  for (let i = 0; i < 8; i++) await pad.getByRole("button", { name: "9", exact: true }).click();
+  await expect(page.locator("[data-pad-amount]")).toHaveText("€999,999.99");
+  for (const one of await page.locator("main").locator("[data-pad-amount], [data-target-left], [data-target-of]").all()) {
+    const box = (await one.boundingBox())!;
+    const line = await one.evaluate((el) => parseFloat(getComputedStyle(el).lineHeight));
+    expect(box.height, `"${await one.textContent()}" stays on one line`).toBeLessThan(line * 1.5);
+  }
+}
+
 /** Dismisses the "You're signed out" notice a fresh store greets with, so the page under it is checked. */
 async function workLocally(page: Page) {
   // Once dismissed it stays away until the page loads again: don't wait for it a second time.
@@ -2644,7 +2674,8 @@ const SCREENS: ScreenCase[] = [
   { name: "Workout", path: "/app/workout" },
   { name: "Workout timer", path: "/app/workout/run/:id", type: "workout" },
   { name: "Ledger", path: "/app/ledger" },
-  { name: "Budget", path: "/app/ledger/budget" },
+  { name: "Targets", path: "/app/ledger/budget" },
+  { name: "Targets · keyed in", path: "/app/ledger/budget", afterOpen: targetsKeyed },
   { name: "Money reports", path: "/app/ledger/reports" },
   { name: "Pocket", path: "/app/pocket" },
   { name: "Prices", path: "/app/prices" },

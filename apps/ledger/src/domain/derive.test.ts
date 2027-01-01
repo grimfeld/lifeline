@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Allocation, LedgerAccount, LedgerCategory, Transaction } from "./types";
-import { balanceOf, budgetRows, budgetUsed, monthAdd, netWorth, payeeIndex, spentByCategory, targetFor, transferCounterparts, uncategorizedSpent } from "./derive";
+import { balanceOf, budgetRows, budgetUsed, monthAdd, monthName, netWorth, payeeIndex, spentByCategory, targetFor, transferCounterparts, uncategorizedSpent } from "./derive";
 
 function tx(partial: Partial<Transaction>): Transaction {
   return {
@@ -115,6 +115,46 @@ describe("budget", () => {
       ["car", 1_000, 9_000, 9_000],
       ["food", 15_000, null, 25_000],
     ]);
+  });
+});
+
+describe("budgetRows with a Target keyed in (Targets' pad, unsaved)", () => {
+  it("moves a plain Category's Target, bar and what is left, and no other Category's", () => {
+    const food = category("food", { target: 40_000 });
+    const fun = category("fun", { target: 10_000 });
+    const ts = [tx({ categoryId: "food", amount: 15_000 }), tx({ categoryId: "fun", amount: 2_000 })];
+    const rows = budgetRows([food, fun], [], ts, "2026-03", { categoryId: "food", amount: 12_500 });
+    expect(rows[0]).toMatchObject({ target: 12_500, spent: 15_000, tracked: true, available: -2_500 });
+    expect(rows[1]).toMatchObject({ target: 10_000, available: 8_000 });
+  });
+
+  it("takes the place of the month's own Target, and leaves the other months'", () => {
+    const food = category("food", { target: 40_000 });
+    const allocations = [{ id: "x", categoryId: "food", month: "2026-03", amount: 60_000 } as Allocation];
+    expect(budgetRows([food], allocations, [], "2026-03", { categoryId: "food", amount: 5_000 })[0]).toMatchObject({ target: 5_000, available: 5_000 });
+  });
+
+  it("a keyed 0 is a Target of zero: the Category is untracked", () => {
+    const food = category("food", { target: 40_000 });
+    expect(budgetRows([food], [], [tx({ categoryId: "food", amount: 100 })], "2026-03", { categoryId: "food", amount: 0 })[0]).toMatchObject({ target: 0, tracked: false, available: null });
+  });
+
+  it("moves a pot by the difference for the month shown only", () => {
+    const c = category("vacation", { target: 10_000, accumulating: true, createdAt: "2026-01-15" });
+    // Jan 10k + Feb 10k + Mar 30k (keyed) = 50k allocated; 15k spent in Feb → pot 35k.
+    const rows = budgetRows([c], [], [tx({ categoryId: "vacation", amount: 15_000, date: "2026-02-05" })], "2026-03", { categoryId: "vacation", amount: 30_000 });
+    expect(rows[0]).toMatchObject({ target: 30_000, pot: 35_000, available: 35_000 });
+  });
+});
+
+describe("monthName", () => {
+  const long = (m: string, year: boolean) => new Date(`${m}-15T12:00:00Z`).toLocaleDateString(undefined, { month: "long", ...(year ? { year: "numeric" } : {}), timeZone: "UTC" });
+  it("is the month's name alone in this year", () => {
+    expect(monthName("2026-12", "2026-03-10")).toBe(long("2026-12", false));
+  });
+  it("names the year too for a month of another year", () => {
+    expect(monthName("2027-01", "2026-12-31")).toBe(long("2027-01", true));
+    expect(monthName("2025-12", "2026-01-01")).toBe(long("2025-12", true));
   });
 });
 
