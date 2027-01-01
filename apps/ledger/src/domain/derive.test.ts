@@ -76,6 +76,14 @@ describe("netWorthOver", () => {
     expect(netWorthOver(accounts, ts, ["2026-01-01", "2026-04-01"])).toEqual([8_000, 8_000 - 1_200 + 4_000 - 250 + 5_000 - 900]);
   });
 
+  it("answers days given out of order, or twice, each in its place", () => {
+    const accounts = [account("a", 1_000)];
+    const ts = [tx({ kind: "income", accountId: "a", amount: 500, date: "2026-03-05" }), tx({ accountId: "a", amount: 200, date: "2026-03-01" })];
+    const days = ["2026-03-05", "2026-02-01", "2026-03-05", "2026-03-01"];
+    expect(netWorthOver(accounts, ts, days)).toEqual(days.map((d) => netWorth(accounts, ts, d)));
+    expect(netWorthOver(accounts, ts, days)).toEqual([1_300, 1_000, 1_300, 800]);
+  });
+
   it("has nothing to say for no days, and is the opening balances with no Transactions", () => {
     expect(netWorthOver([account("a", 100)], [], [])).toEqual([]);
     expect(netWorthOver([account("a", 100)], [], ["2026-03-01", "2026-03-02"])).toEqual([100, 100]);

@@ -68,13 +68,13 @@ export function netWorth(accounts: LedgerAccount[], transactions: Transaction[],
 export function netWorthOver(accounts: LedgerAccount[], transactions: Transaction[], days: DateStr[]): number[] {
   const open = accounts.filter((a) => !a.archived);
   const effect = (t: Transaction) => open.reduce((s, a) => s + effectOn(t, a.id), 0);
-  const sorted = [...transactions].sort((x, y) => (x.date < y.date ? -1 : x.date > y.date ? 1 : 0));
-  const order = days.map((d, i) => ({ d, i })).sort((x, y) => (x.d < y.d ? -1 : x.d > y.d ? 1 : 0));
-  const out: number[] = new Array<number>(days.length);
+  const sorted = [...transactions].sort((x, y) => x.date.localeCompare(y.date));
+  const order = days.map((d, i) => ({ d, i })).sort((x, y) => x.d.localeCompare(y.d));
+  const out = new Array<number>(days.length);
   let sum = open.reduce((s, a) => s + a.openingBalance, 0);
   let next = 0;
   for (const { d, i } of order) {
-    for (; next < sorted.length && sorted[next]!.date <= d; next++) sum += effect(sorted[next]!);
+    for (let t = sorted[next]; t && t.date <= d; t = sorted[++next]) sum += effect(t);
     out[i] = sum;
   }
   return out;
