@@ -168,7 +168,8 @@ whatever draws with a token inside follows it.
 - **(check)** Kit controls are sized by their props, never by a `size-*`/`h-*` class:
   Button `size` = `default` `sm` `xs` `lg` `icon` `icon-sm` `icon-xs` `icon-lg`, and
   `touch` (44px) for phone buttons stacked full width, as in the AlertDialog;
-  `SelectTrigger size="sm"`; `Input` is `h-8` already. The check covers every component a
+  `SelectTrigger size="sm"`; `Input` is `h-8` already, and `size="touch"` (44px) for a field a
+  thumb reaches in a narrow container, beside a `touch` Button or ToggleGroup. The check covers every component a
   file imports from `@lifeline/ui` except the layout components a size class may size
   (`KIT_LAYOUT` in `scripts/check-ui.mjs`: `Card*`, `Page*`, `*Content`, headers, footers,
   titles, lists, groups, `Separator`, `Field`, `MapView`…).
