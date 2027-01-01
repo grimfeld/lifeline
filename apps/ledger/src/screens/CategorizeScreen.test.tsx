@@ -2,7 +2,7 @@
 import "fake-indexeddb/auto";
 import { act, type ReactElement } from "react";
 import { describe, expect, it, vi } from "vitest";
-import { documentsOf, getDocument, patchDocument, putDocument } from "@lifeline/core";
+import { documentsOf, formatHuman, getDocument, patchDocument, putDocument } from "@lifeline/core";
 import { choose, click, control, fill, has, peekTests, settle, showWithToasts, until } from "@lifeline/parts/testing";
 import { ledgerApp } from "../index";
 import { formatCents } from "../domain/money";
@@ -99,7 +99,7 @@ describe("the Transaction shown", () => {
     for (const el of [choices()[0]!, categoriesGroup()]) {
       expect(describedBy(el)).toContain("Bakery");
       expect(describedBy(el)).toContain(formatCents(1_250));
-      expect(describedBy(el)).toMatch(/Mar/);
+      expect(describedBy(el)).toContain(formatHuman("2026-03-20"));
     }
     await click(choices()[0]!);
     await until(() => shownPayee() === "Cinema");
