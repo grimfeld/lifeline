@@ -59,7 +59,9 @@
     "settings": {
       "app": "/calendar/settings"
     },
-    "filter": {},
+    "filter": {
+      "app": "/calendar?view=week"
+    },
     "unplaced": {},
     "house-upcoming": {
       "app": "/module/house/calendar?view=upcoming"

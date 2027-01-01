@@ -2,6 +2,7 @@ export * from "./demo";
 export * from "./dates";
 export * from "./dailyPick";
 export * from "./calendarViews";
+export * from "./calendarKinds";
 export * from "./ids";
 export * from "./editQueue";
 export * from "./manifest";

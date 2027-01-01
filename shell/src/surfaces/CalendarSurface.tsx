@@ -27,16 +27,20 @@ import {
   todayStr,
   useSurfaceScope,
   viewDays,
+  type CalendarKind,
   type CalendarView,
   type DateStr,
   type TagFilter,
 } from "@lifeline/core";
 import { ChevronDown, ChevronLeft, ChevronRight } from "lucide-react";
-import { TagFilterBar } from "../components/TagFilterBar";
 import { calendarView, remember } from "./calendarOpening";
+import { useHiddenKinds } from "./calendarFilter";
+import { CalendarFilter, useHeldKinds, useShownHidden } from "./CalendarFilter";
 import { ScheduleView } from "./ScheduleView";
 import { MonthView } from "./MonthView";
 import { UpcomingView } from "./UpcomingView";
+
+const NO_KINDS: readonly CalendarKind[] = [];
 
 const MONTHS = [
   "January", "February", "March", "April", "May", "June",
@@ -52,6 +56,8 @@ export interface CalendarCtx {
   /** The days this view shows for the day in view. */
   days: DateStr[];
   tags: TagFilter;
+  /** The kinds of item Filter hides on this device (the general Calendar's only): the views leave them out. */
+  hidden: readonly CalendarKind[];
   /** The device: touch wording and gestures. Layout asks `narrow`. */
   isMobile: boolean;
   /** The Window is narrow: stacked, compact layout. */
@@ -126,6 +132,12 @@ export function CalendarSurface({
   const own = useState<string[]>([]);
   const [tagFilter, setTagFilter] = held ?? own;
   const tags = composeTagFilter(tagFilter);
+  // Kinds switched off in Filter, kept on this device; a Module's Calendar has no switches.
+  const shownHidden = useShownHidden();
+  const hidden = scope ? NO_KINDS : shownHidden;
+  const heldKinds = useHeldKinds();
+  const [, setHidden] = useHiddenKinds();
+  const hidingAll = !scope && heldKinds.length > 0 && heldKinds.every((k) => hidden.includes(k));
 
   const pageable = view !== "upcoming";
   // A quick horizontal flick pages the view on a phone; only the dock's
@@ -191,7 +203,7 @@ export function CalendarSurface({
         )}
         {/* On a phone the controls fill what's left of the line (or the next one), Today taking the slack */}
         <div className="ml-auto flex items-center gap-1 max-md:flex-1">
-          <TagFilterBar value={tagFilter} onChange={setTagFilter} className="mr-2" />
+          <CalendarFilter tags={tagFilter} onTags={setTagFilter} kinds={!scope} />
           {/* A Module's Calendar switches its views here; the general one's are its places. */}
           {!isMobile && scope && views.length > 1 && (
             <div className="bg-muted/60 mr-2 flex gap-0.5 rounded-lg p-0.5" role="tablist" aria-label="View">
@@ -233,10 +245,18 @@ export function CalendarSurface({
     <>
       {phoneTitle}
       {controls(extra)}
+      {hidingAll && (
+        <div role="status" className="text-muted-foreground flex flex-wrap items-center gap-2 rounded-lg border px-3 py-2 text-sm">
+          <span className="min-w-0 flex-1">Filter is hiding everything: every kind of item is switched off.</span>
+          <Button size="sm" variant="outline" onClick={() => setHidden([])}>
+            Show everything
+          </Button>
+        </div>
+      )}
     </>
   );
 
-  const ctx: CalendarCtx = { view, anchor, today, days, tags, isMobile, narrow, go, openDay, header };
+  const ctx: CalendarCtx = { view, anchor, today, days, tags, hidden, isMobile, narrow, go, openDay, header };
 
   return (
     <div className="h-full" {...swipe}>

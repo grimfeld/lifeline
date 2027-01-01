@@ -1543,6 +1543,21 @@ async function timeListOpen(page: Page) {
  * template and unplaced work, full screen on a phone and centred on the desk.
  */
 const QUICK_ADD_DAY = "2031-01-06";
+/**
+ * The Calendar's Filter, open over the Week (a sheet on a phone), with the
+ * seed's longest Tag chosen: a long Tag wraps, and the kind switches and the
+ * pinned Done and Clear stay inside the panel.
+ */
+async function calendarFilterOpen(page: Page) {
+  await workLocally(page);
+  await page.getByRole("button", { name: "Filter", exact: true }).click();
+  const filter = page.getByRole("dialog", { name: "Filter" });
+  await filter.getByRole("combobox", { name: "Filter by tag" }).click();
+  await page.getByRole("option").first().click();
+  await expect(filter.getByRole("checkbox", { name: "Events", exact: true })).toBeVisible();
+  await expect(filter.getByRole("button", { name: "Clear", exact: true })).toBeVisible();
+}
+
 async function quickAddOpen(page: Page) {
   await workLocally(page);
   // A day far ahead, clear of the seeded Events, so the tap lands on an empty hour.
@@ -2318,6 +2333,7 @@ const SCREENS: ScreenCase[] = [
   { name: "Calendar · Week · Peek of an Event", path: `/calendar?view=week&d=${PEEK_DAY}`, afterOpen: eventPeekFromSchedule },
   { name: "Calendar · Week · Peek of a Task from its block", path: `/calendar?view=week&d=${PEEK_DAY}`, afterOpen: taskPeekFromBlock },
   { name: "Calendar · Week · Peek of a Time blocker from its band", path: `/calendar?view=week&d=${PEEK_DAY}`, afterOpen: blockerPeekFromBand },
+  { name: "Calendar · Week · Filter", path: "/calendar?view=week", afterOpen: calendarFilterOpen },
   { name: "Calendar · Week · a subscription's read-only card", path: `/calendar?view=week&d=${PEEK_DAY}`, afterOpen: icalCardFromSchedule },
   { name: "Calendar · Month", path: "/calendar?view=month" },
   { name: "Calendar · Month · Peek of a Task from its chip", path: `/calendar?view=month&d=${PEEK_DAY}`, afterOpen: taskPeekFromMonthChip },
