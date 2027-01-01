@@ -65,6 +65,17 @@ shared over those days, rounded down to the cent). On an Allowance's last day it
 - At the desk, a **Not Pocket?** row at the bottom opens the forms for a **Transaction**, a
   **Price** or a **Receipt**. A phone has no such row: **+** (Capture) offers all three.
 
+**Spend again**, at the top of Spend, is what you spend most often, one tap each: your Spends
+with a label, counted by Allowance and label (case and spaces around them don't matter, and
+every period counts), most repeated first, then most recent. Each shows its label, its latest
+amount and the Allowance it goes into. One tap records that amount for today, with that label,
+in the running Allowance of that name, and shows what is left with **Undo**; if it can't be
+saved, it says so. It shows two on a phone, three in a Window and five on a full screen, and
+leaves out what no running Allowance can cover: one whose Allowance has ended and not been
+renewed, one whose name two running Allowances share, or one more than its Allowance has left.
+With nothing to offer, there is no Spend again. After a tap, focus stays on the entry, to tap it
+again; if it dropped off, focus goes to the one in its place, or back to the pad.
+
 **Overview** is Money's page of Cards: what Pocket says is left, this month's Budget, your
 balances and the upcoming bills, side by side. Move, resize, add or remove Cards as you like.
 

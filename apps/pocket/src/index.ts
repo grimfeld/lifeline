@@ -93,7 +93,8 @@ export const pocketApp: AppManifest = {
 export { ALLOWANCE, SPEND };
 export { usePocketGlance, type PocketGlance } from "./glance";
 // What Money's Spend page needs (spec #948): the running Allowances and the dialogs it opens.
-export { useRunningAllowances } from "./running";
+export { useRunningAllowances, useSpendAgain } from "./running";
+export type { SpendAgainEntry } from "./domain/spendAgain";
 export type { RunningAllowance } from "./domain/derive";
 export { SpendDialog } from "./components/SpendDialog";
 export { AllowanceEditorDialog } from "./components/AllowanceEditorDialog";

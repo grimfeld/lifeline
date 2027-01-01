@@ -4,6 +4,7 @@ import { Button, cn, EmptyState, Input, Page, PageHeader, toast, toastWithUndo, 
 import { addDays, allCommands, formatHuman, todayStr } from "@lifeline/core";
 import { AmountPad, usePadAmount, usePadKeys } from "@lifeline/parts";
 import { formatCents } from "@lifeline/app-ledger";
+import { SpendAgain } from "./SpendAgain";
 import { addSpend, AllowanceEditorDialog, deleteSpend, faceColor, faceOf, SpendDialog, useRunningAllowances, type Allowance, type RunningAllowance, type Spend } from "@lifeline/app-pocket";
 
 /** What the page has open over it: one of Pocket's own dialogs. */
@@ -65,6 +66,7 @@ export function MoneySpend() {
     // On a phone the page is exactly the height above the Phone dock, a column: the Allowances take what the pad leaves and scroll there. Shorter than the pad and two rows, it overflows and the whole page scrolls, the pad with it.
     <Page width="wide" className={cn(phone && running.length > 0 && "flex h-full flex-col gap-3 pb-0")}>
       <PageHeader title="Spend" />
+      {running.length > 0 && <SpendAgain fallbackFocus={amountRef} className={cn(phone && "shrink-0")} />}
       {running.length === 0 ? (
         <EmptyState
           action={
