@@ -101,4 +101,7 @@ export { AllowanceEditorDialog } from "./components/AllowanceEditorDialog";
 export { faceColor, faceOf } from "./domain/types";
 // The pad's Spend and its Undo (spec #948).
 export { addSpend, deleteSpend, type SpendInput } from "./data/repo";
+// Renewing ended Allowances, as Pocket does (spec #949).
+export { useRenewals } from "./renewals";
+export { periodLabel } from "./domain/period";
 export type { Allowance, Spend };
