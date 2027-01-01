@@ -9,8 +9,8 @@ import { formatCents } from "../domain/money";
 import type { Transaction } from "../domain/types";
 import { CategorizeScreen } from "./CategorizeScreen";
 
-/** The next save fails, as a write the store refuses would; the rest go through. */
-const saves = vi.hoisted(() => ({ failNext: false, fail: "" }));
+/** The next save fails, as a write the store refuses would; the rest go through. `failRule`: removing a rule fails. */
+const saves = vi.hoisted(() => ({ failNext: false, fail: "", failRule: false }));
 vi.mock("../data/repo", async (original) => {
   const repo = await original<typeof import("../data/repo")>();
   return {
@@ -22,6 +22,10 @@ vi.mock("../data/repo", async (original) => {
         throw new Error("offline");
       }
       return repo.categorizeTransaction(id, categoryId);
+    },
+    deleteRule: async (id: string) => {
+      if (saves.failRule) throw new Error("offline");
+      return repo.deleteRule(id);
     },
   };
 });
@@ -119,6 +123,17 @@ describe("a pick", () => {
     expect(document.activeElement).toBe(choices()[0]);
   });
 
+  it("whose Undo fails says so, and the Transaction keeps its Category", async () => {
+    const { bakery, food } = await inbox();
+    await click(choices()[0]!);
+    await until(() => shownPayee() === "Cinema");
+    saves.failNext = true;
+    await click(control("Undo", "button"));
+    expect(await until(() => /Couldn't undo: Bakery keeps its Category/.test(status()))).toBe(true);
+    expect(await categoryOf(bakery)).toBe(food);
+    expect(shownPayee()).toBe("Cinema");
+  });
+
   it("that fails says so, and the Transaction stays shown", async () => {
     const { bakery } = await inbox();
     saves.failNext = true;
@@ -206,6 +221,23 @@ describe("Always for this payee", () => {
     expect(await until(async () => (await rules()).length === 0)).toBe(true);
     expect(await categoryOf(bakery)).toBe("");
     expect(always()!.getAttribute("aria-checked")).toBe("false");
+  });
+
+  it("says so when Undo can't remove the rule, and the Transaction is still back", async () => {
+    const { bakery } = await inbox();
+    await click(always()!);
+    await click(choices()[0]!);
+    await until(() => has("Undo", "button"));
+    saves.failRule = true;
+    try {
+      await click(control("Undo", "button"));
+      expect(await until(() => /Its rule couldn't be removed: delete it in Rules/.test(status()))).toBe(true);
+      expect(status()).toMatch(/Bakery is back, uncategorized/);
+      expect(await categoryOf(bakery)).toBe("");
+      expect(await rules()).toHaveLength(1);
+    } finally {
+      saves.failRule = false;
+    }
   });
 
   it("whose rule is refused says so, and the Transaction stays filed", async () => {
@@ -528,6 +560,13 @@ describe("from the keyboard", () => {
     const { bakery, fun } = await inbox();
     await press("&", { code: "Digit1" });
     expect(await until(async () => (await categoryOf(bakery)) === fun)).toBe(true);
+  });
+
+  it("does nothing for a digit typed with Shift, or a key that is part of a composition", async () => {
+    const { bakery } = await inbox();
+    expect(await press("!", { code: "Digit1", shiftKey: true })).toBe(true);
+    for (const key of KEYS) expect(await press(key, { isComposing: true }, card())).toBe(true);
+    await untouched(bakery);
   });
 
   it("shows the keys, without changing what the buttons are called", async () => {
