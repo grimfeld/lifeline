@@ -132,8 +132,9 @@ export function UpcomingView({ ctx }: { ctx: CalendarCtx }) {
     return r.allDay.length + r.atTimes.length + r.work.length > 0;
   };
   const runs = upcomingRuns(from, to, busy, [today, anchor]);
-  const nothing = moduleScoped ? "nothing on" : "nothing scheduled";
-  const Nothing = nothing.charAt(0).toUpperCase() + nothing.slice(1);
+  // A Module's Calendar lists all its work, so a quiet day there has nothing on at all.
+  const quietRun = moduleScoped ? "nothing on" : "nothing scheduled";
+  const emptyDay = moduleScoped ? "Nothing on" : "Nothing scheduled";
 
   const [menuFor, setMenuFor] = useState<string | null>(null);
   const move = useMoveDialog(today);
@@ -199,7 +200,7 @@ export function UpcomingView({ ctx }: { ctx: CalendarCtx }) {
                 <Fragment key={`empty:${run.from}`}>
                   {headings}
                   <div className={cn("text-muted-foreground px-1 py-1.5 text-xs", run.to < today && "dark:opacity-60")}>
-                    {one ? shortDay(run.from) : `${shortDay(run.from)} – ${shortDay(run.to)}`} · {nothing}
+                    {one ? shortDay(run.from) : `${shortDay(run.from)} – ${shortDay(run.to)}`} · {quietRun}
                   </div>
                 </Fragment>
               );
@@ -223,7 +224,7 @@ export function UpcomingView({ ctx }: { ctx: CalendarCtx }) {
                     </span>
                   </button>
                   <div className="flex min-w-0 flex-1 flex-col gap-1 pt-0.5">
-                    {!busy(d) && <div className={cn("py-2 text-sm", past ? "text-tinted-muted-foreground" : "text-muted-foreground")}>{Nothing}</div>}
+                    {!busy(d) && <div className={cn("py-2 text-sm", past ? "text-tinted-muted-foreground" : "text-muted-foreground")}>{emptyDay}</div>}
                     {r.allDay.map((t) => (
                       <Row key={t.key} color={t.color} lead={allDayLead(t)} late={missed(t)} onOpen={(el, at) => openItem({ kind: "timed", item: t }, el, at)}>
                         <span className="truncate font-medium">{t.title}</span>
