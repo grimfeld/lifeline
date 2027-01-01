@@ -28,6 +28,13 @@ export function formatMonth(m: MonthStr): string {
   return new Date(Date.UTC(y, mo - 1, 1)).toLocaleDateString(undefined, { month: "long", year: "numeric", timeZone: "UTC" });
 }
 
+/** A month as a button names it ("Set for December"): its name alone in `today`'s year, with the year in another. */
+export function monthName(m: MonthStr, today: DateStr): string {
+  const [y = 0, mo = 1] = m.split("-").map(Number);
+  const year = m.slice(0, 4) === today.slice(0, 4) ? {} : { year: "numeric" as const };
+  return new Date(Date.UTC(y, mo - 1, 1)).toLocaleDateString(undefined, { month: "long", ...year, timeZone: "UTC" });
+}
+
 /** Signed effect of one Transaction on one Account (transfers read from both sides). */
 export function effectOn(t: Transaction, accountId: string): number {
   switch (t.kind) {
@@ -111,6 +118,13 @@ export interface BudgetRow {
   pot: number | null;
 }
 
+/** A Target keyed in on Targets' pad and not yet set: one Category's, for the month shown. */
+export interface KeyedTarget {
+  categoryId: string;
+  /** Cents; 0 is a Target of zero. */
+  amount: number;
+}
+
 /**
  * One Budget month (ADR 0033): target / spent / available per expense
  * Category. An accumulating Category is a sinking fund: its pot is all
@@ -118,13 +132,24 @@ export interface BudgetRow {
  * `month` — derived from full history, never stored. A Category with no
  * Target (and no pot) is untracked: it records what was spent and claims
  * nothing about it.
+ *
+ * `keyed` is the live Target (spec #951): read as that Category's override
+ * for `month`, in place of its own, so its bar, what is left and its pot move
+ * before anything is saved.
  */
 export function budgetRows(
   categories: LedgerCategory[],
   allocations: Allocation[],
   transactions: Transaction[],
   month: MonthStr,
+  keyed?: KeyedTarget,
 ): BudgetRow[] {
+  if (keyed) {
+    allocations = [
+      { categoryId: keyed.categoryId, month, amount: keyed.amount } as Allocation,
+      ...allocations.filter((a) => !(a.categoryId === keyed.categoryId && a.month === month)),
+    ];
+  }
   const expense = categories.filter((c) => c.kind === "expense");
   // One pass over the ledger for every Category, not one per Category.
   const spentIn = spentByCategory(transactions, month);

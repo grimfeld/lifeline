@@ -112,21 +112,30 @@ Commands and Cards:
 - **Name PayPal payees** — hand over a PayPal activity file and Transactions the bank filed
   under "PayPal" take the real merchant's name. Where: the palette, or the banner on Transactions.
 - **Go to Ledger** — opens Transactions. Where: the palette.
-- **Go to Budget** — opens the Budget (the **Targets** place). Where: the palette.
+- **Go to Budget** — opens **Targets**. Where: the palette.
 - **Go to Categorize rules** — opens the Rules tab. Where: the palette.
 - **Go to Money reports** — opens Reports. Where: the palette.
 - **Balances** — Card: every Account's balance, with net worth on top.
 - **Budget this month** — Card: what's available in each Category, worst first.
 - **Upcoming bills** — Card: the next due days of your Recurring series.
 
-### Budget
+### Targets
 
-The **Targets** place. One month at a time; page with the arrows.
+The Budget, with a pad: the **Targets** place. One month at a time; page with the arrows to any
+month.
 
-- Each expense Category shows spent, its Target and what's available. Red means over.
-- Tap the Target to change it **for this month only**; clear it to go back to the usual Target.
-- Tap a Category's name to edit it: name, group, monthly Target, and **accumulating** — a pot
-  that carries over from month to month.
+- Each expense Category shows what was spent, its Target and what's left (a pot shows what's in
+  it). Over says so, in red. A Category with no Target just shows what was spent. **(pot)** marks
+  an accumulating Category, **this month only** a month with its own Target.
+- Tap a Category to choose it: its Target goes on the pad. Key in an amount and its bar and what's
+  left move as you type, with the Target it had beside the amount. Nothing is saved until
+  **Set for** the month shown ("Set for December"), which changes that month only; a keyed 0 is a
+  Target of zero for that month.
+- **Usual** takes the month's own Target away, back to the Category's usual one.
+- A chosen Category offers **Edit** (name, group, usual monthly Target, and **accumulating** — a
+  pot that carries over from month to month; merge or delete) and **Transactions**, its
+  Transactions in the Transactions place.
+- Tap an income Category to edit it.
 - **New category** adds one. A Category in use can't be deleted — merge it into another instead.
 - Uncategorized spending is shown on its own: it counts nowhere until you categorize it.
 
