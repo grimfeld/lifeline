@@ -3,9 +3,39 @@
 Your money in one place: what you believe is left this month, what the bank says happened, and
 what things cost at the shops.
 
+Money's places, in order: **Targets** (this month's Budget, where you set each Category's
+Target), **Overview**, **Pocket**, **Transactions**, **Reports**, **Prices** and **Settings**.
+
+On a phone, Money's places are one row of tabs above the Phone bar: **Targets** and **Look up**.
+**Look up** leads to every other place. At the top it shows your **net worth** (every open
+Account's balance added up; none until you have an Account) and **Budget used** (what you spent
+this month against the sum of your Targets, or only what you spent when no Category has a
+Target). Under those come **Overview**, **Transactions**, **Pocket**, **Accounts**,
+**Recurring**, **Rules**, **Reports** and **Prices**, each a row that opens it. Accounts,
+Recurring and Rules open those tabs of Transactions. Each row shows one figure, worked out as
+you look and kept up to date:
+
+- **Overview**: this month's name.
+- **Transactions**: how many are uncategorized, or how many there are when none is.
+- **Pocket**: what is left across the Allowances running today (in red when overspent), or
+  "None running".
+- **Accounts**: how many Accounts you have, archived ones left out.
+- **Recurring**: when the next bill is due ("Due in 3 days", in red when overdue), or "Nothing
+  due".
+- **Rules**: how many Categorize rules you made.
+- **Reports**: what you spent this month, or "Nothing spent".
+- **Prices**: how many Products you track.
+
+A row with nothing to count says "None yet". At the bottom, **Add transaction** opens
+the form for a Transaction dated today, and **Settings** opens Money's Settings. Look up stays
+marked in the row on every place you reach from it.
+
 Money opens on its **Overview**: what Pocket says is left, this month's Budget, your balances
-and the upcoming bills, side by side. Move, resize, add or remove Cards as you like. Beside it:
-**Pocket**, **Transactions**, **Budget**, **Reports** and **Prices**.
+and the upcoming bills, side by side. Move, resize, add or remove Cards as you like; the same
+arrangement shows however you reach it.
+
+**Settings** holds Money's raw data: a link to each kind of thing Money keeps (Transactions,
+Accounts, Categories, Allowances, Products, Receipts…), which opens it as a table in the Bases.
 
 ## Ledger
 
@@ -41,14 +71,14 @@ Commands and Cards:
 - **Add transaction** — an expense or income: amount, day, Account, Category, payee, note, **For**
   and tags. **For** is who it was for (a gift, a shared bill): type a name or an alias from People
   and pick it; the Transaction then shows on that Person's page under Transactions.
-  Where: the **+** button on Transactions, the Capture sheet, the palette (Ctrl+K), and a Card
-  you can place.
+  Where: the **+** button on Transactions, **Look up** on a phone, the Capture sheet, the palette
+  (Ctrl+K), and a Card you can place.
 - **Add transfer** — money moved between two of your Accounts (paying a credit card is one).
   Never counts as spending. Where: the palette.
 - **Name PayPal payees** — hand over a PayPal activity file and Transactions the bank filed
   under "PayPal" take the real merchant's name. Where: the palette, or the banner on Transactions.
 - **Go to Ledger** — opens Transactions. Where: the palette.
-- **Go to Budget** — opens the Budget. Where: the palette.
+- **Go to Budget** — opens the Budget (the **Targets** place). Where: the palette.
 - **Go to Categorize rules** — opens the Rules tab. Where: the palette.
 - **Go to Money reports** — opens Reports. Where: the palette.
 - **Balances** — Card: every Account's balance, with net worth on top.
@@ -57,7 +87,7 @@ Commands and Cards:
 
 ### Budget
 
-One month at a time; page with the arrows.
+The **Targets** place. One month at a time; page with the arrows.
 
 - Each expense Category shows spent, its Target and what's available. Red means over.
 - Tap the Target to change it **for this month only**; clear it to go back to the usual Target.
@@ -173,7 +203,8 @@ Through the Lifeline connector, Claude can:
 
 - [Capture](capture.md) — the **+** sheet and the palette.
 - [Screens and Cards](screens.md) — placing Money's Cards elsewhere.
-- [Bases](bases.md) — every Transaction, Account or Product as a table, for bulk edits.
+- [Bases](bases.md) — every Transaction, Account or Product as a table, for bulk edits; Money's
+  **Settings** links to each.
 - [Peek](peek.md) — opening a Transaction, Category or Product without leaving the page.
 - [House](house.md) — the Pantry and the Shopping list.
 - [Claude](connector.md) — the Lifeline connector.

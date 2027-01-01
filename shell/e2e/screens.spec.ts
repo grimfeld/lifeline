@@ -49,6 +49,31 @@ async function museumExhibitions(page: Page) {
   expect((await title.boundingBox())!.width).toBeGreaterThan(100);
 }
 
+/**
+ * Money's Look up with the longest amounts a Workspace could hold: a net worth, a
+ * month's spending and a Pocket overspent by billions. Each figure stays whole on
+ * one line beside its place's name, which gives way instead (ADR 0065).
+ */
+async function lookUpLongest(page: Page) {
+  await workLocally(page);
+  await page.evaluate(async (coreUrl) => {
+    const core = await import(/* @vite-ignore */ coreUrl);
+    const today = core.todayStr();
+    const huge = 99_999_999_999;
+    const account = await core.putDocument({ type: "ledger_account", title: "Longest account", flavor: "checking", openingBalance: -huge, archived: false });
+    await core.putDocument({ type: "ledger_transaction", title: "", kind: "expense", date: today, amount: huge, categoryId: "", accountId: account.id, payee: "Longest payee" });
+    const allowance = await core.putDocument({ type: "pocket_allowance", title: "", name: "Longest allowance", period: "month", from: `${today.slice(0, 7)}-01`, to: "", amount: 1 });
+    await core.putDocument({ type: "pocket_spend", title: "", allowanceId: allowance.id, date: today, amount: huge, label: "" });
+  }, CORE_URL);
+  const figures = page.locator("main [data-look-up-figure]");
+  await expect(figures.filter({ hasText: "-€" }).first()).toBeVisible();
+  for (const figure of await figures.all()) {
+    const box = (await figure.boundingBox())!;
+    const line = await figure.evaluate((el) => parseFloat(getComputedStyle(el).lineHeight));
+    expect(box.height, `"${await figure.textContent()}" stays on one line`).toBeLessThan(line * 1.5);
+  }
+}
+
 /** Dismisses the "You're signed out" notice a fresh store greets with, so the page under it is checked. */
 async function workLocally(page: Page) {
   // Once dismissed it stays away until the page loads again: don't wait for it a second time.
@@ -2111,6 +2136,9 @@ const SCREENS: ScreenCase[] = [
   { name: "Culture · the longest game", path: "/module/culture", afterOpen: cultureLongest("game") },
   { name: "Culture · Settings", path: "/module/culture/settings", afterOpen: workLocally },
   { name: "Money", path: "/module/money", afterOpen: workLocally },
+  { name: "Money · Overview", path: "/module/money/overview", afterOpen: workLocally },
+  { name: "Money · Settings", path: "/module/money/settings", afterOpen: workLocally },
+  { name: "Money · Look up", path: "/module/money/look-up", afterOpen: lookUpLongest },
   { name: "Progress", path: "/module/progress", afterOpen: workLocally },
   { name: "Knowledge · Today", path: "/module/languages", afterOpen: workLocally },
   { name: "Knowledge · Today · no Topics", path: "/module/languages", afterOpen: todayWithoutTopics },
