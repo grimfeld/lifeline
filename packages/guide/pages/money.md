@@ -3,10 +3,12 @@
 Your money in one place: what you believe is left this month, what the bank says happened, and
 what things cost at the shops.
 
-Money's places, in order: **Targets** (this month's Budget, where you set each Category's
-Target), **Overview**, **Pocket**, **Transactions**, **Reports**, **Prices** and **Settings**.
+Money's places, in order: **Spend** (where Money opens), **Targets** (this month's Budget,
+where you set each Category's Target), **Overview**, **Pocket**, **Transactions**, **Reports**,
+**Prices** and **Settings**.
 
-On a phone, Money's places are one row of tabs above the Phone bar: **Targets** and **Look up**.
+On a phone, Money's places are one row of tabs above the Phone bar: **Spend**, **Targets** and
+**Look up**.
 **Look up** leads to every other place. At the top it shows your **net worth** (every open
 Account's balance added up; none until you have an Account) and **Budget used** (what you spent
 this month against the sum of your Targets, or only what you spent when no Category has a
@@ -30,9 +32,21 @@ A row with nothing to count says "None yet". At the bottom, **Add transaction** 
 the form for a Transaction dated today, and **Settings** opens Money's Settings. Look up stays
 marked in the row on every place you reach from it.
 
-Money opens on its **Overview**: what Pocket says is left, this month's Budget, your balances
-and the upcoming bills, side by side. Move, resize, add or remove Cards as you like; the same
-arrangement shows however you reach it.
+Money opens on **Spend**: every Allowance running today, each with what is left, what you gave
+it ("of €300.00"), the days left counting today, and how much that is a day (what is left
+shared over those days, rounded down to the cent). On an Allowance's last day it says
+**Last day** and what is left for today; when you've spent more than you gave it, it says
+**Ran out** and shows no daily amount. Ended and upcoming Allowances are on Pocket, not here.
+
+- Tap an Allowance to open its Spends in place, newest first; tap it again to close them.
+  **Edit** changes the Allowance, and **Spend on another day** opens the Spend form on it, dated
+  today, with any day you pick. Tap a Spend to change or delete it.
+- With no Allowance running, Spend offers **New allowance**.
+- At the desk, a **Not Pocket?** row at the bottom opens the forms for a **Transaction**, a
+  **Price** or a **Receipt**. A phone has no such row: **+** (Capture) offers all three.
+
+**Overview** is Money's page of Cards: what Pocket says is left, this month's Budget, your
+balances and the upcoming bills, side by side. Move, resize, add or remove Cards as you like.
 
 **Settings** holds Money's raw data: a link to each kind of thing Money keeps (Transactions,
 Accounts, Categories, Allowances, Products, Receipts…), which opens it as a table in the Bases.
@@ -114,7 +128,7 @@ separate from the Ledger: nothing here is ever a Transaction.
 
 - **Spend** — take an amount from an Allowance, with an optional label; shows what's left after.
   **Save & add another** keeps the form open. Where: the **Spend** button on Pocket, tapping a
-  jar, the Capture sheet, the palette.
+  jar, **Spend on another day** on Money's Spend page, the Capture sheet, the palette.
 - **New allowance** — name, amount, period, and an optional emoji and colour. Where: the
   **New allowance** button on Pocket, the palette.
 - **Go to Pocket** — opens Pocket. Where: the palette.

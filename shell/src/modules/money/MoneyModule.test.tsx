@@ -7,9 +7,10 @@ import { MemoryRouter, Route, Routes } from "react-router";
 import { documentsTable, initApps, putDocument, todayStr, type AppManifest } from "@lifeline/core";
 
 /**
- * Money's places at the desk (spec #947): Targets (the Budget's screen, under
- * Till's name), then Overview at an address of its own, the places to read,
- * and Settings, which holds Money's raw data links.
+ * Money's places at the desk (spec #947, #948): Spend, which Money opens on,
+ * Targets (the Budget's screen, under Till's name), then Overview at an
+ * address of its own, the places to read, and Settings, which holds Money's
+ * raw data links.
  */
 let MONEY_PLACES: typeof import("./MoneyModule").MONEY_PLACES;
 let moneyShell: typeof import("./MoneyModule").moneyShell;
@@ -68,12 +69,13 @@ async function drawn(path: string) {
 }
 
 describe("Money's places", () => {
-  it("are Targets, Overview, Pocket, Transactions, Reports, Prices and Settings, in that order", () => {
-    expect(MONEY_PLACES.map((p) => p.title)).toEqual(["Targets", "Overview", "Pocket", "Transactions", "Reports", "Prices", "Settings"]);
+  it("are Spend, Targets, Overview, Pocket, Transactions, Reports, Prices and Settings, in that order", () => {
+    expect(MONEY_PLACES.map((p) => p.title)).toEqual(["Spend", "Targets", "Overview", "Pocket", "Transactions", "Reports", "Prices", "Settings"]);
   });
 
-  it("open the Budget's screen as Targets, the same screens as before, and Money's own Overview and Settings pages", () => {
+  it("open Money's own Spend page, the Budget's screen as Targets, the same screens as before, and Money's own Overview and Settings pages", () => {
     expect(MONEY_PLACES.map((p) => p.screen ?? `page:${p.page}`)).toEqual([
+      "page:",
       "ledger.budget",
       "page:overview",
       "pocket.home",
@@ -90,15 +92,15 @@ describe("Money's places", () => {
     expect(d.main.textContent).toContain("Money");
   });
 
-  it("still show Overview at /module/money, marked as current there too", async () => {
+  it("show Spend at /module/money, marked as current there, and Overview no longer", async () => {
     const d = await drawn("/module/money");
-    expect(d.current).toEqual(["Overview"]);
-    expect(moneyShell.pages.find((p) => p.path === "")?.component).toBe(moneyShell.pages.find((p) => p.path === "overview")?.component);
+    expect(d.current).toEqual(["Spend"]);
+    expect(d.main.querySelector("h1")?.textContent).toBe("Spend");
   });
 
   it("leave the raw data links out of the list of places", async () => {
     const d = await drawn("/module/money");
-    expect(d.desk).toEqual(["Targets", "Overview", "Pocket", "Transactions", "Reports", "Prices", "Settings"]);
+    expect(d.desk).toEqual(["Spend", "Targets", "Overview", "Pocket", "Transactions", "Reports", "Prices", "Settings"]);
     expect(d.aside.textContent).not.toContain("Raw data");
     expect(d.aside.querySelector('a[href^="/base/"]')).toBeNull();
   });
@@ -116,14 +118,13 @@ describe("Money's Settings", () => {
 });
 
 describe("Money's places on a phone", () => {
-  it("are one row of equal tabs, Targets then Look up, apart from the desk's", async () => {
+  it("are one row of equal tabs, Spend, Targets then Look up, apart from the desk's", async () => {
     const d = await drawn("/module/money/overview");
-    expect(d.tabs).toEqual(["Targets", "Look up"]);
+    expect(d.tabs).toEqual(["Spend", "Targets", "Look up"]);
     expect(d.desk).not.toContain("Look up");
   });
 
   it.each([
-    "/module/money",
     "/module/money/overview",
     "/module/money/look-up",
     "/module/money/settings",
@@ -140,6 +141,10 @@ describe("Money's places on a phone", () => {
 
   it("mark Targets, not Look up, as current on the Budget's screen", async () => {
     expect((await drawn("/app/ledger/budget")).tabCurrent).toEqual(["Targets"]);
+  });
+
+  it("mark Spend, not Look up, as current at /module/money", async () => {
+    expect((await drawn("/module/money")).tabCurrent).toEqual(["Spend"]);
   });
 });
 
@@ -228,5 +233,148 @@ describe("Look up", () => {
   it("with nothing yet, says so in words rather than zero amounts", async () => {
     const d = await drawn("/module/money/look-up");
     expect(figures(d.main)).toMatchObject({ Transactions: "None yet", Pocket: "None running", Accounts: "None yet", Recurring: "Nothing due", Rules: "None yet", Reports: "Nothing spent", Prices: "None yet" });
+  });
+});
+
+/** Pocket's documents, as its repo stores them. */
+const thisMonth = () => `${todayStr().slice(0, 7)}-01`;
+const allowanceDoc = (name: string, amount: number, over: Record<string, unknown> = {}) => ({ type: "pocket_allowance", title: "", name, period: "month", from: thisMonth(), to: "", amount, emoji: "", color: "", ...over });
+const spendDoc = (allowanceId: string, amount: number, label = "", date = todayStr()) => ({ type: "pocket_spend", title: "", allowanceId, amount, date, label });
+/** A day `n` days from today, as Core writes days. */
+const dayFrom = (n: number) => {
+  const d = new Date();
+  d.setDate(d.getDate() + n);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+};
+
+describe("Spend", () => {
+  const rowsOf = (main: Element) => [...main.querySelectorAll("[data-spend-allowance]")];
+  const rowNamed = (main: Element, name: string) => rowsOf(main).find((r) => r.querySelector("[data-spend-name]")?.textContent === name)!;
+  const click = async (el: Element) => {
+    act(() => (el as HTMLElement).click());
+    await wait(50);
+  };
+  const button = (root: ParentNode, name: string) => [...root.querySelectorAll("button")].find((b) => b.textContent?.replace(/\s+/g, " ").trim() === name);
+
+  it("shows each running Allowance with what is left, what was given, the days left counting today and how much that is a day", async () => {
+    // A custom span of three days, today counted: €10.00 left is €3.33 a day, rounded down.
+    const trip = await putDocument(allowanceDoc("Trip", 1_500, { period: "custom", from: todayStr(), to: dayFrom(2) }));
+    await putDocument(spendDoc(trip.id, 500));
+    const d = await drawn("/module/money");
+    const row = rowNamed(d.main, "Trip");
+    expect(squash(row.querySelector("[data-spend-left]")!.textContent!)).toBe(squash(eur(1_000)));
+    const facts = squash(row.querySelector("[data-spend-facts]")!.textContent!);
+    expect(facts).toContain(squash(`of ${eur(1_500)}`));
+    expect(facts).toContain("3daysleft");
+    expect(facts).toContain(squash(`${eur(333)} a day`));
+  });
+
+  it("says so on an Allowance's last day", async () => {
+    await putDocument(allowanceDoc("Today only", 900, { period: "custom", from: todayStr(), to: todayStr() }));
+    const d = await drawn("/module/money");
+    const facts = squash(rowNamed(d.main, "Today only").querySelector("[data-spend-facts]")!.textContent!);
+    expect(facts).toContain("Lastday");
+    expect(facts).not.toContain("daysleft");
+    expect(facts).toContain(squash(`${eur(900)} today`));
+  });
+
+  it("says an overspent Allowance ran out, in words, and shows no daily amount", async () => {
+    const a = await putDocument(allowanceDoc("Eating out", 1_000));
+    await putDocument(spendDoc(a.id, 1_250));
+    const d = await drawn("/module/money");
+    const row = rowNamed(d.main, "Eating out");
+    const facts = squash(row.querySelector("[data-spend-facts]")!.textContent!);
+    expect(facts).toContain("Ranout");
+    expect(facts).not.toContain("aday");
+    expect(squash(row.querySelector("[data-spend-left]")!.textContent!)).toBe(squash(eur(-250)));
+  });
+
+  it("lists only the running Allowances, not the ended or upcoming ones", async () => {
+    await putDocument(allowanceDoc("Now", 1_000));
+    await putDocument(allowanceDoc("Ended", 1_000, { period: "custom", from: dayFrom(-10), to: dayFrom(-1) }));
+    await putDocument(allowanceDoc("Later", 1_000, { period: "custom", from: dayFrom(1), to: dayFrom(5) }));
+    const d = await drawn("/module/money");
+    expect(rowsOf(d.main).map((r) => r.querySelector("[data-spend-name]")?.textContent)).toEqual(["Now"]);
+  });
+
+  it("opens an Allowance's Spends in place, with Edit and Spend on another day, and closes them again", async () => {
+    const a = await putDocument(allowanceDoc("Eating out", 30_000));
+    await putDocument(spendDoc(a.id, 1_250, "Pizza"));
+    const d = await drawn("/module/money");
+    const row = rowNamed(d.main, "Eating out");
+    const toggle = row.querySelector("button[aria-expanded]")!;
+    expect(toggle.getAttribute("aria-expanded")).toBe("false");
+    expect(row.textContent).not.toContain("Pizza");
+    await click(toggle);
+    expect(toggle.getAttribute("aria-expanded")).toBe("true");
+    const spends = row.querySelector("[data-spend-spends]")!;
+    expect(spends.id).toBe(toggle.getAttribute("aria-controls"));
+    expect(spends.textContent).toContain("Pizza");
+    expect(button(spends, "Edit")).toBeTruthy();
+    expect(button(spends, "Spend on another day")).toBeTruthy();
+    await click(toggle);
+    expect(row.querySelector("[data-spend-spends]")).toBeNull();
+  });
+
+  it("Spend on another day opens today's Spend form on that Allowance; Edit opens the Allowance's editor", async () => {
+    const a = await putDocument(allowanceDoc("Eating out", 30_000));
+    const d = await drawn("/module/money");
+    const row = rowNamed(d.main, "Eating out");
+    await click(row.querySelector("button[aria-expanded]")!);
+    await click(button(row, "Spend on another day")!);
+    let dialog = document.querySelector('[role="dialog"]')!;
+    expect(dialog.querySelector("h2")?.textContent).toBe("Spend");
+    expect(dialog.querySelector('[aria-label="Allowance"]')?.textContent).toContain(a.title || "Eating out");
+    expect(dialog.querySelector("#sp-date")).toBeTruthy();
+    act(() => document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })));
+    await wait(50);
+    await click(button(row, "Edit")!);
+    dialog = document.querySelector('[role="dialog"]')!;
+    expect(dialog.textContent).toContain("Edit allowance");
+  });
+
+  it("opens a Spend, tapped, to edit or delete it", async () => {
+    const a = await putDocument(allowanceDoc("Eating out", 30_000));
+    await putDocument(spendDoc(a.id, 1_250, "Pizza"));
+    const d = await drawn("/module/money");
+    const row = rowNamed(d.main, "Eating out");
+    await click(row.querySelector("button[aria-expanded]")!);
+    const pizza = [...row.querySelectorAll("[data-spend-spends] button")].find((b) => b.textContent?.includes("Pizza"))!;
+    await click(pizza);
+    const dialog = document.querySelector('[role="dialog"]')!;
+    expect(dialog.querySelector("h2")?.textContent).toBe("Edit spend");
+    expect((dialog.querySelector("#sp-label") as HTMLInputElement).value).toBe("Pizza");
+    expect(button(dialog, "Delete")).toBeTruthy();
+  });
+
+  it("with no Allowance running, offers New allowance", async () => {
+    await putDocument(allowanceDoc("Ended", 1_000, { period: "custom", from: dayFrom(-10), to: dayFrom(-1) }));
+    const d = await drawn("/module/money");
+    expect(rowsOf(d.main)).toEqual([]);
+    await click(button(d.main, "New allowance")!);
+    expect(document.querySelector('[role="dialog"]')?.textContent).toContain("New allowance");
+  });
+
+  it("on the desk, offers Transaction, Price and Receipt under Not Pocket?", async () => {
+    await putDocument(allowanceDoc("Eating out", 30_000));
+    const d = await drawn("/module/money");
+    const row = d.main.querySelector("[data-spend-not-pocket]")!;
+    expect(row.textContent).toContain("Not Pocket?");
+    expect([...row.querySelectorAll("button")].map((b) => b.textContent?.trim())).toEqual(["Transaction", "Price", "Receipt"]);
+    await click(button(row, "Receipt")!);
+    expect(document.querySelector('[role="dialog"]')?.textContent).toContain("receipt");
+  });
+
+  it("on a phone, has no Not Pocket? row: Capture offers them", async () => {
+    const desk = window.matchMedia;
+    window.matchMedia = ((q: string) => ({ matches: q.includes("max-width"), media: q, addEventListener: () => {}, removeEventListener: () => {} })) as unknown as typeof window.matchMedia;
+    try {
+      await putDocument(allowanceDoc("Eating out", 30_000));
+      const d = await drawn("/module/money");
+      expect(rowsOf(d.main)).toHaveLength(1);
+      expect(d.main.querySelector("[data-spend-not-pocket]")).toBeNull();
+    } finally {
+      window.matchMedia = desk;
+    }
   });
 });

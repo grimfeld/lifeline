@@ -295,7 +295,7 @@ for (const w of WIDTHS) {
     });
 
     test("the Money overview forecasts the rent and the salary", async ({ page }) => {
-      await open(page, "/module/money");
+      await open(page, "/module/money/overview");
       await expect(page.getByText("Upcoming bills").first()).toBeVisible();
       await expect(page.getByText("Ballintemple Lettings").first()).toBeVisible();
       await expect(page.getByText("Harbourside Physio").first()).toBeVisible();
@@ -304,7 +304,7 @@ for (const w of WIDTHS) {
     test("Ledger balances add up to the opening balances and the seeded Transactions", async ({ page }) => {
       // The seed has a fixed count of every Transaction, whatever the visit day,
       // so each balance is a known sum: opening balance + income − spending ± transfers.
-      await open(page, "/module/money");
+      await open(page, "/module/money/overview");
       for (const [account, balance] of [
         ["Current account", /^Current account\s*€5,079\.13$/],
         ["Savings", /^Savings\s*€7,163\.60$/],
@@ -348,7 +348,7 @@ for (const w of WIDTHS) {
         await expect(page.locator("main").getByText(/March 2027|Mar 2027/).first()).toBeVisible();
 
         // The month's budget: the rent is not yet due on the 10th, the phone bills leave a little over.
-        await open(page, "/module/money");
+        await open(page, "/module/money/overview");
         const budget = page.locator('[data-slot="card"]').filter({ has: page.getByText("Budget this month", { exact: true }) });
         for (const category of ["Rent", "Phone & internet"]) {
           const row = budget.getByRole("button").filter({ has: page.getByText(category, { exact: true }) });
@@ -889,7 +889,7 @@ for (const w of WIDTHS) {
     test("the key Overviews are arranged with more Cards, each showing the seeded life", async ({ page }) => {
       // What each shows, as text or (a cover, a grid cell) as its hover title.
       const overviews: [string, (string | RegExp)[], RegExp[]][] = [
-        ["/module/money", ["What's left", "Balances", /Semi-skimmed milk/], []],
+        ["/module/money/overview", ["What's left", "Balances", /Semi-skimmed milk/], []],
         ["/module/house", ["Chores due today", "Chores · 6 weeks"], []],
         ["/module/culture", ["Nightstand", "To watch", "To listen", "To play"], [/^Small Things Like These/, /^The Banshees of Inisherin/]],
         ["/module/progress", [/Resting heart rate/, "Recent sessions"], [MOOD_CELL]],
