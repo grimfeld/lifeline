@@ -12,7 +12,21 @@ Account's balance added up; none until you have an Account) and **Budget used** 
 this month against the sum of your Targets, or only what you spent when no Category has a
 Target). Under those come **Overview**, **Transactions**, **Pocket**, **Accounts**,
 **Recurring**, **Rules**, **Reports** and **Prices**, each a row that opens it. Accounts,
-Recurring and Rules open those tabs of Transactions. At the bottom, **Add transaction** opens
+Recurring and Rules open those tabs of Transactions. Each row shows one figure, worked out as
+you look and kept up to date:
+
+- **Overview**: this month's name.
+- **Transactions**: how many are uncategorized, or how many there are when none is.
+- **Pocket**: what is left across the Allowances running today (in red when overspent), or
+  "None running".
+- **Accounts**: how many Accounts you have, archived ones left out.
+- **Recurring**: when the next bill is due ("Due in 3 days", in red when overdue), or "Nothing
+  due".
+- **Rules**: how many Categorize rules you made.
+- **Reports**: what you spent this month, or "Nothing spent".
+- **Prices**: how many Products you track.
+
+A row with nothing to count says "None yet". At the bottom, **Add transaction** opens
 the form for a Transaction dated today, and **Settings** opens Money's Settings. Look up stays
 marked in the row on every place you reach from it.
 

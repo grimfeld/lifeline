@@ -91,4 +91,5 @@ export const pocketApp: AppManifest = {
 };
 
 export { ALLOWANCE, SPEND };
+export { usePocketGlance, type PocketGlance } from "./glance";
 export type { Allowance, Spend };
