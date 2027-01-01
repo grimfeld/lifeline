@@ -26,6 +26,16 @@ describe("ledgerGlanceOf", () => {
     expect(ledgerGlanceOf({ ...empty, accounts: [account("old", 900, true)] }, TODAY)).toMatchObject({ accounts: 0, netWorth: undefined });
   });
 
+  it("has net worth over the last 30 days, a point a day ending today, and none without an open Account", () => {
+    const g = ledgerGlanceOf({ ...empty, accounts: [account("a", 10_000), account("old", 900, true)], transactions: [tx({ kind: "income", accountId: "a", amount: 500, date: "2026-02-01" }), tx({ accountId: "a", amount: 2_000, date: "2026-03-01" }), tx({ accountId: "a", amount: 100, date: TODAY })] }, TODAY);
+    expect(g.netWorthTrend).toHaveLength(30);
+    expect(g.netWorthTrend?.[0]).toEqual({ date: "2026-02-09", cents: 10_500 });
+    expect(g.netWorthTrend?.find((p) => p.date === "2026-03-01")?.cents).toBe(8_500);
+    expect(g.netWorthTrend?.at(-1)).toEqual({ date: TODAY, cents: 8_400 });
+    expect(g.netWorthTrend?.at(-1)?.cents).toBe(g.netWorth);
+    expect(ledgerGlanceOf({ ...empty, accounts: [account("old", 900, true)] }, TODAY).netWorthTrend).toBeUndefined();
+  });
+
   it("counts every rule of the user's own, the vetoes too", () => {
     expect(ledgerGlanceOf({ ...empty, rules: [rule("Shop"), rule("PayPal", true)] }, TODAY).rules).toBe(2);
   });

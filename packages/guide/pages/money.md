@@ -65,6 +65,14 @@ shared over those days, rounded down to the cent). On an Allowance's last day it
 - At the desk, a **Not Pocket?** row at the bottom opens the forms for a **Transaction**, a
   **Price** or a **Receipt**. A phone has no such row: **+** (Capture) offers all three.
 
+**The month beside Spend, on the desk.** Next to the Allowances and the pad, Spend shows the
+month around them: your **net worth**, with a line of how it moved over the last 30 days and by
+how much ("Up €120.00 in 30 days"), and **Budget used**, the same two figures as Look up; then
+the **Upcoming bills** and **Budget this month** Cards, as Overview shows them. Each Card keeps
+its own size and scrolls inside it when long. With no Account yet there is no net worth and no
+bills; with no Targets, Budget used shows what you spent. In a narrow Window they sit under
+Spend. A phone doesn't show them on Spend: they are on **Look up**.
+
 **Overview** is Money's page of Cards: what Pocket says is left, this month's Budget, your
 balances and the upcoming bills, side by side. Move, resize, add or remove Cards as you like.
 
