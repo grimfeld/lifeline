@@ -144,7 +144,8 @@ const category = (id: string, target: number) => ({ id, type: "ledger_category",
 const spend = (amount: number, categoryId = "", accountId = "") => ({ type: "ledger_transaction", title: "", kind: "expense", date: todayStr(), amount, categoryId, accountId, payee: "Shop" });
 
 describe("Look up", () => {
-  const rows = (main: Element) => [...main.querySelectorAll("[data-look-up-places] a")].map((a) => [a.textContent!.replace(/\s+/g, " ").trim(), a.getAttribute("href")]);
+  const rows = (main: Element) => [...main.querySelectorAll("[data-look-up-places] a")].map((a) => [a.querySelector("[data-look-up-title]")?.textContent, a.getAttribute("href")]);
+  const figures = (main: Element) => Object.fromEntries([...main.querySelectorAll("[data-look-up-places] a")].map((a) => [a.querySelector("[data-look-up-title]")?.textContent, a.querySelector("[data-look-up-figure]")?.textContent]));
 
   it("lists the eight places in order, each opening what it names, with Accounts, Recurring and Rules opening those tabs of Transactions", async () => {
     const d = await drawn("/module/money/look-up");
@@ -188,5 +189,39 @@ describe("Look up", () => {
     const figures = d.main.querySelector("[data-look-up-figures]")!.textContent!.replace(/\s+/g, " ");
     expect(figures).not.toContain("Net worth");
     expect(figures).toMatch(/Budget used\s*€7\.00 spent/);
+  });
+
+  it("shows one figure beside each place, read off the Workspace's data, and keeps it live", async () => {
+    const month = new Date().toLocaleDateString(undefined, { month: "long" });
+    for (const d of [
+      account("Current", 100_000),
+      { ...account("Old", 0), archived: true },
+      category("food", 30_000),
+      spend(12_000, "food"),
+      spend(500),
+      { type: "ledger_rule", title: "", match: "Shop", mode: "contains", never: false, categoryId: "food", kind: "expense" },
+      { type: "pocket_allowance", title: "", name: "Eating out", period: "month", from: `${todayStr().slice(0, 7)}-01`, to: "", amount: 5_000 },
+      { type: "price_product", title: "Oat milk", dimension: "volume", unit: "l" },
+    ])
+      await putDocument(d);
+    const d = await drawn("/module/money/look-up");
+    expect(figures(d.main)).toEqual({
+      Overview: month,
+      Transactions: "1 uncategorized",
+      Pocket: "€50.00 left",
+      Accounts: "1",
+      Recurring: "Nothing due",
+      Rules: "1",
+      Reports: "€125.00 spent",
+      Prices: "1",
+    });
+    await putDocument(account("Savings", 0));
+    await wait(100);
+    expect(figures(d.main).Accounts).toBe("2");
+  });
+
+  it("with nothing yet, says so in words rather than zero amounts", async () => {
+    const d = await drawn("/module/money/look-up");
+    expect(figures(d.main)).toMatchObject({ Transactions: "None yet", Pocket: "None running", Accounts: "None yet", Recurring: "Nothing due", Rules: "None yet", Reports: "Nothing spent", Prices: "None yet" });
   });
 });

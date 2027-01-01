@@ -241,5 +241,6 @@ export const ledgerApp: AppManifest = {
 
 export { TRANSACTION, ACCOUNT, CATEGORY, SERIES, ALLOCATION, RULE };
 export { useLedgerGlance, type LedgerGlance } from "./glance";
+export { describeDueDay } from "./domain/recur";
 export { formatCents };
 export type { Transaction, LedgerAccount, LedgerCategory, Series, CategorizeRule };

@@ -1,7 +1,10 @@
 import { useMemo } from "react";
-import { todayStr } from "@lifeline/core";
-import { budgetUsed, netWorth, thisMonth } from "./domain/derive";
-import { useAccounts, useAllocations, useCategories, useTransactions } from "./data/repo";
+import { todayStr, type DateStr } from "@lifeline/core";
+import { budgetUsed, isUncategorized, netWorth, thisMonth } from "./domain/derive";
+import { openDues } from "./domain/recur";
+import { monthlyTotals } from "./domain/report";
+import type { Allocation, CategorizeRule, LedgerAccount, LedgerCategory, Series, Transaction } from "./domain/types";
+import { useAccounts, useAllocations, useCategories, useCategorizeRules, useSeries, useTransactions } from "./data/repo";
 
 /** What the Ledger says at a glance, in cents, for a Module to show (ADR 0100: the shell reads it, no App imports another). */
 export interface LedgerGlance {
@@ -9,20 +12,55 @@ export interface LedgerGlance {
   netWorth: number | undefined;
   /** This month's spending, the uncategorized too, against the sum of its Targets (0 with none), as the Budget totals it. */
   budget: { spent: number; target: number };
+  /** Every Transaction, and how many of them the user has not classified yet (the Register's quick filter). */
+  transactions: { count: number; uncategorized: number };
+  /** How many Accounts are open (not archived). */
+  accounts: number;
+  /** The first open Due's day (an overdue one first, as the Dues list reads); undefined when nothing is due. */
+  nextDue: DateStr | undefined;
+  /** How many Categorize rules the user made, the vetoes too. */
+  rules: number;
+  /** This month's spending, as Reports totals it. */
+  spent: number;
 }
 
-/** The Ledger's glance figures, worked out when read from its own derivations; nothing is stored. */
+/** What the glance is read from: the Ledger's own lists, as its repo hands them out. */
+export interface LedgerGlanceInput {
+  accounts: LedgerAccount[];
+  categories: LedgerCategory[];
+  allocations: Allocation[];
+  transactions: Transaction[];
+  rules: CategorizeRule[];
+  series: Series[];
+}
+
+/** The glance, worked out from the Ledger's own derivations; nothing is stored. */
+export function ledgerGlanceOf(input: LedgerGlanceInput, today: DateStr): LedgerGlance {
+  const { accounts, categories, allocations, transactions, rules, series } = input;
+  const month = thisMonth(today);
+  const open = accounts.filter((a) => !a.archived);
+  return {
+    netWorth: open.length ? netWorth(open, transactions) : undefined,
+    budget: budgetUsed(categories, allocations, transactions, month),
+    transactions: { count: transactions.length, uncategorized: transactions.filter(isUncategorized).length },
+    accounts: open.length,
+    nextDue: openDues(series, today)[0]?.date,
+    rules: rules.length,
+    spent: monthlyTotals(transactions, [month])[0]?.spent ?? 0,
+  };
+}
+
+/** The Ledger's glance figures, worked out when read and live as its Documents change. */
 export function useLedgerGlance(): LedgerGlance {
   const accounts = useAccounts();
   const categories = useCategories();
   const allocations = useAllocations();
   const transactions = useTransactions();
-  const month = thisMonth(todayStr());
-  return useMemo(() => {
-    const open = accounts.filter((a) => !a.archived);
-    return {
-      netWorth: open.length ? netWorth(open, transactions) : undefined,
-      budget: budgetUsed(categories, allocations, transactions, month),
-    };
-  }, [accounts, categories, allocations, transactions, month]);
+  const rules = useCategorizeRules();
+  const series = useSeries(transactions);
+  const today = todayStr();
+  return useMemo(
+    () => ledgerGlanceOf({ accounts, categories, allocations, transactions, rules, series }, today),
+    [accounts, categories, allocations, transactions, rules, series, today],
+  );
 }

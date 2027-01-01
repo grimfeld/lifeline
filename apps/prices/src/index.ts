@@ -150,4 +150,5 @@ export const pricesApp: AppManifest = {
 };
 
 export { LINE, PRODUCT, RECEIPT, SHOP };
+export { usePricesGlance, type PricesGlance } from "./glance";
 export type { Line, Product, Receipt, Shop };

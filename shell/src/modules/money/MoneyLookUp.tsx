@@ -2,8 +2,11 @@ import { useId, useState, type ComponentType, type ReactNode } from "react";
 import { Link } from "react-router";
 import { ChartLine, ChevronRight, HandCoins, Landmark, LayoutGrid, ListChecks, Plus, Repeat, Settings, Tag, Wallet } from "lucide-react";
 import { Button, cn, Page, PageHeader } from "@lifeline/ui";
-import { allCommands, screenRoute, screensOf } from "@lifeline/core";
-import { formatCents, useLedgerGlance } from "@lifeline/app-ledger";
+import { allCommands, screenRoute, screensOf, todayStr } from "@lifeline/core";
+import { formatCents, useLedgerGlance, type LedgerGlance } from "@lifeline/app-ledger";
+import { usePocketGlance } from "@lifeline/app-pocket";
+import { usePricesGlance } from "@lifeline/app-prices";
+import { lookUpFigure, type LookUpFigure } from "./lookUpFigure";
 
 type Icon = ComponentType<{ className?: string }>;
 
@@ -50,15 +53,18 @@ const rowClass = "hover:bg-accent focus-visible:ring-ring/50 flex min-h-9 items-
 /**
  * Money's Look up (spec #947): on a phone, the last of Money's tabs, and the
  * way to every place that isn't one. Net worth and Budget used on top, worked
- * out when read from the Ledger's own derivations; then each place to read;
+ * out when read from the Ledger's own derivations; then each place to read,
+ * each with one figure from its App's glance (`lookUpFigure`);
  * then Add transaction and Settings.
  */
 export function MoneyLookUp() {
   const placesId = useId();
+  const ledger = useLedgerGlance();
+  const glance = { today: todayStr(), ledger, pocket: usePocketGlance(), prices: usePricesGlance() };
   return (
     <Page>
       <PageHeader title="Look up" />
-      <LookUpFigures />
+      <LookUpFigures ledger={ledger} />
       <nav aria-labelledby={placesId} className="min-w-0">
         <h2 id={placesId} className="sr-only">
           Places
@@ -71,7 +77,10 @@ export function MoneyLookUp() {
             <li key={key} className="min-w-0">
               <Link to={href} className={rowClass}>
                 <Icon className="size-4 shrink-0" />
-                <span className="min-w-0 flex-1">{title}</span>
+                <span data-look-up-title className="min-w-0 flex-1">
+                  {title}
+                </span>
+                <RowFigure figure={lookUpFigure(key, glance)} />
                 <ChevronRight className="text-muted-foreground size-4 shrink-0" />
               </Link>
             </li>
@@ -84,8 +93,7 @@ export function MoneyLookUp() {
 }
 
 /** Net worth (none with no open Account yet) and Budget used (what was spent, with no Targets). */
-function LookUpFigures() {
-  const { netWorth, budget } = useLedgerGlance();
+function LookUpFigures({ ledger: { netWorth, budget } }: { ledger: LedgerGlance }) {
   return (
     <dl data-look-up-figures className="grid min-w-0 gap-2 cq-sm:grid-cols-2">
       {netWorth !== undefined && (
@@ -106,6 +114,19 @@ function LookUpFigures() {
         )}
       </Figure>
     </dl>
+  );
+}
+
+/** A row's figure, after its name: it never wraps or gets cut (ADR 0065); the name gives way instead. */
+function RowFigure({ figure }: { figure: LookUpFigure | undefined }) {
+  if (!figure) return null;
+  return (
+    <span
+      data-look-up-figure
+      className={cn("shrink-0 whitespace-nowrap tabular-nums", figure.tone === "muted" && "text-muted-foreground", figure.tone === "destructive" && "text-destructive")}
+    >
+      {figure.text}
+    </span>
   );
 }
 
