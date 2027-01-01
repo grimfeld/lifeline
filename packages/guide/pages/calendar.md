@@ -7,7 +7,9 @@ more — on one calendar, in five views. Reach it from the Hub's index, or the f
 
 On the desk the Calendar lists its places down the left of its Window: the five views, then
 **Events**, and **Settings** at the foot. The one you are on is marked. In a narrow Window they
-are a row above the view instead. On a phone, switch views from the menu under the title.
+are a row above the view instead. On a phone they are one row of seven tabs in the Phone dock,
+right above the Phone bar, with the view's controls (paging, **Today**, **Jump to date**) on the
+line above them; the title at the top names the view and its dates.
 
 - **Upcoming** — a list running down the days from the day in view: all-day items and
   Deadlines, then timed things by start, then the day's work, tickable in place. Empty days fold
@@ -20,9 +22,11 @@ are a row above the view instead. On a phone, switch views from the menu under t
   it a day and **↑** / **↓** a week.
 
 All views share one **day in view**: switching keeps it. Page with **‹** / **›**, jump back with
-**Today**, or pick a date (desk). On a phone, swipe sideways to page (not from the controls in
-the dock). The Calendar remembers the view you last used on each device; on first open a phone
-shows Upcoming and the desk Week. A link that names a view opens that view.
+**Today**, or pick a date with **Jump to date**. On a phone, swipe sideways to page (not from the
+controls in the dock); in Day, the strip of seven days above the hours picks a day. The Calendar
+remembers the view you last used on each device; on first open a phone shows Day and the desk
+Week. A phone that remembered a view before phones opened on Day opens on Day once, then
+remembers as before. A link that names a view opens that view.
 
 **Tag filter** — narrows every view to things with the Tags you pick. It never hides Time
 blocker bands. It holds as you move between the places.
@@ -235,7 +239,8 @@ so that it goes wherever the Event goes.
 - **Calendar subscriptions** — events from an iCal link, in its colour, read-only: a tap shows a
   small card, with nothing to edit.
 - **In a Module** — House shows a Calendar of its Chores only, in Month and Upcoming. A Module's
-  Calendar keeps its own view and day.
+  Calendar keeps its own view and day, and switches them from tabs in its header (on a phone, the
+  menu under its title).
 
 ## Capture
 
@@ -263,7 +268,7 @@ Through the Lifeline connector, Claude can:
 
 ## Tips
 
-- Use Upcoming on the phone for "what's next?", and Week at the desk for planning.
+- Use Day on the phone for "what's next?", and Week at the desk for planning.
 - A blocker is a guide, not a wall: you can still drop work over a band.
 - Done work keeps its blocks as a record of where the time went; they can be removed, not
   retimed.

@@ -1,7 +1,7 @@
 import { useId } from "react";
 import { Page, PageHeader, usePhone } from "@lifeline/ui";
 import { CALENDAR_FRESH_VIEW, CALENDAR_VIEWS, type CalendarView } from "@lifeline/core";
-import { remembered } from "./CalendarSurface";
+import { remembered } from "./calendarOpening";
 
 const titleOf = (v: CalendarView) => CALENDAR_VIEWS.find((x) => x.id === v)!.title;
 
@@ -13,7 +13,7 @@ const titleOf = (v: CalendarView) => CALENDAR_VIEWS.find((x) => x.id === v)!.tit
 export function CalendarSettings() {
   const isPhone = usePhone();
   const headingId = useId();
-  const last = remembered("general");
+  const last = remembered("general", isPhone);
   const device = isPhone ? "phone" : "desk";
   return (
     <Page>

@@ -41,8 +41,8 @@ test("the Calendar jumps to a picked day and shows it", { tag: "@also-phone" }, 
 test("on a phone a swipe pages the Calendar, and one starting on its controls does not", { tag: "@phone" }, async ({ page }) => {
   await page.goto("/calendar?view=week&d=2027-02-17");
   await workLocally(page);
-  const views = page.getByRole("button", { name: "Change view" });
-  await expect(views).toBeVisible();
+  const controls = page.getByRole("button", { name: "Today" });
+  await expect(controls).toBeVisible();
 
   // A finger moving left, quickly: down on `target`, up 120 px further left.
   const swipeLeft = (target: Locator) =>
@@ -53,7 +53,7 @@ test("on a phone a swipe pages the Calendar, and one starting on its controls do
     });
 
   // On the controls in the dock: the week stays.
-  await swipeLeft(views);
+  await swipeLeft(controls);
   await expect(page).toHaveURL(/[?&]d=2027-02-17/);
 
   // On the week itself: the next one.

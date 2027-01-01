@@ -1,12 +1,13 @@
 import { Suspense, useState, type ComponentType } from "react";
 import { Link, Navigate, Route, Routes, useLocation } from "react-router";
-import { cn, ScreenLoading, usePhone } from "@lifeline/ui";
+import { cn, PhoneDock, ScreenLoading, usePhone } from "@lifeline/ui";
 import { CALENDAR_PLACES, LEGACY_EVENTS_PATH, calendarPlaceHref, calendarPlaceOf, screenRoute, screensOf, type CalendarPlace } from "@lifeline/core";
 import { CalendarCheck, CalendarRange, Columns3, Grid3x3, List, Settings, Square } from "lucide-react";
 import { RouteBoundary } from "../components/ErrorBoundary";
 import { navRowClass } from "../modules/RawDataLinks";
 import { TabRow } from "../modules/handModule";
-import { CalendarSurface, openingView } from "./CalendarSurface";
+import { CalendarSurface } from "./CalendarSurface";
+import { openingView } from "./calendarOpening";
 import { CalendarSettings } from "./CalendarSettings";
 
 const ICONS: Record<CalendarPlace, ComponentType<{ className?: string }>> = {
@@ -41,8 +42,9 @@ interface PlaceLinkProps {
  *
  * The frame stays mounted from place to place, so it holds the Tag filter
  * across them, Events and Settings included; each view's link keeps the day in view,
- * which Events and Settings remember from the view they were opened from. On a phone it
- * draws no places yet: the view menu under the title stays.
+ * which Events and Settings remember from the view they were opened from. On a phone the
+ * places are one row of seven equal tabs in the Phone dock, above Core's
+ * Phone bar (ADR 0152).
  */
 export function CalendarPage() {
   const { pathname, search } = useLocation();
@@ -89,6 +91,15 @@ export function CalendarPage() {
             ))}
           </TabRow>
         )}
+        {isPhone && (
+          <PhoneDock slot="module">
+            <nav aria-label="Calendar" data-calendar-tabs className="bg-places-row places-focus flex gap-px px-1">
+              {links.map((l) => (
+                <PhoneTab key={l.place.id} {...l} />
+              ))}
+            </nav>
+          </PhoneDock>
+        )}
         <main className="min-h-0 min-w-0 flex-1 overflow-y-auto">
           <RouteBoundary>
             <Suspense fallback={<ScreenLoading />}>
@@ -132,3 +143,26 @@ function RowLink({ place, href, current }: PlaceLinkProps) {
   );
 }
 
+
+/**
+ * A place in the phone's row: one of seven equal tabs that never scroll, a
+ * thumb's 44 px and more at 360 px wide, its icon over its name (the
+ * reference's 10 px, so "Upcoming" is whole); cut with an ellipsis before the
+ * row would ever overflow (ADR 0065).
+ */
+function PhoneTab({ place, href, current }: PlaceLinkProps) {
+  const Icon = ICONS[place.id];
+  return (
+    <Link
+      to={href}
+      aria-current={current ? "page" : undefined}
+      className={cn(
+        "my-1 flex min-h-11 min-w-0 flex-1 basis-0 flex-col items-center justify-center gap-0.5 rounded-md text-2xs",
+        current ? "bg-sidebar-accent text-sidebar-accent-foreground font-medium" : "text-sidebar-muted-foreground",
+      )}
+    >
+      <Icon className="size-4" />
+      <span className="max-w-full min-w-0 truncate">{place.title}</span>
+    </Link>
+  );
+}
