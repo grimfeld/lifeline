@@ -3,7 +3,7 @@ import { CalendarPlus, ChevronDown, ChevronRight, Pencil, Plus, ReceiptText, Tag
 import { Button, cn, EmptyState, Input, Page, PageHeader, toast, toastWithUndo, ToggleGroup, ToggleGroupItem, useNarrow, usePhone } from "@lifeline/ui";
 import { addDays, allCommands, formatHuman, todayStr } from "@lifeline/core";
 import { AmountPad, usePadAmount, usePadKeys } from "@lifeline/parts";
-import { formatCents } from "@lifeline/app-ledger";
+import { formatCents, ImportStatementButton } from "@lifeline/app-ledger";
 import { WithDeskFigures } from "./MoneyDeskFigures";
 import { RenewCard, useRenewCard } from "./RenewCard";
 import { SpendAgain } from "./SpendAgain";
@@ -69,7 +69,11 @@ export function MoneySpend() {
   return (
     // On a phone the page is exactly the height above the Phone dock, a column: the Allowances take what the pad leaves and scroll there. Shorter than the pad and two rows, it overflows and the whole page scrolls, the pad with it.
     <Page data-spend-page width="wide" className={cn(phone && running.length > 0 && "flex h-full flex-col gap-3 pb-0")}>
-      <PageHeader title="Spend" />
+      {/* Import statement tops the page on the desk (spec #952), under the title where there is no room beside it; a phone finds it in Look up. */}
+      <div className={cn("flex min-w-0 flex-wrap items-center gap-2", phone && "contents")}>
+        <PageHeader title="Spend" className={cn(!phone && "flex-auto")} />
+        {!phone && <ImportStatementButton />}
+      </div>
       {/* Spend again heads Spend's column, level with the month's figures on the desk. */}
       <WithDeskFigures shown={!phone} top={running.length > 0 && <SpendAgain fallbackFocus={amountRef} className={cn(phone && "shrink-0")} />}>
         {running.length === 0 ? (

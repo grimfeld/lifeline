@@ -233,7 +233,9 @@ describe("with nothing waiting", () => {
     await seed(account, expense("Food"));
     await showWithToasts(<CategorizeScreen />);
     expect(await until(() => /Nothing imported yet/.test(document.body.textContent!))).toBe(true);
-    expect(await until(() => has("Import", "button"))).toBe(true);
+    expect(await until(() => emptyImport() !== undefined)).toBe(true);
+    await click(emptyImport()!);
+    expect(await until(() => document.body.textContent!.includes("Import into Checking"))).toBe(true);
   });
 
   it("with no Categories yet, offers New category", async () => {
@@ -258,9 +260,9 @@ describe("with nothing waiting", () => {
   it("once Import brings Transactions, keyboard focus goes to the one shown, not the page", async () => {
     await seed(account, expense("Food"));
     await showWithToasts(<CategorizeScreen />);
-    await until(() => has("Import", "button"));
-    control("Import", "button").focus();
-    await click(control("Import", "button"));
+    await until(() => emptyImport() !== undefined);
+    emptyImport()!.focus();
+    await click(emptyImport()!);
     await until(() => has("Cancel", "button"));
     // The import itself is the Import dialog's; what it brings lands in the ledger.
     const [accountId] = (await documentsOf("ledger_account")).map((d) => d.id);
@@ -271,6 +273,41 @@ describe("with nothing waiting", () => {
     await click(control("Cancel", "button"));
     expect(await until(() => shownPayee() === "Bakery")).toBe(true);
     expect(await until(() => document.activeElement === categoriesGroup())).toBe(true);
+  });
+});
+
+const importButtons = () => [...document.querySelectorAll<HTMLElement>("button")].filter((b) => b.textContent?.trim() === "Import statement");
+/** The one the empty state offers. */
+const emptyImport = () => importButtons().find((b) => b.closest("[data-categorize-empty]"));
+const headerImport = () => importButtons().find((b) => !b.closest("[data-categorize-empty]"));
+
+describe("Import statement (spec #952)", () => {
+  it("is at the top on the desk, and asks which Account", async () => {
+    await seed(account, { ...account, title: "Savings" }, expense("Food"), spend("Bakery", "2026-03-20", 1_250));
+    await showWithToasts(<CategorizeScreen />);
+    await until(() => shownPayee() === "Bakery");
+    expect(importButtons()).toHaveLength(1);
+    headerImport()!.focus();
+    await click(headerImport()!);
+    expect(await until(() => document.body.textContent!.includes("Which Account"))).toBe(true);
+    await click(control("Cancel", "button"));
+    expect(await until(() => document.activeElement === headerImport())).toBe(true);
+  });
+
+  it("is not at the top on a phone, but still offered with nothing waiting", async () => {
+    const desk = window.matchMedia;
+    window.matchMedia = ((q: string) => ({ matches: q.includes("max-width"), media: q, addEventListener: () => {}, removeEventListener: () => {} })) as unknown as typeof window.matchMedia;
+    try {
+      await seed(account, expense("Food"), spend("Bakery", "2026-03-20", 1_250));
+      await showWithToasts(<CategorizeScreen />);
+      await until(() => shownPayee() === "Bakery");
+      expect(importButtons()).toHaveLength(0);
+      await click(choices()[0]!);
+      expect(await until(() => emptyImport() !== undefined)).toBe(true);
+      expect(importButtons()).toHaveLength(1);
+    } finally {
+      window.matchMedia = desk;
+    }
   });
 });
 
