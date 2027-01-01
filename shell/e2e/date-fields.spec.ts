@@ -90,6 +90,8 @@ test("on the desk, a right-click on a Chore in Upcoming still opens its menu", a
   await page.goto(HOUSE_UPCOMING);
   await workLocally(page);
   await addChore(page, title);
+  // A Module's Calendar lists all its work: its quiet days have nothing on at all.
+  await expect(page.getByText(/ · nothing on$/).first()).toBeVisible();
   await page.getByText(title).click({ button: "right" });
   await expect(page.getByRole("menuitem", { name: "Move to day…" })).toBeVisible();
   await expect(page.getByRole("dialog", { name: title, exact: true }), "a right-click opens no Peek").toHaveCount(0);

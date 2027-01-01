@@ -2,6 +2,7 @@ import { expect } from "@playwright/test";
 import { test } from "./support/test";
 import { inCore } from "./support/core";
 import { dayFromToday } from "./support/date-picker";
+import { workLocally } from "./support/journal";
 
 /** Upcoming lists only what is scheduled (ADR 0151). */
 test("a Task with a day is absent from Upcoming until it is given an hour", async ({ page }) => {
@@ -9,8 +10,7 @@ test("a Task with a day is absent from Upcoming until it is given an hour", asyn
   const event = `Scheduled ${Date.now()}`;
   const today = dayFromToday(0);
   await page.goto("/calendar?view=upcoming");
-  const local = page.getByRole("button", { name: "Work locally" });
-  await local.waitFor({ timeout: 3000 }).then(() => local.click(), () => {});
+  await workLocally(page);
   const id = await inCore(
     page,
     async (core, a: { title: string; event: string; today: string }) => {
@@ -27,4 +27,12 @@ test("a Task with a day is absent from Upcoming until it is given an hour", asyn
   await inCore(page, async (core, a: { id: string; today: string }) => void (await core.addTimeBlock("tasks", a.id, a.today, { start: "14:00", end: "15:00" })), { id, today });
   await expect(page.getByRole("button", { name: title, exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: `Complete ${title}`, exact: true })).toBeVisible();
+});
+
+test("a day in view with nothing scheduled says so, and quiet days fold into one line", async ({ page }) => {
+  // Far from today and the seeded store's days: the day in view always shows, empty or not, as today does.
+  await page.goto("/calendar?view=upcoming&d=2031-03-12");
+  await workLocally(page);
+  await expect(page.getByRole("region", { name: "Wed 12 Mar 2031" }).getByText("Nothing scheduled", { exact: true })).toBeVisible();
+  await expect(page.getByText(/ · nothing scheduled$/).first()).toBeVisible();
 });
