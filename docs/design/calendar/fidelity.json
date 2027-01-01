@@ -1,0 +1,65 @@
+{
+  "reference": "reference.html",
+  "reference_view": "#place={place}&look={look}&theme={theme}",
+  "reference_scope": ".cal",
+  "looks": [
+    "pro",
+    "play"
+  ],
+  "themes": [
+    "dark",
+    "light"
+  ],
+  "viewports": {
+    "window": {
+      "width": 1000,
+      "height": 680
+    },
+    "full": {
+      "width": 1440,
+      "height": 900
+    },
+    "phone": {
+      "width": 400,
+      "height": 800
+    }
+  },
+  "settle_ms": 700,
+  "places": {
+    "day": {
+      "app": "/calendar?view=day"
+    },
+    "day-now": {},
+    "day-late": {},
+    "three-day": {
+      "app": "/calendar?view=3day"
+    },
+    "week": {
+      "app": "/calendar?view=week"
+    },
+    "week-fill": {},
+    "week-pick": {},
+    "month": {
+      "app": "/calendar?view=month"
+    },
+    "month-move": {},
+    "month-work": {},
+    "upcoming": {
+      "app": "/calendar?view=upcoming"
+    },
+    "events": {
+      "app": "/app/events"
+    },
+    "templates": {},
+    "blockers": {},
+    "settings": {},
+    "filter": {},
+    "unplaced": {},
+    "house-upcoming": {
+      "app": "/module/house/calendar?view=upcoming"
+    },
+    "house-month": {
+      "app": "/module/house/calendar?view=month"
+    }
+  }
+}
