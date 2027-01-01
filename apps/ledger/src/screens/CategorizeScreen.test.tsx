@@ -2,8 +2,8 @@
 import "fake-indexeddb/auto";
 import { act, type ReactElement } from "react";
 import { describe, expect, it, vi } from "vitest";
-import { documentsOf, getDocument, putDocument } from "@lifeline/core";
-import { click, control, has, peekTests, settle, showWithToasts, until } from "@lifeline/parts/testing";
+import { documentsOf, getDocument, patchDocument, putDocument } from "@lifeline/core";
+import { choose, click, control, has, peekTests, settle, showWithToasts, until } from "@lifeline/parts/testing";
 import { ledgerApp } from "../index";
 import { formatCents } from "../domain/money";
 import type { Transaction } from "../domain/types";
@@ -197,7 +197,8 @@ describe("Always for this payee", () => {
     const { bakery } = await inbox();
     await click(always()!);
     await click(choices()[0]!);
-    await until(() => shownPayee() === "Cinema");
+    // The next one shows as the filing lands; Undo once the rule is made too.
+    await until(() => has("Undo", "button"));
     await click(control("Undo", "button"));
     expect(await until(() => shownPayee() === "Bakery")).toBe(true);
     expect(await until(async () => (await rules()).length === 0)).toBe(true);
@@ -267,6 +268,104 @@ describe("Auto-categorize", () => {
     expect(await until(() => /Auto-categorize stopped after 1 of 3: offline/.test(status()))).toBe(true);
     expect(shownPayee()).toBe("Cinema");
     saves.fail = "";
+  });
+});
+
+describe("around the Transaction shown", () => {
+  it("Edit opens it in the Transaction dialog, and Rules goes to the Categorize rules", async () => {
+    await inbox();
+    expect([...document.querySelectorAll("a")].find((a) => a.textContent?.trim() === "Rules")?.getAttribute("href")).toBe("/app/ledger?tab=rules");
+    await click(control("Edit", "button"));
+    expect(await until(() => document.querySelector<HTMLInputElement>("#tx-payee")?.value === "Bakery")).toBe(true);
+    expect(has("Name PayPal payees", "button")).toBe(false);
+  });
+
+  it("offers Name PayPal payees for a payee the bank filed under PayPal, and only for one", async () => {
+    await seed(account, expense("Food"), spend("PAYPAL EUROPE S.A.R.L.", "2026-03-20", 1_250), spend("Bakery", "2026-03-10", 500));
+    await showWithToasts(<CategorizeScreen />);
+    await until(() => shownPayee().startsWith("PAYPAL"));
+    await click(control("Name PayPal payees", "button"));
+    expect(await until(() => /Name the PayPal payees/.test(document.body.textContent!))).toBe(true);
+    await click(control("Cancel", "button"));
+    await click(control("Skip", "button"));
+    await until(() => shownPayee() === "Bakery");
+    expect(has("Name PayPal payees", "button")).toBe(false);
+  });
+
+  it("shows a payee the PayPal sweep named at once, and moves focus on from the button that goes with the old name", async () => {
+    const [, , paypal] = await seed(account, expense("Food"), spend("PAYPAL EUROPE S.A.R.L.", "2026-03-20", 1_250));
+    await showWithToasts(<CategorizeScreen />);
+    await until(() => shownPayee().startsWith("PAYPAL"));
+    await click(control("Name PayPal payees", "button"));
+    await act(async () => void (await patchDocument(paypal!, { payee: "Spotify", paypalId: "PP1" })));
+    await click(control("Cancel", "button"));
+    expect(await until(() => shownPayee() === "Spotify")).toBe(true);
+    expect(has("Name PayPal payees", "button")).toBe(false);
+    expect(await until(() => document.activeElement === categoriesGroup())).toBe(true);
+  });
+
+  it("drops a Transaction given a Category in Edit, and moves focus on to the next one", async () => {
+    const { bakery, food } = await inbox();
+    await click(control("Edit", "button"));
+    await choose("Category", "Food");
+    await click(control("Save", "button"));
+    expect(await until(() => shownPayee() === "Cinema")).toBe(true);
+    expect(await categoryOf(bakery)).toBe(food);
+    expect(await until(() => document.activeElement === categoriesGroup())).toBe(true);
+  });
+
+  it("drops a Transaction deleted in Edit; with none left, focus goes to that", async () => {
+    await seed(account, expense("Food"), spend("Bakery", "2026-03-20", 1_250));
+    await showWithToasts(<CategorizeScreen />);
+    await until(() => shownPayee() === "Bakery");
+    await click(control("Edit", "button"));
+    await click(control("Delete", "button"));
+    expect(await until(() => /Nothing waiting|Nothing imported/.test(document.activeElement?.textContent ?? ""))).toBe(true);
+  });
+
+  it("keeps showing a Transaction Edit left uncategorized, though its new day puts another first", async () => {
+    const { bakery } = await inbox();
+    await click(control("Edit", "button"));
+    await act(async () => void (await patchDocument(bakery, { date: "2026-01-01" })));
+    await settle(50);
+    expect(shownPayee()).toBe("Bakery");
+  });
+});
+
+const rows = () => [...document.querySelectorAll<HTMLElement>("[data-categorize-list] button")];
+const marked = () => rows().filter((r) => r.getAttribute("aria-current") === "true").map((r) => r.textContent);
+
+describe("the waiting list at the desk", () => {
+  it("lists every waiting Transaction with its day and amount, the shown one marked", async () => {
+    await inbox();
+    expect(rows().map((r) => r.textContent)).toEqual([expect.stringMatching(/^Bakery/), expect.stringMatching(/^Cinema/), expect.stringMatching(/^Garage/)]);
+    expect(rows()[1]!.textContent).toContain(formatCents(2_000));
+    expect(marked()).toEqual([expect.stringMatching(/^Bakery/)]);
+  });
+
+  it("shows the one chosen, in place, with focus where Enter takes the suggestion or presses nothing; after it comes the newest waiting", async () => {
+    const { garage, fun } = await inbox();
+    await click(rows()[2]!);
+    expect(await until(() => shownPayee() === "Garage")).toBe(true);
+    expect(marked()).toEqual([expect.stringMatching(/^Garage/)]);
+    expect(rows().map((r) => r.textContent![0])).toEqual(["B", "C", "G"]);
+    // No suggestion for the Garage: the Categories as a group.
+    expect(document.activeElement).toBe(categoriesGroup());
+    await click(choices().find((c) => c.textContent!.startsWith("Fun"))!);
+    expect(await until(() => shownPayee() === "Bakery")).toBe(true);
+    expect(await categoryOf(garage)).toBe(fun);
+    expect(await until(() => rows().length === 2)).toBe(true);
+  });
+
+  it("is not there on a phone", async () => {
+    const desk = window.matchMedia;
+    window.matchMedia = ((q: string) => ({ matches: true, media: q, addEventListener: () => {}, removeEventListener: () => {} })) as unknown as typeof window.matchMedia;
+    try {
+      await inbox();
+      expect(document.querySelector("[data-categorize-list]")).toBeNull();
+    } finally {
+      window.matchMedia = desk;
+    }
   });
 });
 

@@ -110,6 +110,14 @@ Beside its name, how many wait (the ones you skipped too).
 - **Auto-categorize** files at once every waiting Transaction your rules or history know; the
   number on it says how many that is. Payees set to **never**, and those with nothing to go on,
   are left for you. It says what it did, and shows what still waits. It has no Undo.
+- **Edit** opens the Transaction shown in the Transaction dialog. One you give a Category or
+  delete there leaves Categorize, and the next one shows.
+- **Rules** goes to your Categorize rules, on **Transactions**.
+- For a payee the bank filed under PayPal, **Name PayPal payees** reads your PayPal activity
+  file and gives each such Transaction its merchant's name.
+- At a desk, every waiting Transaction is listed beside the one shown (below it in a narrow
+  Window), which is marked. Choose another to show it; after you file it, the newest waiting
+  comes next. A phone has no list.
 - With nothing waiting it says so, and offers **Import** (on your Account, or the Accounts tab
   when you have several). With no Categories yet it offers **New category**.
 - On a computer, the keys shown on the buttons work too: **Enter** takes the suggestion (with

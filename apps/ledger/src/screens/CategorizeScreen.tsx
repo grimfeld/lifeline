@@ -2,15 +2,18 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router";
 import { Button, Card, CardContent, Checkbox, cn, EmptyState, KeyHint, Label, Page, PageHeader, useNarrow, usePageKeys, usePhone } from "@lifeline/ui";
 import { formatHuman } from "@lifeline/core";
-import { Import, Plus, SkipForward, Wand2 } from "lucide-react";
-import { afterPick, afterSkip, afterUndo, choicesFor, FRESH, leftAfter, suggestionFor, sweepOf, waitingOf, type CategorizeState, type CategorizeSuggestion } from "../domain/categorize";
+import { Import, ListChecks, Pencil, Plus, SkipForward, Wand2 } from "lucide-react";
+import { afterPick, afterSkip, afterUndo, choicesFor, FRESH, leftAfter, showing, suggestionFor, sweepOf, waitingOf, type CategorizeState, type CategorizeSuggestion } from "../domain/categorize";
 import { formatCents } from "../domain/money";
 import { normalizePayee, payeeCategoryIndex } from "../domain/suggest";
-import { REGISTER_HREF, type LedgerAccount, type LedgerCategory, type Transaction } from "../domain/types";
+import { looksLikePaypal } from "../domain/paypal";
+import { REGISTER_HREF, RULES_HREF, type LedgerAccount, type LedgerCategory, type Transaction } from "../domain/types";
 import { categorizeTransaction, deleteRule, pinRule, useAccounts, useAllocations, useCategories, useCategorizeRules, useTransactions } from "../data/repo";
 import { autoCategorize } from "../data/autoCategorize";
 import { CategoryEditorDialog } from "../components/CategoryEditorDialog";
 import { ImportDialog } from "../components/ImportDialog";
+import { PaypalSweepDialog } from "../components/PaypalSweepDialog";
+import { TransactionEditorDialog } from "../components/TransactionEditorDialog";
 
 /** What the last act did, read out and shown under the Transaction; a pick offers Undo. */
 interface Result {
@@ -35,6 +38,10 @@ const nameOf = (t: Transaction) => t.payee || "This transaction";
  * a pick a Categorize rule too, and Auto-categorize files all it can at once
  * (`data/autoCategorize.ts`, as the Transactions banner does). After each act the keyboard
  * focus goes to what comes next, and the result is read out.
+ *
+ * Around it: Edit, Rules and, for a PayPal payee, Name PayPal payees; at the
+ * desk, every waiting Transaction listed beside, to choose from. What those
+ * change is read off the ledger, so it shows here at once.
  */
 export function CategorizeScreen() {
   const transactions = useTransactions();
@@ -52,6 +59,10 @@ export function CategorizeScreen() {
   const [always, setAlways] = useState(false);
   const [newCategory, setNewCategory] = useState(false);
   const [importing, setImporting] = useState<LedgerAccount | undefined>();
+  const [editing, setEditing] = useState<Transaction | undefined>();
+  const [namingPaypal, setNamingPaypal] = useState(false);
+  /** The Transaction a dialog was opened over, so focus isn't lost when what it changed takes it, or its button, away. */
+  const openedOver = useRef<string | null>(null);
   /**
    * Where the keyboard focus goes once the next draw is in: to whatever is shown ("next"), or to this Transaction once it is back (an Undo).
    * That is its suggested Category; with none, the Categories as a group, so that Enter presses none of them.
@@ -61,6 +72,8 @@ export function CategorizeScreen() {
 
   const waiting = useMemo(() => waitingOf(transactions, state), [transactions, state]);
   const shown = waiting[0];
+  /** The desk's list keeps the queue's own order: choosing one marks it where it stands. */
+  const listed = useMemo(() => waitingOf(transactions, { ...state, shown: undefined }), [transactions, state]);
   const index = useMemo(() => payeeCategoryIndex(transactions), [transactions]);
   const byAccount = useMemo(() => new Map(accounts.map((a) => [a.id, a])), [accounts]);
   const suggestion = useMemo(() => (shown ? suggestionFor(shown, index, rules) : null), [shown, index, rules]);
@@ -80,9 +93,38 @@ export function CategorizeScreen() {
     const want = focusAfter.current;
     if (!want || (want !== "next" && shown?.id !== want)) return;
     focusAfter.current = null;
+    focusNext();
+  }, [shown, waiting.length, result]);
+
+  useEffect(() => {
+    const over = openedOver.current;
+    if (!over || editing || namingPaypal) return;
+    // A tick later: the closing dialog hands focus back to its opener first.
+    const timer = setTimeout(() => {
+      const gone = shown?.id !== over;
+      if (gone) openedOver.current = null;
+      if (gone || document.activeElement === document.body) focusNext();
+    });
+    return () => clearTimeout(timer);
+  }, [editing, namingPaypal, shown, waiting.length]);
+
+  function focusNext() {
     const next = ["[data-categorize-suggested]", "[data-categorize-choices]", "[data-categorize-empty]"];
     next.map((s) => root.current?.querySelector<HTMLElement>(s)).find(Boolean)?.focus();
-  }, [shown, waiting.length, result]);
+  }
+
+  /** Before a dialog over the shown Transaction: it stays the one shown for as long as it waits, whatever the dialog changes about it. */
+  function holdShown(t: Transaction) {
+    openedOver.current = t.id;
+    setState((s) => showing(s, t.id));
+  }
+
+  /** A row of the desk's list. */
+  function choose(id: string) {
+    if (saving || id === shown?.id) return;
+    focusAfter.current = id;
+    setState((s) => showing(s, id));
+  }
 
   async function pick(t: Transaction, c: LedgerCategory) {
     if (saving) return;
@@ -183,112 +225,190 @@ export function CategorizeScreen() {
     );
 
   return (
-    <Page ref={root}>
+    <Page ref={root} width={phone ? "reading" : "wide"}>
       <div className="grid gap-1">
         <PageHeader title="Categorize" />
         <p className="text-muted-foreground text-sm tabular-nums">{waiting.length} waiting</p>
       </div>
 
-      {shown ? (
-        <>
-          <Card data-categorize-card className="py-4">
-            <CardContent className="grid gap-1 px-4">
-              <div className="flex items-baseline gap-3">
-                <p data-categorize-payee className="min-w-0 flex-1 text-lg font-medium">
-                  {nameOf(shown)}
-                </p>
-                <span className={cn("shrink-0 text-lg font-medium whitespace-nowrap tabular-nums", shown.kind === "income" && "text-success")}>
-                  {shown.kind === "income" ? "+" : "−"}
-                  {formatCents(shown.amount)}
-                </span>
-              </div>
-              <p className="text-muted-foreground text-sm">
-                {formatHuman(shown.date)}
-                {byAccount.get(shown.accountId) && <> · {byAccount.get(shown.accountId)!.title}</>}
-              </p>
-              {shown.note && <p className="text-sm">{shown.note}</p>}
-              <p className="text-muted-foreground text-sm">{whyOf(suggestion, suggested, shown, categories)}</p>
-            </CardContent>
-          </Card>
+      {/* The list sits beside only while the page itself has room for both (24rem and 18rem), and below otherwise: a Window's width counts Money's places too, so a breakpoint would crush the Transaction. */}
+      <div className="flex flex-wrap items-start gap-4">
+        <div className="grid min-w-0 flex-[999_1_24rem] gap-4">
+          {shown ? (
+            <>
+              <Card data-categorize-card className="py-4">
+                <CardContent className="grid gap-1 px-4">
+                  <div className="flex items-baseline gap-3">
+                    <p data-categorize-payee className="min-w-0 flex-1 text-lg font-medium">
+                      {nameOf(shown)}
+                    </p>
+                    <Amount t={shown} className="text-lg" />
+                  </div>
+                  <p className="text-muted-foreground text-sm">
+                    {formatHuman(shown.date)}
+                    {byAccount.get(shown.accountId) && <> · {byAccount.get(shown.accountId)!.title}</>}
+                  </p>
+                  {shown.note && <p className="text-sm">{shown.note}</p>}
+                  <p className="text-muted-foreground text-sm">{whyOf(suggestion, suggested, shown, categories)}</p>
+                </CardContent>
+              </Card>
 
-          {choices.length > 0 && normalizePayee(shown.payee) && (
-            <Label data-categorize-always className="min-h-11 w-fit">
-              <Checkbox checked={always} disabled={saving} onCheckedChange={(v) => setAlways(v === true)} />
-              Always for this payee
-            </Label>
-          )}
+              {choices.length > 0 && normalizePayee(shown.payee) && (
+                <Label data-categorize-always className="min-h-11 w-fit">
+                  <Checkbox checked={always} disabled={saving} onCheckedChange={(v) => setAlways(v === true)} />
+                  Always for this payee
+                </Label>
+              )}
 
-          {choices.length > 0 ? (
-            <div data-categorize-choices role="group" aria-label="Categories" tabIndex={-1} className="focus-visible:ring-ring/50 grid gap-2 rounded-lg outline-none focus-visible:ring-[3px] cq-sm:grid-cols-2">
-              {choices.map((c) => {
-                const first = c.id === suggested;
-                const at = others.indexOf(c);
-                const key = phone ? undefined : first ? "Enter" : at < 9 ? String(at + 1) : undefined;
-                return (
-                  <button
-                    key={c.id}
-                    type="button"
-                    data-categorize-suggested={first || undefined}
-                    aria-keyshortcuts={key}
-                    disabled={saving}
-                    onClick={() => void pick(shown, c)}
-                    className={cn(
-                      "focus-visible:ring-ring/50 flex min-h-11 items-center gap-3 rounded-lg border px-3 py-2 text-left text-sm outline-none focus-visible:ring-[3px] disabled:opacity-50",
-                      first ? "bg-primary text-primary-foreground hover:bg-primary/90 border-transparent py-3 text-base cq-sm:col-span-2" : "hover:bg-accent",
-                    )}
-                  >
-                    <span className="min-w-0 flex-1">
-                      <span className="block font-medium">{c.title}</span>
-                      {first && <span className="block text-xs">Suggested</span>}
-                    </span>
-                    <LeftFigure left={left.get(c.id)} kind={shown.kind} onPrimary={first} />
-                    {key && <KeyHint className={first ? undefined : "text-muted-foreground"}>{key}</KeyHint>}
-                  </button>
-                );
-              })}
-            </div>
-          ) : (
-            <EmptyState
-              action={
-                <Button onClick={() => setNewCategory(true)}>
-                  <Plus /> New category
+              {/* The Categories go two to a row only where this column, narrower beside the list, has room for two names and their figures. */}
+              {choices.length > 0 ? (
+                <div data-categorize-choices role="group" aria-label="Categories" tabIndex={-1} className="focus-visible:ring-ring/50 grid grid-cols-[repeat(auto-fill,minmax(min(100%,18rem),1fr))] gap-2 rounded-lg outline-none focus-visible:ring-[3px]">
+                  {choices.map((c) => {
+                    const first = c.id === suggested;
+                    const at = others.indexOf(c);
+                    const key = phone ? undefined : first ? "Enter" : at < 9 ? String(at + 1) : undefined;
+                    return (
+                      <button
+                        key={c.id}
+                        type="button"
+                        data-categorize-suggested={first || undefined}
+                        aria-keyshortcuts={key}
+                        disabled={saving}
+                        onClick={() => void pick(shown, c)}
+                        className={cn(
+                          "focus-visible:ring-ring/50 flex min-h-11 items-center gap-3 rounded-lg border px-3 py-2 text-left text-sm outline-none focus-visible:ring-[3px] disabled:opacity-50",
+                          first ? "bg-primary text-primary-foreground hover:bg-primary/90 border-transparent py-3 text-base col-span-full" : "hover:bg-accent",
+                        )}
+                      >
+                        <span className="min-w-0 flex-1">
+                          <span className="block font-medium">{c.title}</span>
+                          {first && <span className="block text-xs">Suggested</span>}
+                        </span>
+                        <LeftFigure left={left.get(c.id)} kind={shown.kind} onPrimary={first} />
+                        {key && <KeyHint className={first ? undefined : "text-muted-foreground"}>{key}</KeyHint>}
+                      </button>
+                    );
+                  })}
+                </div>
+              ) : (
+                <EmptyState
+                  action={
+                    <Button onClick={() => setNewCategory(true)}>
+                      <Plus /> New category
+                    </Button>
+                  }
+                >
+                  No {shown.kind === "income" ? "income" : "expense"} Categories yet. Make one to file this under.
+                </EmptyState>
+              )}
+
+              <div className="flex flex-wrap gap-2">
+                <Button variant="outline" size={narrow ? "touch" : "default"} className={cn(narrow && "flex-1")} aria-keyshortcuts={phone ? undefined : "S"} onClick={() => skip(shown)}>
+                  <SkipForward /> Skip
+                  {!phone && <KeyHint className="text-muted-foreground">S</KeyHint>}
                 </Button>
-              }
-            >
-              No {shown.kind === "income" ? "income" : "expense"} Categories yet. Make one to file this under.
+                <Button variant="outline" size={narrow ? "touch" : "default"} className={cn(narrow && "flex-1")} disabled={saving} onClick={() => void sweepInbox()}>
+                  <Wand2 /> Auto-categorize ({sweep.filings.length})
+                </Button>
+                <Button
+                  variant="outline"
+                  size={narrow ? "touch" : "default"}
+                  className={cn(narrow && "flex-1")}
+                  onClick={() => {
+                    holdShown(shown);
+                    setEditing(shown);
+                  }}
+                >
+                  <Pencil /> Edit
+                </Button>
+                <Button variant="outline" size={narrow ? "touch" : "default"} className={cn(narrow && "flex-1")} asChild>
+                  <Link to={RULES_HREF}>
+                    <ListChecks /> Rules
+                  </Link>
+                </Button>
+                {!shown.paypalId && looksLikePaypal(shown.payee) && (
+                  <Button
+                    variant="outline"
+                    size={narrow ? "touch" : "default"}
+                    className={cn(narrow && "flex-1")}
+                    onClick={() => {
+                      holdShown(shown);
+                      setNamingPaypal(true);
+                    }}
+                  >
+                    <Wand2 /> Name PayPal payees
+                  </Button>
+                )}
+              </div>
+            </>
+          ) : (
+            <EmptyState data-categorize-empty tabIndex={-1} className="outline-none" action={importAction}>
+              {transactions.length === 0 ? "Nothing imported yet. Import a bank statement, and what it brings waits here for a Category." : "Nothing waiting: every Transaction has a Category."}
             </EmptyState>
           )}
 
-          <div className="flex flex-wrap gap-2">
-            <Button variant="outline" size={narrow ? "touch" : "default"} className={cn(narrow && "flex-1")} aria-keyshortcuts={phone ? undefined : "S"} onClick={() => skip(shown)}>
-              <SkipForward /> Skip
-              {!phone && <KeyHint className="text-muted-foreground">S</KeyHint>}
-            </Button>
-            <Button variant="outline" size={narrow ? "touch" : "default"} className={cn(narrow && "flex-1")} disabled={saving} onClick={() => void sweepInbox()}>
-              <Wand2 /> Auto-categorize ({sweep.filings.length})
-            </Button>
+          <div className="flex min-h-11 items-center gap-2 text-sm">
+            <p role="status" className={cn("min-w-0 flex-1", result?.failed && "text-destructive")}>
+              {result?.text}
+            </p>
+            {result?.undo && (
+              <Button variant="outline" size={narrow ? "touch" : "sm"} onClick={() => void undo(result.undo!, result.ruleId)}>
+                Undo
+              </Button>
+            )}
           </div>
-        </>
-      ) : (
-        <EmptyState data-categorize-empty tabIndex={-1} className="outline-none" action={importAction}>
-          {transactions.length === 0 ? "Nothing imported yet. Import a bank statement, and what it brings waits here for a Category." : "Nothing waiting: every Transaction has a Category."}
-        </EmptyState>
-      )}
+        </div>
 
-      <div className="flex min-h-11 items-center gap-2 text-sm">
-        <p role="status" className={cn("min-w-0 flex-1", result?.failed && "text-destructive")}>
-          {result?.text}
-        </p>
-        {result?.undo && (
-          <Button variant="outline" size={narrow ? "touch" : "sm"} onClick={() => void undo(result.undo!, result.ruleId)}>
-            Undo
-          </Button>
-        )}
+        {!phone && shown && <WaitingList waiting={listed} shown={shown.id} onChoose={choose} />}
       </div>
 
       <CategoryEditorDialog open={newCategory} onOpenChange={setNewCategory} initialKind={shown?.kind === "income" ? "income" : "expense"} />
       {importing && <ImportDialog open onOpenChange={(o) => !o && setImporting(undefined)} account={importing} />}
+      {editing && <TransactionEditorDialog open onOpenChange={(o) => !o && setEditing(undefined)} transaction={editing} />}
+      {namingPaypal && <PaypalSweepDialog open onOpenChange={setNamingPaypal} />}
     </Page>
+  );
+}
+
+/** The amount as Categorize writes it: signed by its kind, whole on one line, income in its colour. */
+function Amount({ t, className }: { t: Transaction; className?: string }) {
+  return (
+    <span className={cn("shrink-0 font-medium whitespace-nowrap tabular-nums", t.kind === "income" && "text-success", className)}>
+      {t.kind === "income" ? "+" : "−"}
+      {formatCents(t.amount)}
+    </span>
+  );
+}
+
+/** Every waiting Transaction, beside the shown one at the desk; choosing one shows it. */
+function WaitingList({ waiting, shown, onChoose }: { waiting: Transaction[]; shown: string; onChoose: (id: string) => void }) {
+  return (
+    <section data-categorize-list aria-labelledby="categorize-waiting" className="grid min-w-0 flex-[1_1_18rem] gap-2">
+      <h2 id="categorize-waiting" className="text-muted-foreground text-sm font-medium">
+        Waiting
+      </h2>
+      <ul className="grid gap-1 p-1 cq-md:max-h-128 cq-md:overflow-y-auto">
+        {waiting.map((t) => (
+          <li key={t.id}>
+            <button
+              type="button"
+              aria-current={t.id === shown ? "true" : undefined}
+              onClick={() => onChoose(t.id)}
+              className={cn(
+                "hover:bg-accent focus-visible:ring-ring/50 flex min-h-11 w-full items-baseline gap-3 rounded-lg border px-3 py-2 text-left text-sm outline-none focus-visible:ring-[3px]",
+                t.id === shown && "bg-accent border-input",
+              )}
+            >
+              <span className="min-w-0 flex-1">
+                <span className="block font-medium">{nameOf(t)}</span>
+                <span className="block text-xs">{formatHuman(t.date)}</span>
+              </span>
+              <Amount t={t} />
+            </button>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 

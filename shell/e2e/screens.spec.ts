@@ -96,7 +96,7 @@ async function categorizeLongest(page: Page) {
   );
   const card = page.locator("main [data-categorize-card]");
   await expect(card).toContainText("Longest payee");
-  const amounts = page.locator("main [data-categorize-card] .tabular-nums, main [data-categorize-choices] .tabular-nums");
+  const amounts = page.locator("main [data-categorize-card] .tabular-nums, main [data-categorize-choices] .tabular-nums, main [data-categorize-list] .tabular-nums");
   for (const amount of await amounts.all()) {
     const box = (await amount.boundingBox())!;
     const line = await amount.evaluate((el) => parseFloat(getComputedStyle(el).lineHeight));

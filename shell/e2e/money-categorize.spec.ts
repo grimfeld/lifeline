@@ -25,16 +25,17 @@ test("files one Transaction, skips one and files one by its key", async ({ page 
     undefined,
   );
   const main = page.locator("main");
-  await expect(main.getByText("E2E Bakery", { exact: true })).toBeVisible();
+  // The payee of the one shown: the desk lists every waiting one beside it.
+  const shown = main.locator("[data-categorize-payee]");
+  await expect(shown).toHaveText("E2E Bakery");
 
   await main.getByRole("group", { name: "Categories" }).getByRole("button", { name: /^E2E Food/ }).click();
-  await expect(main.getByText("E2E Cinema", { exact: true })).toBeVisible();
+  await expect(shown).toHaveText("E2E Cinema");
   await expect(main.getByRole("status")).toContainText("Filed E2E Bakery under E2E Food");
 
   await main.getByRole("button", { name: "Skip" }).click();
   await expect(main.getByRole("status")).toContainText("Skipped E2E Cinema");
-  await expect(main.getByText("E2E Garage", { exact: true })).toBeVisible();
-  await expect(main.getByText("E2E Cinema", { exact: true })).toBeHidden();
+  await expect(shown).toHaveText("E2E Garage");
 
   const categoryOf = (id: string) => inCore(page, async (core, docId: string) => ((await core.getDocument(docId)) as unknown as { categoryId: string }).categoryId, id);
   expect(await categoryOf(ids.bakery)).toBe(ids.food);
