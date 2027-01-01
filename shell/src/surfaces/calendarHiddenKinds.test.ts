@@ -11,7 +11,7 @@ import type { CalendarKind } from "@lifeline/core";
 /** The store as a fresh page load finds it: nothing in memory, only what the device kept. */
 const reload = async () => {
   vi.resetModules();
-  return import("./calendarFilter");
+  return import("./calendarHiddenKinds");
 };
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;

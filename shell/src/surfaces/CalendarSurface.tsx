@@ -34,7 +34,7 @@ import {
 } from "@lifeline/core";
 import { ChevronDown, ChevronLeft, ChevronRight } from "lucide-react";
 import { calendarView, remember } from "./calendarOpening";
-import { useHiddenKinds } from "./calendarFilter";
+import { useHiddenKinds } from "./calendarHiddenKinds";
 import { CalendarFilter, useHeldKinds, useShownHidden } from "./CalendarFilter";
 import { ScheduleView } from "./ScheduleView";
 import { MonthView } from "./MonthView";

@@ -5,7 +5,7 @@ import { inCore } from "./support/core";
 /**
  * The general Calendar's Filter: a switch for each kind of item, kept on this
  * device. Which kind an item is, and what the device keeps, are
- * `calendarKinds.test.ts`'s and `calendarFilter.test.ts`'s.
+ * `calendarKinds.test.ts`'s and `calendarHiddenKinds.test.ts`'s.
  */
 
 async function workLocally(page: Page) {
@@ -58,4 +58,25 @@ test("a kind switched off in Filter leaves every view, and stays off after a rel
   await expect(filter.getByRole("checkbox", { name: "Events", exact: true })).toBeChecked();
   await filter.getByRole("button", { name: "Done" }).click();
   await expect(win(page).getByText(event, { exact: true })).toBeVisible();
+});
+
+test("the Calendar's Settings show Filter's switches, and switching place keeps them", async ({ page }) => {
+  await page.goto("/calendar/settings");
+  await workLocally(page);
+  const events = win(page).getByRole("checkbox", { name: "Events", exact: true });
+  await expect(events).toBeChecked();
+  await events.click();
+  await expect(events).not.toBeChecked();
+
+  const places = win(page).getByRole("navigation", { name: "Calendar" });
+  await places.getByRole("link", { name: "Week", exact: true }).click();
+  await win(page).getByRole("button", { name: "Filter, on", exact: true }).click();
+  const filter = page.getByRole("dialog", { name: "Filter" });
+  await expect(filter.getByRole("checkbox", { name: "Events", exact: true })).not.toBeChecked();
+  await filter.getByRole("checkbox", { name: "Tasks", exact: true }).click();
+  await filter.getByRole("button", { name: "Done" }).click();
+
+  await places.getByRole("link", { name: "Settings", exact: true }).click();
+  await expect(events).not.toBeChecked();
+  await expect(win(page).getByRole("checkbox", { name: "Tasks", exact: true })).not.toBeChecked();
 });
