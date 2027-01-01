@@ -26,30 +26,20 @@
   },
   "settle_ms": 700,
   "places": {
-    "day": {
-      "app": "/calendar?view=day"
-    },
+    "day": {},
     "day-now": {},
     "day-late": {},
-    "three-day": {
-      "app": "/calendar?view=3day"
-    },
-    "week": {
-      "app": "/calendar?view=week"
-    },
+    "three-day": {},
+    "week": {},
     "week-fill": {},
     "week-pick": {},
-    "month": {
-      "app": "/calendar?view=month"
-    },
+    "month": {},
     "month-move": {},
     "month-work": {},
     "upcoming": {
       "app": "/calendar?view=upcoming"
     },
-    "events": {
-      "app": "/app/events"
-    },
+    "events": {},
     "templates": {},
     "blockers": {},
     "settings": {},
@@ -61,5 +51,12 @@
     "house-month": {
       "app": "/module/house/calendar?view=month"
     }
+  },
+  "app": {
+    "serve": "VITE_DEMO=1 pnpm exec vite build --outDir dist/fidelity --emptyOutDir --logLevel warn && pnpm exec vite preview --outDir dist/fidelity --port 4317 --strictPort",
+    "cwd": "shell",
+    "url": "http://localhost:4317",
+    "timeout": 300,
+    "scope": "main"
   }
 }
