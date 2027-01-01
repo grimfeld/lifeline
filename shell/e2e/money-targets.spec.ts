@@ -80,7 +80,8 @@ test("uncategorized spending leads to Categorize", async ({ page }) => {
   const main = page.locator("main");
   await main.getByRole("link", { name: /Uncategorized spending/ }).click();
   await expect(page).toHaveURL(/\/app\/ledger\/categorize$/);
-  await expect(main.locator("[data-categorize-payee]")).toHaveText("Market stall");
+  // In the waiting list, not the one shown: the store may hold another of today's.
+  await expect(main.locator("[data-categorize-list]")).toContainText("Market stall");
 
   // The Transactions place still opens filtered at its own address.
   await page.goto("/app/ledger?uncategorized=1");
