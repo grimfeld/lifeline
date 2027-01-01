@@ -36,7 +36,8 @@ Money opens on **Spend**: every Allowance running today, each with what is left,
 it ("of €300.00"), the days left counting today, and how much that is a day (what is left
 shared over those days, rounded down to the cent). On an Allowance's last day it says
 **Last day** and what is left for today; when you've spent more than you gave it, it says
-**Ran out** and shows no daily amount. Ended and upcoming Allowances are on Pocket, not here.
+**Ran out** and shows no daily amount. Ended and upcoming Allowances are on Pocket; those you can
+renew are also offered here (below).
 
 - **Key in what you spent** on the pad, then tap the Allowance it came from. The pad fills the
   cents from the right, as a till does: 1, 2, 5, 0 reads €12.50. **00** adds two zeros, and the
@@ -70,6 +71,16 @@ balances and the upcoming bills, side by side. Move, resize, add or remove Cards
 
 **Settings** holds Money's raw data: a link to each kind of thing Money keeps (Transactions,
 Accounts, Categories, Allowances, Products, Receipts…), which opens it as a table in the Bases.
+
+### Renewing on Spend
+
+When an Allowance has ended and can be renewed, Spend shows an **Ended allowances** Card under the
+running ones (also when none is running, beside **New allowance**), the most recently ended first.
+**Renew** makes the Allowance's next week, month or year, with the same name, amount and face, as
+on Pocket; **Renew all**, there when several are listed, renews every one. Custom spans don't
+renew, and nothing is renewed twice. The new Allowance, when running, joins the list ready to
+take an amount, and focus moves to it. One that has itself already ended stays in the Card, to
+renew again. With nothing to renew, there is no Card.
 
 ## Ledger
 
