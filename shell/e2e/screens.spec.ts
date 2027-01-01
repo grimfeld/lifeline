@@ -1572,12 +1572,6 @@ async function timeListOpen(page: Page) {
 }
 
 /**
- * An empty hour of the Schedule opens the Event dialog there (#539), a very long
- * title typed: the Form, then "Or place here" with the seeded long-named Blocker
- * template and unplaced work, full screen on a phone and centred on the desk.
- */
-const QUICK_ADD_DAY = "2031-01-06";
-/**
  * The Calendar's Filter, open over the Week (a sheet on a phone), with the
  * seed's longest Tag chosen: a long Tag wraps, and the kind switches and the
  * pinned Done and Clear stay inside the panel.
@@ -1592,6 +1586,12 @@ async function calendarFilterOpen(page: Page) {
   await expect(filter.getByRole("button", { name: "Clear", exact: true })).toBeVisible();
 }
 
+/**
+ * An empty hour of the Schedule opens the Event dialog there (#539), a very long
+ * title typed: the Form, then "Or place here" with the seeded long-named Blocker
+ * template and unplaced work, full screen on a phone and centred on the desk.
+ */
+const QUICK_ADD_DAY = "2031-01-06";
 async function quickAddOpen(page: Page) {
   await workLocally(page);
   // A day far ahead, clear of the seeded Events, so the tap lands on an empty hour.
