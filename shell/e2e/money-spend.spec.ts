@@ -102,9 +102,33 @@ test("on a phone, four Allowances and the whole pad fit above the Phone dock, an
   const padBox = (await pad.boundingBox())!;
   expect(padBox.y + padBox.height).toBeLessThanOrEqual(dock!.y + 1);
   expect(dock!.y - (padBox.y + padBox.height)).toBeLessThan(24);
+  // The pad covers none of them: the last row ends above its top.
+  const last = (await rows.last().boundingBox())!;
+  expect(last.y + last.height).toBeLessThanOrEqual(padBox.y);
 
   await key(page, ["4", "00"]);
   await rows.filter({ hasText: "Coffee" }).getByRole("button").first().click();
   await expect(page.locator("[data-sonner-toast]").filter({ hasText: "Coffee: €296.00 left" })).toBeVisible();
   await expect(page.locator("[data-pad-amount]")).toHaveText("€0.00");
+});
+
+test("on a short phone screen the pad is not pinned, and an Allowance can be tapped", { tag: "@phone" }, async ({ page }) => {
+  // A phone on its side: too short for the pad and the Allowances both, so the page scrolls as one.
+  await page.setViewportSize({ width: 667, height: 375 });
+  await page.goto("/module/money");
+  await workLocally(page);
+  await allowances(page, ["Eating out", "Coffee", "Groceries", "Transport"]);
+  const rows = page.locator("main [data-spend-allowance]");
+  await expect(rows).toHaveCount(4);
+
+  await rows.first().getByRole("button").first().click();
+  await expect(rows.first().locator("[data-spend-spends]")).toBeVisible();
+
+  // The last one, scrolled to, is above the pad, not under it.
+  const last = rows.last().getByRole("button").first();
+  await last.scrollIntoViewIfNeeded();
+  const [row, pad] = [(await last.boundingBox())!, (await page.locator("[data-pad]").boundingBox())!];
+  expect(row.y + row.height <= pad.y || row.y >= pad.y + pad.height).toBe(true);
+  await last.click();
+  await expect(rows.last().locator("[data-spend-spends]")).toBeVisible();
 });

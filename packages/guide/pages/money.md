@@ -55,8 +55,9 @@ shared over those days, rounded down to the cent). On an Allowance's last day it
   Money's Window isn't the one in front. After a Spend, focus goes back to the pad's amount,
   ready for the next, and a screen reader reads out the Allowance and what is left.
 - The pad sits beside the Allowances in a wide Window and under them in a narrow one; on a
-  phone it stays right above the row of places, with the Allowances scrolling above it. With no
-  Allowance running, there is no pad.
+  phone it stays right above the row of places, with the Allowances scrolling above it, never
+  under it. On a screen too short for both, a phone on its side, the whole page scrolls, the pad
+  with it. With no Allowance running, there is no pad.
 - With nothing keyed in, tap an Allowance to open its Spends in place, newest first; tap it again to close them.
   **Edit** changes the Allowance, and **Spend on another day** opens the Spend form on it, dated
   today, with any day you pick. Tap a Spend to change or delete it.
