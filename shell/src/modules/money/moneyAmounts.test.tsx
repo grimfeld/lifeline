@@ -1,0 +1,185 @@
+// @vitest-environment jsdom
+import "fake-indexeddb/auto";
+import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
+import { act, type ComponentType, type ReactNode } from "react";
+import { createRoot, type Root } from "react-dom/client";
+import { MemoryRouter, Route, Routes } from "react-router";
+import { addDays, documentsTable, initApps, putDocument, todayStr, type AppManifest, type Document } from "@lifeline/core";
+import { TooltipProvider } from "@lifeline/ui";
+import { amountCount, amountsOutsideFace } from "../../test/amounts";
+
+// Every amount in every place of Money is drawn in the amounts' face (spec #953),
+// so a look names that face in one token and no place is left behind.
+
+let apps: AppManifest[] = [];
+let moneyShell: typeof import("./MoneyModule").moneyShell;
+let root: Root | null = null;
+
+beforeAll(async () => {
+  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+  window.matchMedia = ((q: string) => ({ matches: false, media: q, addEventListener: () => {}, removeEventListener: () => {} })) as unknown as typeof window.matchMedia;
+  Element.prototype.scrollIntoView = () => {};
+  globalThis.ResizeObserver = class {
+    observe() {}
+    disconnect() {}
+    unobserve() {}
+  } as unknown as typeof ResizeObserver;
+  const [{ ledgerApp }, { pocketApp }, { pricesApp }] = await Promise.all([import("@lifeline/app-ledger"), import("@lifeline/app-pocket"), import("@lifeline/app-prices")]);
+  apps = [ledgerApp, pocketApp, pricesApp];
+  initApps(apps);
+  ({ moneyShell } = await import("./MoneyModule"));
+}, 180_000);
+
+const today = todayStr();
+const month = today.slice(0, 7);
+
+/** A Workspace with something in every place: accounts, a Category over its Target, a bill, Allowances and prices. */
+const DOCS = [
+  { id: "acc", type: "ledger_account", title: "Current", flavor: "checking", openingBalance: 1_234_500, archived: false },
+  { id: "food", type: "ledger_category", title: "Food", kind: "expense", group: "", target: 30_000, accumulating: false },
+  { id: "fun", type: "ledger_category", title: "Fun", kind: "expense", group: "", target: 500, accumulating: true },
+  { id: "pay", type: "ledger_category", title: "Pay", kind: "income", group: "", target: 200_000, accumulating: false },
+  ...[0, 30, 60, 90].map((ago, i) => ({ id: `rent${i}`, type: "ledger_transaction", title: "", kind: "expense", date: addDays(today, -ago - 1), amount: 90_000, categoryId: "food", accountId: "acc", payee: "Landlord" })),
+  { id: "salary", type: "ledger_transaction", title: "", kind: "income", date: today, amount: 210_000, categoryId: "pay", accountId: "acc", payee: "Employer" },
+  { id: "loose", type: "ledger_transaction", title: "", kind: "expense", date: today, amount: 1_250, categoryId: "", accountId: "acc", payee: "Shop" },
+  { id: "now", type: "pocket_allowance", title: "Eating out", name: "Eating out", period: "month", from: `${month}-01`, to: "", amount: 5_000 },
+  { id: "old", type: "pocket_allowance", title: "Books", name: "Books", period: "custom", from: addDays(today, -40), to: addDays(today, -33), amount: 2_000 },
+  { id: "sp", type: "pocket_spend", title: "", allowanceId: "now", amount: 1_200, date: today, label: "lunch" },
+  { id: "milk", type: "price_product", title: "Oat milk", dimension: "volume", unit: "l" },
+  { id: "shop", type: "price_shop", title: "Lidl" },
+  { id: "corner", type: "price_shop", title: "Corner" },
+  { id: "r1", type: "price_receipt", title: "", shopId: "shop", date: addDays(today, -20), total: 300, noticed: false, branch: "" },
+  { id: "r2", type: "price_receipt", title: "", shopId: "corner", date: addDays(today, -2), total: 500, noticed: false, branch: "" },
+  { id: "r3", type: "price_receipt", title: "", shopId: "shop", date: addDays(today, -1), total: 200, noticed: false, branch: "" },
+  { id: "l3", type: "price_line", title: "", receiptId: "r3", productId: "milk", amount: 1, price: 200, label: "Oat", promo: false },
+  { id: "l1", type: "price_line", title: "", receiptId: "r1", productId: "milk", amount: 1, price: 150, label: "Oat", promo: false },
+  { id: "l2", type: "price_line", title: "", receiptId: "r2", productId: "milk", amount: 1, price: 250, label: "Oat", promo: false },
+];
+
+beforeAll(async () => {
+  for (const d of DOCS) await putDocument(d as unknown as Parameters<typeof putDocument>[0]);
+});
+afterAll(() => documentsTable().clear());
+afterEach(() => {
+  act(() => root?.unmount());
+  root = null;
+  document.body.innerHTML = "";
+});
+
+const wait = (ms: number) => act(() => new Promise<void>((r) => setTimeout(r, ms)));
+
+async function draw(node: ReactNode, at = "/") {
+  root = createRoot(document.body.appendChild(document.createElement("div")));
+  act(() =>
+    root!.render(
+      <MemoryRouter initialEntries={[at]}>
+        <TooltipProvider>{node}</TooltipProvider>
+      </MemoryRouter>,
+    ),
+  );
+  await wait(150);
+}
+
+/** An App's screen at an address, its lazy chunk loaded. */
+async function screen(id: string, at = "/", path = "*") {
+  const Screen = apps.flatMap((a) => a.screens ?? []).find((s) => s.id === id)!.component;
+  await draw(
+    <Routes>
+      <Route path={path} element={<Screen />} />
+    </Routes>,
+    at,
+  );
+  await wait(150);
+}
+
+const press = async (el: Element | null | undefined) => {
+  expect(el).toBeTruthy();
+  await act(async () => (el as HTMLElement).click());
+  await wait(50);
+};
+const button = (name: string) => [...document.querySelectorAll("button")].find((b) => (b.getAttribute("aria-label") ?? b.textContent ?? "").trim() === name);
+
+const check = () => {
+  expect(amountCount()).toBeGreaterThan(0);
+  expect(amountsOutsideFace()).toEqual([]);
+};
+
+describe("amounts on Money's places are in the amounts' face", () => {
+  it.each(["", "overview", "look-up"])("Money's own page /%s", async (page) => {
+    const Page = moneyShell.pages.find((p) => p.path === page)!.component;
+    await draw(<Page />);
+    check();
+  });
+
+  it("Spend, an Allowance open and an amount keyed in", async () => {
+    const Page = moneyShell.pages.find((p) => p.path === "")!.component;
+    await draw(<Page />);
+    await press(document.querySelector("[data-spend-allowance] > button"));
+    check();
+    await press(button("5"));
+    check();
+  });
+
+  it.each(["transactions", "accounts", "rules", "recurring"])("Transactions, the %s tab", async (tab) => {
+    await screen("ledger.register", `/?tab=${tab}`);
+    if (tab === "rules") expect(amountsOutsideFace()).toEqual([]);
+    else check();
+  });
+
+  it("Targets, a Category on the pad", async () => {
+    await screen("ledger.budget");
+    await press(document.querySelector("[data-target-choose]"));
+    check();
+  });
+
+  it.each(["overview", "categories", "budget", "recurring"])("Reports, the %s tab", async (tab) => {
+    await screen("ledger.reports", `/?tab=${tab}`);
+    check();
+  });
+
+  it("Pocket, and an Allowance opened", async () => {
+    await screen("pocket.home");
+    check();
+    await press(button("Open Eating out"));
+    check();
+  });
+
+  it.each(["products", "receipts", "change", "overview"])("Prices, the %s tab", async (tab) => {
+    await screen("prices.home", `/?tab=${tab}`);
+    check();
+  });
+
+  it("a Product's page", async () => {
+    await screen("prices.product", "/milk", "/:id");
+    check();
+  });
+
+  it("the Overview's Cards and every Card of Money's Apps", async () => {
+    for (const card of apps.flatMap((a) => a.cards ?? [])) {
+      const Card = card.component as ComponentType<{ settings: Record<string, unknown>; configure: () => void }>;
+      await draw(<Card settings={{ product: "milk" }} configure={() => {}} />);
+      expect(amountsOutsideFace(), card.id).toEqual([]);
+      act(() => root!.unmount());
+      root = null;
+      document.body.innerHTML = "";
+    }
+  });
+
+  it.each(["acc", "food", "rent0", "now", "milk", "r1"])("the Peek of %s", async (id) => {
+    const doc = DOCS.find((d) => d.id === id)!;
+    const Peek = apps.flatMap((a) => a.types ?? []).find((t) => t.id === doc.type)!.peekEdit!;
+    await draw(<Peek doc={doc as unknown as Document} />);
+    check();
+  });
+
+  it.each([
+    ["ledger.register", "/?tab=accounts", "Reconcile"],
+    ["pocket.home", "/", "Spend"],
+  ])("a dialog over %s", async (id, at, opens) => {
+    await screen(id, at);
+    await press(button(opens));
+    const dialog = document.querySelector("[role=dialog]")!;
+    expect(amountCount(dialog)).toBeGreaterThan(0);
+    expect(amountsOutsideFace(dialog)).toEqual([]);
+  });
+});

@@ -161,7 +161,7 @@ export function TransactionEditorDialog({
           <div className="grid grid-cols-2 gap-3">
             <div className="grid gap-2">
               <Label htmlFor="tx-amount">Amount</Label>
-              <Input id="tx-amount" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="12,50" inputMode="decimal" autoFocus onKeyDown={(e) => e.key === "Enter" && void save(false)} />
+              <Input id="tx-amount" className="font-amount" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="12,50" inputMode="decimal" autoFocus onKeyDown={(e) => e.key === "Enter" && void save(false)} />
             </div>
             <div className="grid gap-2">
               <Label htmlFor="tx-date">Day</Label>
@@ -223,7 +223,7 @@ export function TransactionEditorDialog({
                   <span className="min-w-0 flex-1 truncate">
                     {accountName(accounts, c.accountId)} · {c.payee || c.note || c.date}
                   </span>
-                  <span className="text-muted-foreground tabular-nums">{formatCents(c.amount)}</span>
+                  <span className="font-amount text-muted-foreground whitespace-nowrap tabular-nums">{formatCents(c.amount)}</span>
                 </label>
               ))}
               <label className="flex items-center gap-2 text-sm">

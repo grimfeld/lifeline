@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Button, Checkbox, DatePicker, Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, Input, Label, cn, toast, Tip } from "@lifeline/ui";
+import { Amount, Button, Checkbox, DatePicker, Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, Input, Label, cn, toast, Tip } from "@lifeline/ui";
 import { initialNumber, initialText, todayStr } from "@lifeline/core";
 import { ImagePlus, Plus, TriangleAlert, X } from "lucide-react";
 import type { Line, Receipt } from "../domain/types";
@@ -208,7 +208,7 @@ export function ReceiptDialog({ open, onOpenChange, receipt, initial }: { open: 
               </div>
               <div className="grid gap-1.5">
                 <Label htmlFor="rc-total">Printed total</Label>
-                <Input id="rc-total" value={total} onChange={(e) => setTotal(e.target.value)} inputMode="decimal" placeholder="none" className={cn(mismatch && "border-warning")} />
+                <Input id="rc-total" value={total} onChange={(e) => setTotal(e.target.value)} inputMode="decimal" placeholder="none" className={cn("font-amount", mismatch && "border-warning")} />
               </div>
             </div>
 
@@ -238,7 +238,7 @@ export function ReceiptDialog({ open, onOpenChange, receipt, initial }: { open: 
                     ) : (
                       <span className="max-md:hidden" />
                     )}
-                    <Input value={l.price} onChange={(e) => update(l.key, { price: e.target.value })} inputMode="decimal" placeholder="0,00" className="text-sm" aria-label="Price paid" aria-invalid={err.price ? true : undefined} aria-describedby={err.price ? errId : undefined} />
+                    <Input value={l.price} onChange={(e) => update(l.key, { price: e.target.value })} inputMode="decimal" placeholder="0,00" className="font-amount text-sm" aria-label="Price paid" aria-invalid={err.price ? true : undefined} aria-describedby={err.price ? errId : undefined} />
                     <label className="flex items-center justify-center gap-1 text-xs md:justify-start">
                       <Checkbox checked={l.promo} onCheckedChange={(v) => update(l.key, { promo: v === true })} />
                       <span className="md:hidden">Promo</span>
@@ -268,11 +268,14 @@ export function ReceiptDialog({ open, onOpenChange, receipt, initial }: { open: 
 
             <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
               <span className="tabular-nums">
-                Lines <span className="font-medium">{formatCents(sum)}</span>
+                Lines <span className="font-amount font-medium whitespace-nowrap">{formatCents(sum)}</span>
               </span>
               {mismatch && (
                 <span className="flex items-center gap-1 text-warning">
-                  <TriangleAlert className="size-3.5" /> printed total is {formatCents(totalCents ?? 0)} — {formatCents(Math.abs((totalCents ?? 0) - sum))} {sum > (totalCents ?? 0) ? "over" : "missing"}
+                  <TriangleAlert className="size-3.5" />
+                  <span>
+                    printed total is <Amount>{formatCents(totalCents ?? 0)}</Amount> — <Amount>{formatCents(Math.abs((totalCents ?? 0) - sum))}</Amount> {sum > (totalCents ?? 0) ? "over" : "missing"}
+                  </span>
                 </span>
               )}
               {unmatched > 0 && <span className="text-muted-foreground">{unmatched} unmatched</span>}

@@ -1,10 +1,11 @@
 import { useMemo, useState } from "react";
 import { Bar, BarChart, CartesianGrid, ComposedChart, Line, LineChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { cn } from "@lifeline/ui";
+import { Amount, cn } from "@lifeline/ui";
 import { formatCents, formatSigned } from "../domain/money";
 import { budgetTrend, categoryReport, potTrend, type CategoryReportRow } from "../domain/report";
 import type { LedgerCategory } from "../domain/types";
 import {
+  AMOUNT_TICK,
   AXIS_TICK,
   ChartCard,
   ChartKey,
@@ -109,14 +110,14 @@ export function ReportBudget({ data }: { data: ReportData }) {
   return (
     <div className="grid gap-4">
       <div className="grid grid-cols-2 gap-2 cq-sm:grid-cols-4">
-        <StatTile label="Targets" value={formatCents(totalTarget)} hint={`${budgeted.length} categor${budgeted.length === 1 ? "y" : "ies"} over ${months.length} month${months.length === 1 ? "" : "s"}`} />
-        <StatTile label="Spent" value={formatCents(totalSpent)} hint={totalTarget > 0 ? `${formatPercent(totalSpent / totalTarget)} of targets` : "no targets in the window"} />
-        <StatTile label="Left" value={formatSigned(totalTarget - totalSpent)} tone={totalTarget - totalSpent < 0 ? "bad" : "good"} hint="targets minus everything spent" />
+        <StatTile label="Targets" value={<Amount>{formatCents(totalTarget)}</Amount>} hint={`${budgeted.length} categor${budgeted.length === 1 ? "y" : "ies"} over ${months.length} month${months.length === 1 ? "" : "s"}`} />
+        <StatTile label="Spent" value={<Amount>{formatCents(totalSpent)}</Amount>} hint={totalTarget > 0 ? `${formatPercent(totalSpent / totalTarget)} of targets` : "no targets in the window"} />
+        <StatTile label="Left" value={<Amount>{formatSigned(totalTarget - totalSpent)}</Amount>} tone={totalTarget - totalSpent < 0 ? "bad" : "good"} hint="targets minus everything spent" />
         <StatTile
           label="Over target"
           value={String(over.length)}
           tone={over.length > 0 ? "bad" : "good"}
-          hint={unbudgetedSpend > 0 ? `${formatCents(unbudgetedSpend)} spent with no target` : "every category inside its target"}
+          hint={unbudgetedSpend > 0 ? <><Amount>{formatCents(unbudgetedSpend)}</Amount> spent with no target</> : "every category inside its target"}
         />
       </div>
 
@@ -140,11 +141,11 @@ export function ReportBudget({ data }: { data: ReportData }) {
           <ResponsiveContainer width="100%" height={Math.max(200, barData.length * 34)}>
             <BarChart data={barData} layout="vertical" margin={{ top: 0, right: 16, bottom: 0, left: 8 }}>
               <CartesianGrid stroke="var(--chart-grid)" horizontal={false} />
-              <XAxis type="number" tick={AXIS_TICK} tickLine={false} axisLine={false} tickFormatter={formatAxis} />
+              <XAxis type="number" tick={AMOUNT_TICK} tickLine={false} axisLine={false} tickFormatter={formatAxis} />
               <YAxis type="category" dataKey="title" tick={AXIS_TICK} tickLine={false} axisLine={false} width={140} />
               <Tooltip content={<MoneyTooltip />} cursor={{ fill: "var(--chart-grid)", opacity: 0.3 }} />
-              <Bar dataKey="target" name="Target" fill={TARGET_COLOR} radius={[0, 2, 2, 0]} />
-              <Bar dataKey="spent" name="Spent" fill={SPENT_COLOR} radius={[0, 2, 2, 0]} />
+              <Bar dataKey="target" name="Target" fill={TARGET_COLOR} className="bar-round-end" />
+              <Bar dataKey="spent" name="Spent" fill={SPENT_COLOR} className="bar-round-end" />
             </BarChart>
           </ResponsiveContainer>
         )}
@@ -163,10 +164,10 @@ export function ReportBudget({ data }: { data: ReportData }) {
           <ComposedChart data={trend.map((p) => ({ label: p.label, target: p.target / 100, spent: p.spent / 100, left: p.left / 100 }))} margin={{ top: 4, right: 8, bottom: 0, left: 8 }}>
             <CartesianGrid {...GRID} />
             <XAxis dataKey="label" tick={AXIS_TICK} tickLine={false} axisLine={false} />
-            <YAxis tick={AXIS_TICK} tickLine={false} axisLine={false} width={56} tickFormatter={formatAxis} />
+            <YAxis tick={AMOUNT_TICK} tickLine={false} axisLine={false} width={56} tickFormatter={formatAxis} />
             <Tooltip content={<MoneyTooltip />} cursor={{ fill: "var(--chart-grid)", opacity: 0.3 }} />
             <ReferenceLine y={0} stroke="var(--chart-baseline)" />
-            <Bar dataKey="spent" name="Spent" fill={SPENT_COLOR} radius={[2, 2, 0, 0]} />
+            <Bar dataKey="spent" name="Spent" fill={SPENT_COLOR} className="bar-round-top" />
             <Line type="stepAfter" dataKey="target" name="Target" stroke={TARGET_COLOR} dot={false} strokeWidth={2} />
             <Line type="monotone" dataKey="left" name="Left" stroke={INCOME_COLOR} dot={false} strokeWidth={1.5} strokeDasharray="4 3" />
           </ComposedChart>
@@ -186,7 +187,7 @@ export function ReportBudget({ data }: { data: ReportData }) {
             <LineChart data={pots.data} margin={{ top: 4, right: 8, bottom: 0, left: 8 }}>
               <CartesianGrid {...GRID} />
               <XAxis dataKey="label" tick={AXIS_TICK} tickLine={false} axisLine={false} />
-              <YAxis tick={AXIS_TICK} tickLine={false} axisLine={false} width={56} tickFormatter={formatAxis} domain={["auto", "auto"]} />
+              <YAxis tick={AMOUNT_TICK} tickLine={false} axisLine={false} width={56} tickFormatter={formatAxis} domain={["auto", "auto"]} />
               <Tooltip content={<MoneyTooltip />} />
               <ReferenceLine y={0} stroke="var(--chart-baseline)" />
               {pots.pots.map((c: LedgerCategory, i: number) => (
@@ -232,10 +233,10 @@ function BudgetTableRow({ row }: { row: CategoryReportRow }) {
         {row.title}
         {row.accumulating && <span className="text-muted-foreground ml-1.5 text-xs">(pot)</span>}
       </td>
-      <td className="px-2 py-1 text-right tabular-nums">{row.target === 0 ? <span className="text-muted-foreground dark:text-muted-foreground/40">no target</span> : formatCents(row.target)}</td>
-      <td className="px-2 py-1 text-right tabular-nums">{formatCents(row.total)}</td>
+      <td className="px-2 py-1 text-right tabular-nums">{row.target === 0 ? <span className="text-muted-foreground dark:text-muted-foreground/40">no target</span> : <Amount>{formatCents(row.target)}</Amount>}</td>
+      <td className="px-2 py-1 text-right font-amount whitespace-nowrap tabular-nums">{formatCents(row.total)}</td>
       <td className={cn("px-2 py-1 text-right tabular-nums", row.budgetRatio === null ? "text-muted-foreground dark:text-muted-foreground/40" : over ? "text-destructive" : "text-success")}>
-        {row.budgetRatio === null ? "·" : formatSigned(row.budgetDelta)}
+        {row.budgetRatio === null ? "·" : <Amount>{formatSigned(row.budgetDelta)}</Amount>}
       </td>
       <td className="text-muted-foreground px-2 py-1 text-right tabular-nums">{row.budgetRatio === null ? "·" : formatPercent(ratio)}</td>
       <td className="px-2 py-1">

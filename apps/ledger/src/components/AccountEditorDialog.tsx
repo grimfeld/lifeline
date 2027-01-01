@@ -61,7 +61,7 @@ export function AccountEditorDialog({ open, onOpenChange, account }: { open: boo
             </div>
             <div className="grid gap-2">
               <Label htmlFor="acc-opening">Opening balance</Label>
-              <Input id="acc-opening" value={opening} onChange={(e) => setOpening(e.target.value)} inputMode="decimal" />
+              <Input id="acc-opening" className="font-amount" value={opening} onChange={(e) => setOpening(e.target.value)} inputMode="decimal" />
             </div>
           </div>
         </div>

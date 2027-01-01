@@ -1,7 +1,7 @@
 import { useId, useState, type ComponentType, type ReactNode } from "react";
 import { Link } from "react-router";
 import { ChartLine, ChevronRight, HandCoins, Landmark, LayoutGrid, ListChecks, Plus, Repeat, Settings, Tag, Wallet } from "lucide-react";
-import { Button, cn, Page, PageHeader } from "@lifeline/ui";
+import { Amount, Button, cn, Page, PageHeader } from "@lifeline/ui";
 import { allCommands, screenRoute, screensOf, todayStr } from "@lifeline/core";
 import { formatCents, useLedgerGlance, type LedgerGlance } from "@lifeline/app-ledger";
 import { usePocketGlance } from "@lifeline/app-pocket";
@@ -98,18 +98,18 @@ function LookUpFigures({ ledger: { netWorth, budget } }: { ledger: LedgerGlance 
     <dl data-look-up-figures className="grid min-w-0 gap-2 cq-sm:grid-cols-2">
       {netWorth !== undefined && (
         <Figure label="Net worth">
-          <span className={cn(netWorth < 0 && "text-destructive")}>{formatCents(netWorth)}</span>
+          <Amount className={cn(netWorth < 0 && "text-destructive")}>{formatCents(netWorth)}</Amount>
         </Figure>
       )}
       <Figure label="Budget used">
         {budget.target > 0 ? (
           <>
-            <span className={cn(budget.spent > budget.target && "text-destructive")}>{formatCents(budget.spent)}</span>{" "}
-            <span className="text-muted-foreground text-sm font-normal">of {formatCents(budget.target)}</span>
+            <Amount className={cn(budget.spent > budget.target && "text-destructive")}>{formatCents(budget.spent)}</Amount>{" "}
+            <span className="text-muted-foreground text-sm font-normal">of <Amount>{formatCents(budget.target)}</Amount></span>
           </>
         ) : (
           <>
-            <span>{formatCents(budget.spent)}</span> <span className="text-muted-foreground text-sm font-normal">spent</span>
+            <Amount>{formatCents(budget.spent)}</Amount> <span className="text-muted-foreground text-sm font-normal">spent</span>
           </>
         )}
       </Figure>
@@ -125,7 +125,8 @@ function RowFigure({ figure }: { figure: LookUpFigure | undefined }) {
       data-look-up-figure
       className={cn("shrink-0 whitespace-nowrap tabular-nums", figure.tone === "muted" && "text-muted-foreground", figure.tone === "destructive" && "text-destructive")}
     >
-      {figure.text}
+      {figure.amount && <Amount>{figure.amount}</Amount>}
+      {figure.amount ? ` ${figure.text}` : figure.text}
     </span>
   );
 }

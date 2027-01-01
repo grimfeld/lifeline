@@ -99,6 +99,9 @@ nearest existing pattern and don't hand-roll a new one.
   `border-tick-edge`, a divider's `border-border` (a faint
   line); a focus ring is `ring-ring`, whole or at 50%. A new token set, or a theme's,
   proves its pairs with the kit's contrast helper (`packages/ui/src/styles/contrast.ts`).
+- An amount of money is set in the amounts' face, whole (spec #953): `font-amount
+  whitespace-nowrap` on the element that holds it alone, `<Amount>` for one inside other
+  text, `AMOUNT_TICK` on a chart axis that counts money (`moneyAmounts.test.tsx`).
 
 ### Themes
 
@@ -112,7 +115,10 @@ whatever draws with a token inside follows it.
   `text-*` tokens, the Marks' colours (`love*`, `star*`), the shading of drawn objects (`paper*`, `deck-*`,
   `book-*`, `plank*`, `poster-*`, `case*`, `record-*`, `handheld*`…), a read Part
   and a plank's button (`part-read*`, `plank-button*`), Money's pad (`pad`, `pad-foreground`, `pad-key`,
-  `pad-button`, `pad-button-foreground`), the stage's (`stage-layer-strength`,
+  `pad-button`, `pad-button-foreground`), the amounts' face (`font-amount`), the Card's corner apart
+  from the radius (`radius-card`), what is ready to take an amount (`ready`, `ready-foreground`), the
+  shade behind a dialog (`scrim`), what the charts would fix (`chart-bar-radius`, `chart-dot-ring`,
+  `chart-cursor`), the light in a jar (`jar-shine`), the stage's (`stage-layer-strength`,
   `stage-pale-dim`, `stage-control`), a written page's (`page`, `page-surround`,
   `page-foreground`, `page-muted-foreground`, `page-shadow`; links in text and their tint,
   `link`; its body's `font-reading`, `reading-size`, `reading-size-phone`, `reading-size-read`,

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Button, DatePicker, Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, Input, Label, Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue, toast } from "@lifeline/ui";
+import { Amount, Button, DatePicker, Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, Input, Label, Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue, toast } from "@lifeline/ui";
 import { initialNumber, initialText, todayStr } from "@lifeline/core";
 import { faceOf, type Spend } from "../domain/types";
 import { allowanceRows, sortRows } from "../domain/derive";
@@ -101,7 +101,9 @@ export function SpendDialog({ open, onOpenChange, spend, allowanceId, initial }:
                       <SelectLabel>{BUCKET_TITLE[g.bucket]}</SelectLabel>
                       {g.rows.map((r) => (
                         <SelectItem key={r.allowance.id} value={r.allowance.id}>
-                          {faceOf(r.allowance)} {r.allowance.title} — {formatCents(r.left)} left
+                          <span>
+                            {faceOf(r.allowance)} {r.allowance.title} — <Amount>{formatCents(r.left)}</Amount> left
+                          </span>
                         </SelectItem>
                       ))}
                     </SelectGroup>
@@ -112,7 +114,7 @@ export function SpendDialog({ open, onOpenChange, spend, allowanceId, initial }:
             <div className="grid grid-cols-2 gap-3">
               <div className="grid gap-2">
                 <Label htmlFor="sp-amount">Amount</Label>
-                <Input id="sp-amount" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="12,50" inputMode="decimal" autoFocus onKeyDown={(e) => e.key === "Enter" && void save(false)} />
+                <Input id="sp-amount" className="font-amount" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="12,50" inputMode="decimal" autoFocus onKeyDown={(e) => e.key === "Enter" && void save(false)} />
               </div>
               <div className="grid gap-2">
                 <Label htmlFor="sp-date">Day</Label>
@@ -125,7 +127,13 @@ export function SpendDialog({ open, onOpenChange, spend, allowanceId, initial }:
             </div>
             {picked && (
               <p className={`text-xs tabular-nums ${after !== null && after < 0 ? "text-destructive" : "text-muted-foreground"}`}>
-                {formatCents(picked.left)} left{after !== null ? ` → ${formatCents(after)} after this` : ""}
+                <Amount>{formatCents(picked.left)}</Amount> left
+                {after !== null && (
+                  <>
+                    {" "}
+                    → <Amount>{formatCents(after)}</Amount> after this
+                  </>
+                )}
               </p>
             )}
           </div>

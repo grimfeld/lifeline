@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { Button, Card, CardContent, PhoneDock, cn, toast } from "@lifeline/ui";
+import { Amount, Button, Card, CardContent, PhoneDock, cn, toast } from "@lifeline/ui";
 import { formatHuman, todayStr } from "@lifeline/core";
 import { ChevronDown, ChevronRight, Pencil, Plus, RefreshCw, Wallet } from "lucide-react";
 import { faceColor, faceOf, type Allowance, type Bucket, type Spend } from "../domain/types";
@@ -98,10 +98,10 @@ export function PocketScreen() {
       {current.length > 0 && (
         <div className="text-muted-foreground flex flex-wrap gap-x-6 gap-y-1 text-sm">
           <span>
-            Left now <span className={`font-medium tabular-nums ${totalLeft < 0 ? "text-destructive" : "text-foreground"}`}>{formatCents(totalLeft)}</span>
+            Left now <span className={cn("font-amount font-medium whitespace-nowrap tabular-nums", totalLeft < 0 ? "text-destructive" : "text-foreground")}>{formatCents(totalLeft)}</span>
           </span>
           <span>
-            of <span className="text-foreground font-medium tabular-nums">{formatCents(totalGranted)}</span>
+            of <span className="font-amount text-foreground font-medium whitespace-nowrap tabular-nums">{formatCents(totalGranted)}</span>
           </span>
         </div>
       )}
@@ -170,7 +170,7 @@ function JarTile({ row, today, onEdit, onSpend, onOpen }: { row: AllowanceRow; t
   const n = row.spends.length;
   return (
     <Card className="group/tile relative py-0">
-      <button className="hover:bg-accent/30 active:bg-accent/50 absolute inset-0 rounded-xl motion-safe:transition-colors" onClick={onSpend} aria-label={`Spend from ${a.name}`} title="Spend" />
+      <button type="button" className="hover:bg-accent/30 active:bg-accent/50 absolute inset-0 rounded-(--radius-card) motion-safe:transition-colors" onClick={onSpend} aria-label={`Spend from ${a.name}`} title="Spend" />
       <PencilButton name={a.name} onEdit={onEdit} className="absolute top-1 right-1 z-10" />
       <CardContent className="pointer-events-none grid justify-items-center gap-1 px-2 pt-4 pb-3 text-center">
         <span className="relative">
@@ -180,7 +180,7 @@ function JarTile({ row, today, onEdit, onSpend, onOpen }: { row: AllowanceRow; t
             <Plus className="size-3.5" strokeWidth={3} />
           </span>
         </span>
-        <span className={cn("text-xl font-semibold tabular-nums", over && "text-destructive")}>{formatCents(row.left)}</span>
+        <span className={cn("font-amount text-xl font-semibold whitespace-nowrap tabular-nums", over && "text-destructive")}>{formatCents(row.left)}</span>
         <span className="w-full truncate text-sm leading-tight font-medium">{a.name}</span>
         <span className="text-muted-foreground text-xs leading-tight">
           {periodLabel(a)}
@@ -188,7 +188,9 @@ function JarTile({ row, today, onEdit, onSpend, onOpen }: { row: AllowanceRow; t
           {left} day{left === 1 ? "" : "s"} left
         </span>
         <button className="bg-card hover:bg-accent active:bg-accent pointer-events-auto relative z-10 mt-1 flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs tabular-nums" onClick={onOpen} aria-label={`Open ${a.name}`}>
-          {n} spend{n === 1 ? "" : "s"} · {formatCents(row.spent)}
+          <span>
+            {n} spend{n === 1 ? "" : "s"} · <Amount>{formatCents(row.spent)}</Amount>
+          </span>
           <ChevronRight className="text-muted-foreground size-3" />
         </button>
       </CardContent>
@@ -204,13 +206,13 @@ function AllowanceLine({ row, renewable, onEdit, onSpend, onOpen, onRenew }: { r
 
   return (
     <Card className="relative py-0">
-      <button className="hover:bg-accent/30 active:bg-accent/50 absolute inset-0 rounded-xl" onClick={onOpen} aria-label={`Open ${a.name}`} />
+      <button type="button" className="hover:bg-accent/30 active:bg-accent/50 absolute inset-0 rounded-(--radius-card)" onClick={onOpen} aria-label={`Open ${a.name}`} />
       <CardContent className="pointer-events-none grid gap-0.5 px-3 py-2">
         <div className="flex items-center gap-2 text-sm">
           <Jar level={jarLevel(row)} over={over} color={faceColor(a)} size="sm" />
           <span className="w-5 shrink-0 text-center text-base leading-none">{faceOf(a)}</span>
           <span className="min-w-0 flex-1 truncate font-medium">{a.name}</span>
-          <span className={cn("shrink-0 font-semibold tabular-nums", over && "text-destructive")}>{formatCents(row.left)}</span>
+          <span className={cn("font-amount shrink-0 font-semibold whitespace-nowrap tabular-nums", over && "text-destructive")}>{formatCents(row.left)}</span>
           <PencilButton name={a.name} onEdit={onEdit} className="pointer-events-auto relative z-10" />
           {row.bucket !== "past" && (
             <Button size="sm" variant="outline" className="pointer-events-auto relative z-10" onClick={onSpend}>
@@ -225,7 +227,7 @@ function AllowanceLine({ row, renewable, onEdit, onSpend, onOpen, onRenew }: { r
         </div>
         <div className="text-muted-foreground flex flex-wrap justify-between gap-x-3 pl-12 text-xs">
           <span className="tabular-nums">
-            {periodLabel(a)} · {n} spend{n === 1 ? "" : "s"} · {formatCents(row.spent)} / {formatCents(a.amount)}
+            {periodLabel(a)} · {n} spend{n === 1 ? "" : "s"} · <Amount>{formatCents(row.spent)}</Amount> / <Amount>{formatCents(a.amount)}</Amount>
           </span>
           <span>{row.bucket === "upcoming" ? `starts ${formatHuman(a.from)}` : "ended"}</span>
         </div>

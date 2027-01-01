@@ -66,11 +66,14 @@ function AmountRow({ line, product, where }: { line: Line; product: Product; whe
     <li className="flex flex-wrap items-center gap-2 px-3 py-2 text-sm">
       <div className="grid min-w-0 flex-1 basis-40">
         <span className="truncate font-medium">{product.title}</span>
-        <span className="text-muted-foreground truncate text-xs">
-          {where}
-          {where && " · "}
-          {line.label && line.label !== product.title ? `${line.label} · ` : ""}
-          <span className="tabular-nums">{formatCents(line.price)}</span>
+        {/* The text gives way; the price never gets cut. */}
+        <span className="text-muted-foreground flex min-w-0 gap-1 text-xs">
+          <span className="min-w-0 truncate">
+            {where}
+            {where && " · "}
+            {line.label && line.label !== product.title ? `${line.label} · ` : ""}
+          </span>
+          <span className="font-amount shrink-0 whitespace-nowrap tabular-nums">{formatCents(line.price)}</span>
         </span>
       </div>
       <div className="flex shrink-0 items-center gap-1.5">

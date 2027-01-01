@@ -91,7 +91,7 @@ export function CategoryEditorDialog({ open, onOpenChange, category, initialKind
           </div>
           <div className="grid gap-2">
             <Label htmlFor="cat-target">Monthly target</Label>
-            <Input id="cat-target" value={target} onChange={(e) => setTarget(e.target.value)} placeholder="400" inputMode="decimal" />
+            <Input id="cat-target" className="font-amount" value={target} onChange={(e) => setTarget(e.target.value)} placeholder="400" inputMode="decimal" />
             {kind === "income" && <p className="text-muted-foreground text-xs">Income targets are allowed; the Budget screen ignores them.</p>}
           </div>
           {kind === "expense" && (

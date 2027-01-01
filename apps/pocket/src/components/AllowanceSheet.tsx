@@ -1,4 +1,4 @@
-import { Button, cn, Sheet, SheetContent, SheetTitle, usePhone } from "@lifeline/ui";
+import { Amount, Button, cn, Sheet, SheetContent, SheetTitle, usePhone } from "@lifeline/ui";
 import { formatHuman } from "@lifeline/core";
 import { Pencil, Plus, RefreshCw } from "lucide-react";
 import { faceColor, faceOf, type Spend } from "../domain/types";
@@ -47,9 +47,9 @@ export function AllowanceSheet({
                 <p className="text-muted-foreground text-xs">{periodLabel(a)}</p>
               </div>
               <div className="text-right">
-                <div className={cn("text-lg font-semibold tabular-nums", over && "text-destructive")}>{formatCents(row.left)}</div>
+                <div className={cn("font-amount text-lg font-semibold whitespace-nowrap tabular-nums", over && "text-destructive")}>{formatCents(row.left)}</div>
                 <div className="text-muted-foreground text-xs tabular-nums">
-                  {formatCents(row.spent)} / {formatCents(a.amount)}
+                  <Amount>{formatCents(row.spent)}</Amount> / <Amount>{formatCents(a.amount)}</Amount>
                 </div>
               </div>
             </div>
@@ -82,7 +82,7 @@ function SpendList({ spends, onEditSpend }: { spends: Spend[]; onEditSpend: (s: 
         <button key={s.id} className="hover:bg-accent/50 active:bg-accent/50 flex min-w-0 items-center gap-3 rounded-sm px-2 py-2 text-left text-sm" onClick={() => onEditSpend(s)}>
           <span className="text-muted-foreground w-24 shrink-0 text-xs">{formatHuman(s.date)}</span>
           <span className="min-w-0 flex-1 truncate">{s.label || <span className="text-muted-foreground">—</span>}</span>
-          <span className="shrink-0 tabular-nums">{formatCents(s.amount)}</span>
+          <span className="font-amount shrink-0 whitespace-nowrap tabular-nums">{formatCents(s.amount)}</span>
         </button>
       ))}
     </div>

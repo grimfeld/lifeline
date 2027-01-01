@@ -1,3 +1,4 @@
+import { cn } from "@lifeline/ui";
 import { useMemo, useState } from "react";
 import { useNavigate } from "react-router";
 import { todayStr, type CardProps } from "@lifeline/core";
@@ -41,7 +42,7 @@ export function AllowancesCard(_props: CardProps) {
             <span className="w-5 shrink-0 text-center text-sm leading-none">{faceOf(a)}</span>
             <span className="min-w-0 flex-1 truncate text-sm">{a.name}</span>
             <span className="text-muted-foreground text-[10px] tabular-nums">{days}d</span>
-            <span className={`text-xs font-medium tabular-nums ${over ? "text-destructive" : ""}`}>{formatCents(r.left)}</span>
+            <span className={cn("font-amount text-xs font-medium whitespace-nowrap tabular-nums", over && "text-destructive")}>{formatCents(r.left)}</span>
           </button>
         );
       })}

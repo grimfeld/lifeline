@@ -27,8 +27,8 @@ describe("Look up's figures", () => {
   });
 
   it("Pocket: what is left across the running Allowances, loud when overspent, and no amount with none running", () => {
-    expect(lookUpFigure("pocket", glance())).toEqual({ text: `${formatCents(4_250)} left` });
-    expect(lookUpFigure("pocket", glance({ pocket: { left: -500 } }))).toEqual({ text: `${formatCents(-500)} left`, tone: "destructive" });
+    expect(lookUpFigure("pocket", glance())).toEqual({ amount: formatCents(4_250), text: "left" });
+    expect(lookUpFigure("pocket", glance({ pocket: { left: -500 } }))).toEqual({ amount: formatCents(-500), text: "left", tone: "destructive" });
     expect(lookUpFigure("pocket", glance({ pocket: { left: undefined } }))).toEqual({ text: "None running", tone: "muted" });
   });
 
@@ -49,7 +49,7 @@ describe("Look up's figures", () => {
   });
 
   it("Reports: this month's spending, and no zero amount when nothing was spent", () => {
-    expect(text("reports", glance())).toBe(`${formatCents(12_345)} spent`);
+    expect(lookUpFigure("reports", glance())).toEqual({ amount: formatCents(12_345), text: "spent" });
     expect(lookUpFigure("reports", glance({ ledger: { spent: 0 } }))).toEqual({ text: "Nothing spent", tone: "muted" });
   });
 

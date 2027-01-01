@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router";
-import { Badge, Button, Input, PhoneDock, PhoneFilters, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Tabs, TabsContent, TabsList, TabsTrigger, cn, Tip } from "@lifeline/ui";
+import { Amount, Badge, Button, Input, PhoneDock, PhoneFilters, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Tabs, TabsContent, TabsList, TabsTrigger, cn, Tip } from "@lifeline/ui";
 import { formatHuman, todayStr } from "@lifeline/core";
 import { Inbox, Pencil, Plus, ReceiptText, Ruler, Tag, TriangleAlert } from "lucide-react";
 import { productHref, type Receipt, type Shop } from "../domain/types";
@@ -186,7 +186,7 @@ export function PricesScreen() {
                       <span className="flex items-center gap-1.5 tabular-nums">
                         <span className="size-2 rounded-full" style={{ background: shopColor(best.shopId, shops) }} />
                         <span className="text-muted-foreground max-w-24 truncate">{shopName(best.shopId)}</span>
-                        <span className="font-medium">{formatUnitPrice(best.point.unit, measureOf(p))}</span>
+                        <span className="font-amount font-medium whitespace-nowrap">{formatUnitPrice(best.point.unit, measureOf(p))}</span>
                       </span>
                     ) : (
                       <span className="text-muted-foreground">—</span>
@@ -255,7 +255,7 @@ export function PricesScreen() {
                         {ls.length} line{ls.length === 1 ? "" : "s"}
                       </span>
                     )}
-                    <span className="w-20 shrink-0 text-right font-medium tabular-nums">{formatCents(r.total > 0 ? r.total : sum)}</span>
+                    <span className="font-amount min-w-20 shrink-0 text-right font-medium whitespace-nowrap tabular-nums">{formatCents(r.total > 0 ? r.total : sum)}</span>
                   </button>
                 </li>
               ))}
@@ -297,7 +297,7 @@ export function PricesScreen() {
                       <span className="size-2 shrink-0 rounded-full" style={{ background: shopColor(c.shopId, shops) }} />
                       <span className="w-28 truncate">{shopName(c.shopId)}</span>
                       <span className="tabular-nums">
-                        {formatUnitPrice(c.first.unit, measureOf(p))} → {formatUnitPrice(c.last.unit, measureOf(p))}
+                        <Amount>{formatUnitPrice(c.first.unit, measureOf(p))}</Amount> → <Amount>{formatUnitPrice(c.last.unit, measureOf(p))}</Amount>
                       </span>
                       <Pct v={c.pct} />
                     </div>
