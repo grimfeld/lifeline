@@ -8,9 +8,11 @@ import { balanceOf, formatMonth, isUncategorized, monthOf } from "../domain/deri
 import { formatCents, formatSigned, parseAmount } from "../domain/money";
 import { describeDueDay, isOverdue, openDues } from "../domain/recur";
 import { coveredDate, describeCadence, nextOccurrence } from "../domain/series";
-import { matchRule, payeeCategoryIndex, suggestCategory } from "../domain/suggest";
+import { sweepOf } from "../domain/categorize";
+import { payeeCategoryIndex } from "../domain/suggest";
 import { looksLikePaypal } from "../domain/paypal";
-import { categorizeTransaction, setSeriesMuted, useAccounts, useCategories, useCategorizeRules, useSeries, useTransactions } from "../data/repo";
+import { setSeriesMuted, useAccounts, useCategories, useCategorizeRules, useSeries, useTransactions } from "../data/repo";
+import { autoCategorize } from "../data/autoCategorize";
 import { TransactionEditorDialog } from "../components/TransactionEditorDialog";
 import { AccountEditorDialog } from "../components/AccountEditorDialog";
 import { ReconcileDialog } from "../components/ReconcileDialog";
@@ -106,33 +108,10 @@ export function RegisterScreen() {
   /** Every month the ledger touches, newest first — the month filter's options. */
   const months = useMemo(() => Array.from(new Set(transactions.map((t) => monthOf(t.date)))).sort().reverse(), [transactions]);
 
-  /**
-   * The sweep behind the Auto-categorize button: run the suggester — rules
-   * first, then the ledger's own history (ADR 0040) — over the inbox and
-   * apply what it knows; the rest stay loud, never-ruled payees included.
-   */
-  async function autoCategorize() {
-    const index = payeeCategoryIndex(transactions);
-    let n = 0;
-    let vetoed = 0;
-    try {
-      for (const t of uncategorized) {
-        const kind = t.kind as "expense" | "income";
-        if (matchRule(t.payee, kind, rules)?.never) {
-          vetoed++;
-          continue;
-        }
-        const s = suggestCategory(t.payee, kind, index, rules);
-        if (!s) continue;
-        await categorizeTransaction(t.id, s.categoryId);
-        n++;
-      }
-    } catch (e) {
-      return void toast.error(`Auto-categorize stopped after ${n} of ${uncategorized.length}: ${e instanceof Error ? e.message : String(e)}`);
-    }
-    const left = vetoed > 0 ? ` — ${vetoed} left alone by a never rule` : n < uncategorized.length ? " — the rest need a hand" : "";
-    if (n === 0) toast.info(`Nothing to go on for these payees${vetoed > 0 ? `, and ${vetoed} are never auto-categorized` : " — categorize a few by hand first"}`);
-    else toast.success(`Categorized ${n} of ${uncategorized.length}${left}`);
+  /** The banner's Auto-categorize: the same sweep Categorize runs, said in a toast. */
+  async function sweepInbox() {
+    const { text, tone } = await autoCategorize(sweepOf(uncategorized, payeeCategoryIndex(transactions), rules));
+    toast[tone](text);
   }
 
   const filtered = useMemo(() => {
@@ -206,7 +185,7 @@ export function RegisterScreen() {
               <Link to={CATEGORIZE_HREF} className="focus-visible:ring-ring/50 min-w-0 flex-1 rounded-sm outline-none hover:underline focus-visible:ring-[3px]">
                 {uncategorized.length} uncategorized transaction{uncategorized.length === 1 ? "" : "s"} — the import inbox. Categorize them one at a time.
               </Link>
-              <Button size="sm" variant="outline" onClick={() => void autoCategorize()}>
+              <Button size="sm" variant="outline" onClick={() => void sweepInbox()}>
                 <Wand2 /> Auto-categorize
               </Button>
             </div>

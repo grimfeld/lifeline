@@ -2,7 +2,7 @@
 import "fake-indexeddb/auto";
 import { act, type ReactElement } from "react";
 import { describe, expect, it, vi } from "vitest";
-import { getDocument, putDocument } from "@lifeline/core";
+import { documentsOf, getDocument, putDocument } from "@lifeline/core";
 import { click, control, has, peekTests, settle, showWithToasts, until } from "@lifeline/parts/testing";
 import { ledgerApp } from "../index";
 import { formatCents } from "../domain/money";
@@ -10,12 +10,13 @@ import type { Transaction } from "../domain/types";
 import { CategorizeScreen } from "./CategorizeScreen";
 
 /** The next save fails, as a write the store refuses would; the rest go through. */
-const saves = vi.hoisted(() => ({ failNext: false }));
+const saves = vi.hoisted(() => ({ failNext: false, fail: "" }));
 vi.mock("../data/repo", async (original) => {
   const repo = await original<typeof import("../data/repo")>();
   return {
     ...repo,
     categorizeTransaction: async (id: string, categoryId: string) => {
+      if (id === saves.fail) throw new Error("offline");
       if (saves.failNext) {
         saves.failNext = false;
         throw new Error("offline");
@@ -165,6 +166,107 @@ describe("with nothing waiting", () => {
     await showWithToasts(<CategorizeScreen />);
     await until(() => shownPayee() === "Bakery");
     expect(await until(() => has("New category", "button"))).toBe(true);
+  });
+});
+
+const rules = async () => (await documentsOf("ledger_rule")) as unknown as { match: string; categoryId: string }[];
+const always = () => document.querySelector<HTMLElement>("[data-categorize-always] [role=checkbox]");
+const autoButton = () => control(/^Auto-categorize/, "button");
+
+describe("Always for this payee", () => {
+  it("starts off, and a pick with it on also makes the rule pinning would; the next Transaction starts off again", async () => {
+    const { bakery, food } = await inbox();
+    expect(always()!.getAttribute("aria-checked")).toBe("false");
+    await click(always()!);
+    await click(choices()[0]!);
+    expect(await until(() => shownPayee() === "Cinema")).toBe(true);
+    expect(await categoryOf(bakery)).toBe(food);
+    expect(await rules()).toMatchObject([{ match: "Bakery", mode: "contains", categoryId: food, never: false }]);
+    expect(status()).toMatch(/Filed Bakery under Food.*always/i);
+    expect(always()!.getAttribute("aria-checked")).toBe("false");
+  });
+
+  it("makes no rule when left off", async () => {
+    await inbox();
+    await click(choices()[0]!);
+    await until(() => shownPayee() === "Cinema");
+    expect(await rules()).toEqual([]);
+  });
+
+  it("is undone with the filing: Undo removes the rule too", async () => {
+    const { bakery } = await inbox();
+    await click(always()!);
+    await click(choices()[0]!);
+    await until(() => shownPayee() === "Cinema");
+    await click(control("Undo", "button"));
+    expect(await until(() => shownPayee() === "Bakery")).toBe(true);
+    expect(await until(async () => (await rules()).length === 0)).toBe(true);
+    expect(await categoryOf(bakery)).toBe("");
+    expect(always()!.getAttribute("aria-checked")).toBe("false");
+  });
+
+  it("whose rule is refused says so, and the Transaction stays filed", async () => {
+    // The payee's rule already points at a Category that is gone: nothing is suggested, and a second rule of that text is refused.
+    await putDocument({ type: "ledger_rule", title: "Bakery", match: "Bakery", mode: "contains", kind: "expense", categoryId: "gone", never: false } as never);
+    const { bakery, food } = await inbox();
+    await click(always()!);
+    await click(choices().find((c) => c.textContent!.startsWith("Food"))!);
+    expect(await until(() => /already has a rule/.test(status()))).toBe(true);
+    expect(status()).toMatch(/Filed Bakery under Food/);
+    expect(await categoryOf(bakery)).toBe(food);
+    expect(await rules()).toHaveLength(1);
+    await click(control("Undo", "button"));
+    await until(() => shownPayee() === "Bakery");
+    expect(await rules()).toHaveLength(1);
+  });
+
+  it("is not offered for a Transaction with no payee", async () => {
+    await seed(account, expense("Food"), spend("", "2026-03-20", 500));
+    await showWithToasts(<CategorizeScreen />);
+    await until(() => choices().length === 1);
+    expect(always()).toBeNull();
+  });
+});
+
+describe("Auto-categorize", () => {
+  it("says how many it can file, not counting never-ruled payees or those with nothing to go on", async () => {
+    await putDocument({ type: "ledger_rule", title: "", match: "cinema", mode: "contains", kind: "both", categoryId: "", never: true } as never);
+    await inbox();
+    expect(autoButton().textContent).toContain("(1)");
+  });
+
+  it("files those, shows what still waits with keyboard focus on it, and reads out the result", async () => {
+    await putDocument({ type: "ledger_rule", title: "", match: "cinema", mode: "contains", kind: "both", categoryId: "", never: true } as never);
+    const { bakery, cinema, food } = await inbox();
+    await click(autoButton());
+    expect(await until(() => shownPayee() === "Cinema")).toBe(true);
+    expect(await categoryOf(bakery)).toBe(food);
+    expect(await categoryOf(cinema)).toBe("");
+    expect(status()).toBe("Categorized 1 of 3 — 1 left alone by a never rule");
+    expect(document.body.textContent).toContain("2 waiting");
+    // Cinema has no suggestion: the Categories as a group take the focus.
+    expect(document.activeElement?.getAttribute("aria-label")).toBe("Categories");
+    expect(autoButton().textContent).toContain("(0)");
+  });
+
+  it("with nothing to go on says so, and focus goes to the Transaction shown", async () => {
+    await seed(account, expense("Food"), spend("Garage", "2026-03-10", 9_000));
+    await showWithToasts(<CategorizeScreen />);
+    await until(() => choices().length === 1);
+    await click(autoButton());
+    expect(await until(() => /Nothing to go on/.test(status()))).toBe(true);
+    expect(document.activeElement?.getAttribute("aria-label")).toBe("Categories");
+  });
+
+  it("that stops part way says how far it got", async () => {
+    const { cinema } = await inbox();
+    await putDocument({ type: "ledger_rule", title: "", match: "cinema", mode: "contains", kind: "both", categoryId: "x", never: false } as never);
+    await settle(50);
+    saves.fail = cinema;
+    await click(autoButton());
+    expect(await until(() => /Auto-categorize stopped after 1 of 3: offline/.test(status()))).toBe(true);
+    expect(shownPayee()).toBe("Cinema");
+    saves.fail = "";
   });
 });
 
