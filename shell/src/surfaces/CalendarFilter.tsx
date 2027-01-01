@@ -23,7 +23,7 @@ import {
 } from "@lifeline/core";
 import { ListFilter } from "lucide-react";
 import { TagPicker } from "../components/TagPicker";
-import { useHiddenKinds } from "./calendarFilter";
+import { useHiddenKinds } from "./calendarHiddenKinds";
 
 /** The kinds Filter lists in the current Workspace (`heldKinds`). */
 export function useHeldKinds(): CalendarKind[] {

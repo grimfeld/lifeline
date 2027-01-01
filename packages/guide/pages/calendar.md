@@ -45,8 +45,9 @@ everything back on. House's Calendar has the Tags only.
 **Events** — the Calendar App's Events, templates and blockers (below), opened inside the
 Calendar. **Back** from it returns to the view you opened it from.
 
-**Settings** — say what the Calendar opens on, on this device. **Back** from them returns to
-the view you opened them from, on the same day.
+**Settings** — say what the Calendar opens on, on this device, and have Filter's **Show**
+switches under **Shown on the Calendar**: a kind switched off in one is off in the other.
+**Back** from them returns to the view you opened them from, on the same day.
 
 ## The Schedule (Day, 3 Day, Week)
 
