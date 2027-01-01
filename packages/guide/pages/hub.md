@@ -40,8 +40,9 @@ instead. See [Using Lifeline on a phone](phone.md).)
 
 ## Full-screen pages
 
-Bases, the Vault, Settings, the Guide, and an App's screen that belongs to no Module (the
-Calendar App's Events) are pages, not places to keep beside others. They never open in a Window:
+Bases, the Vault, Settings, the Guide, and an App's screen that belongs to no Module are
+pages, not places to keep beside others. (The Calendar App's Events is not one: it opens in the
+Calendar's Window.) They never open in a Window:
 they open full screen over the Hub, from the top bar, the index, a link, a Peek or the palette.
 
 - Close one with the close button on its bar, or the Esc key. The Hub is back as it was.

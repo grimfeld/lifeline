@@ -43,12 +43,15 @@ initApps([
     cards: [],
     commands: [],
   } satisfies AppManifest,
-  // An App with no Module: its screens are full-screen pages on the desk (the Calendar App's Events).
+  // An App with no Module: its screens are full-screen pages on the desk; the Calendar App's Events is the Calendar's place.
   {
-    id: "events",
-    title: "events",
+    id: "loose",
+    title: "loose",
     types: [],
-    screens: [{ id: "events", title: "events", path: "events", component: () => null }],
+    screens: [
+      { id: "loose", title: "loose", path: "loose", component: () => null },
+      { id: "events", title: "events", path: "events", component: () => null },
+    ],
     cards: [],
     commands: [],
   } satisfies AppManifest,
@@ -346,7 +349,10 @@ describe("route to Window or full-screen page", () => {
     ["/vault/d/abc", { kind: "page", target: "page:vault" }],
     ["/settings/keys", { kind: "page", target: "page:settings" }],
     ["/guide/hub", { kind: "page", target: "page:guide" }],
-    ["/app/events", { kind: "page", target: "page:app" }],
+    // Events is a place of the Calendar's (ADR 0152): its old address opens there too.
+    ["/calendar/events", { kind: "window", target: "calendar" }],
+    ["/app/events", { kind: "window", target: "calendar" }],
+    ["/app/loose", { kind: "page", target: "page:app" }],
     ["/nowhere/at/all", { kind: "page", target: "page:nowhere" }],
   ] as const)("%s", (path, expected) => {
     expect(routeTarget(path)).toEqual(expected);

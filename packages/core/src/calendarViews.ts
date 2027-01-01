@@ -36,8 +36,11 @@ export const CALENDAR_PLACES: { id: CalendarPlace; title: string }[] = [
 /** The view a device that has never shown the general Calendar opens on (ADR 0063, 0152). */
 export const CALENDAR_FRESH_VIEW: { phone: CalendarView; desk: CalendarView } = { phone: "day", desk: "week" };
 
-/** The Events screen: the Calendar App's own page, until it moves inside the Calendar. */
-const EVENTS_PATH = "/app/events";
+/** Events, the Calendar App's screen, shown as a place of the Calendar (ADR 0152). */
+export const EVENTS_PATH = "/calendar/events";
+
+/** Where Events stood before, a full-screen page of its own: it redirects to `EVENTS_PATH`, its `?tab=` kept. */
+export const LEGACY_EVENTS_PATH = "/app/events";
 
 /**
  * The place current at an address: the view `?view=` names, else `opening`,
@@ -47,7 +50,7 @@ const EVENTS_PATH = "/app/events";
 export function calendarPlaceOf(pathname: string, search: string, opening: CalendarView): CalendarPlace {
   const path = pathname.length > 1 && pathname.endsWith("/") ? pathname.slice(0, -1) : pathname;
   if (path === "/calendar/settings") return "settings";
-  if (path === "/calendar/events" || path === EVENTS_PATH) return "events";
+  if (path === EVENTS_PATH || path === LEGACY_EVENTS_PATH) return "events";
   const asked = new URLSearchParams(search).get("view");
   return isCalendarView(asked) ? asked : opening;
 }

@@ -48,10 +48,14 @@
       "app": "/calendar?view=upcoming"
     },
     "events": {
-      "app": "/app/events"
+      "app": "/calendar/events"
     },
-    "templates": {},
-    "blockers": {},
+    "templates": {
+      "app": "/calendar/events?tab=templates"
+    },
+    "blockers": {
+      "app": "/calendar/events?tab=blockers"
+    },
     "settings": {
       "app": "/calendar/settings"
     },

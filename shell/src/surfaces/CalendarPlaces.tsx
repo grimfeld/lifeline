@@ -1,7 +1,7 @@
 import { Suspense, useState, type ComponentType } from "react";
 import { Link, Navigate, Route, Routes, useLocation } from "react-router";
 import { cn, PhoneDock, ScreenLoading, usePhone } from "@lifeline/ui";
-import { CALENDAR_PLACES, calendarPlaceHref, calendarPlaceOf, type CalendarPlace } from "@lifeline/core";
+import { CALENDAR_PLACES, LEGACY_EVENTS_PATH, calendarPlaceHref, calendarPlaceOf, screenRoute, screensOf, type CalendarPlace } from "@lifeline/core";
 import { CalendarCheck, CalendarRange, Columns3, Grid3x3, List, Settings, Square } from "lucide-react";
 import { RouteBoundary } from "../components/ErrorBoundary";
 import { navRowClass } from "../modules/RawDataLinks";
@@ -20,6 +20,12 @@ const ICONS: Record<CalendarPlace, ComponentType<{ className?: string }>> = {
   settings: Settings,
 };
 
+/** Events: the Calendar App's screen, registered at its old address, shown here as a place. */
+function EventsPlace() {
+  const Screen = screensOf().find((s) => screenRoute(s) === LEGACY_EVENTS_PATH)?.component;
+  return Screen ? <Screen /> : <Navigate to="/calendar" replace />;
+}
+
 /** What each place link needs: where it goes, and whether it is the current one. */
 interface PlaceLinkProps {
   place: (typeof CALENDAR_PLACES)[number];
@@ -35,8 +41,8 @@ interface PlaceLinkProps {
  * a place by its path alone, while the views differ only by `?view=`.
  *
  * The frame stays mounted from place to place, so it holds the Tag filter
- * across them, Settings included; each view's link keeps the day in view,
- * which Settings remembers from the view it was opened from. On a phone the
+ * across them, Events and Settings included; each view's link keeps the day in view,
+ * which Events and Settings remember from the view they were opened from. On a phone the
  * places are one row of seven equal tabs in the Phone dock, above Core's
  * Phone bar (ADR 0152).
  */
@@ -44,7 +50,7 @@ export function CalendarPage() {
   const { pathname, search } = useLocation();
   const isPhone = usePhone();
   const [tagFilter, setTagFilter] = useState<string[]>([]);
-  // The day in view, from the view's address; kept while Settings is open, so its links go back to it.
+  // The day in view, from the view's address; kept while Events or Settings is open, so their links go back to it.
   const [anchor, setAnchor] = useState<string | undefined>(undefined);
   const onView = pathname === "/calendar" || pathname === "/calendar/";
   const d = new URLSearchParams(search).get("d") ?? undefined;
@@ -99,6 +105,7 @@ export function CalendarPage() {
             <Suspense fallback={<ScreenLoading />}>
               <Routes>
                 <Route index element={<CalendarSurface tagFilter={[tagFilter, setTagFilter]} />} />
+                <Route path="events" element={<EventsPlace />} />
                 <Route path="settings" element={<CalendarSettings />} />
                 <Route path="*" element={<Navigate to="/calendar" replace />} />
               </Routes>

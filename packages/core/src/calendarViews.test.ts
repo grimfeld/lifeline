@@ -90,7 +90,7 @@ describe("the Calendar's places", () => {
     expect(calendarPlaceOf("/calendar/settings", "?view=day", "week")).toBe("settings");
   });
 
-  it("marks Events on the Events screen, today's address and the Calendar's own", () => {
+  it("marks Events on its own address, and on the old one that redirects there", () => {
     expect(calendarPlaceOf("/app/events", "?tab=templates", "week")).toBe("events");
     expect(calendarPlaceOf("/calendar/events", "", "week")).toBe("events");
   });
@@ -99,6 +99,6 @@ describe("the Calendar's places", () => {
     expect(calendarPlaceHref("day", "2026-10-15")).toBe("/calendar?view=day&d=2026-10-15");
     expect(calendarPlaceHref("month")).toBe("/calendar?view=month");
     expect(calendarPlaceHref("settings", "2026-10-15")).toBe("/calendar/settings");
-    expect(calendarPlaceHref("events")).toBe("/app/events");
+    expect(calendarPlaceHref("events", "2026-10-15")).toBe("/calendar/events");
   });
 });

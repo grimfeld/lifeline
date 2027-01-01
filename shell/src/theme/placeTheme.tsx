@@ -27,9 +27,10 @@ export interface ThemePlace {
 
 /**
  * The place a path stands in, for its theme. An App's own page (`/app/…`)
- * names its App and its Module (none for the Calendar App's); a Module's own
+ * names its App and its Module, if it has one; a Module's own
  * pages (Knowledge's, built from an App's parts, among them) name the Module;
- * Core's pages and Surfaces name nothing, so they wear Lifeline's.
+ * Core's pages and Surfaces name nothing, so they wear Lifeline's: the
+ * Calendar's Events place (ADR 0152) among them.
  */
 export function placeOfPath(pathname: string): ThemePlace {
   const appId = pathname.startsWith("/app/") ? appOfPath(pathname) : undefined;
