@@ -1,0 +1,44 @@
+[
+  {
+    "url": "https://github.com/grimfeld/lifeline/raw/ship-media/pr-977/01.png",
+    "caption": "Open Money on the desk. Its places read Targets, Overview, Pocket, Transactions, Reports, Prices and Settings, in that order, and Money still opens on Overview with its Cards."
+  },
+  {
+    "url": "https://github.com/grimfeld/lifeline/raw/ship-media/pr-977/02.png",
+    "caption": "Open Overview in the list of places. The address is `/module/money/overview` and the same Cards show; Overview is marked as current there and at `/module/money`."
+  },
+  {
+    "url": "https://github.com/grimfeld/lifeline/raw/ship-media/pr-977/03.png",
+    "caption": "Open Targets. It is today's Budget screen at its usual address, and its Commands work as before."
+  },
+  {
+    "url": "https://github.com/grimfeld/lifeline/raw/ship-media/pr-977/04.png",
+    "caption": "Open Settings. Money's raw data links are listed there and each opens its data; they are no longer in Money's list of places."
+  },
+  {
+    "url": "https://github.com/grimfeld/lifeline/raw/ship-media/pr-977/05.png",
+    "caption": "On a phone (or a window 400 px wide), open Money. Its places are one row of equal tabs above the Phone bar, Targets then Look up, and the row doesn't scroll."
+  },
+  {
+    "url": "https://github.com/grimfeld/lifeline/raw/ship-media/pr-977/06.png",
+    "caption": "Tap Look up. Net worth and Budget used are at the top, then Overview, Transactions, Pocket, Accounts, Recurring, Rules, Reports and Prices, each with one figure, and Add transaction and Settings at the bottom."
+  },
+  {
+    "url": "https://github.com/grimfeld/lifeline/raw/ship-media/pr-977/07.png",
+    "caption": "From Look up, tap Accounts. Transactions opens on its Accounts tab, and Look up stays marked as current in the row."
+  },
+  {
+    "url": "https://github.com/grimfeld/lifeline/raw/ship-media/pr-977/08.png",
+    "caption": "Back on Look up, tap Add transaction. Today's Add transaction form opens."
+  },
+  {
+    "url": "https://github.com/grimfeld/lifeline/raw/ship-media/pr-977/demo.gif",
+    "caption": "Try it steps 5–8 in one run, on a phone",
+    "kind": "gif"
+  },
+  {
+    "url": "https://github.com/grimfeld/lifeline/raw/ship-media/pr-977/demo.mp4",
+    "caption": "Try it steps 5–8 in one run, on a phone",
+    "kind": "video"
+  }
+]
