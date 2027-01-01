@@ -76,8 +76,8 @@ async function lookUpLongest(page: Page) {
 
 /**
  * Money's Spend at its longest (ADR 0065): an Allowance with the longest name, one far
- * overspent and one with the most left, opened on its Spends. Names wrap; amounts and
- * each fact stay on one line.
+ * overspent and one with the most left, opened on its Spends, and Spend again with the
+ * longest label. Names wrap; amounts and each fact stay on one line.
  */
 async function spendLongest(page: Page) {
   await workLocally(page);
@@ -89,14 +89,17 @@ async function spendLongest(page: Page) {
       const huge = 99_999_999_999;
       const over = await core.putDocument({ type: "pocket_allowance", title: "", name, period: "month", from, to: "", amount: 1, emoji: "", color: "" });
       await core.putDocument({ type: "pocket_spend", title: "", allowanceId: over.id, date: today, amount: huge, label: name });
-      await core.putDocument({ type: "pocket_allowance", title: "", name: "Most left", period: "month", from, to: "", amount: huge, emoji: "", color: "" });
+      // Twice the most, spent once with the longest label: Spend again offers it, and the most is still left.
+      const most = await core.putDocument({ type: "pocket_allowance", title: "", name: "Most left", period: "month", from, to: "", amount: 2 * huge, emoji: "", color: "" });
+      await core.putDocument({ type: "pocket_spend", title: "", allowanceId: most.id, date: today, amount: huge, label: name });
     },
     longText("Allowance"),
   );
   const main = page.locator("main");
+  await expect(main.locator("[data-spend-again-entry]")).toHaveCount(1);
   await main.locator("[data-spend-allowance]").filter({ hasText: "-€" }).locator("button[aria-expanded]").click();
   await expect(main.locator("[data-spend-spends]")).toBeVisible();
-  for (const one of await main.locator("[data-spend-left], [data-spend-facts] > span").all()) {
+  for (const one of await main.locator("[data-spend-left], [data-spend-facts] > span, [data-spend-again-amount]").all()) {
     const box = (await one.boundingBox())!;
     const line = await one.evaluate((el) => parseFloat(getComputedStyle(el).lineHeight));
     expect(box.height, `"${await one.textContent()}" stays on one line`).toBeLessThan(line * 1.5);
