@@ -20,7 +20,8 @@ import { setAllocation } from "../data/repo";
  * `set` writes the month's Allocation override, `usual` removes it (back to
  * the standing Target); each says so in a toast and resolves true, or says
  * it failed and keeps what was keyed in. Choosing another Category, or
- * another month, starts over.
+ * another month, starts over; choosing none (`choose(undefined)`, a phone's
+ * Cancel) does too.
  *
  * `{ cents: keyedCents, press, clear }` is the shape `usePadKeys` works, for
  * the keyboard.
@@ -38,7 +39,7 @@ export function useKeyedTarget({ month, categories, allocations }: { month: Mont
   const live = useMemo<KeyedTarget | undefined>(() => (chosenKey && cents !== null ? { categoryId: chosenKey, amount: cents } : undefined), [chosenKey, cents]);
   const hasOverride = !!chosen && allocations.some((a) => a.categoryId === chosen.id && a.month === month);
 
-  const choose = useCallback((id: string) => {
+  const choose = useCallback((id: string | undefined) => {
     setChosenId(id);
     setDraft(null);
   }, []);
