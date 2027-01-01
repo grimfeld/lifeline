@@ -89,13 +89,28 @@ export function CategorizeScreen() {
 
   useEffect(() => setAlways(false), [shown?.id]);
 
-  /** Whether Categorize has shown a Transaction yet: the first one takes the keyboard focus, as its keys act only while focus is inside the page. */
+  const dialogOpen = newCategory || !!importing || !!editing || namingPaypal;
+
+  /** Whether Categorize has shown a Transaction yet: the first one takes the keyboard focus, as its keys act only while focus is inside the page; one that arrives under a dialog waits for it to close. */
   const arrived = useRef(false);
   useEffect(() => {
-    if (arrived.current || !shown) return;
+    if (arrived.current || !shown || dialogOpen) return;
     arrived.current = true;
     if (!root.current?.contains(document.activeElement)) focusNext();
-  }, [shown]);
+  }, [shown, dialogOpen]);
+
+  /** New category or Import was opened from an empty state, whose button goes once what the dialog made arrives: focus then goes on, not to the page. */
+  const openedFromEmpty = useRef(false);
+  useEffect(() => {
+    if (!openedFromEmpty.current || newCategory || importing) return;
+    // A tick later: the closing dialog hands focus back to its opener first, while it is still there.
+    const timer = setTimeout(() => {
+      if (document.activeElement !== document.body) return;
+      openedFromEmpty.current = false;
+      focusNext();
+    });
+    return () => clearTimeout(timer);
+  }, [newCategory, importing, shown?.id, choices.length]);
 
   useEffect(() => {
     const want = focusAfter.current;
@@ -142,6 +157,7 @@ export function CategorizeScreen() {
     } catch {
       setResult({ text: `Couldn't file ${nameOf(t)} under ${c.title}. It's still here to try again.`, failed: true });
       setSaving(false);
+      focusAfter.current = t.id;
       return;
     }
     const filed: Result = { text: `Filed ${nameOf(t)} under ${c.title}.`, undo: t };
@@ -168,7 +184,8 @@ export function CategorizeScreen() {
     try {
       await categorizeTransaction(t.id, "");
     } catch {
-      setResult({ text: `Couldn't undo: ${nameOf(t)} keeps its Category.`, failed: true });
+      // Undo stays, to try again, and keeps the keyboard focus.
+      setResult({ text: `Couldn't undo: ${nameOf(t)} keeps its Category.`, failed: true, undo: t, ruleId });
       setSaving(false);
       return;
     }
@@ -221,7 +238,13 @@ export function CategorizeScreen() {
   // Import statement (part 6 of #946) isn't here yet: today's Import on an Account, opened directly when there is only one.
   const importAction =
     openAccounts.length === 1 ? (
-      <Button variant="outline" onClick={() => setImporting(openAccounts[0])}>
+      <Button
+        variant="outline"
+        onClick={() => {
+          openedFromEmpty.current = true;
+          setImporting(openAccounts[0]);
+        }}
+      >
         <Import /> Import
       </Button>
     ) : (
@@ -301,7 +324,12 @@ export function CategorizeScreen() {
               ) : (
                 <EmptyState
                   action={
-                    <Button onClick={() => setNewCategory(true)}>
+                    <Button
+                      onClick={() => {
+                        openedFromEmpty.current = true;
+                        setNewCategory(true);
+                      }}
+                    >
                       <Plus /> New category
                     </Button>
                   }

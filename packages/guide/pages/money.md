@@ -99,7 +99,8 @@ Beside its name, how many wait (the ones you skipped too).
   have left in the month of the Transaction, or how much it would be over, or "No Target".
   Income is offered income Categories only.
 - Tap a Category to file the Transaction there; the next one shows. **Undo** puts it back to
-  uncategorized and shows it again.
+  uncategorized and shows it again. When a pick or an Undo can't be saved, Categorize says so,
+  and you can try again.
 - **Always for this payee**: tick it before you tap a Category, and the pick also makes a
   Categorize rule for that payee, like pinning one on the Rules tab. It starts off for each
   Transaction, and a Transaction with no payee doesn't offer it. **Undo** removes the rule with

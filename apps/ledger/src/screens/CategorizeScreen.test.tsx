@@ -3,7 +3,7 @@ import "fake-indexeddb/auto";
 import { act, type ReactElement } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { documentsOf, getDocument, patchDocument, putDocument } from "@lifeline/core";
-import { choose, click, control, has, peekTests, settle, showWithToasts, until } from "@lifeline/parts/testing";
+import { choose, click, control, fill, has, peekTests, settle, showWithToasts, until } from "@lifeline/parts/testing";
 import { ledgerApp } from "../index";
 import { formatCents } from "../domain/money";
 import type { Transaction } from "../domain/types";
@@ -134,6 +134,19 @@ describe("a pick", () => {
     expect(shownPayee()).toBe("Cinema");
   });
 
+  it("whose Undo fails keeps Undo, focused, to try again", async () => {
+    await inbox();
+    await click(choices()[0]!);
+    await until(() => shownPayee() === "Cinema");
+    saves.failNext = true;
+    control("Undo", "button").focus();
+    await click(control("Undo", "button"));
+    await until(() => /Couldn't undo/.test(status()));
+    expect(document.activeElement).toBe(control("Undo", "button"));
+    await click(control("Undo", "button"));
+    expect(await until(() => shownPayee() === "Bakery")).toBe(true);
+  });
+
   it("that fails says so, and the Transaction stays shown", async () => {
     const { bakery } = await inbox();
     saves.failNext = true;
@@ -142,6 +155,15 @@ describe("a pick", () => {
     expect(shownPayee()).toBe("Bakery");
     expect(document.body.textContent).toMatch(/Couldn't file Bakery/);
     expect(await categoryOf(bakery)).toBe("");
+  });
+
+  it("that fails puts keyboard focus back on the Transaction's choices, to try again", async () => {
+    await inbox();
+    control("Skip", "button").focus();
+    saves.failNext = true;
+    await press("1");
+    await until(() => /Couldn't file Bakery/.test(status()));
+    expect(await until(() => document.activeElement === choices()[0])).toBe(true);
   });
 });
 
@@ -183,6 +205,36 @@ describe("with nothing waiting", () => {
     await showWithToasts(<CategorizeScreen />);
     await until(() => shownPayee() === "Bakery");
     expect(await until(() => has("New category", "button"))).toBe(true);
+  });
+
+  it("once New category has made one, keyboard focus goes to the Categories, not the page", async () => {
+    await seed(account, spend("Bakery", "2026-03-20", 1_250));
+    await showWithToasts(<CategorizeScreen />);
+    await until(() => has("New category", "button"));
+    control("New category", "button").focus();
+    await click(control("New category", "button"));
+    await fill("Name", "Food");
+    await click(control("Add category", "button"));
+    expect(await until(() => choices().length === 1)).toBe(true);
+    expect(await until(() => document.activeElement === categoriesGroup())).toBe(true);
+  });
+
+  it("once Import brings Transactions, keyboard focus goes to the one shown, not the page", async () => {
+    await seed(account, expense("Food"));
+    await showWithToasts(<CategorizeScreen />);
+    await until(() => has("Import", "button"));
+    control("Import", "button").focus();
+    await click(control("Import", "button"));
+    await until(() => has("Cancel", "button"));
+    // The import itself is the Import dialog's; what it brings lands in the ledger.
+    const [accountId] = (await documentsOf("ledger_account")).map((d) => d.id);
+    await act(async () => void (await putDocument({ title: "", body: "", ...spend("Bakery", "2026-03-20", 1_250), accountId } as never)));
+    await until(() => shownPayee() === "Bakery");
+    // Arriving under the dialog, it leaves the focus there.
+    expect(document.activeElement?.closest("[role=dialog]")).not.toBeNull();
+    await click(control("Cancel", "button"));
+    expect(await until(() => shownPayee() === "Bakery")).toBe(true);
+    expect(await until(() => document.activeElement === categoriesGroup())).toBe(true);
   });
 });
 
