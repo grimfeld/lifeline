@@ -18,7 +18,8 @@ export interface AllowanceRow {
   bucket: Bucket;
 }
 
-const newestFirst = (a: Spend, b: Spend) => b.date.localeCompare(a.date) || b.createdAt.localeCompare(a.createdAt);
+/** Spends by day, then by when they were written, newest first. */
+export const newestFirst = (a: Spend, b: Spend) => b.date.localeCompare(a.date) || b.createdAt.localeCompare(a.createdAt);
 
 /** The Spends of one Allowance, newest day first. */
 export function spendsOf(allowanceId: string, spends: Spend[]): Spend[] {
@@ -56,6 +57,9 @@ export function jarLevel(row: Pick<AllowanceRow, "left" | "allowance">): number 
   return Math.max(0, Math.min(1, row.left / amount));
 }
 
+/** Ended Allowances, most recently ended first; ties by name. */
+export const recentlyEndedFirst = (a: Allowance, b: Allowance) => spanOf(b).to.localeCompare(spanOf(a).to) || a.name.localeCompare(b.name);
+
 /** Order for lists: current first (soonest to end first), then upcoming (soonest first), then past (most recent first); ties by name. */
 export function sortRows(rows: AllowanceRow[]): AllowanceRow[] {
   const rank: Record<Bucket, number> = { current: 0, upcoming: 1, past: 2 };
@@ -64,14 +68,17 @@ export function sortRows(rows: AllowanceRow[]): AllowanceRow[] {
     if (r !== 0) return r;
     const sa = spanOf(a.allowance);
     const sb = spanOf(b.allowance);
-    if (a.bucket === "past") return sb.to.localeCompare(sa.to) || a.allowance.name.localeCompare(b.allowance.name);
+    if (a.bucket === "past") return recentlyEndedFirst(a.allowance, b.allowance);
     if (a.bucket === "upcoming") return sa.from.localeCompare(sb.from) || a.allowance.name.localeCompare(b.allowance.name);
     return sa.to.localeCompare(sb.to) || a.allowance.name.localeCompare(b.allowance.name);
   });
 }
 
+/** A name or label as compared: case and spaces around it ignored. */
+export const fold = (s: string) => s.trim().toLocaleLowerCase();
+
 function sameName(a: string, b: string): boolean {
-  return a.trim().toLocaleLowerCase() === b.trim().toLocaleLowerCase();
+  return fold(a) === fold(b);
 }
 
 /** The Allowance that already stands as `a`'s next period, if any — renewing twice must not double up. */

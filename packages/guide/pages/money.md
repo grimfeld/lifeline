@@ -10,7 +10,7 @@ where you set each Category's Target), **Overview**, **Pocket**, **Transactions*
 On a phone, Money's places are one row of tabs above the Phone bar: **Spend**, **Targets** and
 **Look up**.
 **Look up** leads to every other place. At the top it shows your **net worth** (every open
-Account's balance added up; none until you have an Account) and **Budget used** (what you spent
+Account's balance up to today added up; none until you have an Account) and **Budget used** (what you spent
 this month against the sum of your Targets, or only what you spent when no Category has a
 Target). Under those come **Overview**, **Transactions**, **Pocket**, **Accounts**,
 **Recurring**, **Rules**, **Reports** and **Prices**, each a row that opens it. Accounts,
@@ -36,7 +36,8 @@ Money opens on **Spend**: every Allowance running today, each with what is left,
 it ("of €300.00"), the days left counting today, and how much that is a day (what is left
 shared over those days, rounded down to the cent). On an Allowance's last day it says
 **Last day** and what is left for today; when you've spent more than you gave it, it says
-**Ran out** and shows no daily amount. Ended and upcoming Allowances are on Pocket, not here.
+**Ran out** and shows no daily amount. Ended and upcoming Allowances are on Pocket; those you can
+renew are also offered here (below).
 
 - **Key in what you spent** on the pad, then tap the Allowance it came from. The pad fills the
   cents from the right, as a till does: 1, 2, 5, 0 reads €12.50. **00** adds two zeros, and the
@@ -65,11 +66,40 @@ shared over those days, rounded down to the cent). On an Allowance's last day it
 - At the desk, a **Not Pocket?** row at the bottom opens the forms for a **Transaction**, a
   **Price** or a **Receipt**. A phone has no such row: **+** (Capture) offers all three.
 
+**Spend again**, at the top of Spend, is what you spend most often, one tap each: your Spends
+with a label, counted by Allowance and label (case and spaces around them don't matter, and
+every period counts), most repeated first, then most recent. Each shows its label, its latest
+amount and the Allowance it goes into. One tap records that amount for today, with that label,
+in the running Allowance of that name, and shows what is left with **Undo**; if it can't be
+saved, it says so. It shows two on a phone, three in a Window and five on a full screen, and
+leaves out what no running Allowance can cover: one whose Allowance has ended and not been
+renewed, one whose name two running Allowances share, or one more than its Allowance has left.
+With nothing to offer, there is no Spend again. After a tap, focus stays on the entry, to tap it
+again; if it dropped off, focus goes to the one in its place, or back to the pad.
+
+**The month beside Spend, on the desk.** Next to the Allowances and the pad, Spend shows the
+month around them: your **net worth**, with a line of how it moved over the last 30 days and by
+how much ("Up €120.00 in 30 days"), and **Budget used**, the same two figures as Look up; then
+the **Upcoming bills** and **Budget this month** Cards, as Overview shows them. Each Card keeps
+its own size and scrolls inside it when long. With no Account yet there is no net worth and no
+bills; with no Targets, Budget used shows what you spent. In a narrow Window they sit under
+Spend. A phone doesn't show them on Spend: they are on **Look up**.
+
 **Overview** is Money's page of Cards: what Pocket says is left, this month's Budget, your
 balances and the upcoming bills, side by side. Move, resize, add or remove Cards as you like.
 
 **Settings** holds Money's raw data: a link to each kind of thing Money keeps (Transactions,
 Accounts, Categories, Allowances, Products, Receipts…), which opens it as a table in the Bases.
+
+### Renewing on Spend
+
+When an Allowance has ended and can be renewed, Spend shows an **Ended allowances** Card under the
+running ones (also when none is running, beside **New allowance**), the most recently ended first.
+**Renew** makes the Allowance's next week, month or year, with the same name, amount and face, as
+on Pocket; **Renew all**, there when several are listed, renews every one. Custom spans don't
+renew, and nothing is renewed twice. The new Allowance, when running, joins the list ready to
+take an amount, and focus moves to it. One that has itself already ended stays in the Card, to
+renew again. With nothing to renew, there is no Card.
 
 ## Ledger
 

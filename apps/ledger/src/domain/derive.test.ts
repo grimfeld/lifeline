@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Allocation, LedgerAccount, LedgerCategory, Transaction } from "./types";
-import { averageSpent, balanceOf, budgetRows, budgetUsed, monthAdd, monthName, netWorth, payeeIndex, spentByCategory, targetFor, totalOver, transferCounterparts, uncategorizedSpent } from "./derive";
+import { averageSpent, balanceOf, budgetRows, budgetUsed, monthAdd, monthName, netWorth, netWorthOver, payeeIndex, spentByCategory, targetFor, totalOver, transferCounterparts, uncategorizedSpent } from "./derive";
 
 function tx(partial: Partial<Transaction>): Transaction {
   return {
@@ -54,6 +54,39 @@ describe("balanceOf", () => {
     const ts = [tx({ kind: "income", accountId: "a", amount: 100, date: "2026-03-01" }), tx({ kind: "income", accountId: "a", amount: 100, date: "2026-04-01" })];
     expect(balanceOf(a, ts, "2026-03-31")).toBe(100);
     expect(netWorth([a, z], ts)).toBe(200);
+  });
+});
+
+describe("netWorthOver", () => {
+  it("is netWorth on each of the days, transfers, adjustments and archived Accounts included, in one pass", () => {
+    const accounts = [account("a", 10_000), account("b", -2_000), account("z", 50_000, true)];
+    // Out of order on purpose: the pass sorts them itself.
+    const ts = [
+      tx({ kind: "income", accountId: "a", amount: 5_000, date: "2026-03-05" }),
+      tx({ kind: "expense", accountId: "a", amount: 1_200, date: "2026-02-20" }),
+      tx({ kind: "transfer", fromAccountId: "a", toAccountId: "b", amount: 3_000, date: "2026-03-01" }),
+      tx({ kind: "transfer", fromAccountId: "z", toAccountId: "a", amount: 4_000, date: "2026-03-03" }),
+      tx({ kind: "adjustment", accountId: "b", amount: -250, date: "2026-03-03" }),
+      tx({ kind: "expense", accountId: "z", amount: 700, date: "2026-03-04" }),
+      tx({ kind: "expense", accountId: "a", amount: 900, date: "2026-03-10" }),
+    ];
+    const days = ["2026-02-01", "2026-02-20", "2026-03-01", "2026-03-02", "2026-03-03", "2026-03-05", "2026-03-09", "2026-03-10", "2026-04-01"];
+    expect(netWorthOver(accounts, ts, days)).toEqual(days.map((d) => netWorth(accounts, ts, d)));
+    // Known values, worked by hand: before anything, the opening balances of the open Accounts; at the end, every movement.
+    expect(netWorthOver(accounts, ts, ["2026-01-01", "2026-04-01"])).toEqual([8_000, 8_000 - 1_200 + 4_000 - 250 + 5_000 - 900]);
+  });
+
+  it("answers days given out of order, or twice, each in its place", () => {
+    const accounts = [account("a", 1_000)];
+    const ts = [tx({ kind: "income", accountId: "a", amount: 500, date: "2026-03-05" }), tx({ accountId: "a", amount: 200, date: "2026-03-01" })];
+    const days = ["2026-03-05", "2026-02-01", "2026-03-05", "2026-03-01"];
+    expect(netWorthOver(accounts, ts, days)).toEqual(days.map((d) => netWorth(accounts, ts, d)));
+    expect(netWorthOver(accounts, ts, days)).toEqual([1_300, 1_000, 1_300, 800]);
+  });
+
+  it("has nothing to say for no days, and is the opening balances with no Transactions", () => {
+    expect(netWorthOver([account("a", 100)], [], [])).toEqual([]);
+    expect(netWorthOver([account("a", 100)], [], ["2026-03-01", "2026-03-02"])).toEqual([100, 100]);
   });
 });
 

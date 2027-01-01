@@ -6,7 +6,7 @@ import { lookUpFigure, type LookUpGlance } from "./lookUpFigure";
 function glance(over: { ledger?: Partial<LookUpGlance["ledger"]>; pocket?: Partial<LookUpGlance["pocket"]>; prices?: Partial<LookUpGlance["prices"]> } = {}): LookUpGlance {
   return {
     today: "2026-03-10",
-    ledger: { netWorth: 100_000, budget: { spent: 0, target: 0 }, transactions: { count: 340, uncategorized: 12 }, accounts: 3, nextDue: "2026-03-13", rules: 4, spent: 12_345, ...over.ledger },
+    ledger: { netWorth: 100_000, netWorthTrend: undefined, budget: { spent: 0, target: 0 }, transactions: { count: 340, uncategorized: 12 }, accounts: 3, nextDue: "2026-03-13", rules: 4, spent: 12_345, ...over.ledger },
     pocket: { left: 4_250, ...over.pocket },
     prices: { products: 27, ...over.prices },
   };

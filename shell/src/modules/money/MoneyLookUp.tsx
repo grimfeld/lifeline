@@ -1,12 +1,13 @@
-import { useId, useState, type ComponentType, type ReactNode } from "react";
+import { useId, useState, type ComponentType } from "react";
 import { Link } from "react-router";
 import { ChartLine, ChevronRight, HandCoins, Landmark, LayoutGrid, ListChecks, Plus, Repeat, Settings, Tag, Wallet } from "lucide-react";
 import { Button, cn, Page, PageHeader } from "@lifeline/ui";
 import { allCommands, screenRoute, screensOf, todayStr } from "@lifeline/core";
-import { formatCents, useLedgerGlance, type LedgerGlance } from "@lifeline/app-ledger";
+import { useLedgerGlance } from "@lifeline/app-ledger";
 import { usePocketGlance } from "@lifeline/app-pocket";
 import { usePricesGlance } from "@lifeline/app-prices";
 import { lookUpFigure, type LookUpFigure } from "./lookUpFigure";
+import { MoneyFigures } from "./MoneyFigures";
 
 type Icon = ComponentType<{ className?: string }>;
 
@@ -64,7 +65,7 @@ export function MoneyLookUp() {
   return (
     <Page>
       <PageHeader title="Look up" />
-      <LookUpFigures ledger={ledger} />
+      <MoneyFigures data-look-up-figures ledger={ledger} className="cq-sm:grid-cols-2" />
       <nav aria-labelledby={placesId} className="min-w-0">
         <h2 id={placesId} className="sr-only">
           Places
@@ -92,31 +93,6 @@ export function MoneyLookUp() {
   );
 }
 
-/** Net worth (none with no open Account yet) and Budget used (what was spent, with no Targets). */
-function LookUpFigures({ ledger: { netWorth, budget } }: { ledger: LedgerGlance }) {
-  return (
-    <dl data-look-up-figures className="grid min-w-0 gap-2 cq-sm:grid-cols-2">
-      {netWorth !== undefined && (
-        <Figure label="Net worth">
-          <span className={cn(netWorth < 0 && "text-destructive")}>{formatCents(netWorth)}</span>
-        </Figure>
-      )}
-      <Figure label="Budget used">
-        {budget.target > 0 ? (
-          <>
-            <span className={cn(budget.spent > budget.target && "text-destructive")}>{formatCents(budget.spent)}</span>{" "}
-            <span className="text-muted-foreground text-sm font-normal">of {formatCents(budget.target)}</span>
-          </>
-        ) : (
-          <>
-            <span>{formatCents(budget.spent)}</span> <span className="text-muted-foreground text-sm font-normal">spent</span>
-          </>
-        )}
-      </Figure>
-    </dl>
-  );
-}
-
 /** A row's figure, after its name: it never wraps or gets cut (ADR 0065); the name gives way instead. */
 function RowFigure({ figure }: { figure: LookUpFigure | undefined }) {
   if (!figure) return null;
@@ -127,16 +103,6 @@ function RowFigure({ figure }: { figure: LookUpFigure | undefined }) {
     >
       {figure.text}
     </span>
-  );
-}
-
-/** One figure: its name over its amount, which never wraps or gets cut (ADR 0065); a long one wraps between its words. */
-function Figure({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <div className="grid min-w-0 gap-0.5 rounded-lg border px-3 py-2">
-      <dt className="text-muted-foreground text-sm">{label}</dt>
-      <dd className="text-lg font-semibold tabular-nums [&>span]:whitespace-nowrap">{children}</dd>
-    </div>
   );
 }
 

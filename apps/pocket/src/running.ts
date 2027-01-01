@@ -1,6 +1,7 @@
 import { useMemo } from "react";
 import { todayStr } from "@lifeline/core";
 import { runningAllowances, type RunningAllowance } from "./domain/derive";
+import { spendAgain, type SpendAgainEntry } from "./domain/spendAgain";
 import { useAllowances, useSpends } from "./data/repo";
 
 /**
@@ -14,4 +15,16 @@ export function useRunningAllowances(): RunningAllowance[] {
   const spends = useSpends();
   const today = todayStr();
   return useMemo(() => runningAllowances(allowances, spends, today), [allowances, spends, today]);
+}
+
+/**
+ * Spend again (spec #949): the most repeated labelled Spends, each with its
+ * latest amount and the running Allowance it would go into, most repeated
+ * first; Money's Spend page shows the first few. Worked out when read.
+ */
+export function useSpendAgain(): SpendAgainEntry[] {
+  const allowances = useAllowances();
+  const spends = useSpends();
+  const today = todayStr();
+  return useMemo(() => spendAgain(allowances, spends, today), [allowances, spends, today]);
 }
