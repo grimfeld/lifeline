@@ -2,20 +2,29 @@ import { useId } from "react";
 import { Page, PageHeader, usePhone } from "@lifeline/ui";
 import { CALENDAR_FRESH_VIEW, CALENDAR_VIEW_TITLES } from "@lifeline/core";
 import { freshView, remembered } from "./calendarOpening";
+import { KindSwitches } from "./CalendarFilter";
 
 /**
  * The general Calendar's Settings (ADR 0152), a place at the foot of its
- * places at `/calendar/settings`: what the Calendar opens on. Back returns to
- * the view it was opened from, as any step in a Window's history.
+ * places at `/calendar/settings`: which kinds of item it shows (Filter's
+ * switches), and what the Calendar opens on. Back returns to the view it was opened
+ * from, as any step in a Window's history.
  */
 export function CalendarSettings() {
   const isPhone = usePhone();
   const headingId = useId();
+  const kindsId = useId();
   const last = remembered("general", isPhone);
   const device = isPhone ? "phone" : "desk";
   return (
     <Page>
       <PageHeader title="Settings" documentTitle="Calendar settings" />
+      <section className="flex min-w-0 flex-col gap-2" aria-labelledby={kindsId}>
+        <h2 id={kindsId} className="text-muted-foreground text-sm font-medium">
+          Shown on the Calendar
+        </h2>
+        <KindSwitches className="grid-cols-1" />
+      </section>
       <section className="flex min-w-0 flex-col gap-2" aria-labelledby={headingId}>
         <h2 id={headingId} className="text-muted-foreground text-sm font-medium">
           Opens on

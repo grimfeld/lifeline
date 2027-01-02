@@ -38,8 +38,22 @@ afterEach(async () => {
   await documentsTable().clear();
 });
 const wait = (ms: number) => act(() => new Promise<void>((r) => setTimeout(r, ms)));
+/** Checks again and again, for up to four seconds, until it holds: the page's live reads of the store answer later on a busy machine. */
+async function until(check: () => void) {
+  for (let i = 0; i < 80; i++) {
+    try {
+      return check();
+    } catch {
+      await wait(50);
+    }
+  }
+  check();
+}
+/** How many of the Allowances put in the store run today: the rows Spend has once it has read them. */
+const runningInStore = async () =>
+  ((await documentsTable().toArray()) as unknown as { type: string; deleted: number; from: string; to: string }[]).filter((d) => d.type === "pocket_allowance" && !d.deleted && d.from <= todayStr() && (!d.to || d.to >= todayStr())).length;
 
-/** Money at an address, as the shell draws a Module page: its Layout around the page at that path. */
+/** Money at an address, as the shell draws a Module page: its Layout around the page at that path. Spend comes back with its Allowances read; anything else a test put, it waits for (`until`). */
 async function drawn(path: string, { inView = true, inWindow = false, narrow = false }: { inView?: boolean; inWindow?: boolean; narrow?: boolean } = {}) {
   // In a Window, Money sits in a [data-window], as the Hub draws each one; its index sits outside them.
   const win = document.body.appendChild(document.createElement(inWindow ? "section" : "div"));
@@ -64,6 +78,10 @@ async function drawn(path: string, { inView = true, inWindow = false, narrow = f
     ),
   );
   await wait(100);
+  if (path === "/module/money") {
+    const running = await runningInStore();
+    await until(() => expect(document.querySelectorAll("[data-spend-allowance]")).toHaveLength(running));
+  }
   const aside = document.querySelector("aside")!;
   const names = (links: Iterable<Element>) => [...links].map((a) => a.textContent!.replace(/\s+/g, " ").trim());
   const row = document.querySelector("[data-module-tabs]");
@@ -169,9 +187,9 @@ describe("Categorize's count", () => {
     expect(empty.tabs[1]).toBe("Categorize");
     act(() => root?.unmount());
     for (const d of [category("food", 0), spend(700, "food"), spend(500), spend(300), { ...spend(900), kind: "income" }]) await putDocument(d);
-    const d = await drawn("/module/money/overview");
-    expect(d.desk[1]).toBe("Categorize 3");
-    expect(d.tabs[1]).toBe("Categorize 3");
+    await drawn("/module/money/overview");
+    const counts = () => ["aside", "[data-module-tabs]"].map((within) => document.querySelector(within)?.querySelectorAll("a")[1]?.textContent?.replace(/\s+/g, " ").trim());
+    await until(() => expect(counts()).toEqual(["Categorize 3", "Categorize 3"]));
   });
 });
 
@@ -215,17 +233,19 @@ describe("Look up", () => {
   it("shows net worth and Budget used against the month's Targets", async () => {
     for (const d of [account("Current", 100_000), account("Savings", 50_000), category("food", 30_000), category("fun", 5_000), spend(12_000, "food"), spend(500)]) await putDocument(d);
     const d = await drawn("/module/money/look-up");
-    const figures = squash(d.main.querySelector("[data-look-up-figures]")!.textContent!);
-    expect(figures).toContain(squash(`Net worth${eur(150_000)}`));
-    expect(figures).toContain(squash(`Budget used${eur(12_500)} of ${eur(35_000)}`));
+    const figures = () => squash(d.main.querySelector("[data-look-up-figures]")!.textContent!);
+    await until(() => {
+      expect(figures()).toContain(squash(`Net worth${eur(150_000)}`));
+      expect(figures()).toContain(squash(`Budget used${eur(12_500)} of ${eur(35_000)}`));
+    });
   });
 
   it("with no Accounts has no net worth, and with no Targets shows what was spent", async () => {
     for (const d of [category("food", 0), spend(700, "food")]) await putDocument(d);
     const d = await drawn("/module/money/look-up");
-    const figures = squash(d.main.querySelector("[data-look-up-figures]")!.textContent!);
-    expect(figures).not.toContain("Networth");
-    expect(figures).toContain(squash(`Budget used${eur(700)} spent`));
+    const figures = () => squash(d.main.querySelector("[data-look-up-figures]")!.textContent!);
+    await until(() => expect(figures()).toContain(squash(`Budget used${eur(700)} spent`)));
+    expect(figures()).not.toContain("Networth");
   });
 
   it("shows one figure beside each place, read off the Workspace's data, and keeps it live", async () => {
@@ -242,7 +262,7 @@ describe("Look up", () => {
     ])
       await putDocument(d);
     const d = await drawn("/module/money/look-up");
-    expect(figures(d.main)).toEqual({
+    const expected = {
       Overview: month,
       Transactions: "1 uncategorized",
       Pocket: `${eur(5_000)} left`,
@@ -251,10 +271,10 @@ describe("Look up", () => {
       Rules: "1",
       Reports: `${eur(12_500)} spent`,
       Prices: "1",
-    });
+    };
+    await until(() => expect(figures(d.main)).toEqual(expected));
     await putDocument(account("Savings", 0));
-    await wait(100);
-    expect(figures(d.main).Accounts).toBe("2");
+    await until(() => expect(figures(d.main).Accounts).toBe("2"));
   });
 
   it("with nothing yet, says so in words rather than zero amounts", async () => {
@@ -332,7 +352,7 @@ describe("Spend", () => {
     await putDocument(spendDoc(trip.id, 500));
     const d = await drawn("/module/money");
     const row = rowNamed(d.main, "Trip");
-    expect(squash(row.querySelector("[data-spend-left]")!.textContent!)).toBe(squash(eur(1_000)));
+    await until(() => expect(squash(row.querySelector("[data-spend-left]")!.textContent!)).toBe(squash(eur(1_000))));
     const facts = squash(row.querySelector("[data-spend-facts]")!.textContent!);
     expect(facts).toContain(squash(`of ${eur(1_500)}`));
     expect(facts).toContain("3daysleft");
@@ -353,6 +373,7 @@ describe("Spend", () => {
     await putDocument(spendDoc(a.id, 1_250));
     const d = await drawn("/module/money");
     const row = rowNamed(d.main, "Eating out");
+    await until(() => expect(row.textContent).toContain("Ran out"));
     const facts = squash(row.querySelector("[data-spend-facts]")!.textContent!);
     expect(facts).toContain("Ranout");
     expect(facts).not.toContain("aday");
@@ -379,7 +400,7 @@ describe("Spend", () => {
     expect(toggle.getAttribute("aria-expanded")).toBe("true");
     const spends = row.querySelector("[data-spend-spends]")!;
     expect(spends.id).toBe(toggle.getAttribute("aria-controls"));
-    expect(spends.textContent).toContain("Pizza");
+    await until(() => expect(spends.textContent).toContain("Pizza"));
     expect(button(spends, "Edit")).toBeTruthy();
     expect(button(spends, "Spend on another day")).toBeTruthy();
     await click(toggle);
@@ -409,8 +430,9 @@ describe("Spend", () => {
     const d = await drawn("/module/money");
     const row = rowNamed(d.main, "Eating out");
     await click(row.querySelector("button[aria-expanded]")!);
-    const pizza = [...row.querySelectorAll("[data-spend-spends] button")].find((b) => b.textContent?.includes("Pizza"))!;
-    await click(pizza);
+    const pizza = () => [...row.querySelectorAll("[data-spend-spends] button")].find((b) => b.textContent?.includes("Pizza"));
+    await until(() => expect(pizza()).toBeTruthy());
+    await click(pizza()!);
     const dialog = document.querySelector('[role="dialog"]')!;
     expect(dialog.querySelector("h2")?.textContent).toBe("Edit spend");
     expect((dialog.querySelector("#sp-label") as HTMLInputElement).value).toBe("Pizza");
@@ -460,13 +482,12 @@ describe("Spend", () => {
       const d = await drawn("/module/money");
       await key("1", "2", "5", "0");
       await click(rowNamed(d.main, "Eating out").querySelector("button")!);
-      await wait(100);
+      await until(() => expect(squash(toasts())).toContain(squash(`Eating out: ${eur(28_750)} left`)));
       expect(await spends()).toEqual([expect.objectContaining({ allowanceId: a.id, amount: 1_250, date: todayStr(), label: "" })]);
       expect(amount()).toBe(squash(eur(0)));
-      expect(left(d.main, "Eating out")).toBe(squash(eur(28_750)));
-      expect(squash(toasts())).toContain(squash(`Eating out: ${eur(28_750)} left`));
+      await until(() => expect(left(d.main, "Eating out")).toBe(squash(eur(28_750))));
       await click(button(document.querySelector("[data-sonner-toaster]")!, "Undo")!);
-      await wait(100);
+      await until(() => expect(left(d.main, "Eating out")).toBe(squash(eur(30_000))));
       expect(await spends()).toEqual([]);
     });
 
@@ -479,7 +500,7 @@ describe("Spend", () => {
       await click(day("Yesterday"));
       expect(day("Yesterday").getAttribute("aria-checked")).toBe("true");
       await click(rowNamed(d.main, "Trip").querySelector("button")!);
-      await wait(100);
+      await until(() => expect(amount()).toBe(squash(eur(0))));
       expect(await spends()).toEqual([expect.objectContaining({ allowanceId: a.id, amount: 400, date: addDays(todayStr(), -1), label: "Pizza" })]);
       expect(labelField().value).toBe("");
       expect(day("Today").getAttribute("aria-checked")).toBe("true");
@@ -496,7 +517,7 @@ describe("Spend", () => {
       });
       try {
         await click(rowNamed(d.main, "Eating out").querySelector("button")!);
-        await wait(100);
+        await until(() => expect(toasts()).toContain("wasn't saved"));
       } finally {
         failing.mockRestore();
       }
@@ -511,8 +532,9 @@ describe("Spend", () => {
       const a = await putDocument(allowanceDoc("Coffee", 1_000));
       await putDocument(spendDoc(a.id, 1_250));
       const d = await drawn("/module/money");
-      await key("5", "0", "0");
       const row = rowNamed(d.main, "Coffee");
+      await until(() => expect(row.textContent).toContain("Ran out"));
+      await key("5", "0", "0");
       expect(left(d.main, "Coffee")).toBe(squash(eur(-750)));
       expect(row.textContent).toContain("Ran out");
       expect(row.textContent).not.toContain("Goes over");
@@ -689,11 +711,10 @@ describe("Spend", () => {
         const row = rowNamed(d.main, "Eating out").querySelector("button")!;
         act(() => row.focus());
         await click(row);
-        await wait(100);
-        expect(document.activeElement).toBe(pad().querySelector("[data-pad-amount]"));
+        await until(() => expect(document.activeElement).toBe(pad().querySelector("[data-pad-amount]")));
         expect(amount()).toBe(squash(eur(0)));
-        const said = [...document.querySelectorAll('[aria-live="polite"], [role="status"]')].map((r) => squash(r.textContent ?? "")).join(" ");
-        expect(said).toContain(squash(`Eating out: ${eur(28_750)} left`));
+        const said = () => [...document.querySelectorAll('[aria-live="polite"], [role="status"]')].map((r) => squash(r.textContent ?? "")).join(" ");
+        await until(() => expect(said()).toContain(squash(`Eating out: ${eur(28_750)} left`)));
       });
 
       it("after a Spend that fails, leaves focus where it was", async () => {
@@ -707,7 +728,8 @@ describe("Spend", () => {
         });
         try {
           await click(row);
-          await wait(100);
+          // Saving is refused until it has failed: under load that can take longer than a fixed wait.
+          await until(() => expect(toasts()).toContain("wasn't saved"));
         } finally {
           failing.mockRestore();
         }
@@ -746,8 +768,6 @@ describe("Spend", () => {
     try {
       await putDocument(allowanceDoc("Eating out", 30_000));
       const d = await drawn("/module/money");
-      // The rows come from a live read of the store, which answers later on a busy machine: wait for the Allowance before reading the page.
-      for (let i = 0; i < 40 && rowsOf(d.main).length === 0; i++) await wait(50);
       expect(rowsOf(d.main)).toHaveLength(1);
       expect(d.main.querySelector("[data-spend-not-pocket]")).toBeNull();
     } finally {
@@ -761,9 +781,7 @@ describe("Spend's figures on the desk", () => {
   const rowsOf = (main: Element) => [...main.querySelectorAll("[data-spend-allowance]")];
   const cardTitles = (main: Element) => [...(figures(main)?.querySelectorAll("[data-spend-card]") ?? [])].map((c) => c.querySelector("[data-spend-card-title]")?.textContent);
   /** Waits until the figures have read what was put (the store answers later on a busy machine). */
-  const settled = async (main: Element, text: string) => {
-    for (let i = 0; i < 40 && !squash(figures(main)?.textContent ?? "").includes(squash(text)); i++) await wait(50);
-  };
+  const settled = (main: Element, text: string) => until(() => expect(squash(figures(main)?.textContent ?? "")).toContain(squash(text)));
   /** A salary paid three months running: a Recurring series, so one is due (income, so this month's spending is only the food). */
   const salary = (accountId: string) => [-88, -58, -28].map((n) => ({ ...spend(250_000, "", accountId), kind: "income", date: addDays(todayStr(), n), payee: "Employer" }));
 

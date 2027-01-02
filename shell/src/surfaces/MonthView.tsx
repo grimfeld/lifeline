@@ -190,7 +190,7 @@ function Pool({ items, overdue, collapsible, chip }: { items: DayWork[]; overdue
  * owns moves). Tapping a day opens it in Day view.
  */
 export function MonthView({ ctx }: { ctx: CalendarCtx }) {
-  const { anchor, today, days, tags, isMobile, narrow, openDay } = ctx;
+  const { anchor, today, days, tags, hidden, isMobile, narrow, openDay } = ctx;
   const { y, m } = parts(anchor);
   const monthStart = fromParts(y, m, 1);
   const monthEnd = fromParts(y, m, daysInMonth(y, m));
@@ -200,10 +200,10 @@ export function MonthView({ ctx }: { ctx: CalendarCtx }) {
 
   // Day-granular: the item on its own day only — its Time blocks are Schedule detail (ADR 0028).
   // Looking back lets work missed before the grid surface in the pool as Overdue.
-  const items = useSurfaceItems({ start: addDays(gridStart, -90), end: gridEnd }, { tags }).filter((i) => !i.start) as DayWork[];
-  const pool = usePoolItems({ tags }) as DayWork[];
+  const items = useSurfaceItems({ start: addDays(gridStart, -90), end: gridEnd }, { tags, hidden }).filter((i) => !i.start) as DayWork[];
+  const pool = usePoolItems({ tags, hidden }) as DayWork[];
   // Time blockers are bands on the hour-scaled Schedule, not things on a day (ADR 0027).
-  const timed = useTimedItems({ start: gridStart, end: gridEnd }, { tags }).filter((t) => !t.background);
+  const timed = useTimedItems({ start: gridStart, end: gridEnd }, { tags, hidden }).filter((t) => !t.background);
   // Only what the owning App still calls overdue: a lapsed Occurrence (ADR 0036) keeps its own day.
   const overdue = items.filter((i) => i.displayDate! < gridStart && !i.completedOn && i.urgency === "overdue");
   const inGrid = items.filter((i) => i.displayDate! >= gridStart);

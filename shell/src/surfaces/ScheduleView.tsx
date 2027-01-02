@@ -708,12 +708,12 @@ function DayStrip({ anchor, today, onPick }: { anchor: DateStr; today: DateStr; 
  * Placements; Events and one-off blockers (ADR 0029) retime through their App.
  */
 export function ScheduleView({ ctx }: { ctx: CalendarCtx }) {
-  const { view, anchor, today, days, tags, isMobile, narrow, go } = ctx;
+  const { view, anchor, today, days, tags, hidden, isMobile, narrow, go } = ctx;
   const first = days[0] ?? anchor;
   const last = days.at(-1) ?? first;
-  const items = useSurfaceItems({ start: first, end: last }, { tags });
-  const pool = usePoolItems({ tags });
-  const allTimed = useTimedItems({ start: first, end: last }, { tags });
+  const items = useSurfaceItems({ start: first, end: last }, { tags, hidden });
+  const pool = usePoolItems({ tags, hidden });
+  const allTimed = useTimedItems({ start: first, end: last }, { tags, hidden });
   // Time blockers arrive through the Timed contract as background items (ADR 0027): bands, not things.
   const timed = useMemo(() => allTimed.filter((t) => !t.background), [allTimed]);
   const bandItems = useMemo(() => allTimed.filter((t) => t.background && t.start), [allTimed]);

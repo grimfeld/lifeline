@@ -5,7 +5,8 @@ import { useTagVocabulary } from "@lifeline/core";
 import { TagPicker } from "./TagPicker";
 
 /**
- * Session-only Tag filter for a Surface page (Week, Calendar): a "Tags" toggle
+ * Session-only Tag filter for the Graph and a Module's Calendar (House's; the
+ * general Calendar has `CalendarFilter`): a "Tags" toggle
  * that opens a picker plus the chosen chips. The page wraps its content in a
  * TagFilterProvider with `value` so read-side hooks narrow automatically.
  */
